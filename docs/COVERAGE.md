@@ -109,13 +109,21 @@ Measured on the llvm coverage build, software Vulkan (lavapipe), unit tests with
 
 | Part | Unit tests only | With scenes |
 | --- | --- | --- |
-| GPU | 11.8% of 23873 lines | 68.9% of 23882 |
-| Game modules | 2.5% of 75274 lines | 22.0% of 75275 |
-| Logic | 86.4% of 154650 lines | 89.1% of 154581 |
-| All lines | 54.5% | 67.3% |
+| GPU | 11.8% of 23873 lines | 70.5% of 23890 |
+| Game modules | 2.5% of 75274 lines | 29.3% of 76443 |
+| Logic | 86.4% of 154650 lines | 89.8% of 156717 |
+| All lines | 54.5% | 70.0% |
+
+(Measured on b62 with the editor runs below; the "unit tests only" column is the first run on b56. Between the two the source changed, so the line counts differ a little.)
 
 These are not comparable with the older 74.5% figure: the parts are counted differently now (far more files), and the slow unit suites were skipped here, so logic reads lower than before. Game modules stay low because most of their code is Lua binding paths that need scripted play, not just starting up.
 
 The seven heavy programs (walk_demo, cloth_demo, water_demo, voxel_demo, character_creator, chaos_buddies, crowd_demo with 5 cameras) run in a short mode at the end of the scenes file: a 640x360 window, `KKE_TARGET=software-gpu` and 30 frames. 56 runs in all. A run that still goes past its time limit gets SIGTERM, and a coverage build writes its counters first (`kke::installCoverageFlush`, `engine/src/CoverageFlush.cpp`: a weak reference to clang's `__llvm_profile_write_file`, so it does nothing in any other build). character_creator is such a run: it is cut short and its counters are kept. Before this a killed run wrote nothing.
 
 The first run of chaos_buddies in this mode found a bug: `RigidWorld::staticTriangles` (the nav build) asked a compound static body, such as a level wall made of parts, for its triangles directly, which Jolt refuses (an assert in a debug build, undefined otherwise). It now splits the body into its parts first (test `RigidWorld.StaticTrianglesOfACompoundBodyAreItsPartsTriangles`).
+
+### The editor in coverage
+
+Most of what the game modules left uncovered was the editor's own panels (`Editor*Ui.cpp`: 0% in the first two measurements), because the editor was never open in a coverage run. The editor runs inside any game with `KKE_EDITOR=1`, and `KKE_EDITOR_RUN=<frame>:<command>,...` opens its workspaces and panels (docs/EDITOR.md), so `scenes.txt` now has ten editor runs in the starter game: one for each workspace (code, scene, graph, procedural, animation, assets, ui), the settings and files side bars, the clip viewer on the Player, and a selection. They are 1280x720, 90 frames, about 25 s each on the llvm build. Game modules went from 22.0% to 29.3%. More panels (the Look, Watch, Level, Machine, Builder views, the Inspector) need their own `KKE_EDITOR_*` switches or `KKE_EDITOR_RUN` commands: the next gain is adding a run for each.
+
+One unit test fails on this build that is not a timing test: `DungeonPlaythrough.EveryRoomsChallengeCanBeDoneAndItsBarsOpen` ("easy seed 3: bars:6 never opened"). The four that fail at -O0 on timing (MpmWater.AnIceCubeKeepsItsShape, RigidBreakables.ABallCutsTheWallWhereItHits, ImpactFracture.ShardsAreSmallAtTheHitAndGrowAwayFromIt, PlayerGestures.CostPerFrame) are as before.

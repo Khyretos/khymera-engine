@@ -78,3 +78,16 @@ crowd_demo KKE_CROWD_VIEW=drone KKE_WINDOW=640x360 KKE_TARGET=software-gpu KKE_Q
 crowd_demo KKE_CROWD_VIEW=fly KKE_WINDOW=640x360 KKE_TARGET=software-gpu KKE_QUIT_AT_FRAME=30
 crowd_demo KKE_CROWD_VIEW=plaza KKE_WINDOW=640x360 KKE_TARGET=software-gpu KKE_QUIT_AT_FRAME=30
 crowd_demo KKE_CROWD_VIEW=block KKE_TOWN_REGION=dutch KKE_WINDOW=640x360 KKE_TARGET=software-gpu KKE_QUIT_AT_FRAME=30
+
+# --- The editor, in the starter game (KKE_EDITOR=1), one run a workspace and a few of its panels. The editor's panels
+# are about a third of the game-modules lines and only run when it is open. 1280x720, 90 frames, commands from frame 40.
+starter_game KKE_EDITOR=1 KKE_WINDOW=1280x720 KKE_TARGET=software-gpu KKE_QUIT_AT_FRAME=90 KKE_EDITOR_RUN=40:workspace.code
+starter_game KKE_EDITOR=1 KKE_WINDOW=1280x720 KKE_TARGET=software-gpu KKE_QUIT_AT_FRAME=90 KKE_EDITOR_RUN=40:workspace.scene
+starter_game KKE_EDITOR=1 KKE_WINDOW=1280x720 KKE_TARGET=software-gpu KKE_QUIT_AT_FRAME=90 KKE_EDITOR_RUN=40:workspace.graph
+starter_game KKE_EDITOR=1 KKE_WINDOW=1280x720 KKE_TARGET=software-gpu KKE_QUIT_AT_FRAME=90 KKE_EDITOR_RUN=40:workspace.procedural
+starter_game KKE_EDITOR=1 KKE_WINDOW=1280x720 KKE_TARGET=software-gpu KKE_QUIT_AT_FRAME=90 KKE_EDITOR_RUN=40:workspace.animation
+starter_game KKE_EDITOR=1 KKE_WINDOW=1280x720 KKE_TARGET=software-gpu KKE_QUIT_AT_FRAME=90 KKE_EDITOR_RUN=40:workspace.assets
+starter_game KKE_EDITOR=1 KKE_WINDOW=1280x720 KKE_TARGET=software-gpu KKE_QUIT_AT_FRAME=90 KKE_EDITOR_RUN=40:workspace.ui
+starter_game KKE_EDITOR=1 KKE_WINDOW=1280x720 KKE_TARGET=software-gpu KKE_QUIT_AT_FRAME=90 KKE_EDITOR_RUN=40:view.settings,45:view.files
+starter_game KKE_EDITOR=1 KKE_WINDOW=1280x720 KKE_TARGET=software-gpu KKE_QUIT_AT_FRAME=90 KKE_EDITOR_RUN=40:workspace.animation KKE_EDITOR_CLIP=Player:Idle_Loop KKE_EDITOR_CLIP_FRAME=12 KKE_EDITOR_CLIP_BONE=upperarm_r KKE_EDITOR_CLIP_TAB=fixes
+starter_game KKE_EDITOR=1 KKE_WINDOW=1280x720 KKE_TARGET=software-gpu KKE_QUIT_AT_FRAME=90 KKE_EDITOR_SELECT=@player
