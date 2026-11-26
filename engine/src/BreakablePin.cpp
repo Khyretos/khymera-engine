@@ -49,6 +49,25 @@ uint32_t nearestPresent(const RigidBreakables& rb, RigidBreakables::ObjectId obj
     return best;
 }
 
+// The piece still there that holds the pin's point in the object's own space (a piece cut from its old one shares
+// that space: a charge or a crack that cuts the piece before throwing it, RigidBreakables::chargeCut), wherever the
+// pieces have flown since; UINT32_MAX when none is within `reach` m of it there.
+uint32_t presentAtLocal(const RigidBreakables& rb, RigidBreakables::ObjectId object, const glm::vec3& local, float reach) {
+    const RigidFracture* f = rb.fracture(object);
+    if (!f) return UINT32_MAX;
+    uint32_t best = UINT32_MAX;
+    float bd = reach * reach;
+    for (uint32_t c = 0; c < uint32_t(f->chunks.size()); ++c) {
+        if (!rb.chunkPresent(object, c)) continue;
+        const glm::vec3 d = f->chunks[c].centre - local;
+        if (glm::dot(d, d) < bd) {
+            bd = glm::dot(d, d);
+            best = c;
+        }
+    }
+    return best;
+}
+
 } // namespace
 
 bool pinBreakable(const RigidBreakables& rb, RigidWorld::BodyId body, const glm::vec3& point, const glm::vec3& normal, BreakablePin& out) {
@@ -92,14 +111,18 @@ PinPose followPin(const RigidBreakables& rb, BreakablePin& pin) {
         return pose;
     }
     if (rb.version(pin.object) != pin.version && !rb.chunkPresent(pin.object, pin.chunk)) {
-        // Cut again or taken away: the nearest piece still there carries it on from where it was.
-        const uint32_t again = nearestPresent(rb, pin.object, pin.last);
-        if (again == UINT32_MAX) {
+        // Cut: the piece cut from it that holds the point carries it on, even if it has flown since the cut (MVP48:
+        // a C4 rides its piece). Taken away: the nearest piece still there carries it on from where it was.
+        const uint32_t child = presentAtLocal(rb, pin.object, pin.local, 0.3f);
+        if (child != UINT32_MAX) {
+            pin.chunk = child; // the same object space: local and localNormal hold
+        } else if (const uint32_t again = nearestPresent(rb, pin.object, pin.last); again != UINT32_MAX) {
+            anchorTo(rb, pin, again, pin.last, pin.lastNormal);
+        } else {
             pose.gone = true;
             pose.loose = true;
             return pose;
         }
-        anchorTo(rb, pin, again, pin.last, pin.lastNormal);
     }
     pin.version = rb.version(pin.object);
     const glm::mat4 toWorld = rb.chunkTransform(pin.object, pin.chunk);

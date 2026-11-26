@@ -44,7 +44,7 @@ function breakable.broken(id) end
 ---@return integer n Breakables
 function breakable.count() end
 
---- With a table, changes the settings it names (spot, width, widen, hits, open, tilt, burst, cut, maxThrough;
+--- With a table, changes the settings it names (spot, width, widen, hits, open, tilt, burst, spall, cut, maxThrough;
 --- a value outside its range is an error). Always returns every setting as {value, label, hint, min, max}, to
 --- show in a settings panel with its tooltip.
 ---@param settings? table e.g. {hits = 5, burst = 9}
@@ -68,7 +68,7 @@ function breakable.flying(minSpeed) end
 ---@param dir Vec The way of the blow, into what is hit (need not be unit length)
 ---@param impulse? number How hard, newton-seconds: harder cuts more round the hit (0..1e9) (default 500000)
 ---@param reach? number Metres: how near pos a held piece must be (0..10) (default 0.5)
----@return table|nil result {hits, depth (0..1 through), through, cut, cracked, flew, breakable}, nil when nothing breakable is in reach
+---@return table|nil result {hits, depth (0..1 through), through, cut, cracked, flew, spalled (of flew, thrown back out of the hit face), breakable}, nil when nothing breakable is in reach
 function breakable.hit(pos, dir, impulse, reach) end
 
 --- The number of pieces the breakable is in.

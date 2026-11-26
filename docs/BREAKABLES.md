@@ -312,7 +312,11 @@ PC batch 34: a C4 threw at most 5 pieces). Stuck on (within `blastContact`),
 it clears every bond within `chargeCore` (0.6) x its radius and throws that
 whole core at its full push; `chargeBack` (0.4) of it goes back out of the
 charge's own face, the rest through the wall, all lifted by `chargeLift`
-(0.35). A charge a little way off (a C4 that landed on the ground by the
+(0.35). Before it throws, it cuts the pieces of its core (within `blastContact` of the charge) to about
+`chargeCut` (0.15 m), as a sledge's crack is cut, whether the object has real fracture on or not, so a C4 on a
+wall of 0.45 m pieces throws a spray of rubble, not ten slabs (test
+`ScriptBreakables.AChargeCutsItsCoreToRubbleBeforeItThrowsIt`; 0: the pieces it has). A pin on a cut piece
+(`breakable.pin`, kke/BreakablePin.h) goes on with the piece cut from it that holds its point. A charge a little way off (a C4 that landed on the ground by the
 wall) still counts while one of the wall's pieces is within `chargeReach`
 (0.65) x its radius: 1.56 m for a C4 of 2.4 m, 0.91 m for a grenade of
 1.4 m. Its core is then round the wall's nearest piece and shrinks to half
@@ -492,6 +496,9 @@ crack picture:
 3. Once the crack is through, the next hit on the spot breaks every bond of its pieces and throws them along
    the blow at `burst` m/s (as a blast with a dir: a cone round it, kept going for `burstHold`). Nothing leaves
    the wall before that. Thicker than `maxThrough`, it never goes through.
+   The front third of the crack (`spall`, 0.45) instead bursts back out of the hit face at `spall` x `burst`,
+   spread wide, so the hitter sees the wall burst, not only a hole (test
+   `ScriptBreakables.ASledgeBreakOutBurstsBackAtTheHitterToo`; 0: everything goes through).
 
 A hit within `spot` of an earlier crack (from about the same side) deepens that crack; further off it starts
 another. The settings are engine-wide (`RigidBreakables::crack`; Lua `breakable.crack{...}`), and

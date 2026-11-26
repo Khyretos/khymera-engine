@@ -351,6 +351,42 @@ std::vector<uint32_t> RigidBreakables::cutChunk(Object& o, uint32_t c, const Imp
     return out;
 }
 
+// A charge with a push stuck on or lying against an object (within blastContact m of a piece) cuts the pieces of its
+// core (chargeCore x its radius) to about chargeCut, as crackHit does, so what it throws is rubble, not a few slabs.
+void RigidBreakables::cutRoundCharges(ObjectId id, Object& o, const std::vector<Blast>& blasts) {
+    if (o.follower) return;
+    Options::Fracture& F = o.options.fracture;
+    for (const Blast& b : blasts) {
+        if (b.push <= 0.0f || glm::dot(b.dir, b.dir) > 0.0f) continue; // a hammer's burst cuts with its crack
+        const float core = chargeCore * b.radius;
+        if (!(core >= 2.0f * chargeCut)) continue;
+        const size_t bodies = o.bodies.size(); // cutting adds bodies only by splitting later
+        for (size_t k = 0; k < bodies; ++k) {
+            const glm::mat4 inv = glm::inverse(m_world.transform(o.bodies[k].body));
+            const glm::vec3 local = glm::vec3(inv * glm::vec4(b.point, 1.0f));
+            float nearest = 1e30f;
+            for (uint32_t c : o.bodies[k].chunks) {
+                glm::vec3 lo, hi;
+                boundsOf(o.fracture.chunks[c].hull, lo, hi);
+                nearest = std::min(nearest, boxDistance(local, lo, hi));
+            }
+            if (nearest > blastContact) continue;
+            const Options::Fracture keep = F;
+            F.smallest = chargeCut;
+            F.smallestPiece = std::min(F.smallestPiece, 0.5f * chargeCut);
+            F.maxReach = core;
+            F.chunksPerHit = std::max<size_t>(F.chunksPerHit, 12);
+            F.extent = 1.0f;      // cut the core, not past it
+            F.growth = std::min(F.growth, 0.15f); // the pieces stay rubble out to the core's edge
+            F.piecesPerHit = 60;  // a charge's cost stays in a frame
+            m_forceCut = true;
+            fractureBody(id, o, k, local, o.fracture.centreOf(o.bodies[k].chunks) - local, std::max(b.impulse, 1.0f), 0.0f, core, 0.0f, F.hitterYoung);
+            m_forceCut = false;
+            F = keep;
+        }
+    }
+}
+
 size_t RigidBreakables::fractureBody(ObjectId id, Object& o, size_t index, const glm::vec3& local, const glm::vec3& localDir, float impulse, float speed,
                                      float reach, float contactRadius, float hitterYoung, float* crater) {
     const Options::Fracture& F = o.options.fracture;
@@ -536,6 +572,7 @@ const std::vector<RigidBreakables::CrackField>& RigidBreakables::crackFields() {
         { "open", "Crack opening", "Metres the cracked pieces are pushed in at the middle of the crack. Bigger: wider, darker splits.", 0.0f, 0.1f, &CrackSettings::open },
         { "tilt", "Piece tilt", "Degrees the cracked pieces are tipped, so the splits between them catch the light. 0: pushed straight in.", 0.0f, 30.0f, &CrackSettings::tilt },
         { "burst", "Break-out speed", "Metres a second the pieces fly at when a crack that is through is hit again.", 0.0f, 40.0f, &CrackSettings::burst },
+        { "spall", "Break-out towards you", "Share of the break-out speed the front third of the crack flies back out of the hit face at, spread wide (the rest goes through). 0: everything goes through, the hitter sees only the hole.", 0.0f, 1.0f, &CrackSettings::spall },
         { "cut", "Crack: smallest piece", "Metres: the size of the pieces a hit cuts at its middle (bigger further out). 0: no cutting, the crack uses the pieces the object has.", 0.0f, 0.5f, &CrackSettings::cut },
         { "maxThrough", "Thickest to go through", "Metres: a crack never goes through anything thicker than this (a bunker, a dam); it only cracks.", 0.05f, 5.0f, &CrackSettings::maxThrough },
     };
@@ -642,6 +679,7 @@ RigidBreakables::CrackHit RigidBreakables::crackHit(const glm::vec3& worldPoint,
             o.cracked[c] = 0;
             o.crackMove[c] = glm::mat4(1.0f);
         }
+        const glm::vec3 spotPoint = spot->point; // the spot goes now
         o.cracks.erase(o.cracks.begin() + (spot - o.cracks.data()));
         const glm::vec3 swing = glm::normalize(dirIn);
         split(id, o, index, worldPoint, glm::vec3(0.0f), 0.0f);
@@ -649,9 +687,15 @@ RigidBreakables::CrackHit RigidBreakables::crackHit(const glm::vec3& worldPoint,
             if (p.fixed || p.chunks.empty() || !isLoose[p.chunks.front()]) continue;
             const glm::vec3 at = glm::vec3(m_world.transform(p.body) * glm::vec4(o.fracture.centreOf(p.chunks), 1.0f));
             const glm::vec3 d = at - worldPoint;
-            // Along the swing, spread by where the piece is round the hit (as a blast with a dir).
-            const glm::vec3 to = glm::normalize(swing * blastCone + (d - swing * glm::dot(d, swing)) + glm::vec3(0.0f, 0.15f, 0.0f));
-            const float speed = K.burst * (0.8f + 0.4f * crackNoise(p.chunks.front(), 7u));
+            const glm::vec3 side = d - swing * glm::dot(d, swing);
+            // The front third of the crack spalls back out of the hit face, spread wide (as concrete and brick do
+            // under a sledge: the face bursts towards the hitter, the core is punched through); the rest flies along
+            // the swing, spread by where it is round the hit (as a blast with a dir).
+            const bool front = K.spall > 0.0f && glm::dot(o.fracture.centreOf(p.chunks) - spotPoint, axis) < thick / 3.0f;
+            const glm::vec3 to = front ? glm::normalize(-swing + 1.5f * side / std::max(radius, 0.05f) + glm::vec3(0.0f, 0.35f, 0.0f))
+                                       : glm::normalize(swing * blastCone + side + glm::vec3(0.0f, 0.15f, 0.0f));
+            const float speed = K.burst * (front ? K.spall : 1.0f) * (0.8f + 0.4f * crackNoise(p.chunks.front(), 7u));
+            if (front) ++out.spalled;
             m_world.addImpulse(p.body, to * (m_world.mass(p.body) * speed), at);
             if (burstHold > 0.0f) m_bursting.push_back({ p.body, to, speed, burstHold, std::max(burstHold, burstQuiet) });
             if (o.options.singlesAreDebris && p.chunks.size() == 1 && !p.rubble) {

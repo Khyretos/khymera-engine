@@ -215,7 +215,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [A press and a hold on one button clash](controls/press-and-hold-clash.md) | technique | 131 | The crane cab toggled before every rebuild: Y was both 'interact' (press) and 'start again' (hold), and the press fires the moment the hold starts. |
 | [A second local player is a second copy of the same player](controls/second-player-is-a-second-module.md) | technique | 179 | The dungeon demo had one player (the starter game's PlayerModule); a friend on a second controller could not play. |
 
-### destruction (23)
+### destruction (25)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -225,6 +225,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [A bullet that goes through a pane breaks it where it hits](destruction/bullets-break-glass.md) | fix | 218, 218c | A bullet went through a glass pane (tracer line on to the floor) and the pane stayed whole, no hole, no shards. |
 | [A C4 charge has a blast radius, not only a hole](destruction/c4-blast-reaches-round-it.md) | fix | 218, 218e | A C4 charge cut an oval hole where it sat and hurt nothing else: pieces, crates and balls next to it stood still. |
 | [A charge stuck on a wall bursts its whole core both ways, not a puncture](destruction/c4-bursts-its-whole-core.md) | fix | 218, 225 | PC batch 34 (CB, zz_c4): the C4 stuck, fireball and ring, but at most 5 pieces flew: more of a puncture than a burst. Only the bonds its impulse broke let go, and pieces further out got a push that faded to nothing at the edge. |
+| [A C4 cuts its core to rubble before it throws it](destruction/c4-cuts-its-core-to-rubble.md) | fix | 218, 225 | Cloud CB film 2026-11-26 (b57, PROOF=c4throw): flash, sparks and the player knocked down, but the C4 on a brick panel (pieces 0.45 m) threw about ten big slabs that lay within a few metres. Kees's 'pieces everywhere' was not there. |
 | [A charge on a wall breaks bonds round its core, not its whole radius](destruction/c4-hole-round-the-charge.md) | fix | 218, 225 | CB b36: a C4 stuck about 1 m up a 3 m wall left a hole from the ground to the beam that looked centred far above the charge. |
 | [A tool's foot rests on the highest thing under all of it, not under one ray](destruction/chisel-rests-on-top.md) | fix | 189 | The jackhammer's chisel went into the street instead of standing on top of it. It now rests on the highest surface under its whole foot and never sinks below it. |
 | [Cutting a piece that turns out not worth cutting must not pop dust it never pushed](destruction/dust-rollback-popped-too-many.md) | fix | 218, 218h | The destruction demo died after many explosions with munmap_chunk(): invalid pointer; the PC's address checking named RigidBreakables::cutChunk, a 12-byte write 12 bytes before a block, in dust.push_back. |
@@ -233,6 +234,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Walls break where they are hit (real-time fracture)](destruction/real-fracture-where-hit.md) | fix | 144, 144b, 144c | Breaking used pre-cut pieces. Kees sent two papers and asked for objects that split where hit, with crack shapes and pieces that depend on the impact and the material. |
 | [Broken pieces are walk-through only while they fall; at rest they are solid](destruction/rubble-at-rest-is-solid.md) | fix | 218 | After a wall broke (destruction demo, Chaos Buddies), the player walked through the pieces: couldn't stand on them, step over them or pick them up, and rays didn't see them. |
 | [Rubble settles and goes quiet within seconds](destruction/rubble-goes-quiet.md) | fix | 132, 132b, 132d | After the implosion about 370 rubble bodies stayed awake and made 20 to 60 loud contacts a second for 83 s (2840 impact sounds in two idle minutes). |
+| [A sledge's last hit bursts the face back at you; the core goes through](destruction/sledge-face-bursts-back-at-you.md) | fix | 218, 225 | Cloud CB film 2026-11-26 (b57, PROOF=hammer): hits 1-4 grew a visible crack ring, hit 5 threw 104 pieces, but all of them along the swing, through the wall. From the camera behind the hitter the last hit only opened a hole; Kees's 'bursts out' was not seen. |
 | [A wall's own thrown pieces and their crumbs are no blow on that wall](destruction/sledge-hole-stays-crack-size.md) | fix | 218, 224 | PC b39: after the 5th sledge hit the hole ran up to the concrete panel's top edge, with an open seam to its right edge. |
 | [Jackhammer street holds 60 fps with many loose pieces](destruction/street-holds-60-fps.md) | fix | 132c | The jackhammer street fell to 47-56 fps (18-21 ms) once many pieces were loose, and the breaker was a grey box. |
 | [Destruction tools are obvious and physical: real guns, bullets, prompts](destruction/tools-are-obvious-and-physical.md) | fix | 132 | Kees did not know how to set off the grenade or the C4, the guns were not the Synty models, there were no physical bullets, some decals were missing and some stones never broke. |

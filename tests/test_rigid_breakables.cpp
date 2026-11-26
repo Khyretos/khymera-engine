@@ -640,6 +640,7 @@ TEST(ScriptBreakables, AChargeOnAWallBlowsItsPiecesOut) {
     kke::RigidWorld w(single());
     ground(w);
     kke::ScriptBreakables sb(w);
+    sb.rigid().chargeCut = 0.0f; // follows the wall's own pieces by index: no cutting (AChargeCutsItsCoreToRubbleBeforeItThrowsIt has that)
     kke::ScriptVM vm;
     sb.bind(vm);
     auto err = [&] { return vm.errors().empty() ? std::string() : vm.errors().back().message; };
@@ -722,6 +723,7 @@ TEST(ScriptBreakables, AChargeOnAWallBurstsItsWholeCore) {
         kke::RigidWorld w(single());
         ground(w);
         kke::ScriptBreakables sb(w);
+        sb.rigid().chargeCut = 0.0f; // follows the wall's own pieces by index: no cutting (AChargeCutsItsCoreToRubbleBeforeItThrowsIt has that)
         kke::ScriptVM vm;
         sb.bind(vm);
         EXPECT_TRUE(vm.runString(kCbWall, "level.lua"));
@@ -780,6 +782,65 @@ TEST(ScriptBreakables, AChargeOnAWallBurstsItsWholeCore) {
     EXPECT_GE(furthest, 5.0f) << "far out";
 }
 
+// Kees (TASKS.md, destruction feel): C4 is an explosion that throws pieces everywhere. Cloud CB film 2026-11-26
+// (b57, PROOF=c4throw): the C4 on a brick panel (pieces 0.45 m) threw about ten big slabs. A charge against an
+// object now cuts its core to about chargeCut first (as a sledge's crack is cut), so it throws a spray of rubble.
+TEST(ScriptBreakables, AChargeCutsItsCoreToRubbleBeforeItThrowsIt) {
+    struct Out { int thrown = 0; float biggest = 0.0f, furthest = 0.0f; double stands = 0.0; };
+    auto run = [](float cut) {
+        Out r;
+        kke::RigidWorld w(single());
+        ground(w);
+        kke::ScriptBreakables sb(w);
+        kke::ScriptVM vm;
+        sb.bind(vm);
+        EXPECT_TRUE(vm.runString(kCbWall, "level.lua"));
+        auto step = [&](int n) {
+            for (int i = 0; i < n; ++i) {
+                w.step(1.0f / 60.0f);
+                sb.update(1.0f / 60.0f, w.takeContacts());
+            }
+        };
+        step(90);
+        sb.rigid().chargeCut = cut;
+        const uint32_t id = 1;
+        EXPECT_TRUE(vm.runString("breakable.blast(Vec(0, 1.3, -0.2), 2.4, 3000000, 9)", "level.lua")); // CB's C4
+        step(90);
+        const kke::RigidFracture* f = sb.rigid().fracture(id);
+        double all = 0.0, held = 0.0;
+        std::vector<kke::RigidWorld::BodyId> seen;
+        for (uint32_t c = 0; c < f->chunks.size(); ++c) {
+            const kke::RigidWorld::BodyId b = sb.rigid().bodyOf(id, c);
+            if (b == kke::RigidWorld::kNoBody) continue;
+            all += double(f->chunks[c].volume);
+            if (sb.rigid().chunkHeld(id, c)) {
+                held += double(f->chunks[c].volume);
+                continue;
+            }
+            const glm::vec3 at = glm::vec3(sb.rigid().chunkTransform(id, c) * glm::vec4(f->chunks[c].centre, 1.0f));
+            if (std::abs(at.z) < 0.6f) continue; // fell where it was
+            r.furthest = std::max(r.furthest, glm::length(glm::vec2(at.x, at.z)));
+            if (std::find(seen.begin(), seen.end(), b) != seen.end()) continue;
+            seen.push_back(b);
+            ++r.thrown;
+            float v = 0.0f;
+            for (uint32_t d = 0; d < f->chunks.size(); ++d)
+                if (sb.rigid().bodyOf(id, d) == b) v += f->chunks[d].volume;
+            r.biggest = std::max(r.biggest, std::cbrt(v));
+        }
+        r.stands = held / std::max(all, 1e-9);
+        return r;
+    };
+    const Out slabs = run(0.0f), rubble = run(0.15f);
+    std::printf("[ c4 rubble ] without the cut: %d pieces thrown over 0.6 m, biggest %.2f m, furthest %.1f m, %.0f%% stands; "
+                "cut to 0.15 m: %d, biggest %.2f m, furthest %.1f m, %.0f%% stands\n",
+                slabs.thrown, double(slabs.biggest), double(slabs.furthest), slabs.stands * 100.0, rubble.thrown, double(rubble.biggest),
+                double(rubble.furthest), rubble.stands * 100.0);
+    EXPECT_GE(rubble.thrown, 2 * slabs.thrown) << "a spray of rubble, not a few slabs";
+    EXPECT_GE(rubble.furthest, 5.0f) << "everywhere: far out";
+    EXPECT_GT(rubble.stands, slabs.stands - 0.1) << "the hole stays about as big";
+}
+
 // Coordinator 2026-11-25 (CB b36 film): a C4 stuck on a wall left a hole centred well above the charge, up to the top of the wall.
 // Cause: every bond within the charge's whole radius (2.4 m) broke, so a 3 m wall was freed from the ground to the
 // beam; freed pieces below lay where they were, those above fell. Now a charge against the wall breaks bonds within
@@ -791,6 +852,7 @@ TEST(ScriptBreakables, AChargeHoleIsCentredOnTheCharge) {
         kke::RigidWorld w(single());
         ground(w);
         kke::ScriptBreakables sb(w);
+        sb.rigid().chargeCut = 0.0f; // follows the wall's own pieces by index: no cutting (AChargeCutsItsCoreToRubbleBeforeItThrowsIt has that)
         kke::ScriptVM vm;
         sb.bind(vm);
         // Standing on the ground (CB's walls): the bottom row is held by the ground (anchor).
@@ -894,6 +956,7 @@ TEST(ScriptBreakables, ACrackedWallIsSolidAndABlastInsideItThrowsItsPiecesOut) {
         kke::RigidWorld w(single());
         ground(w);
         kke::ScriptBreakables sb(w);
+        sb.rigid().chargeCut = 0.0f; // follows the wall's own pieces by index: no cutting (AChargeCutsItsCoreToRubbleBeforeItThrowsIt has that)
         kke::ScriptVM vm;
         sb.bind(vm);
         auto err = [&] { return vm.errors().empty() ? std::string() : vm.errors().back().message; };
@@ -1132,6 +1195,73 @@ TEST(ScriptBreakables, HammerHitsFractureTheSpotDeeperUntilItBreaksOut) {
     EXPECT_FALSE(vm.runString("breakable.crack { nope = 1 }", "level.lua"));
     ASSERT_TRUE(vm.runString("local c = breakable.crack { hits = 6 } assert(c.hits.value == 6 and c.hits.hint ~= '')", "level.lua")) << err();
     EXPECT_FLOAT_EQ(sb.rigid().crack.hits, 6.0f);
+}
+
+// Kees 2026-11-24 (TASKS.md, destruction feel): the sledgehammer's last hit BURSTS the pieces outward. Cloud CB
+// film 2026-11-26 (b57): all 104 pieces went along the swing, through the wall, so from behind the hitter the
+// 5th hit only opened a hole. The front third of the crack now spalls back out of the hit face, wide and slower
+// (CrackSettings::spall), the rest still goes through.
+TEST(ScriptBreakables, ASledgeBreakOutBurstsBackAtTheHitterToo) {
+    for (const float spall : { 0.45f, 0.0f }) {
+        kke::RigidWorld w(single());
+        ground(w);
+        kke::ScriptBreakables sb(w);
+        kke::ScriptVM vm;
+        sb.bind(vm);
+        ASSERT_TRUE(vm.runString(kCbWall, "level.lua"));
+        // CB's sledgehammer settings (items.lua)
+        ASSERT_TRUE(vm.runString("breakable.crack { hits = 4, burst = 7, width = 0.3, widen = 0.35, spot = 0.7 }", "level.lua"));
+        sb.rigid().crack.spall = spall;
+        auto step = [&](int n) {
+            for (int i = 0; i < n; ++i) {
+                w.step(1.0f / 60.0f);
+                sb.update(1.0f / 60.0f, w.takeContacts());
+            }
+        };
+        step(90);
+        const uint32_t id = 1;
+        const kke::RigidFracture* f = sb.rigid().fracture(id);
+        ASSERT_NE(f, nullptr);
+        kke::RigidBreakables::CrackHit h;
+        for (int hit = 1; hit <= 5; ++hit) {
+            h = sb.rigid().crackHit(glm::vec3(0.2f, 1.3f, -0.15f), glm::vec3(0.3f, -0.2f, 1.0f), 5.0e5f, 0.4f); // the wall's face is z = -0.15
+            if (hit < 5) step(40);
+        }
+        ASSERT_GT(h.flew, 20u) << "the 5th hit breaks the crack out";
+        float fastestBack = 0.0f;
+        step(2);
+        for (uint32_t c = 0; c < f->chunks.size(); ++c) {
+            const kke::RigidWorld::BodyId b = sb.rigid().bodyOf(id, c);
+            if (b == kke::RigidWorld::kNoBody || sb.rigid().chunkHeld(id, c)) continue;
+            if (w.velocity(b).z < 0.0f) fastestBack = std::max(fastestBack, glm::length(w.velocity(b)));
+        }
+        step(118);
+        int back = 0, through = 0;
+        float left = 0.0f, right = 0.0f;
+        for (uint32_t c = 0; c < f->chunks.size(); ++c) {
+            if (sb.rigid().bodyOf(id, c) == kke::RigidWorld::kNoBody || sb.rigid().chunkHeld(id, c)) continue;
+            const glm::vec3 at = glm::vec3(sb.rigid().chunkTransform(id, c) * glm::vec4(f->chunks[c].centre, 1.0f));
+            if (at.z < -0.5f) {
+                ++back;
+                left = std::min(left, at.x - 0.2f);
+                right = std::max(right, at.x - 0.2f);
+            }
+            if (at.z > 0.6f) ++through;
+        }
+        std::printf("[ sledge ] spall %.2f: %zu thrown, %zu spalled; after 2 s %d on the hitter's side (%.1f to %.1f m across, fastest %.1f m/s), "
+                    "%d through\n", double(spall), h.flew, h.spalled, back, double(left), double(right), double(fastestBack), through);
+        if (spall > 0.0f) {
+            EXPECT_GE(h.spalled, h.flew / 5) << "the face bursts towards the hitter";
+            EXPECT_LE(h.spalled, h.flew * 3 / 5) << "most of it is still punched through";
+            EXPECT_GE(back, int(h.spalled) / 2) << "they land on the hitter's side";
+            EXPECT_GT(right - left, 1.5f) << "spread wide, not a stream";
+            EXPECT_LT(fastestBack, 5.0f) << "slower than the core (and than CB's 6 m/s stone knock-out)";
+            EXPECT_GE(through, int(h.flew - h.spalled) / 2) << "the core still goes through";
+        } else {
+            EXPECT_EQ(h.spalled, 0u);
+            EXPECT_LE(back, 2) << "spall 0: all go through";
+        }
+    }
 }
 
 // PC b39 (2026-11-25): the destruction demo's concrete panel (2.4 x 2.4 x 0.2 m, pieces 0.3 m, standing on the

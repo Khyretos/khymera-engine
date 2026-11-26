@@ -262,6 +262,8 @@ public:
         float open = 0.025f;  // m: how far the cracked pieces are pushed in at the middle of the crack
         float tilt = 7.0f;    // degrees: how far they are tipped, so the splits between them catch the light
         float burst = 7.0f;   // m/s: how fast the pieces fly once the crack is through and it is hit again
+        float spall = 0.45f;  // the front of the crack (its first third) bursts back out of the hit face at this share of
+                              // `burst`, spread wide, the rest goes through: the hitter sees it burst (0: all go through)
         float cut = 0.1f;     // m: the smallest pieces a hit cuts at its middle (0: no cutting, the pieces it has)
         float maxThrough = 0.6f; // m: thicker than this, a crack never goes through (a dam, a bunker)
     };
@@ -285,6 +287,7 @@ public:
         size_t cut = 0;        // new pieces cut by this hit
         size_t cracked = 0;    // pieces in the crack now
         size_t flew = 0;       // pieces broken out and thrown (the hit after it went through)
+        size_t spalled = 0;    // of those, thrown back out of the hit face (CrackSettings::spall)
     };
     // A hit at a world point on the surface, going `dir` (into the object, need not be unit), with `impulse`
     // (N s, for the cut). The object is the one with a piece nearest the point, within `reach` m.
@@ -448,6 +451,10 @@ public:
     // plus how far it stands off the object (up to blastContact), not its whole blast radius; 0: the whole radius
     // (before 2026-11-25). Its push still reaches the whole radius.
     float chargeRim = 0.6f;
+    // A charge with a push against an object first cuts the pieces of its core to about this size (m), as a
+    // sledge's crack does, whether the object has real fracture on or not: a C4 on a CB wall (pieces 0.45 m)
+    // threw about ten big slabs, now a spray of rubble (cloud film 2026-11-26). 0: it throws the pieces it has.
+    float chargeCut = 0.15f;
     float chargeLift = 0.35f;
     // ... and keeps what it throws going its way for this long (s), so the neighbours it leaves can't
     // hold it by friction where it stood. 0 = only the push.
@@ -582,6 +589,7 @@ private:
     void restPieces(float dt); // restAfter: slow loose pieces made still one by one
     void removeFallen();       // removeBelow
     void solidifyRubble(float dt); // Options::solidAfter: rubble at rest becomes solid
+    void cutRoundCharges(ObjectId id, Object& o, const std::vector<Blast>& blasts); // chargeCut
     size_t fractureBody(ObjectId id, Object& o, size_t body, const glm::vec3& local, const glm::vec3& localDir, float impulse, float speed, float reach,
                         float contactRadius, float hitterYoung, float* crater = nullptr);
     // Cuts one chunk along an impact pattern into new chunks (their ids returned), adding the cut's dust.

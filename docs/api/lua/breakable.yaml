@@ -57,7 +57,7 @@ functions:
   - {name: dir, type: Vec, doc: "The way of the blow, into what is hit (need not be unit length)"}
   - {name: impulse, type: number, optional: true, default: "500000", doc: "How hard, newton-seconds: harder cuts more round the hit (0..1e9)"}
   - {name: reach, type: number, optional: true, default: "0.5", doc: "Metres: how near pos a held piece must be (0..10)"}
-  returns: [{name: result, type: table|nil, doc: "{hits, depth (0..1 through), through, cut, cracked, flew, breakable}, nil when nothing breakable is in reach"}]
+  returns: [{name: result, type: table|nil, doc: "{hits, depth (0..1 through), through, cut, cracked, flew, spalled (of flew, thrown back out of the hit face), breakable}, nil when nothing breakable is in reach"}]
   errors: ["dir not a direction"]
   example: |
     local r = breakable.hit(wall.pos, wall.normal * -1, 500000)
@@ -65,7 +65,7 @@ functions:
 - name: crack
   tip: How breakable.hit cracks things, each setting with its label, meaning and range.
   doc: |
-    With a table, changes the settings it names (spot, width, widen, hits, open, tilt, burst, cut, maxThrough;
+    With a table, changes the settings it names (spot, width, widen, hits, open, tilt, burst, spall, cut, maxThrough;
     a value outside its range is an error). Always returns every setting as {value, label, hint, min, max}, to
     show in a settings panel with its tooltip.
   params:

@@ -490,7 +490,7 @@ void ScriptBreakables::bind(ScriptVM& vm) {
         lua_pushinteger(L, lua_Integer(m_rigid.blast(std::vector<RigidBreakables::Blast>{ blast })));
         return 1;
     });
-    // breakable.hit(pos, dir [, impulse = 5e5 [, reach = 0.5]]) -> {hits, depth, through, cut, cracked, flew, breakable} or nil:
+    // breakable.hit(pos, dir [, impulse = 5e5 [, reach = 0.5]]) -> {hits, depth, through, cut, cracked, flew, spalled, breakable} or nil:
     // a blow that cracks what it lands on for real, more with every hit on the same spot, and once the crack is
     // through, breaks its pieces out along dir (a sledgehammer, a pickaxe). Tune it with breakable.crack{...}.
     vm.registerFunction("breakable", "hit", [this](lua_State* L) {
@@ -517,11 +517,13 @@ void ScriptBreakables::bind(ScriptVM& vm) {
         lua_setfield(L, -2, "cracked");
         lua_pushinteger(L, lua_Integer(h.flew));
         lua_setfield(L, -2, "flew");
+        lua_pushinteger(L, lua_Integer(h.spalled));
+        lua_setfield(L, -2, "spalled");
         lua_pushinteger(L, lua_Integer(h.object));
         lua_setfield(L, -2, "breakable");
         return 1;
     });
-    // breakable.crack([{spot, width, widen, hits, open, tilt, burst, cut, maxThrough}]) -> the settings now, each
+    // breakable.crack([{spot, width, widen, hits, open, tilt, burst, spall, cut, maxThrough}]) -> the settings now, each
     // {value, label, hint, min, max}: how breakable.hit cracks things, for every script (values outside the range are an error).
     vm.registerFunction("breakable", "crack", [this](lua_State* L) {
         const auto& fields = RigidBreakables::crackFields();
@@ -531,7 +533,7 @@ void ScriptBreakables::bind(ScriptVM& vm) {
                 lua_pop(L, 1);
                 const char* key = lua_type(L, -1) == LUA_TSTRING ? lua_tostring(L, -1) : "?";
                 if (std::none_of(fields.begin(), fields.end(), [key](const RigidBreakables::CrackField& f) { return std::string_view(f.key) == key; }))
-                    return luaL_error(L, "breakable.crack: no setting '%s' (spot, width, widen, hits, open, tilt, burst, cut, maxThrough)", key);
+                    return luaL_error(L, "breakable.crack: no setting '%s' (spot, width, widen, hits, open, tilt, burst, spall, cut, maxThrough)", key);
             }
             for (const RigidBreakables::CrackField& f : fields) {
                 lua_getfield(L, 1, f.key);

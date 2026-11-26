@@ -1109,6 +1109,10 @@ size_t RigidBreakables::blast(const std::vector<Blast>& blasts) {
                     fractureBody(id, o, k, local, into, b.impulse, 0.0f, std::min(0.35f * b.radius, o.options.fracture.maxReach), 0.0f, 0.0f);
                 }
             m_fractureMs += fw.ms();
+        } else if (chargeCut > 0.0f) {
+            Stopwatch fw;
+            cutRoundCharges(id, o, blasts);
+            m_fractureMs += fw.ms();
         }
         // Each body's bonds, in its own space, for every blast; bodies that
         // broke are split afterwards, once each.
