@@ -132,8 +132,16 @@ timer.Create("cb.rival.doors", 0.3, 0, function()
   end
 end)
 
-timer.Create("cb.rival.nav", 2, 0, function()
-  for i = #blockers, 1, -1 do
+-- A slice each tick, a full pass about every 2 s (all at once was a 3-4 ms
+-- frame every 2 s: cloud KKE_LUA_SLOW_MS, 2026-11-26).
+local navCursor, navFrom = 0, kke.time() + 2 -- the first look 2 s in, as the timer had it
+hook.Add("Think", "cb.rival.nav", function()
+  if kke.time() < navFrom then return end
+  for _ = 1, math.ceil(#blockers / 120) do
+    if #blockers == 0 then return end
+    navCursor = navCursor - 1
+    if navCursor < 1 or navCursor > #blockers then navCursor = #blockers end
+    local i = navCursor
     local b = blockers[i]
     -- across the thin side, at waist height
     local sz = b.part or b.size

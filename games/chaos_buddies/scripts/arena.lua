@@ -426,8 +426,15 @@ shared.cb.wires = {}
 for _, st in ipairs(standing) do
   if st.part.kind == "wire" then shared.cb.wires[#shared.cb.wires + 1] = st end
 end
-timer.Create("cb.arena.gone", 2, 0, function()
-  for _, s in ipairs(standing) do
+-- A slice each tick, a full pass about every 2 s: all of them at once every
+-- 2 s was a 2-3 ms frame (cloud KKE_LUA_SLOW_MS, 2026-11-26).
+local goneCursor, goneFrom = 0, kke.time() + 2 -- the first look 2 s in, as the timer had it
+hook.Add("Think", "cb.arena.gone", function()
+  local n = #standing
+  if n == 0 or kke.time() < goneFrom then return end
+  for _ = 1, math.ceil(n / 120) do
+    goneCursor = goneCursor % n + 1
+    local s = standing[goneCursor]
     if not s.gone then
       local sz = s.size
       local across = sz.x < sz.z and Vec(1, 0, 0) or Vec(0, 0, 1)
