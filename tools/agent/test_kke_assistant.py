@@ -431,3 +431,25 @@ class OwnPaths(unittest.TestCase):
             self.assertEqual(f(path="docs/ASSISTANT.md")["path"], "docs/ASSISTANT.md")  # the engine's own file stays
             self.assertEqual(f(path="scripts/nothing.lua")["path"], "scripts/nothing.lua")
             self.assertEqual(f(name="coin_pickup")["name"], "coin_pickup")
+
+    def test_an_assistant_highlight_has_no_timer(self):
+        seen = {}
+        real = kke_assistant.kke_agent.call
+        kke_assistant.kke_agent.call = lambda name, **a: seen.update(a) or {"ok": True}
+        try:
+            kke_assistant.run_engine_tool("highlight", {"file": "docs/ASSISTANT.md", "line": 1, "seconds": 3}, None, 7851)
+        finally:
+            kke_assistant.kke_agent.call = real
+        self.assertNotIn("seconds", seen)  # it stays until the person clicks it (task 236)
+        self.assertEqual(seen.get("port"), 7851)
+
+    def test_a_project_outside_the_engine_folder_gets_full_paths(self):
+        # A download's projects live in the person's own folder: the editor could not read "../../home/..." (task 236).
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            p = pathlib.Path(tmp).resolve()
+            (p / "scripts").mkdir()
+            (p / "scripts" / "player_jump.lua").write_text("x")
+            got = kke_assistant.own_paths(str(p), {"file": "scripts/player_jump.lua"})["file"]
+            self.assertEqual(got, str(p / "scripts" / "player_jump.lua"))
+            self.assertFalse(got.startswith(".."))

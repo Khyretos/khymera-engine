@@ -113,7 +113,7 @@ void EditorModule::codeAiStrip(const std::string& path, const std::string& text,
             assistantStart("In " + where + ", " + lines + ":\n```\n" + linesText(text, m_aiAskLine, m_aiAskEnd) + "```\n" + m_aiAskBuf +
                                "\nPropose the change with the `suggest` tool on " + where + " " + std::to_string(m_aiAskLine) + " to " +
                                std::to_string(m_aiAskEnd) + " (do not write the file yourself).",
-                           {});
+                           {}, "Ctrl+I on " + where + " " + lines + ": " + m_aiAskBuf);
             showAssistant();
             m_aiAskOpen = false;
             m_status = "Asked the assistant: its suggestion shows above the code";

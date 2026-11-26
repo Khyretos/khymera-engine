@@ -452,7 +452,7 @@ public:
     // Draws the start screen; true while it is shown.
     [[nodiscard]] bool startScreen();
     // Sends what was said (typed, or `audio`: a .wav the speech server transcribes) as the next turn.
-    void assistantStart(const std::string& said, const std::string& audio);
+    void assistantStart(const std::string& said, const std::string& audio, const std::string& shown = {}); // shown: what the chat lists instead of `said`
     // F1: the Docs panel on the word at the Code view's cursor, or on the picked node's function in the Node Graph view.
     void docsHelp();
     void showCrowd(const std::string& name = std::string()); // the Crowd panel, picking the first AI world or crowd with `name` in it

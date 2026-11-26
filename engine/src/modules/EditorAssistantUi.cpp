@@ -286,7 +286,7 @@ bool writeWav(const fs::path& file, const std::vector<float>& mono) {
 
 } // namespace
 
-void EditorModule::assistantStart(const std::string& said, const std::string& audio) {
+void EditorModule::assistantStart(const std::string& said, const std::string& audio, const std::string& shown) {
     AssistantState& s = state();
     if (s.process || s.repo.empty()) return;
     std::vector<std::string> args = { python(), "-X", "utf8", script(s) };
@@ -307,7 +307,9 @@ void EditorModule::assistantStart(const std::string& said, const std::string& au
         s.lines.push_back({ Line::Kind::Error, "can't start " + python() + ": " + error, {} });
         return;
     }
-    if (audio.empty()) s.lines.push_back({ Line::Kind::You, said, {} });
+    // The chat shows what the person asked; the model also gets the lines and how to answer (Ctrl+I: the task 236 mouse run
+    // showed "Propose the change with the `suggest` tool ... (do not write the file yourself)" as if the person had typed it).
+    if (audio.empty()) s.lines.push_back({ Line::Kind::You, shown.empty() ? said : shown, {} });
     s.scrollDown = true;
 }
 

@@ -1378,6 +1378,7 @@ void EditorModule::codePage() {
             if (d.fix && fresh && !fixOn[l]) fixOn[l] = &*d.fix;
         }
         int fixLine = 0; // a lightbulb clicked: its line is fixed after the drawing
+        int seenMark = 0; // an AI highlight clicked: the person has seen it, so it goes
         const DiagnosticFix* fixTip = nullptr;
         int cursorLine = 0, cursorCol = 0;
         const size_t cursor = std::min(size_t(std::max(f.cursor, 0)), f.text.size());
@@ -1413,8 +1414,11 @@ void EditorModule::codePage() {
             // The AI's highlights (task 236): a band behind the lines it points at, pulsing while it is new, and its note.
             for (const aitools::Highlight& h : marks) {
                 if (l + 1 < h.line || l + 1 > std::max(h.line, h.endLine)) continue;
-                // A timed one (1 to 3 s) pulses until it fades; one that stays is a steady band.
-                const float pulse = h.until > 0.0 ? 0.5f + 0.5f * float(std::sin(aitools::now() * 6.0)) : 0.0f;
+                // New ones pulse so the eye finds them (and a timed one until it fades); then a steady band until the person
+                // clicks it. A 3 s mark was gone before the assistant's answer could be read (task 236 mouse run).
+                const double age = aitools::now() - h.made;
+                const float pulse = (age < aitools::kPulseSeconds || h.until > 0.0) ? 0.5f + 0.5f * float(std::sin(aitools::now() * 6.0)) : 0.0f;
+                if (textHovered && gui::isMouseClicked(kke::MouseButton::Left) && mouse.y >= at.y && mouse.y < at.y + lineH) seenMark = h.id;
                 const float x0 = l + 1 == h.line ? at.x + xOf(line, size_t(std::max(h.col, 1) - 1), false) : at.x;
                 const float x1 = l + 1 == h.endLine && h.endCol > 0 ? at.x + xOf(line, size_t(h.endCol), false) : box.clipMax.x;
                 dl.addRectFilled(glm::vec2(x0, at.y), glm::vec2(std::max(x1, x0 + charW), at.y + lineH), ui::colour(ui::Colour::Neon, 0.18f + 0.22f * pulse));
@@ -1452,6 +1456,7 @@ void EditorModule::codePage() {
         // Ctrl+. fixes the cursor's line, as in VS Code.
         if (!fixLine && textActive && gui::keyCtrl() && gui::isKeyPressed(kke::Key::Period, false) && fixOn[size_t(std::clamp(cursorLine, 1, count))])
             fixLine = cursorLine;
+        if (seenMark) aitools::clearHighlight(seenMark);
         if (fixLine) {
             std::string title;
             if (applyFix(c, f, fixLine, &title)) c.status = "Fixed: " + title;

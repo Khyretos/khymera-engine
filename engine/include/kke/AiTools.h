@@ -25,11 +25,14 @@ struct Highlight {
     int endLine = 1, endCol = 0; // 1-based end; endCol 0 = to the end of endLine
     std::string note;       // a short remark shown beside the range ("" none)
     double until = 0;       // now() when it fades; 0 = stays until cleared
+    double made = 0;        // now() when it was made: it pulses for its first kPulseSeconds, then stays a steady band
 };
+inline constexpr double kPulseSeconds = 2.5; // how long a new highlight pulses so the eye finds it
 // Marks a range of a file for the person to look at; `seconds` 0 keeps it until cleared. Returns its id.
 int highlightCode(const std::string& path, int line, int col, int endLine, int endCol, const std::string& note, double seconds = 0);
 std::vector<Highlight> highlights(const std::string& path = {}); // the live ones (all files when path is empty)
 void clearHighlights(const std::string& path = {});
+void clearHighlight(int id); // one highlight, by the id highlightCode gave (the person clicked it: seen)
 
 // ---- A pulse on one control: it flashes for 1 to 3 seconds and the person can click it as usual.
 struct Pulse {

@@ -40,7 +40,8 @@ int highlightCode(const std::string& path, int line, int col, int endLine, int e
     h.endLine = std::max(endLine, h.line);
     h.endCol = std::max(endCol, 0);
     h.note = note;
-    h.until = seconds > 0 ? now() + seconds : 0;
+    h.made = now();
+    h.until = seconds > 0 ? h.made + seconds : 0;
     g_highlights.push_back(h);
     return h.id;
 }
@@ -53,6 +54,11 @@ std::vector<Highlight> highlights(const std::string& path) {
     for (const Highlight& h : g_highlights)
         if (path.empty() || h.path == path) out.push_back(h);
     return out;
+}
+
+void clearHighlight(int id) {
+    std::lock_guard<std::mutex> lock(g_mutex);
+    g_highlights.erase(std::remove_if(g_highlights.begin(), g_highlights.end(), [&](const Highlight& h) { return h.id == id; }), g_highlights.end());
 }
 
 void clearHighlights(const std::string& path) {

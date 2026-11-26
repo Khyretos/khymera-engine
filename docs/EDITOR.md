@@ -525,7 +525,9 @@ preview beside it ("Show preview" at the end of the tabs).
   These Lines"). Outside the Code view's text, Ctrl+J still shows or
   hides the bottom panel.
   When the assistant shows you code it opens the file at the line and
-  marks the lines with a band and its note (pulsing for a few seconds);
+  marks the lines with a band and its note: it pulses for the first
+  seconds so your eye finds it, then stays until you click it (a mark
+  that faded by itself was gone before you had read the answer);
   when it shows you a button, the button pulses for 1 to 3 seconds and
   you can click it as usual. Agents use the same through the live link:
   `goto`, `highlight`, `pulse`, `suggest` (docs/AGENT_TOOLS.md "AI tools").

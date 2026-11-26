@@ -14,6 +14,7 @@ Standard library only.
 import argparse
 import json
 import pathlib
+import re
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
@@ -43,6 +44,38 @@ class Handler(BaseHTTPRequestHandler):
                 msg = {"role": "assistant", "content": "I added a **cube** in the middle of the view and gave it the "
                        "`Spin` component.\n\n1. Press **Play** to see it turn.\n2. Its speed is under **Spin** in the "
                        "Inspector.\n3. **Ctrl+Z** takes the spin off, and Ctrl+Z again takes the cube away."}
+            return self.answer({"choices": [{"message": msg}]})
+        ask = re.search(r"Propose the change with the `suggest` tool on (\S+) (\d+) to (\d+)", said)
+        if ask and "suggest" in offered:
+            # Ctrl+I in the Code view: the selected lines come in a ``` block; a real model rewrites them. The stand-in doubles
+            # the first number in them ("jump twice as high" on `local jumpSpeed = 6.0`).
+            if "suggest" not in tools_done:
+                block = re.search(r"```\n(.*?)```", said, re.S)
+                old_lines = block.group(1) if block else ""
+                num = re.search(r"\d+(?:\.\d+)?", old_lines)
+                new_lines = old_lines[:num.start()] + f"{float(num.group()) * 2:g}" + old_lines[num.end():] if num else old_lines
+                if num and "." in num.group() and "." not in f"{float(num.group()) * 2:g}":
+                    new_lines = old_lines[:num.start()] + f"{float(num.group()) * 2:.1f}" + old_lines[num.end():]
+                msg = call("suggest", {"file": ask.group(1), "line": int(ask.group(2)), "end_line": int(ask.group(3)),
+                                       "text": new_lines.rstrip("\n"), "title": "Twice the number"})
+            else:
+                msg = {"role": "assistant", "content": "I suggested the change above the code: read the diff, then **Accept** or **Reject** it."}
+            return self.answer({"choices": [{"message": msg}]})
+        if "where" in said.lower() and "jump" in said.lower() and {"find", "highlight"} <= offered:
+            # What a real model should do for "where is X": find it, then show it in the Code view with a pulsing note.
+            found = next((m.get("content", "") for m in since if m.get("role") == "tool" and m.get("name") == "find"), "")
+            if "find" not in tools_done:
+                msg = call("find", {"text": "jump", "path": "scripts"})
+            elif "highlight" not in tools_done:
+                hit = re.search(r"(scripts/[\w./-]+\.lua):(\d+):[^\"]*pressed", found) or re.search(r"(scripts/[\w./-]+\.lua):(\d+)", found)
+                msg = call("highlight", {"file": hit.group(1), "line": int(hit.group(2)), "end_line": int(hit.group(2)) + 1,
+                                         "note": "this is the jump: Space calls player.jump"}) if hit else \
+                    {"role": "assistant", "content": "I could not find any jump code in this project's scripts."}
+            elif '"ok": false' in next((m.get("content", "") for m in since if m.get("name") == "highlight"), ""):
+                msg = {"role": "assistant", "content": "I found the jump in `scripts/player_jump.lua` but could not mark it."}
+            else:
+                msg = {"role": "assistant", "content": "The jump is in `scripts/player_jump.lua`: I marked the lines in the "
+                       "**Code** view. Change `jumpSpeed` on line 2 to jump higher or lower."}
             return self.answer({"choices": [{"message": msg}]})
         if "live" not in tools_done and any(t["function"]["name"] == "live" for t in body.get("tools", [])):
             msg = call("live", {"what": "command", "arg": "view.timeline"})

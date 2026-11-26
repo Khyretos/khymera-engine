@@ -78,7 +78,7 @@ TOOLS = {
     "component": "Give the picked thing a component, as + Add component does: Spin (turns while the game runs), Rigid body (falls), Collider, Player control...",
     "goto": "Open a file in the editor's Code view at a line, so the person sees it.",
     "manual": "Open a manual page (docs/NAME.md) in the editor's Manual tab so the person reads it there; use it after `docs` found the page.",
-    "highlight": "Mark lines of a file in the Code view with a short note (it pulses for a few seconds): 'this is where the jump height is set'.",
+    "highlight": "Mark lines of a file in the Code view with a short note: it pulses at first, then stays until the person clicks it. 'this is where the jump height is set'.",
     "pulse": "Make a button or field in the editor pulse for 1 to 3 seconds so the person finds it; they can click it as usual.",
     "suggest": "Propose a change to lines of a file: the person sees the diff in the Code view and presses Accept or Reject. Use it for code changes the person should check.",
 }
@@ -563,7 +563,11 @@ def own_paths(project, args):
             continue
         for cand in (v, v[len(p.name) + 1:] if v.startswith(p.name + "/") else None):
             if cand and (p / cand).exists():
-                out[key] = os.path.relpath(p / cand, ROOT)
+                # From the engine folder when the project is inside it; otherwise the full path. A "../../home/..." path
+                # meant nothing to the editor, which reads relative paths from the project (task 236: "where is the jump
+                # code" found the file, then the highlight failed with "can't read ../../../../...").
+                rel = os.path.relpath(p / cand, ROOT)
+                out[key] = str((p / cand).resolve()) if rel.startswith("..") else rel
                 break
     return out
 
@@ -600,6 +604,9 @@ def run_engine_tool(name, args, project, live_port, guard=None):
         raise Fail(f"no tool '{name}'")
     args = own_paths(project, own_project_name(project, args))
     (guard or Guard(project, "never")).before(name, args)
+    if name == "highlight" and not args.get("clear"):
+        # It stays until the person clicks it: a timed mark faded before they had read the answer that names it (task 236).
+        args = {k: v for k, v in args.items() if k != "seconds"}
     if name in EDITOR_ONLY and live_port and not args.get("port"):
         args = {**args, "port": live_port}
     return kke_agent.call(name, **args)

@@ -65,3 +65,20 @@ TEST(AiTools, HighlightsAndPulsesExpire) {
     ASSERT_FALSE(p.empty());
     EXPECT_LE(p.back().until - now(), 3.01); // clamped to 3 s
 }
+
+// Task 236 mouse run: a mark the assistant made stays (it pulses while new) until the person clicks it, which clears only that one.
+TEST(AiTools, AHighlightStaysUntilClickedAway) {
+    clearHighlights();
+    const int a = highlightCode("scripts/player_jump.lua", 5, 1, 6, 0, "this is the jump");
+    const int b = highlightCode("scripts/player_jump.lua", 2, 1, 2, 0, "the height");
+    auto marks = highlights("scripts/player_jump.lua");
+    ASSERT_EQ(marks.size(), 2u);
+    EXPECT_GT(marks[0].made, 0.0);
+    EXPECT_LT(now() - marks[0].made, kPulseSeconds); // new: it pulses
+    EXPECT_EQ(marks[0].until, 0.0);                  // and does not fade by itself
+    clearHighlight(a);
+    marks = highlights("scripts/player_jump.lua");
+    ASSERT_EQ(marks.size(), 1u);
+    EXPECT_EQ(marks[0].id, b);
+    clearHighlights();
+}
