@@ -1,6 +1,5 @@
 // Importing a file into a game's assets/ folder (kke/AssetImport.h).
 #include "kke/AssetImport.h"
-#include "kke/Video.h"
 
 #include <gtest/gtest.h>
 
@@ -136,22 +135,13 @@ TEST(AssetImport, AnyFileComesInAndSaysWhatTheEngineDoesWithIt) {
     EXPECT_EQ(plan(src / "setup.exe", game, { "setup_2", false }).target, game / "assets/other/setup_2.exe");
     EXPECT_NE(plan(src / "setup.exe", game, { "setup_2", false }).note.find("unsupported"), std::string::npos);
     EXPECT_EQ(kindOf(src / "plan.weird"), Kind::Text); // no extension anybody named, but its bytes are text
-    // A video that is not AV1 WebM: FFmpeg would make it one; this one is no video at all, so with FFmpeg there it says
-    // why and keeps the original, and without FFmpeg it is copied as it is.
+    // A video is copied as it is, FFmpeg or not (Kees 2026-11-26: never re-encoded on its own).
     const Plan v = plan(src / "trailer.mp4", game);
     EXPECT_TRUE(v.problem.empty()) << v.problem;
-    EXPECT_FALSE(v.note.empty());
+    EXPECT_TRUE(v.webm.empty());
+    EXPECT_NE(v.note.find("Encode to AV1"), std::string::npos) << v.note;
     std::string why;
-    if (kke::video::ffmpegProgram().empty()) {
-        EXPECT_TRUE(v.webm.empty());
-        EXPECT_TRUE(run(v, &why)) << why;
-    } else {
-        EXPECT_EQ(v.webm, game / "assets/videos/trailer.webm");
-        EXPECT_FALSE(run(v, &why));
-        EXPECT_NE(why.find("FFmpeg"), std::string::npos) << why;
-        EXPECT_NE(why.find("original was copied"), std::string::npos) << why;
-        EXPECT_FALSE(fs::exists(v.webm));
-    }
+    EXPECT_TRUE(run(v, &why)) << why;
     EXPECT_TRUE(fs::exists(game / "assets/videos/trailer.mp4"));
 }
 

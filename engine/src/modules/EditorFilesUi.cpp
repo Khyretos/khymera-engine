@@ -13,6 +13,7 @@
 // and Unity's Project window (docs.unity3d.com/Manual/ProjectView.html): thumbnails with a size slider, a preview on
 // hover, the Inspector on a picked file, drag into the scene.
 #include "kke/modules/EditorModule.h"
+#include "kke/Video.h"
 #include "kke/Isolation.h"
 #include "kke/AssetIds.h"
 #include "kke/EditorShell.h"
@@ -404,7 +405,7 @@ bool EditorModule::fileInspector() {
                        : kind == "animation" ? "An animation file: moves for a character's bones. Give it to a character in the Animation view."
                        : kind == "sound"   ? "A sound. Play hears it; a Sound component or audio.play in a script plays it in the game."
                        : kind == "video"   ? (lowerExt(path) == ".webm" ? "A video. Play opens the video player; AV1 WebM is what the engine plays."
-                                                                        : "A video the engine doesn't play as it is: import it again and FFmpeg makes it an AV1 WebM.")
+                                                                        : "A video. The game plays AV1 WebM; Encode to AV1 below makes a copy that it plays.")
                        : kind == "script"  ? "A Lua script: it runs when the game starts, and again each time you save it."
                        : kind == "scene"   ? "A scene: a level's placed models, lights and spawn point."
                        : kind == "prefab"  ? "A prefab: a model with its parts (collider, sound, script) to place many times."
@@ -420,6 +421,8 @@ bool EditorModule::fileInspector() {
         ui::explain("Preview", kind == "picture" ? "The picture as it is in the file." : "The model as the Assets view draws it.");
         filePicture(path, at, at + glm::vec2(side), tb::File, gui::colorU32(gui::StyleColor::Text));
         if (int w = 0, h = 0; kind == "picture" && editorImageSize(path, w, h)) gui::textDisabled("%d x %d pixels", w, h);
+    } else if (kind == "video") {
+        videoDetails(path);
     } else if (kind == "script" || kind == "text" || kind == "scene" || kind == "prefab") {
         gui::beginChild("##fileHead", glm::vec2(0.0f, fs * 16.0f), gui::ChildFlags::Borders);
         ui::pushFont(ui::font(ui::Font::Code));
@@ -432,12 +435,78 @@ bool EditorModule::fileInspector() {
     const std::string q = filePlaceable(path);
     if (!q.empty() && ui::button(tb::Cube, "Place in Scene##fileInspect", "Puts a copy in the middle of the scene view.")) placeAtViewCentre(q);
     if (kind == "sound" && ui::button(tb::PlayerPlay, "Play##fileInspect", "Plays the sound once, here in the editor.")) previewSound(path);
-    if (kind == "video" && ui::button(tb::PlayerPlay, "Play##fileInspectVideo", "Opens the video player on it: its pictures and sound.")) previewVideo(path);
+    if (kind == "video" && lowerExt(path) == ".webm" && ui::button(tb::PlayerPlay, "Play##fileInspectVideo", "Opens the video player on it: its pictures and sound.")) previewVideo(path);
     if (kind != "picture" && kind != "model" && kind != "sound" && kind != "video" && kind != "texture" && kind != "animation" &&
         ui::button(tb::FileArrowRight, "Open##fileInspect", "Opens it in the Code view (a graph file in the Node Graph view).")) openByKind(path);
     if ((kind == "model" || kind == "picture" || kind == "animation") && ui::button(tb::Box, "Show in Assets##fileInspect", "Opens the Assets view on it."))
         openByKind(path);
     return true;
+}
+
+// A video's details in the Inspector (Kees 2026-11-26): what it is, whether the game plays it, and Encode to AV1 (only
+// when pressed) with how far it is.
+void EditorModule::videoDetails(const std::string& path) {
+    static std::string cachedPath;
+    static fs::file_time_type cachedTime{};
+    static video::Details d;
+    std::error_code ec;
+    const fs::file_time_type t = fs::last_write_time(path, ec);
+    if (path != cachedPath || t != cachedTime) {
+        d = video::describe(path);
+        cachedPath = path;
+        cachedTime = t;
+    }
+    if (gui::beginTable("##videoDetails", 2, gui::TableFlags::SizingStretchProp)) {
+        auto row = [](const char* key, const std::string& value, const char* tip) {
+            gui::tableNextRow();
+            gui::tableSetColumnIndex(0);
+            gui::textDisabled("%s", key);
+            gui::setItemTooltip("%s", tip);
+            gui::tableSetColumnIndex(1);
+            gui::textUnformatted(value.empty() ? "-" : value.c_str());
+        };
+        char buf[96];
+        row("Video", d.videoCodec, "How the pictures are stored (the codec). The game plays AV1.");
+        std::snprintf(buf, sizeof buf, "%d x %d pixels", d.width, d.height);
+        row("Size", d.width > 0 ? buf : "", "The picture's width and height.");
+        std::snprintf(buf, sizeof buf, "%.2f", d.fps);
+        row("Frames a second", d.fps > 0.0 ? buf : "", "How many pictures it shows each second.");
+        std::snprintf(buf, sizeof buf, "%d:%05.2f", int(d.seconds) / 60, std::fmod(d.seconds, 60.0));
+        row("Length", d.seconds > 0.0 ? buf : "", "How long it plays (minutes:seconds).");
+        std::snprintf(buf, sizeof buf, "%d kbit/s", d.bitrateKbps);
+        row("Bit rate", d.bitrateKbps > 0 ? buf : "", "How much data each second of it takes: more is sharper and bigger.");
+        row("Pixels", d.pixelFormat, "How each pixel's colour is stored (yuv420p is the usual; 10le means 10-bit, HDR).");
+        row("Sound", d.sound.empty() ? "none" : d.sound, "Its sound track: codec, rate, channels.");
+        row("File type", d.container, "The container around the video and sound.");
+        gui::endTable();
+    }
+    gui::pushTextWrapPos(0.0f);
+    if (d.plays)
+        ui::message(ui::Colour::Good, "Plays in the game. AV1 is decoded by the engine itself (dav1d, on the processor), so it plays on every "
+                                      "graphics card, old ones too: no AV1 hardware needed.");
+    else
+        ui::message(ui::Colour::Warn, ("Doesn't play in the game: " + d.why + ".").c_str());
+    gui::popTextWrapPos();
+    if (d.plays) return;
+    const float progress = encodeProgress(path);
+    if (progress >= 0.0f) {
+        char text[64];
+        std::snprintf(text, sizeof text, progress > 0.0f ? "Encoding: %.0f%%" : "Waiting its turn", double(progress) * 100.0);
+        gui::progressBar(progress, glm::vec2(-FLT_MIN, 0.0f), text);
+        ui::explain("Encoding", "FFmpeg is making an AV1 copy beside it. You can keep working; the status bar counts too.");
+        return;
+    }
+    gui::beginDisabled(video::ffmpegProgram().empty());
+    if (ui::button(tb::Movie, "Encode to AV1##fileInspect",
+                   "Makes an AV1 WebM copy beside it (the original stays as it is) that the game plays on any graphics card: the engine "
+                   "decodes AV1 itself, no AV1 hardware needed. Takes a while for a long video; the bar shows how far.")) {
+        std::string msg;
+        encodeVideo(path, &msg);
+        m_status = msg;
+        m_statusUntil = float(gui::time()) + 8.0f;
+    }
+    gui::endDisabled();
+    if (video::ffmpegProgram().empty()) ui::hintf("Encoding needs FFmpeg: put ffmpeg in the editor's tools/ffmpeg folder or on PATH.");
 }
 
 // The open folder as tiles: its folders first (double-click goes in), then its files with their pictures.

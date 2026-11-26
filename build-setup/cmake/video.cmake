@@ -216,3 +216,56 @@ if(KKE_ENABLE_VIDEO)
         target_compile_options(kke_libwebm PRIVATE -w) # third-party C++, warnings are theirs
     endif()
 endif()
+
+# ---------------------------------------------------------------------------
+# Recording video (trailers, cutscenes; kke::video::Recorder, Application::startVideoRecording):
+#   SVT-AV1 4.3.0 (BSD-3-Clause-Clear with the Alliance for Open Media patent licence,
+#   https://gitlab.com/AOMediaCodec/SVT-AV1): the AV1 encoder, built with its own CMake as a static library.
+#   With NASM (2.14+) on x86-64 it uses its assembly; without, plain C (slower, same pictures).
+#   Opus (above) encodes the sound; libwebm's mkvmuxer writes the .webm. Desktop only: phones and the web play
+#   video but don't record it.
+# ---------------------------------------------------------------------------
+if(KKE_ENABLE_VIDEO AND NOT ANDROID AND NOT EMSCRIPTEN AND NOT IOS)
+    set(kke_record_default ON)
+else()
+    set(kke_record_default OFF)
+endif()
+option(KKE_ENABLE_VIDEO_RECORDING "Record AV1 WebM video (SVT-AV1, BSD-3-Clause-Clear + AOM patent licence)" ${kke_record_default})
+
+function(kke_fetch_svtav1)
+    # In a function: these settings stay SVT-AV1's own.
+    set(BUILD_SHARED_LIBS OFF)
+    set(BUILD_APPS OFF)
+    set(BUILD_TESTING OFF)
+    set(LOG_QUIET ON)
+    set(EXCLUDE_HASH ON) # the same library from the same source, git or not
+    find_program(KKE_NASM nasm)
+    if(NOT KKE_NASM AND CMAKE_SYSTEM_PROCESSOR MATCHES "^(x86_64|AMD64|amd64)$")
+        set(COMPILE_C_ONLY ON)
+        message(STATUS "SVT-AV1: no NASM found, so plain C (recording is slower; install nasm for the fast one)")
+    endif()
+    if(MSVC) # third-party code: warnings are theirs
+        set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} /w")
+        set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} /w")
+    else()
+        set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -w")
+        set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -w")
+    endif()
+    FetchContent_Declare(
+        svtav1
+        GIT_REPOSITORY https://gitlab.com/AOMediaCodec/SVT-AV1.git
+        GIT_TAG        v4.3.0
+        GIT_SHALLOW    TRUE
+        UPDATE_DISCONNECTED TRUE
+        EXCLUDE_FROM_ALL # builds only as kke_engine needs it; no install rules run
+    )
+    FetchContent_MakeAvailable(svtav1)
+endfunction()
+
+if(KKE_ENABLE_VIDEO_RECORDING)
+    kke_fetch_svtav1()
+    FetchContent_GetProperties(svtav1)
+    add_library(kke_svtav1 INTERFACE) # SVT-AV1 with its API headers (its own target keeps them private)
+    target_include_directories(kke_svtav1 SYSTEM INTERFACE ${svtav1_SOURCE_DIR}/Source/API)
+    target_link_libraries(kke_svtav1 INTERFACE SvtAv1Enc)
+endif()

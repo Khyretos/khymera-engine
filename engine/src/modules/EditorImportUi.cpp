@@ -4,6 +4,7 @@
 // system's file dialog; dropping files on the window works too. The Import window then lists each file with its new
 // name and Replace, and Import copies them: the new models show in the asset browser at once, ready to drag in.
 #include "kke/modules/EditorModule.h"
+#include "kke/Video.h"
 
 #include "kke/Application.h"
 #include "kke/AssetImport.h"
@@ -65,7 +66,7 @@ struct UnzipJob {
     std::atomic<bool> finished{ false };
     bool ok = false;
     bool video = false;
-    std::string why, name, folder;
+    std::string why, name, folder, source;
 };
 std::shared_ptr<UnzipJob> g_unzip; // the thread holds it too, so quitting mid-unzip frees nothing it still uses
 struct UnzipAtExit { // quitting while a zip unpacks: let the thread go (the process ends it), never std::terminate
@@ -104,13 +105,11 @@ bool EditorModule::importNow(const std::string& path, const std::string& name, b
     o.overwrite = overwrite;
     const assetimport::Plan p = assetimport::plan(path, game, o);
     std::string why;
-    if ((p.kind == assetimport::Kind::Archive || !p.webm.empty()) && p.problem.empty()) {
-        // Unpacked or converted on a thread of its own, one at a time (importWindow starts the next and says when each is done).
+    if (p.kind == assetimport::Kind::Archive && p.problem.empty()) {
+        // Unpacked on a thread of its own, one at a time (importWindow starts the next and says when each is done).
         g_unzipQueue.emplace_back(p, fs::path(path).filename().string());
         std::error_code zec;
-        if (message)
-            *message = std::string(p.webm.empty() ? "Unpacking " : "Converting ") + fs::path(path).filename().string() +
-                       (p.webm.empty() ? " into " : " to ") + fs::relative(p.target, game, zec).generic_string() + " (" + p.note + ")";
+        if (message) *message = "Unpacking " + fs::path(path).filename().string() + " into " + fs::relative(p.target, game, zec).generic_string() + " (" + p.note + ")";
         if (whereOut) whereOut->clear();
         return true;
     }
@@ -144,6 +143,36 @@ bool EditorModule::importNow(const std::string& path, const std::string& name, b
     return true;
 }
 
+bool EditorModule::encodeVideo(const std::string& path, std::string* message) {
+    // Only when asked (the Inspector's Encode to AV1; Kees 2026-11-26: nothing is re-encoded on its own). A copy beside
+    // the original, which stays as it is.
+    const fs::path src(path);
+    fs::path out = src.parent_path() / (src.stem().string() + ".webm");
+    std::error_code ec;
+    if (fs::equivalent(out, src, ec) || fs::exists(out, ec)) out = src.parent_path() / (src.stem().string() + "-av1.webm");
+    for (int n = 2; fs::exists(out, ec); ++n) out = src.parent_path() / (src.stem().string() + "-av1-" + std::to_string(n) + ".webm");
+    if (video::ffmpegProgram().empty()) {
+        if (message) *message = "Encoding needs FFmpeg: put ffmpeg in the editor's tools/ffmpeg folder or on PATH (or name it in KKE_FFMPEG)";
+        return false;
+    }
+    assetimport::Plan p;
+    p.source = src;
+    p.kind = assetimport::Kind::Video;
+    p.webm = out;
+    p.target = out;
+    g_unzipQueue.emplace_back(p, src.filename().string());
+    if (message) *message = "Encoding " + src.filename().string() + " to " + out.filename().string() + " (AV1, which the game plays)";
+    return true;
+}
+
+float EditorModule::encodeProgress(const std::string& path) const {
+    if (g_unzip && g_unzip->video && g_unzip->source == path)
+        return g_unzip->total > 0 ? std::min(1.0f, float(double(g_unzip->done) / double(g_unzip->total))) : 0.0f;
+    for (const auto& [plan, name] : g_unzipQueue)
+        if (!plan.webm.empty() && plan.source.string() == path) return 0.0f; // waiting its turn
+    return -1.0f;
+}
+
 void EditorModule::importButton() {
     gui::beginDisabled(importFolder().empty());
     if (ui::button(tb::Download, "Import",
@@ -166,8 +195,8 @@ void EditorModule::importWindow() {
             scripts->rescanCatalog();
         }
         if (g_unzip->video)
-            m_status = g_unzip->ok ? "Converted " + g_unzip->name + " to " + g_unzip->folder + ", an AV1 WebM video the engine plays"
-                                   : "Converting " + g_unzip->name + " stopped: " + g_unzip->why;
+            m_status = g_unzip->ok ? "Encoded " + g_unzip->name + " to " + g_unzip->folder + ", an AV1 WebM video the game plays"
+                                   : "Encoding " + g_unzip->name + " stopped: " + g_unzip->why;
         else
             m_status = g_unzip->ok ? "Unpacked " + g_unzip->name + " into " + g_unzip->folder + " (the Project panel shows it)"
                                    : "Unpacking " + g_unzip->name + " stopped: " + g_unzip->why;
@@ -182,6 +211,7 @@ void EditorModule::importWindow() {
         g_unzip = std::make_shared<UnzipJob>();
         g_unzip->name = zipName;
         g_unzip->video = !plan.webm.empty();
+        g_unzip->source = plan.source.string();
         std::error_code ec;
         g_unzip->folder = fs::relative(plan.target, importFolder(), ec).generic_string();
         g_unzip->total = plan.zipBytes;
@@ -198,7 +228,7 @@ void EditorModule::importWindow() {
     if (g_unzip && g_unzip->video) {
         const double total = double(g_unzip->total) / 1000.0, done = double(g_unzip->done) / 1000.0;
         char text[256];
-        std::snprintf(text, sizeof text, "Converting %s to %s with FFmpeg: %.0f%% (%.1f of %.1f s)%s", g_unzip->name.c_str(), g_unzip->folder.c_str(),
+        std::snprintf(text, sizeof text, "Encoding %s to %s with FFmpeg: %.0f%% (%.1f of %.1f s)%s", g_unzip->name.c_str(), g_unzip->folder.c_str(),
                       total > 0.0 ? 100.0 * done / total : 0.0, done, total,
                       g_unzipQueue.empty() ? "" : (", " + std::to_string(g_unzipQueue.size()) + " more waiting").c_str());
         m_status = text;

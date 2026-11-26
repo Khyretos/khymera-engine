@@ -420,13 +420,6 @@ Plan plan(const fs::path& source, const fs::path& gameFolder, const Options& opt
     const fs::path folder = gameFolder / rel;
     p.target = folder / (name + source.extension().string());
     if (p.kind == Kind::Texture && convertible(ext)) p.png = folder / (name + ".png");
-    // A video the engine doesn't play as it is (not AV1 in WebM): FFmpeg makes an AV1 WebM of it, and that is what is
-    // imported; the original (often big) stays where it is.
-    const bool videoPlays = p.kind == Kind::Video && engineReads(source);
-    if (p.kind == Kind::Video && !videoPlays && !video::ffmpegProgram().empty()) {
-        p.webm = folder / (name + ".webm");
-        p.target = p.webm;
-    }
     if (fs::equivalent(source, p.target, ec)) {
         p.problem = "it is already in the game (" + p.target.string() + ")";
         return p;
@@ -438,26 +431,21 @@ Plan plan(const fs::path& source, const fs::path& gameFolder, const Options& opt
         }
         p.replaces = true;
     }
-    if (p.webm.empty()) p.copies.emplace_back(source, p.target);
+    p.copies.emplace_back(source, p.target);
     if (p.kind == Kind::Model)
         for (const fs::path& r : companions(source)) p.copies.emplace_back(source.parent_path() / r, folder / r);
     // What to know about it (not a problem: it is copied either way).
     if (!p.png.empty()) {
         p.note = "the engine draws " + name + ".png, made from it on import";
         p.target = p.png; // what the game uses
-    } else if (!p.webm.empty()) {
-        const std::string enc = video::ffmpegVideoEncoder();
-        p.note = "made into " + std::string(enc == "libvpx-vp9" ? "a VP9" : "an AV1") + " WebM video by FFmpeg (" + enc +
-                 "), which the engine plays; the original stays where it is";
-        if (enc == "libvpx-vp9") p.note += " (this FFmpeg has no AV1 encoder, and the engine plays AV1 only: get one with SVT-AV1)";
     } else if (!engineReads(source)) {
         switch (p.kind) {
         case Kind::Model: p.note = "copied; the engine doesn't read " + ext + " models yet (fbx, obj, gltf and glb it does)"; break;
         case Kind::Texture: p.note = "copied; the engine can't draw " + ext + " pictures yet"; break;
         case Kind::Sound: p.note = "copied; the engine doesn't play " + ext + " sounds yet (wav, ogg, mp3 and flac it does)"; break;
         case Kind::Video:
-            p.note = "copied; the engine plays AV1 WebM videos, and FFmpeg (which makes one of any video) was not found: put ffmpeg in "
-                     "the editor's tools/ffmpeg folder or on PATH, then import it again";
+            // Kees 2026-11-26: never re-encoded on its own; the Inspector offers it.
+            p.note = "copied as it is; the game plays AV1 WebM videos: select it and press Encode to AV1 in the Inspector for a copy that plays";
             break;
         case Kind::Text: p.note = "text: opens in the code editor"; break;
         case Kind::Shader: p.note = "a shader: kept with the game, opens in the code editor"; break;
@@ -568,14 +556,6 @@ bool run(const Plan& p, std::string* why, const Progress& progress) {
             return !progress || progress(uint64_t(done * 1000.0), uint64_t(total * 1000.0));
         });
         if (!made) {
-            // Every file still comes in: the original is kept beside where its .webm would be, as a file not played.
-            std::error_code ec;
-            const fs::path kept = p.webm.parent_path() / (p.webm.stem().string() + p.source.extension().string());
-            if (bad != "stopped" && !fs::exists(kept, ec)) {
-                fs::create_directories(kept.parent_path(), ec);
-                fs::copy_file(p.source, kept, ec);
-                if (!ec) bad += "; the original was copied into " + kept.parent_path().filename().string() + "/ as it is";
-            }
             if (why) *why = bad;
             return false;
         }

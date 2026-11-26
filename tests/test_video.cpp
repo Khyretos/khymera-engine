@@ -104,18 +104,19 @@ TEST(Video, AFileThatIsNotAv1WebmSaysWhy) {
     EXPECT_NE(err.find("can't open"), std::string::npos);
 }
 
-// Kees's support matrix, video 2: any video imported in the editor is made into AV1 WebM by FFmpeg. The input is made
-// here by FFmpeg itself (MPEG-4 in .mp4, an odd size): skipped where there is no FFmpeg.
-TEST(Video, ImportMakesAnyVideoAnAv1WebmThatPlays) {
+// Kees's support matrix, video 2, as Kees corrected it (2026-11-26): a video is imported as it is, never re-encoded on
+// its own; the Inspector shows its details and Encode to AV1 makes a copy the game plays. The input is made here by
+// FFmpeg itself (FFV1 in .mkv, which keeps an odd size): skipped where there is no FFmpeg.
+TEST(Video, AVideoIsImportedAsItIsAndEncodedToAv1OnlyWhenAsked) {
     const std::string ffmpeg = video::ffmpegProgram();
     if (ffmpeg.empty()) GTEST_SKIP() << "no FFmpeg on this computer";
     namespace fs = std::filesystem;
     const fs::path dir = fs::temp_directory_path() / ("kke-video-import-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
-    const fs::path game = dir / "game", mp4 = dir / "clip.mp4";
+    const fs::path game = dir / "game", mp4 = dir / "clip.mkv";
     fs::create_directories(game);
     platform::ProcessSpec spec;
     spec.args = { ffmpeg, "-v", "error", "-nostdin", "-y", "-f", "lavfi", "-i",
-                  "color=c=red:s=63x47:r=10:d=1,drawbox=x=32:y=0:w=31:h=47:color=blue:t=fill", "-c:v", "mpeg4", "-q:v", "2",
+                  "color=c=red:s=63x47:r=10:d=1,format=bgr0,drawbox=x=32:y=0:w=31:h=47:color=blue:t=fill", "-c:v", "ffv1",
                   mp4.string() };
     spec.outputFile = (dir / "make.log").string();
     auto maker = platform::Process::start(spec);
@@ -124,25 +125,47 @@ TEST(Video, ImportMakesAnyVideoAnAv1WebmThatPlays) {
     while (!maker->finished(&code)) std::this_thread::sleep_for(std::chrono::milliseconds(20));
     ASSERT_EQ(code, 0);
 
+    // Imported: copied as it is.
     const assetimport::Plan plan = assetimport::plan(mp4, game);
     ASSERT_TRUE(plan.problem.empty()) << plan.problem;
-    EXPECT_EQ(plan.target, game / "assets" / "videos" / "clip.webm");
-    EXPECT_EQ(plan.webm, plan.target);
-    EXPECT_TRUE(plan.copies.empty()); // the original stays where it is
-    EXPECT_NE(plan.note.find("FFmpeg"), std::string::npos) << plan.note;
-    uint64_t lastDone = 0, lastTotal = 0;
+    EXPECT_EQ(plan.target, game / "assets" / "videos" / "clip.mkv");
+    EXPECT_TRUE(plan.webm.empty());
+    EXPECT_NE(plan.note.find("Encode to AV1"), std::string::npos) << plan.note;
     std::string why;
-    ASSERT_TRUE(assetimport::run(plan, &why, [&](uint64_t done, uint64_t total) {
+    ASSERT_TRUE(assetimport::run(plan, &why)) << why;
+    EXPECT_FALSE(fs::exists(game / "assets" / "videos" / "clip.webm"));
+
+    // Its details, and why it doesn't play.
+    const video::Details d = video::describe(plan.target);
+    EXPECT_FALSE(d.plays);
+    EXPECT_EQ(d.videoCodec, "ffv1");
+    EXPECT_EQ(d.width, 63);
+    EXPECT_EQ(d.height, 47);
+    EXPECT_NEAR(d.fps, 10.0, 0.01);
+    EXPECT_NEAR(d.seconds, 1.0, 0.05);
+    EXPECT_GT(d.bitrateKbps, 0);
+    EXPECT_EQ(d.pixelFormat, "bgr0");
+    EXPECT_TRUE(d.sound.empty());
+    EXPECT_NE(d.why.find("Encode to AV1"), std::string::npos) << d.why;
+
+    // Encode to AV1, as the Inspector's button does it.
+    const fs::path webm = game / "assets" / "videos" / "clip.webm";
+    double lastDone = 0.0, lastTotal = 0.0;
+    ASSERT_TRUE(video::convertToWebm(plan.target, webm, &why, [&](double done, double total) {
         lastDone = done;
         lastTotal = total;
         return true;
     })) << why;
-    EXPECT_NEAR(double(lastTotal), 1000.0, 100.0); // milliseconds of video
+    EXPECT_NEAR(lastTotal, 1.0, 0.1);
     EXPECT_EQ(lastDone, lastTotal);
-    EXPECT_FALSE(fs::exists(plan.target.string() + ".part.webm"));
-    EXPECT_TRUE(assetimport::engineReads(plan.target));
+    EXPECT_FALSE(fs::exists(webm.string() + ".part.webm"));
+    EXPECT_TRUE(fs::exists(plan.target)); // the original stays
+    EXPECT_TRUE(assetimport::engineReads(webm));
+    const video::Details e = video::describe(webm);
+    EXPECT_TRUE(e.plays);
+    EXPECT_EQ(e.videoCodec, "av1");
 
-    auto p = video::Player::open(plan.target, &why);
+    auto p = video::Player::open(webm, &why);
     ASSERT_TRUE(p) << why;
     EXPECT_EQ(p->info().width, 62); // made even
     EXPECT_EQ(p->info().height, 46);
@@ -153,6 +176,76 @@ TEST(Video, ImportMakesAnyVideoAnAv1WebmThatPlays) {
     std::error_code ec;
     fs::remove_all(dir, ec);
 }
+
+#if KKE_TEST_VIDEO_RECORDING
+// Kees's support matrix, video 3: recording AV1 WebM. A second of a red square moving right over blue at 30 fps, with
+// a 440 Hz tone, recorded and played back by the engine itself.
+TEST(Video, ARecordingPlaysBackWithItsPicturesSoundAndTimes) {
+    namespace fs = std::filesystem;
+    ASSERT_TRUE(video::recordingAvailable());
+    const fs::path file = fs::temp_directory_path() / ("kke-record-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()) + ".webm");
+    std::string err;
+    video::RecordOptions o;
+    o.fps = 30;
+    o.quality = 20;
+    o.speed = 10;
+    auto rec = video::Recorder::start(file, 129, 96, o, &err); // an odd width is made even
+    ASSERT_TRUE(rec) << err;
+    EXPECT_EQ(rec->width(), 128);
+    std::vector<uint8_t> px(129u * 96u * 4u);
+    for (int i = 0; i < 30; ++i) {
+        for (int y = 0; y < 96; ++y)
+            for (int x = 0; x < 129; ++x) {
+                uint8_t* p = &px[(size_t(y) * 129u + size_t(x)) * 4u];
+                const bool square = x >= i * 3 && x < i * 3 + 24 && y >= 36 && y < 60;
+                p[0] = square ? 230 : 20;
+                p[1] = 20;
+                p[2] = square ? 20 : 220;
+                p[3] = 255;
+            }
+        ASSERT_TRUE(rec->add(px.data(), 129, 96, i / 30.0)) << rec->error();
+    }
+    std::vector<float> tone(48000u * 2u);
+    for (size_t i = 0; i < 48000; ++i) tone[i * 2] = tone[i * 2 + 1] = 0.25f * std::sin(6.2831853f * 440.0f * float(i) / 48000.0f);
+    rec->setSound(tone);
+    EXPECT_EQ(rec->frames(), 30);
+    ASSERT_TRUE(rec->finish(&err)) << err;
+
+    auto p = video::Player::open(file, &err);
+    ASSERT_TRUE(p) << err;
+    EXPECT_EQ(p->info().width, 128);
+    EXPECT_EQ(p->info().height, 96);
+    EXPECT_EQ(p->info().frames, 30);
+    EXPECT_NEAR(p->info().fps, 30.0, 1.0);
+    video::Frame f;
+    int n = 0;
+    while (p->next(f)) {
+        EXPECT_NEAR(f.seconds, n / 30.0, 0.002);
+        const Rgb sq = at(f, n * 3 + 12, 48), bg = at(f, 120, 10);
+        EXPECT_GT(sq.r, 180) << "frame " << n;
+        EXPECT_LT(sq.b, 80) << "frame " << n;
+        EXPECT_GT(bg.b, 180) << "frame " << n;
+        EXPECT_LT(bg.r, 60) << "frame " << n;
+        ++n;
+    }
+    EXPECT_EQ(n, 30);
+    ASSERT_TRUE(p->info().hasSound);
+    EXPECT_EQ(p->info().soundChannels, 2);
+    const std::vector<float> pcm = p->sound();
+    EXPECT_NEAR(double(pcm.size()) / 2.0 / 48000.0, 1.0, 0.05);
+    int crossings = 0;
+    for (size_t i = 2; i < pcm.size(); i += 2) crossings += (pcm[i - 2] < 0.0f) != (pcm[i] < 0.0f);
+    EXPECT_NEAR(crossings, 880, 30);
+    std::error_code ec;
+    fs::remove(file, ec);
+}
+
+TEST(Video, ARecordingRefusesATinyPicture) {
+    std::string err;
+    EXPECT_FALSE(video::Recorder::start(std::filesystem::temp_directory_path() / "kke-tiny.webm", 32, 32, {}, &err));
+    EXPECT_NE(err.find("64"), std::string::npos) << err;
+}
+#endif
 
 #else
 

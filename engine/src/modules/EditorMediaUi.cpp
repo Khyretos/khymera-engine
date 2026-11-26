@@ -280,7 +280,7 @@ void EditorModule::videoWindow() {
         if (!m.player) {
             gui::pushTextWrapPos(0.0f);
             ui::message(ui::Colour::Warn, ("It can't play: " + m.videoError +
-                                           ". Import the video again (Files > Import): FFmpeg makes it an AV1 WebM the engine plays.").c_str());
+                                           ". Select it in the Project panel and press Encode to AV1 in the Inspector for a copy the game plays.").c_str());
             gui::popTextWrapPos();
         } else {
             const video::Info& in = m.player->info();

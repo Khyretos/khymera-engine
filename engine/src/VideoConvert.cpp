@@ -150,6 +150,101 @@ const Found& found() {
 
 } // namespace
 
+Details describe(const fs::path& file) {
+    Details d;
+    std::error_code ec;
+    const auto bytes = fs::file_size(file, ec);
+    if (auto p = Player::open(file)) {
+        const Info& in = p->info();
+        d.plays = true;
+        d.container = "webm";
+        d.videoCodec = "av1";
+        d.width = in.width;
+        d.height = in.height;
+        d.fps = in.fps;
+        d.seconds = in.seconds;
+        if (in.hasSound) d.sound = std::string("opus, 48000 Hz, ") + (in.soundChannels == 1 ? "mono" : "stereo");
+        Frame first;
+        if (p->next(first)) d.pixelFormat = p->info().bitDepth > 8 ? "YUV, " + std::to_string(p->info().bitDepth) + "-bit" : "YUV, 8-bit";
+        if (!ec && in.seconds > 0.0) d.bitrateKbps = int(double(bytes) * 8.0 / in.seconds / 1000.0 + 0.5);
+        return d;
+    }
+    const std::string program = ffmpegProgram();
+    if (!program.empty()) {
+        const fs::path log = tempFile("probe.txt");
+        runFfmpeg({ program, "-hide_banner", "-nostdin", "-i", file.string() }, log, nullptr); // no output named: it describes and stops
+        const std::string text = readAll(log);
+        fs::remove(log, ec);
+        if (size_t at = text.find("Input #0, "); at != std::string::npos) {
+            const size_t end = text.find(", from", at);
+            if (end != std::string::npos) d.container = text.substr(at + 10, end - at - 10);
+        }
+        d.seconds = durationIn(text);
+        if (size_t at = text.find("bitrate: "); at != std::string::npos) d.bitrateKbps = std::atoi(text.c_str() + at + 9);
+        std::istringstream lines(text);
+        for (std::string l; std::getline(lines, l);) {
+            if (const size_t v = l.find("Video: "); v != std::string::npos && d.videoCodec.empty()) {
+                std::string rest = l.substr(v + 7);
+                d.videoCodec = rest.substr(0, rest.find_first_of(" ,"));
+                std::vector<std::string> parts; // split on ", " outside brackets
+                int depth = 0;
+                std::string cur;
+                for (char c : rest) {
+                    if (c == '(' || c == '[') ++depth;
+                    if (c == ')' || c == ']') --depth;
+                    if (c == ',' && depth == 0) {
+                        parts.push_back(cur);
+                        cur.clear();
+                    } else {
+                        cur += c;
+                    }
+                }
+                parts.push_back(cur);
+                for (std::string part : parts) {
+                    part.erase(0, part.find_first_not_of(' '));
+                    int w = 0, h = 0;
+                    double f = 0.0;
+                    if (d.width == 0 && std::sscanf(part.c_str(), "%dx%d", &w, &h) == 2 && w > 0 && h > 0) {
+                        d.width = w;
+                        d.height = h;
+                    } else if (part.find(" fps") != std::string::npos && std::sscanf(part.c_str(), "%lf", &f) == 1) {
+                        d.fps = f;
+                    }
+                }
+                if (parts.size() > 1) { // the pixel format comes right after the codec: "yuv420p(tv, bt709)"
+                    std::string pf = parts[1];
+                    pf.erase(0, pf.find_first_not_of(' '));
+                    d.pixelFormat = pf.substr(0, pf.find_first_of(" ("));
+                }
+            } else if (const size_t a = l.find("Audio: "); a != std::string::npos && d.sound.empty()) {
+                std::string s = l.substr(a + 7);
+                // "aac (LC) (mp4a / 0x6134706D), 44100 Hz, stereo, fltp, 128 kb/s": codec, rate, channels
+                std::string codec = s.substr(0, s.find(','));
+                if (const size_t tag = codec.find(" / 0x"); tag != std::string::npos) // the "(mp4a / 0x6134706D)" tag: left out
+                    if (const size_t open = codec.rfind(" (", tag); open != std::string::npos) codec = codec.substr(0, open);
+                std::string out = codec;
+                size_t from = s.find(',');
+                for (int k = 0; k < 2 && from != std::string::npos; ++k) {
+                    const size_t next = s.find(',', from + 1);
+                    out += "," + s.substr(from + 1, next == std::string::npos ? std::string::npos : next - from - 1);
+                    from = next;
+                }
+                d.sound = out;
+            }
+        }
+    }
+    if (d.bitrateKbps == 0 && !ec && d.seconds > 0.0) d.bitrateKbps = int(double(bytes) * 8.0 / d.seconds / 1000.0 + 0.5);
+    const std::string c = d.videoCodec;
+    if (c.empty())
+        d.why = program.empty() ? "the engine reads only AV1 WebM, and FFmpeg (which reads every video) was not found to look inside this one"
+                                : "FFmpeg found no video in it";
+    else if (c == "h264" || c == "hevc" || c == "aac")
+        d.why = c + " is under patent pools, so the engine has no decoder for it: Encode to AV1 makes a copy the game plays";
+    else
+        d.why = c + " isn't a format the game plays (it plays AV1 in WebM): Encode to AV1 makes a copy that it does";
+    return d;
+}
+
 std::string ffmpegProgram() { return found().program; }
 std::string ffmpegVideoEncoder() { return found().encoder; }
 

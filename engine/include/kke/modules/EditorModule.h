@@ -1192,6 +1192,12 @@ private:
     // why when it can't play (another kind of video: importing it again makes it AV1 WebM).
     bool previewVideo(const std::string& path, std::string* error = nullptr);
     void videoWindow(); // the video player (mediaWindows draws it)
+    // Encode to AV1 (the Inspector's button): FFmpeg makes an AV1 .webm copy of the video beside it on a thread of its own
+    // (one at a time; the status bar and the Inspector show how far). False with why (no FFmpeg).
+    bool encodeVideo(const std::string& path, std::string* message = nullptr);
+    // How far that is for `path`: 0..1, 0 while waiting its turn, -1 when it isn't being encoded.
+    float encodeProgress(const std::string& path) const;
+    void videoDetails(const std::string& path); // a video's details, playable or not, and Encode to AV1 (the Inspector)
     bool openTable(const std::string& path, std::string* error = nullptr);
     void mediaWindows();
     MediaState& media() const;                     // the files waiting to be imported, with their options

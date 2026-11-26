@@ -9,7 +9,7 @@
 //    beside them, which is what the game uses;
 //  - text (notes, code, data: .md .txt .lua .cpp .py .json .yaml .gd ...) goes where the project layout keeps it
 //    (docs/, scripts/, src/, ui/, assets/data, assets/text) and opens in the code editor;
-//  - a video that is not AV1 in WebM is made into one by FFmpeg (the editor runs it: kke/Video.h convertToWebm);
+//  - videos are copied as they are; the Inspector's Encode to AV1 makes a copy the game plays (kke/Video.h convertToWebm);
 //  - shaders, materials, fonts and videos get folders of their own;
 //  - a .zip is unpacked into assets/<its name>/, one file at a time (any size, ZIP64 too);
 //  - anything else (an .exe, a .blend) is copied into assets/other as a file the engine does not read.
@@ -36,7 +36,7 @@ enum class Kind { Model, Texture, Sound, Video, Text, Shader, Material, Font, Ar
 // .gd ...) or, for an extension nobody named, by its bytes (no zero byte in its first 4 KB); else Other.
 Kind kindOf(const std::filesystem::path& file);
 // True when the engine reads this kind of file as it is (a model, a .png, an AV1 .webm): false for the pictures it makes
-// a .png from, the pictures it can't read yet, other videos (FFmpeg makes them AV1 WebM on import) and Other.
+// a .png from, the pictures it can't read yet, other videos (the Inspector offers Encode to AV1) and Other.
 bool engineReads(const std::filesystem::path& file);
 // Why the file's own bytes are not what its extension says (empty: they are, as far as the first bytes and, for text
 // formats, a first look show): a broken picture, a text file named .fbx. Checked before anything is copied.
@@ -70,9 +70,8 @@ struct Plan {
     bool replaces = false; // the target is there and Options::overwrite said to replace it
     // A picture the engine does not draw itself: the .png made from it (target is this; the original is copied too).
     std::filesystem::path png;
-    // A video the engine does not play as it is (anything but AV1 in WebM): the .webm FFmpeg makes from it on import
-    // (target is this; the original is not copied, unless FFmpeg fails: then run() copies it and says why). Empty when
-    // FFmpeg is not there: then the video is only copied.
+    // Set by the editor's Encode to AV1 (never by plan(): a video is imported as it is, Kees 2026-11-26): the AV1 .webm
+    // FFmpeg makes of `source` (target is this; nothing is copied).
     std::filesystem::path webm;
     // A .zip: the folder it is unpacked into (target is this), and how many files and bytes it holds.
     std::filesystem::path unpackInto;

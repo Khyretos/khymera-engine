@@ -3046,7 +3046,7 @@ bool EditorModule::openByKind(const std::string& path, std::string* error) {
         }
     if (ext == ".csv" || ext == ".tsv") return openTable(path, error);
     if (ext == ".webm" || ext == ".mp4" || ext == ".mkv" || ext == ".mov" || ext == ".avi" || ext == ".ogv" || ext == ".m4v") {
-        previewVideo(path, error); // the player opens either way: it says why another kind of video can't play
+        previewVideo(path, error); // the player opens either way: it says why another kind of video can't play (and points at Encode to AV1)
         return true;
     }
     if (editor::mayHoldGraphs(path)) return openGraph(path, error);

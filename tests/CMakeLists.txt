@@ -461,6 +461,9 @@ endif()
 if(KKE_ENABLE_VIDEO)
     target_compile_definitions(kke_tests PRIVATE KKE_TEST_VIDEO=1) # AV1 WebM video is built in (test_video.cpp)
 endif()
+if(KKE_ENABLE_VIDEO_RECORDING)
+    target_compile_definitions(kke_tests PRIVATE KKE_TEST_VIDEO_RECORDING=1) # recording too
+endif()
 target_compile_definitions(kke_tests PRIVATE KKE_SHADER_DIR="${KKE_RUNTIME_DIR}/shaders") # test_gl_device.cpp
 # test_cpu_check.cpp (task 107c): whether this configuration's engine needs
 # AVX2, worked out from the CMake options and not from the test file's own

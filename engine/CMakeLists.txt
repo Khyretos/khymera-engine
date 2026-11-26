@@ -39,6 +39,7 @@ set(ENGINE_SOURCES
     src/AssetImport.cpp
     src/Video.cpp
     src/VideoConvert.cpp
+    src/VideoRecord.cpp
     src/FpsCounter.cpp
     src/EditorProps.cpp
     src/EditorView.cpp
@@ -1032,6 +1033,11 @@ if(KKE_ENABLE_VIDEO)
     # AV1 WebM video (kke/Video.h): dav1d and libwebm. Only src/Video.cpp uses them.
     target_link_libraries(kke_engine PRIVATE kke_dav1d kke_libwebm)
     target_compile_definitions(kke_engine PRIVATE KKE_HAVE_VIDEO=1)
+endif()
+if(KKE_ENABLE_VIDEO_RECORDING)
+    # Recording AV1 WebM (kke/Video.h Recorder): SVT-AV1, and Opus for the sound. Only src/VideoRecord.cpp uses them.
+    target_link_libraries(kke_engine PRIVATE kke_svtav1 opus)
+    target_compile_definitions(kke_engine PRIVATE KKE_HAVE_VIDEO_RECORDING=1)
 endif()
 target_link_libraries(kke_engine PUBLIC
     SDL3::SDL3
