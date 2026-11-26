@@ -169,6 +169,15 @@ def main():
                 cells[g, "msi"] = "fail"
                 note(g, f"Installer: the installed game ended with: {m.get('run')}")
 
+    # One engine and one set of files: when the Windows run found its scripts without the art they ship, the Linux folder and
+    # the AppImage of the same bake are without it too, whatever their own check saw.
+    for g in games:
+        if win.get(g, {}).get("empty_catalog"):
+            for t, label in (("linux", "Linux"), ("appimage", "AppImage")):
+                if cells[g, t] == "pass":
+                    cells[g, t] = "fail"
+                    note(g, f"{label}: {NO_ART} (seen in its Windows run; this target's own check did not look)")
+
     for g in games:
         zipf = out / "web" / f"{g}.zip"
         r = logs.get((g, "web"))

@@ -1,58 +1,56 @@
-# One folder per game: the proof table
+# One folder per game: the proof table (batch 52 packaging, 2026-11-26)
 
 Every game and demo (rows) against every target (columns). Written by `tools/packaging/proof_table.py` from the logs of a real run; nothing here is filled in by hand.
 
 | Game | Linux folder | Windows zip | Android APK | AppImage | Windows installer | Web (browser) |
 |---|---|---|---|---|---|---|
-| anim_demo | pass | pass | not run | pass | pass | - |
-| audio_demo | pass | pass | not run | pass | pass | - |
-| b44_2d | - | - | - | - | - | pass |
-| b44_3d | - | - | - | - | - | pass |
-| b44_dungeon | - | - | - | - | - | pass |
-| biomes | pass | not run | not run | pass | not run | - |
-| chaos_buddies | pass | pass | not run | pass | pass | - |
-| character_creator | pass | not run | not run | pass | not run | - |
-| climb_race | pass | pass | not run | pass | pass | - |
-| cloth_demo | pass | pass | not run | pass | pass | - |
-| cookbook | pass | pass | not run | pass | pass | - |
-| crowd_demo | pass | not run | not run | pass | not run | - |
-| destruction_demo | pass | pass | not run | pass | pass | - |
-| duel | pass | pass | not run | pass | pass | - |
-| dungeon_demo | pass | not run | not run | pass | pass | - |
-| farm_demo | pass | pass | not run | pass | pass | - |
-| flying_demo | pass | pass | not run | pass | pass | - |
-| goblin_horde | pass | pass | not run | pass | pass | - |
-| imgui_demo | pass | pass | not run | pass | pass | - |
-| jiggle_demo | pass | pass | not run | pass | pass | - |
-| kke_demo | pass | not run | not run | pass | not run | - |
-| kreative_destruction | pass | pass | not run | pass | pass | - |
-| melt_demo | pass | pass | not run | pass | pass | - |
-| particles_demo | pass | pass | not run | pass | pass | - |
-| party | pass | pass | not run | pass | pass | - |
-| pet_companion | pass | pass | not run | pass | pass | - |
-| physics_demo | pass | pass | not run | pass | pass | - |
-| platoon | pass | pass | not run | pass | pass | - |
-| procedural_demo | pass | pass | not run | pass | pass | - |
-| racing | pass | pass | not run | pass | pass | - |
-| rmlui_demo | pass | pass | not run | pass | pass | - |
-| rollback_fight | pass | pass | not run | pass | pass | - |
-| sandbox | pass | pass | not run | pass | pass | - |
-| sea_demo | pass | pass | not run | pass | pass | - |
-| starter_game | pass | pass | not run | pass | pass | - |
-| tennis | pass | pass | not run | pass | pass | - |
-| unity_import_demo | fail | fail | not run | fail | pass | - |
-| voxel_demo | pass | pass | not run | pass | not run | - |
-| walk_demo | pass | not run | not run | pass | not run | - |
-| water_demo | pass | pass | not run | pass | pass | - |
-| wfc_demo | pass | pass | not run | pass | pass | - |
-| worlds_demo | pass | not run | not run | pass | not run | - |
+| anim_demo | pass | pass | - | pass | pass | - |
+| audio_demo | pass | pass | - | pass | pass | - |
+| biomes | fail | fail | - | fail | fail | - |
+| chaos_buddies | fail | fail | - | fail | fail | - |
+| character_creator | pass | not run | - | pass | not run | - |
+| climb_race | pass | pass | - | pass | pass | - |
+| cloth_demo | pass | pass | - | pass | pass | - |
+| cookbook | pass | pass | - | pass | pass | - |
+| crowd_demo | fail | fail | - | fail | fail | - |
+| destruction_demo | pass | pass | - | pass | pass | - |
+| duel | pass | pass | - | pass | pass | - |
+| dungeon_demo | fail | fail | - | fail | fail | - |
+| farm_demo | pass | pass | - | pass | pass | - |
+| flying_demo | pass | pass | - | pass | pass | - |
+| goblin_horde | pass | pass | - | pass | pass | - |
+| imgui_demo | pass | pass | - | pass | pass | - |
+| jiggle_demo | pass | pass | - | pass | pass | - |
+| kke_demo | pass | not run | - | pass | not run | - |
+| kreative_destruction | fail | fail | - | fail | fail | - |
+| melt_demo | pass | pass | - | pass | pass | - |
+| particles_demo | pass | pass | - | pass | pass | - |
+| party | pass | pass | - | pass | pass | - |
+| pet_companion | pass | pass | - | pass | pass | - |
+| physics_demo | pass | pass | - | pass | pass | - |
+| platoon | pass | pass | - | pass | pass | - |
+| procedural_demo | pass | pass | - | pass | pass | - |
+| racing | pass | pass | - | pass | pass | - |
+| retarget_proof | pass | fail | - | pass | pass | - |
+| rmlui_demo | pass | pass | - | pass | pass | - |
+| rollback_fight | pass | pass | - | pass | pass | - |
+| sandbox | pass | pass | - | pass | pass | - |
+| sea_demo | pass | pass | - | pass | pass | - |
+| starter_game | pass | pass | - | pass | pass | - |
+| tennis | pass | pass | - | pass | pass | - |
+| unity_import_demo | pass | pass | - | pass | pass | - |
+| voxel_demo | fail | fail | - | fail | fail | - |
+| walk_demo | fail | fail | - | fail | fail | - |
+| water_demo | pass | pass | - | pass | pass | - |
+| wfc_demo | fail | fail | - | fail | fail | - |
+| worlds_demo | fail | fail | - | fail | fail | - |
 
-| Totals (of 42) | Linux folder | Windows zip | Android APK | AppImage | Windows installer | Web (browser) |
+| Totals (of 40) | Linux folder | Windows zip | Android APK | AppImage | Windows installer | Web (browser) |
 |---|---|---|---|---|---|---|
-| pass | 38 | 31 | 0 | 38 | 32 | 3 |
-| fail | 1 | 1 | 0 | 1 | 0 | 0 |
-| not run | 0 | 7 | 39 | 0 | 7 | 0 |
-| - | 3 | 3 | 3 | 3 | 3 | 39 |
+| pass | 31 | 28 | 0 | 31 | 29 | 0 |
+| fail | 9 | 10 | 0 | 9 | 9 | 0 |
+| not run | 0 | 2 | 0 | 0 | 2 | 0 |
+| - | 0 | 0 | 40 | 0 | 0 | 40 |
 
 ## What each cell means
 
@@ -68,23 +66,45 @@ Every game and demo (rows) against every target (columns). Written by `tools/pac
 
 ## Notes on the cells that are not a plain pass
 
-- **b44_2d** - Web: New project (2d_base kit), cold web build with all fixes: runs 109 frames, Kenney platformer draws, title menu says 'B44 2d', no console errors (only: no sound library)
-- **b44_3d** - Web: New project (3d_base kit): runs 90 frames, stairs, crates, character and shadows draw, title menu says 'B44 3d', no console errors (only: no sound library)
-- **b44_dungeon** - Web: New project (2d_dungeon kit): runs 138 frames, shows its 'No dungeon yet' note, title menu says 'B44 Dungeon', no console errors; the kit's note also shows behind the title menu (lessons G60)
-- **biomes** - Windows: starts as one GUI window and writes logs/, but the game itself was not run: no GPU (too heavy for this PC's software rendering)
-- **biomes** - Installer: installs, makes both shortcuts and uninstalls clean, but the game was not run: no GPU for it on the test PC
+- **biomes** - Windows: it ships pack models but its scripts found none ('asset catalog: 0 assets'): it runs on stand-in blocks
+- **biomes** - Installer: it ships pack models but its scripts found none ('asset catalog: 0 assets'): it runs on stand-in blocks
+- **biomes** - Linux: it ships pack models but its scripts found none ('asset catalog: 0 assets'): it runs on stand-in blocks (seen in its Windows run; this target's own check did not look)
+- **biomes** - AppImage: it ships pack models but its scripts found none ('asset catalog: 0 assets'): it runs on stand-in blocks (seen in its Windows run; this target's own check did not look)
+- **chaos_buddies** - Windows: it ships pack models but its scripts found none ('asset catalog: 0 assets'): it runs on stand-in blocks
+- **chaos_buddies** - Installer: it ships pack models but its scripts found none ('asset catalog: 0 assets'): it runs on stand-in blocks
+- **chaos_buddies** - Linux: it ships pack models but its scripts found none ('asset catalog: 0 assets'): it runs on stand-in blocks (seen in its Windows run; this target's own check did not look)
+- **chaos_buddies** - AppImage: it ships pack models but its scripts found none ('asset catalog: 0 assets'): it runs on stand-in blocks (seen in its Windows run; this target's own check did not look)
 - **character_creator** - Windows: starts as one GUI window and writes logs/, but the game itself was not run: no GPU (too heavy for this PC's software rendering)
 - **character_creator** - Installer: installs, makes both shortcuts and uninstalls clean, but the game was not run: no GPU for it on the test PC
-- **crowd_demo** - Windows: starts as one GUI window and writes logs/, but the game itself was not run: no GPU (too heavy for this PC's software rendering)
-- **crowd_demo** - Installer: installs, makes both shortcuts and uninstalls clean, but the game was not run: no GPU for it on the test PC
-- **dungeon_demo** - Windows: starts as one GUI window and writes logs/, but the game itself was not run: no GPU (too heavy for this PC's software rendering)
+- **crowd_demo** - Windows: it ships pack models but its scripts found none ('asset catalog: 0 assets'): it runs on stand-in blocks
+- **crowd_demo** - Installer: it ships pack models but its scripts found none ('asset catalog: 0 assets'): it runs on stand-in blocks
+- **crowd_demo** - Linux: it ships pack models but its scripts found none ('asset catalog: 0 assets'): it runs on stand-in blocks (seen in its Windows run; this target's own check did not look)
+- **crowd_demo** - AppImage: it ships pack models but its scripts found none ('asset catalog: 0 assets'): it runs on stand-in blocks (seen in its Windows run; this target's own check did not look)
+- **dungeon_demo** - Windows: it ships pack models but its scripts found none ('asset catalog: 0 assets'): it runs on stand-in blocks
+- **dungeon_demo** - Installer: it ships pack models but its scripts found none ('asset catalog: 0 assets'): it runs on stand-in blocks
+- **dungeon_demo** - Linux: it ships pack models but its scripts found none ('asset catalog: 0 assets'): it runs on stand-in blocks (seen in its Windows run; this target's own check did not look)
+- **dungeon_demo** - AppImage: it ships pack models but its scripts found none ('asset catalog: 0 assets'): it runs on stand-in blocks (seen in its Windows run; this target's own check did not look)
 - **kke_demo** - Windows: starts as one GUI window and writes logs/, but the game itself was not run: no GPU (too heavy for this PC's software rendering)
 - **kke_demo** - Installer: installs, makes both shortcuts and uninstalls clean, but the game was not run: no GPU for it on the test PC
-- **unity_import_demo** - Linux: unity_import_demo is not isolated or not clean (exit 0): outside its folder: []; warnings: ['[2026-11-25 08:37:27.153][engine][UnityImportDemo][Kreative Kompas Engine - Unity Import Demo][warning]: No Unity packs found: unpack them to assets/unity-store (tools/unity_store/unpack_unitypackage.py) or 
-- **unity_import_demo** - Windows: rc 0; warnings ['No Unity packs found: unpack them to assets/unity-store (tools/unity_store/unpack_unitypackage.py) or set KKE_UNITY_STORE_DIR.']; missing []; outside []
-- **unity_import_demo** - AppImage: the AppImage of unity_import_demo is not clean (exit 0; editor off: True; outside itself: []; warnings: ['[2026-11-25 09:07:48.921][engine][UnityImportDemo][Kreative Kompas Engine - Unity Import Demo][warning]: No Unity packs found: unpack them to assets/unity-store (tools/unity_store/unpack_unitypa
-- **voxel_demo** - Installer: installs, makes both shortcuts and uninstalls clean, but the game was not run: no GPU for it on the test PC
-- **walk_demo** - Windows: starts as one GUI window and writes logs/, but the game itself was not run: no GPU (too heavy for this PC's software rendering)
-- **walk_demo** - Installer: installs, makes both shortcuts and uninstalls clean, but the game was not run: no GPU for it on the test PC
-- **worlds_demo** - Windows: starts as one GUI window and writes logs/, but the game itself was not run: no GPU (too heavy for this PC's software rendering)
-- **worlds_demo** - Installer: installs, makes both shortcuts and uninstalls clean, but the game was not run: no GPU for it on the test PC
+- **kreative_destruction** - Windows: it ships pack models but its scripts found none ('asset catalog: 0 assets'): it runs on stand-in blocks
+- **kreative_destruction** - Installer: it ships pack models but its scripts found none ('asset catalog: 0 assets'): it runs on stand-in blocks
+- **kreative_destruction** - Linux: it ships pack models but its scripts found none ('asset catalog: 0 assets'): it runs on stand-in blocks (seen in its Windows run; this target's own check did not look)
+- **kreative_destruction** - AppImage: it ships pack models but its scripts found none ('asset catalog: 0 assets'): it runs on stand-in blocks (seen in its Windows run; this target's own check did not look)
+- **retarget_proof** - Windows: rc 0; warnings []; missing ['[2026-11-26 02:00:56.238][engine][RetargetProof][Kreative Kompas Engine - Retarget Proof][info]: not found: Mesh2Motion (assets/animations/mesh2motion, or KKE_P']; outside []
+- **unity_import_demo** - Needs packs: it shows Unity Asset Store packs, which can't be shipped. A pass means the exported game starts clean and says so on screen.
+- **voxel_demo** - Windows: it ships pack models but its scripts found none ('asset catalog: 0 assets'): it runs on stand-in blocks
+- **voxel_demo** - Installer: it ships pack models but its scripts found none ('asset catalog: 0 assets'): it runs on stand-in blocks
+- **voxel_demo** - Linux: it ships pack models but its scripts found none ('asset catalog: 0 assets'): it runs on stand-in blocks (seen in its Windows run; this target's own check did not look)
+- **voxel_demo** - AppImage: it ships pack models but its scripts found none ('asset catalog: 0 assets'): it runs on stand-in blocks (seen in its Windows run; this target's own check did not look)
+- **walk_demo** - Windows: it ships pack models but its scripts found none ('asset catalog: 0 assets'): it runs on stand-in blocks
+- **walk_demo** - Installer: it ships pack models but its scripts found none ('asset catalog: 0 assets'): it runs on stand-in blocks
+- **walk_demo** - Linux: it ships pack models but its scripts found none ('asset catalog: 0 assets'): it runs on stand-in blocks (seen in its Windows run; this target's own check did not look)
+- **walk_demo** - AppImage: it ships pack models but its scripts found none ('asset catalog: 0 assets'): it runs on stand-in blocks (seen in its Windows run; this target's own check did not look)
+- **wfc_demo** - Windows: it ships pack models but its scripts found none ('asset catalog: 0 assets'): it runs on stand-in blocks
+- **wfc_demo** - Installer: it ships pack models but its scripts found none ('asset catalog: 0 assets'): it runs on stand-in blocks
+- **wfc_demo** - Linux: it ships pack models but its scripts found none ('asset catalog: 0 assets'): it runs on stand-in blocks (seen in its Windows run; this target's own check did not look)
+- **wfc_demo** - AppImage: it ships pack models but its scripts found none ('asset catalog: 0 assets'): it runs on stand-in blocks (seen in its Windows run; this target's own check did not look)
+- **worlds_demo** - Windows: it ships pack models but its scripts found none ('asset catalog: 0 assets'): it runs on stand-in blocks
+- **worlds_demo** - Installer: it ships pack models but its scripts found none ('asset catalog: 0 assets'): it runs on stand-in blocks
+- **worlds_demo** - Linux: it ships pack models but its scripts found none ('asset catalog: 0 assets'): it runs on stand-in blocks (seen in its Windows run; this target's own check did not look)
+- **worlds_demo** - AppImage: it ships pack models but its scripts found none ('asset catalog: 0 assets'): it runs on stand-in blocks (seen in its Windows run; this target's own check did not look)
