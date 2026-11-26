@@ -4,7 +4,7 @@
 
 Every header under `engine/include/kke/`, what it is for, and how many of its public types and functions have a comment. Games include these headers and nothing else (`tools/ci/check_layer.py` enforces it). The full list of declarations, with signatures and comments, is in the manual's C++ reference (one page per header) and in `manual.py cpp --json`.
 
-**535 headers, 11586 public declarations, 11581 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
+**537 headers, 11595 public declarations, 11590 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
 
 
 ## Core (kke/)
@@ -26,7 +26,7 @@ Every header under `engine/include/kke/`, what it is for, and how many of its pu
 | `AsepriteFile.h` | Sprites drawn in Aseprite or LibreSprite (.aseprite / .ase), read as they are saved, with no export step (ENG-F19, docs/TWO_D.md "Aseprite… | 7 | 7 |
 | `AssetCatalog.h` | Finds model files in a folder of asset packs, whatever their layout — so "unzip your packs somewhere and point the engine at it" just works. | 30 | 30 |
 | `AssetIds.h` | AssetIds: a UUID for every asset file of a project (task 234, docs/UUIDS.md). | 17 | 17 |
-| `AssetImport.h` | Importing a file into a game (task 66, docs/EDITOR.md "Import"): a model, a texture or a sound from anywhere on the computer is copied into… | 9 | 9 |
+| `AssetImport.h` | Importing a file into a game (task 66, docs/EDITOR.md "Import"): a model, a texture or a sound from anywhere on the computer is copied into… | 10 | 10 |
 | `AssetWarnings.h` | Missing assets that change what a game looks like (task 46c): a stand-in pose for a missing animation file, a block for a missing model. | 4 | 4 |
 | `AudioBackend.h` | The audio library behind the engine: three small jobs, one backend folder (docs/BACKENDS.md). | 17 | 17 |
 | `AudioDiffraction.h` | Sound bending round edges (ENG-F41, docs/AUDIO.md "Diffraction"): a sound hidden behind a pillar, a car or a corner without a door is heard… | 5 | 5 |
@@ -54,8 +54,9 @@ Every header under `engine/include/kke/`, what it is for, and how many of its pu
 | `Buoyancy.h` | Archimedes for a box in any physics engine (kke_demo's pool floats Jolt crates with it): the box is sampled by n x n x n points, each carry… | 4 | 4 |
 | `ButtonPrompts.h` | Button prompts: the picture of the button to press, drawn with Xelu's Free Controller & Key Prompts (CC0, assets/prompts/xelu/). | 26 | 26 |
 | `Bytes.h` | bytes(text): a string's bytes as unsigned char, for loops that hash text or ask <cctype> about it. | 3 | 3 |
+| `CameraCutout.h` | One call that shows the player through what is in front of the camera (TASKS 1.41: one camera for Chaos Buddies, Kreative Destruction and t… | 1 | 1 |
 | `CameraDirector.h` | Credit: see kke/CameraRig.h. | 16 | 16 |
-| `CameraRig.h` | Learned from, written anew (nothing copied): Catmull, Rom 1974, "A Class of Local Interpolating Splines" (Computer Aided Geometric Design,… | 13 | 13 |
+| `CameraRig.h` | Learned from, written anew (nothing copied): Catmull, Rom 1974, "A Class of Local Interpolating Splines" (Computer Aided Geometric Design,… | 14 | 14 |
 | `Capabilities.h` | A "capability" is a small interface a module can optionally implement so other* modules can discover and use it without either side dependi… | 28 | 28 |
 | `CharacterIk.h` | The layers a person gets on top of their animation, in the order the big engines (and PointDown's SkeletonModifier3D video) run them: 1. | 50 | 50 |
 | `City.h` | A city made of data (task 93, docs/CITY.md): population and direction maps that you paint, centres to grow from, a road graph that grows by… | 29 | 29 |
@@ -70,6 +71,7 @@ Every header under `engine/include/kke/`, what it is for, and how many of its pu
 | `CodeCheck.h` | What the editor's Code tab knows about a file beyond its colours (kke/CodeSyntax.h): the problems in it (Lua from the Lua checker, JSON, YA… | 7 | 7 |
 | `CodeSyntax.h` | Syntax colours for the editor's Code tab: which stretch of a line is a keyword, a string, a comment ... | 10 | 10 |
 | `ColorLut.h` | LUT colour grading (ENG-F10 part 2): a 3D lookup table in the .cube format colourists export from DaVinci Resolve, Photoshop or any grading… | 4 | 4 |
+| `ColourSafe.h` | Credit: the colour-vision-deficiency matrices (protanopia, deuteranopia, tritanopia, severity 1.0, applied to linear RGB) are published in… | 5 | 5 |
 | `Combat.h` | Melee combat as rules and data: attacks with wind-up, active and recovery phases, health, stamina, poise, blocking, parries, dodges and kno… | 104 | 104 |
 | `Concat.h` | Joins its pieces (strings, string views, C strings) into one string, sized once: `a + b + c` makes a new string for each +, which adds up i… | 2 | 2 |
 | `ContactShadows.h` | Contact shadows (ENG-F16): a short march towards the sun through the frame's depth, for the small shadows the shadow map is too coarse to d… | 3 | 3 |
@@ -484,7 +486,7 @@ Every header under `engine/include/kke/`, what it is for, and how many of its pu
 | `modules/PhysicsBridgeModule.h` | FEMFX <-> Jolt (issue #7, kke/PhysicsBridge.h, docs/PHYSICS_BRIDGE.md): add it next to PhysicsModule and RigidBodyModule and FEMFX pieces l… | 7 | 7 |
 | `modules/PhysicsModule.h` | Wraps AMD FEMFX's FmScene lifecycle as a real kke::Module — see docs/HISTORY.md "Physics: AMD FEMFX integration" for what FEMFX is, why it… | 59 | 59 |
 | `modules/RigidBodyModule.h` | The engine module around kke::RigidWorld (Jolt): steps it on the fixed tick, shows its cost in a panel. | 4 | 4 |
-| `modules/ScriptModule.h` | Credit: see kke/Wfc.h. | 145 | 145 |
+| `modules/ScriptModule.h` | Credit: see kke/Wfc.h. | 146 | 146 |
 | `modules/SettingsModule.h` | Owns the player's EngineSettings: loads them from disk at startup, applies them to the running engine, and saves them on request. | 9 | 9 |
 | `modules/SoundVisualizerModule.h` | Sound made visible, for deaf and hard-of-hearing players (docs/AUDIO.md "Accessibility"). | 10 | 10 |
 | `modules/StatsModule.h` | The "how performant is this actually" tool: a always-on-top ImGui panel showing FPS, CPU frame time, and GPU frame time (via the timestamp… | 1 | 1 |

@@ -56,7 +56,7 @@
   },
   "performance": {
    "about": "frame budget, profiling, making things cheaper",
-   "count": 34
+   "count": 35
   },
   "physics": {
    "about": "rigid bodies, fluids, sleeping, determinism",
@@ -64,7 +64,7 @@
   },
   "platforms": {
    "about": "web, phone, macOS, Windows, VR, OpenGL",
-   "count": 21
+   "count": 22
   },
   "libraries": {
    "about": "updating third-party libraries and compilers",
@@ -80,7 +80,7 @@
   },
   "process": {
    "about": "how the work runs: threads, hand-offs, docs",
-   "count": 19
+   "count": 20
   }
  },
  "kinds": [
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 395,
+ "count": 398,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -846,6 +846,10 @@
   "221": [
    "assets/find-a-packs-textures-from-deep-in-it"
   ],
+  "223": [
+   "platforms/windows-programs-read-utf8-names",
+   "process/downloads-ship-an-allow-list"
+  ],
   "223c": [
    "assets/a-name-in-many-packs-names-its-pack"
   ],
@@ -871,6 +875,7 @@
    "effects/crack-decal-shows-on-dark-walls",
    "effects/hits-crack-charges-flash",
    "feel/first-person-head-only-in-your-own-view",
+   "performance/weight-solve-stops-at-one-percent",
    "performance/weight-solves-share-one-budget-a-frame",
    "physics/walk-tests-must-cross-the-pile"
   ],
@@ -10675,6 +10680,45 @@
    "words": 554
   },
   {
+   "id": "performance/weight-solve-stops-at-one-percent",
+   "title": "The weight solve stops at 1% of gravity: the same breaks, fewer iterations",
+   "area": "performance",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-11-26",
+   "tasks": [
+    "225"
+   ],
+   "tags": [
+    "stress",
+    "weight",
+    "solver",
+    "conjugate gradients",
+    "tolerance",
+    "frame time",
+    "breakables"
+   ],
+   "what": "Cloud CB c4throw 2026-11-26 with a per-phase timer in RigidBreakables::step: every breakables step over 6 ms was the weight solve, nothing else (contacts, splits, settling, debris all under 0.2 ms). The four houses' start solves ran 3.5 s, and each house re-check after a single cracked bond took about 70 steps, its conjugate gradients crawling to 0.2% of g.",
+   "why": "60+ fps (Kees).",
+   "how": "RigidBreakables::stressTolerance (1% of g, was StressSolver's 0.2%): the same CB run broke the same bonds (462, then 465 in the house) with 16 003 instead of 22 312 solver iterations, 28% fewer; 228 instead of 352 steps over 6 ms. Test ScriptBreakables.TheWeightSolveStopsAtOnePercentOfGravityAndBreaksTheSame (a long CB wall and a C4: 384 bonds both ways).",
+   "purpose": "Every structural breakable (CB houses, KD buildings, the destruction demo).",
+   "kees": "60+ fps",
+   "source": "Cloud CB run with a temporary per-phase timer (not kept). The stopping rule is the usual relative-residual one for conjugate gradients (Shewchuk 1994, An Introduction to the Conjugate Gradient Method Without the Agonizing Pain, section B2).",
+   "settings": [
+    {
+     "name": "RigidBreakables::stressTolerance",
+     "default": "0.01",
+     "range": "0.001-0.05 of g",
+     "does": "when a weight solve counts as done; smaller is more exact and slower"
+    }
+   ],
+   "related": [
+    "destruction/stress-solver-makes-things-fall"
+   ],
+   "path": "performance/weight-solve-stops-at-one-percent.md",
+   "words": 60
+  },
+  {
    "id": "performance/weight-solves-share-one-budget-a-frame",
    "title": "The weight solvers share one budget a frame, the objects taking turns",
    "area": "performance",
@@ -11819,6 +11863,35 @@
    "words": 67
   },
   {
+   "id": "platforms/windows-programs-read-utf8-names",
+   "title": "Windows: a game in a folder with an accented letter lost its model and its log",
+   "area": "platforms",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-11-26",
+   "tasks": [
+    "223"
+   ],
+   "tags": [
+    "windows",
+    "unicode",
+    "export",
+    "file-names",
+    "manifest"
+   ],
+   "what": "An exported Windows game named Tom's Café Game drew its player as a box and wrote no log; the same files under a plain name worked.",
+   "why": "A game must run wherever the person puts it, under any name: C:\\Users\\Zoë, a folder called Café.",
+   "how": "Narrow file names on Windows are read in the PC's code page, while the engine holds them as UTF-8. Every Windows program now carries assets/branding/kk-utf8.manifest (activeCodePage UTF-8, Windows 10 1903 and later) through kk-utf8.rc, added to every program kke_collect_programs finds.",
+   "purpose": "Test Windows exports under a name with a space, an apostrophe and an accented letter, and look at the picture: nothing warned.",
+   "kees": "Everything must work in the exported game",
+   "source": "names run on the Windows test PC, 2026-11-26",
+   "proof": [
+    "tools/packaging/test_game_names.py"
+   ],
+   "path": "platforms/windows-programs-read-utf8-names.md",
+   "words": 108
+  },
+  {
    "id": "process/a-callback-that-keeps-a-reference",
    "title": "A callback that keeps a reference outlives what it points at",
    "area": "process",
@@ -12080,6 +12153,36 @@
    "source": "Kees 2026-11-09 01:52 and 2026-11-13 10:11",
    "path": "process/docs-for-everyone.md",
    "words": 43
+  },
+  {
+   "id": "process/downloads-ship-an-allow-list",
+   "title": "A download shipped this PC's screenshots, saves and settings: pack by allow-list",
+   "area": "process",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-11-26",
+   "tasks": [
+    "223"
+   ],
+   "tags": [
+    "packaging",
+    "export",
+    "saves",
+    "settings",
+    "allow-list"
+   ],
+   "what": "The batch 60 editor download had 17 test screenshots, four save files, editor_cloth.json and a settings.json in runtime/; b52 Linux exports packed saves their own check run wrote.",
+   "why": "A new person must start with a clean engine and game, not with someone else's progress.",
+   "how": "package.sh copied everything in bin/ except a list of known unwanted names, and a used build folder keeps growing new ones. tools/packaging/runtime_layout.py names what runtime/ may hold (its folders, the export's markers) and refuses saves, settings, layouts and logs anywhere; package.sh trims and then checks with it, export_game.py trims after the --verify run and checks every export, and the macOS, web and Android packers use it.",
+   "purpose": "Ship what is named, not whatever is not yet banned; and look at a folder after a program has run in it.",
+   "kees": "A download must be clean",
+   "source": "b60 editor download test, 2026-11-26",
+   "proof": [
+    "tools/packaging/test_runtime_layout.py",
+    "tools/packaging/test_export_game.py"
+   ],
+   "path": "process/downloads-ship-an-allow-list.md",
+   "words": 75
   },
   {
    "id": "process/edit-a-diagram-through-one-class",

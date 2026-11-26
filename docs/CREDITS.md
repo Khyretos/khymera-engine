@@ -6,7 +6,7 @@ top of each file; edit the file, not this page. Libraries are in
 [DEPENDENCIES.md](DEPENDENCIES.md). We learn and write anew; where code was taken, the
 block names the licence.
 
-**209 files cited, 0 still to trace** (the list is in
+**210 files cited, 0 still to trace** (the list is in
 `tools/ci/credits_pending.json` and may only shrink; releases need it empty).
 
 ## `engine/include/kke/Accessibility.h`
@@ -507,6 +507,20 @@ lock and key), Dormans and Bakkes 2011 ("Generating Missions and Spaces for Adap
 Experiences": rules that fit the player), Mark Brown's Boss Keys series (2016-2019: dungeons
 as lock-and-key graphs, the "Zelda dungeon" shapes) and Ron Gilbert's puzzle dependency charts
 (Grumpy Gamer 2014); written anew. Pure CPU, no GPU, no window.
+```
+
+## `engine/include/kke/DungeonTheme.h`
+
+```text
+pragma once
+Credit: the idea of five corridor cell types (dead end, hallway, corner, junction, all-way) that a
+theme maps to pieces is catprisbrey/timchi_maze_generation (MIT, github.com/catprisbrey); the idea
+that a generator emits abstract markers (ground, wall, door, corridor straight/corner/T/cross, light,
+room centre, decor away from wall, ground clutter) and a theme maps markers to pieces with
+probabilities is the "theme graph" of a Godot 4.6 blueprint-dungeon plugin shown in a video
+(research/souls-dungeon-tools.md, row "Godot 4.6 procedural plugin"). Both are learned from and
+written anew here; no code is copied. The clutter fill is Wave Function Collapse (kke/Wfc.h,
+Gumin 2016).
 ```
 
 ## `engine/include/kke/EditorShell.h`

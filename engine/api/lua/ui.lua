@@ -104,3 +104,8 @@ function ui.show(doc, visible) end
 ---@param text any Shown as text
 function ui.text(doc, id, text) end
 
+--- A reload of the script closes its documents. An id kept in something that outlives the reload (a table the game made once) names nothing after it; check it here and open the document again.
+---@param doc Handle An id from ui.open or ui.load, or nil
+---@return boolean valid true when it is a document this script opened and has not closed
+function ui.valid(doc) end
+
