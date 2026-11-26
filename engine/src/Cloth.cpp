@@ -1,3 +1,4 @@
+// Credit: see kke/Cloth.h.
 #include "kke/Cloth.h"
 
 #include "kke/Index.h"

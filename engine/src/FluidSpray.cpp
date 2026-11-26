@@ -1,3 +1,4 @@
+// Credit: see kke/FluidSpray.h.
 #include "kke/FluidSpray.h"
 
 #include "kke/Application.h"

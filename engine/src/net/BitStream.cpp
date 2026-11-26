@@ -1,3 +1,4 @@
+// Credit: see kke/net/BitStream.h.
 #include "kke/net/BitStream.h"
 
 #include <algorithm>

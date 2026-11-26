@@ -1,3 +1,4 @@
+// Credit: see kke/net/Transport.h.
 #include "kke/net/Transport.h"
 
 #include <algorithm>

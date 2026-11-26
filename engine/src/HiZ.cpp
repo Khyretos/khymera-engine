@@ -1,3 +1,4 @@
+// Credit: see kke/HiZ.h.
 #include "kke/HiZ.h"
 
 #include <algorithm>

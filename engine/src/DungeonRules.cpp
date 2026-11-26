@@ -1,3 +1,5 @@
+// Credit: see kke/DungeonRules.h.
+
 // The dungeon rule book, round 2 (task 210): kke/DungeonRules.h, docs/DUNGEON_RULES.md.
 
 #include "kke/DungeonRules.h"

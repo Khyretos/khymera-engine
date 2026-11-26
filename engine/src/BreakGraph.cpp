@@ -1,3 +1,4 @@
+// Credit: see kke/BreakGraph.h.
 #include "kke/BreakGraph.h"
 
 #include <algorithm>

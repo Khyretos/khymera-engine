@@ -1,3 +1,4 @@
+// Credit: see kke/AudioDiffraction.h.
 #include "kke/AudioDiffraction.h"
 
 #include <algorithm>

@@ -1,3 +1,4 @@
+// Credit: see kke/VoxelTets.h.
 #include "kke/VoxelTets.h"
 
 #include <algorithm>

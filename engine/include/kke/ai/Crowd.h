@@ -10,6 +10,9 @@ namespace kke::ai {
 
 class NavMesh;
 
+// Credit: DetourCrowd from Recast & Detour (Mikko Mononen, https://github.com/recastnavigation/recastnavigation,
+// zlib), used as a library (docs/DEPENDENCIES.md): the crowd simulation Unity's and Unreal's are built on. Nothing
+// copied into the engine; we wrap it (agents, targets, navmesh rebuilds).
 // Crowds (ENG-F73, docs/AI.md "Crowds"): hundreds of agents walking a
 // navmesh together, steering around each other and around the walls, with
 // DetourCrowd (recastnavigation, zlib: the crowd simulation Unity's and

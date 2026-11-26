@@ -1,3 +1,4 @@
+// Credit: see kke/Random.h.
 #include "kke/Random.h"
 
 #include "kke/DevTools.h"

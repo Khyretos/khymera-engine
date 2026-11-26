@@ -1,3 +1,5 @@
+// Credit: see kke/MotionLimits.h.
+
 // Human speed and acceleration limits on what the layers add to a clip,
 // and the meters that check them (task 122b). See kke/MotionLimits.h.
 

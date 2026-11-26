@@ -1,3 +1,4 @@
+// Credit: see kke/BenchRecorder.h.
 #include "kke/BenchRecorder.h"
 #include "kke/Text.h"
 #include "kke/Log.h"

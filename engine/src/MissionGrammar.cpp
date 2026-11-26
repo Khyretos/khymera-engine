@@ -1,3 +1,4 @@
+// Credit: see kke/MissionGrammar.h.
 #include "kke/MissionGrammar.h"
 
 #include "kke/DungeonRules.h"

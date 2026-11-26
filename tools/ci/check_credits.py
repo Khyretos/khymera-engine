@@ -164,7 +164,8 @@ def main(argv):
     if update:
         # the count of cited files may only grow (task 60): --update raises the floor, never lowers it
         with open(FLOOR, "w") as f:
-            json.dump({"cited": max(len(cited), floor.get("cited", 0))}, f, indent=1)
+            json.dump({"cited": max(len(cited), floor.get("cited", 0)),
+                       "pointers": max(len(pointers), floor.get("pointers", 0))}, f, indent=1)
             f.write("\n")
         # the list may only shrink unless --update is asked for: this is that ask
         with open(PENDING, "w") as f:
@@ -177,6 +178,8 @@ def main(argv):
     if len(cited) < floor.get("cited", 0):
         problems.append(f"only {len(cited)} files carry a credit block, the floor is {floor['cited']} (tools/ci/credits_floor.json): a credit was removed; "
                         "restore it, or lower the floor by hand with a reason in the commit")
+    if len(pointers) < floor.get("pointers", 0):
+        problems.append(f"only {len(pointers)} files point at a credit ('Credit: see'), the floor is {floor['pointers']} (tools/ci/credits_floor.json)")
     for rel, terms in sorted(pending.items()):
         if rel not in pending_old:
             problems.append(f"{rel}: uses {', '.join(terms)} but has no credit block (add 'Learned from ...' with a link, DOI or author and year; see docs/CREDITS.md)")

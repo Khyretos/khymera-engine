@@ -1,3 +1,5 @@
+// Credit: see kke/DepLayout.h.
+
 // Drawing, measuring and fixing a dependency graph for the editor (task 214). See kke/DepLayout.h.
 #include "kke/DepLayout.h"
 

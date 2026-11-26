@@ -1,3 +1,4 @@
+// Credit: see kke/Hair.h.
 #include "kke/Hair.h"
 
 #include <glm/geometric.hpp>

@@ -1,3 +1,4 @@
+// Credit: see kke/ShadowMap.h.
 #include "kke/ShadowMap.h"
 
 #include <glm/gtc/matrix_transform.hpp>

@@ -1,3 +1,4 @@
+// Credit: see kke/InteriorColor.h.
 #include "kke/InteriorColor.h"
 #include "kke/CookedFile.h"
 

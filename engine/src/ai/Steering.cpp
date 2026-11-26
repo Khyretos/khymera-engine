@@ -1,3 +1,4 @@
+// Credit: see kke/ai/Steering.h.
 #include "kke/ai/Steering.h"
 
 #include <algorithm>

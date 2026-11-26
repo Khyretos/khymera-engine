@@ -1,3 +1,4 @@
+// Credit: see kke/ScreenGi.h.
 #include "kke/ScreenGi.h"
 
 #include <algorithm>

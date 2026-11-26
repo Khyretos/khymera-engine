@@ -1,3 +1,4 @@
+// Credit: see kke/net/EnetTransport.h.
 #include "kke/net/EnetTransport.h"
 
 #include <enet/enet.h>

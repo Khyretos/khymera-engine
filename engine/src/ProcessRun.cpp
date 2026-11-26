@@ -1,3 +1,4 @@
+// Credit: see kke/ProcessRun.h.
 #include "kke/ProcessRun.h"
 
 #include <algorithm>

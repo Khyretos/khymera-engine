@@ -1,3 +1,4 @@
+// Credit: see kke/RoomAcoustics.h.
 #include "kke/RoomAcoustics.h"
 
 #include <glm/gtc/constants.hpp>

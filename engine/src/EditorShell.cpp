@@ -1,3 +1,4 @@
+// Credit: see kke/EditorShell.h.
 #include "kke/Isolation.h"
 #include "kke/EditorShell.h"
 #include "kke/UserData.h"

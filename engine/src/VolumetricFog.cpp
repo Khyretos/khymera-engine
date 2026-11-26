@@ -1,3 +1,4 @@
+// Credit: see kke/VolumetricFog.h.
 #include "kke/VolumetricFog.h"
 
 #include <algorithm>

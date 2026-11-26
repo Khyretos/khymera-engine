@@ -1,3 +1,4 @@
+// Credit: see kke/RigidFracture.h.
 #include "kke/RigidFracture.h"
 #include "kke/FractureModes.h"
 

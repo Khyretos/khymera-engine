@@ -1,3 +1,4 @@
+// Credit: see kke/MotionBlur.h.
 #include "kke/MotionBlur.h"
 
 #include <algorithm>

@@ -1,3 +1,5 @@
+// Credit: see kke/PathTrace.h.
+
 // The path-traced reference view's switch and settings (task 68b): plain state the editor writes and the render backend
 // reads (kke/PathTrace.h). The trace itself is engine/src/backends/render/vulkan/PathTracePass.cpp.
 #include "kke/PathTrace.h"

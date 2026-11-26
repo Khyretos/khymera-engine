@@ -1,3 +1,4 @@
+// Credit: see kke/WorldStream.h.
 #include "kke/WorldStream.h"
 
 #include <algorithm>

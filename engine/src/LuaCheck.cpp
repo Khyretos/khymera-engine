@@ -1,3 +1,4 @@
+// Credit: see kke/LuaCheck.h.
 #include "kke/LuaCheck.h"
 #include "kke/LuaAux.h"
 #include "kke/NodeGraph.h"

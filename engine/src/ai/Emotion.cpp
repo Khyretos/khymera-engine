@@ -1,3 +1,4 @@
+// Credit: see kke/ai/Emotion.h.
 #include "kke/ai/Emotion.h"
 
 #include "kke/ai/AiWorld.h"

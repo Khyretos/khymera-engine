@@ -1,3 +1,4 @@
+// Credit: see kke/RigidWorld2D.h.
 #include "kke/RigidWorld2D.h"
 
 #include "kke/Hash.h"

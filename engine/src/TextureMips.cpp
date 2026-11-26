@@ -1,3 +1,4 @@
+// Credit: see kke/TextureMips.h.
 #include "kke/TextureMips.h"
 
 #include <algorithm>

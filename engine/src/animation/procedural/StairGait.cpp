@@ -1,3 +1,4 @@
+// Credit: see kke/StairGait.h.
 #include <cstdlib>
 #include "kke/StairGait.h"
 #include "kke/Index.h"

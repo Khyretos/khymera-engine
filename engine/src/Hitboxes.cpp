@@ -1,3 +1,4 @@
+// Credit: see kke/Hitboxes.h.
 #include "kke/Hitboxes.h"
 
 #include "kke/Index.h"

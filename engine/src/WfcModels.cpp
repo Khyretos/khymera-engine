@@ -1,3 +1,5 @@
+// Credit: see kke/WfcModels.h.
+
 // Tile sets, the overlapping model and the grid-wide constraints for Wave
 // Function Collapse (kke/WfcModels.h, docs/WFC.md, task 162).
 #include "kke/WfcModels.h"

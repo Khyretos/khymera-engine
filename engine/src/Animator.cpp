@@ -1,3 +1,4 @@
+// Credit: see kke/Animator.h.
 #include "kke/Animator.h"
 
 #include "kke/AnimCompress.h"

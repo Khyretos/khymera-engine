@@ -1,3 +1,4 @@
+// Credit: see kke/RoomChoice.h.
 #include "kke/RoomChoice.h"
 
 #include <nlohmann/json.hpp>

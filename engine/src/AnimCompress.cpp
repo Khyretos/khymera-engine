@@ -1,3 +1,4 @@
+// Credit: see kke/AnimCompress.h.
 #include "kke/AnimCompress.h"
 
 #define GLM_ENABLE_EXPERIMENTAL

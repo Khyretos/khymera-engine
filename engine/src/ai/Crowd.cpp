@@ -1,3 +1,4 @@
+// Credit: see kke/ai/Crowd.h.
 #include "kke/ai/Crowd.h"
 
 #include "kke/ai/NavMesh.h"

@@ -1,3 +1,4 @@
+// Credit: see kke/LdtkMap.h.
 #include "kke/LdtkMap.h"
 
 #include "kke/Concat.h"

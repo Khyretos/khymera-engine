@@ -1,3 +1,4 @@
+// Credit: see kke/MissionSpace.h.
 #include "kke/MissionSpace.h"
 
 #include "kke/Random.h"

@@ -1,3 +1,4 @@
+// Credit: see kke/Ocean.h.
 #include "kke/Ocean.h"
 
 #include <algorithm>

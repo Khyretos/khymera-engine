@@ -1,3 +1,4 @@
+// Credit: see kke/DroneCamera.h.
 #include "kke/DroneCamera.h"
 
 #include <glm/gtc/constants.hpp>

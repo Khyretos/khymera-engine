@@ -1,3 +1,4 @@
+// Credit: see kke/AsepriteFile.h.
 #include "kke/AsepriteFile.h"
 
 #include <stb_image.h> // its zlib decoder (stbi_zlib_decode_buffer), for compressed cels

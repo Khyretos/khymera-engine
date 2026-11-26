@@ -31,11 +31,7 @@ Animation, then rendering, then AI and procedural (task 60).
 
 ## Animation (60d)
 
-- `engine/src/animation/procedural/MotionLimits.cpp`, `kke/MotionLimits.h`: the human speed and
-  acceleration limits (and how they were chosen); no source named. Perhaps from biomechanics
-  tables; the owner should say.
-- `engine/src/animation/procedural/StairGait.cpp`: the stair step timing rules; docs name Kees's
-  own rules, no outside source.
+(Correction in 60f: MotionLimits and StairGait do have a credit in their headers; their .cpp files now point at it.)
 - `engine/src/AutoRig.cpp`, `kke/AutoRig.h`: skin weights from the nearest bone segments, smoothed;
   related to "automatic skinning" literature (for example Baran and Popovic 2007, Pinocchio) but
   the code does not say so; not guessed.
@@ -67,3 +63,19 @@ docs/DEPENDENCIES.md); the GPU passes whose CPU mirror header holds the credit n
 - `engine/src/backends/render/vulkan/CloudPass.cpp`, `SkyRenderer.cpp`: clouds and sky; the
   header credits (if any) are not linked from these files.
 - `engine/include/kke/Upscale.h`: upscaler choice; the algorithms are the vendored AMD ones.
+
+## AI and procedural (60f)
+
+Done in 60f: 56 .cpp files whose own header holds the credit now say "Credit: see" it (animation,
+rendering, physics, AI, procedural, net, storage, voice); Crowd.h credits DetourCrowd.
+
+- `engine/include/kke/ai/BehaviorTree.h`, `engine/src/ai/BehaviorTree.cpp`: behaviour trees with a
+  blackboard (ENG-F71); the usual sources are the Halo 2 AI talk (Isla, GDC 2005) and Millington's
+  AI for Games; the code does not say which it followed. Not added without a check.
+- `engine/src/ai/Species.cpp`: animal species rules; no source named.
+- `engine/include/kke/City.h`, `engine/src/City.cpp`, `EditorCityUi.cpp`: city layout; the research
+  note procedural-worlds.md may name sources (Parish and Muller 2001 is the usual one); the code
+  does not.
+- `engine/src/ScriptTerrain.cpp`, `TerrainStream.cpp`: chunked terrain with distance LOD; no source.
+- `engine/src/WorldBlueprint.cpp`, `WorldSigns.cpp`, `PlayBlocks.cpp`, `GameRules.cpp`: probably
+  original.

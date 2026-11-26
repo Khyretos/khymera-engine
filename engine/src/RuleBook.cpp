@@ -1,3 +1,5 @@
+// Credit: see kke/RuleBook.h.
+
 // Rule books for generated places (kke/RuleBook.h, docs/RULE_BOOKS.md, task 195).
 
 #include "kke/RuleBook.h"

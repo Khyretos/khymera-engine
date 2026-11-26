@@ -1,3 +1,4 @@
+// Credit: see kke/TextureCompress.h.
 #include "kke/TextureCompress.h"
 #include "kke/Platform.h"
 

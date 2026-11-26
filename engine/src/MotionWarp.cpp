@@ -1,3 +1,4 @@
+// Credit: see kke/MotionWarp.h.
 #include "kke/MotionWarp.h"
 
 #include "kke/AnimRig.h"

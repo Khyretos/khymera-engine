@@ -1,3 +1,4 @@
+// Credit: see kke/ClusteredLights.h.
 #include "kke/ClusteredLights.h"
 
 #include "kke/Index.h"

@@ -443,7 +443,7 @@ Every header under `engine/include/kke/`, what it is for, and how many of its pu
 | `ai/AiWorld.h` | Credit: see kke/ai/Utility.h. | 77 | 77 |
 | `ai/BehaviorTree.h` | Credit: see kke/ai/Utility.h. | 88 | 88 |
 | `ai/Clips.h` | Which of a model's clips shows an AiWorld animation name (Agent::anim: "idle", "walk", "run", "eat", "drink", "rest", "attack", "alert", "s… | 2 | 2 |
-| `ai/Crowd.h` | Crowds (ENG-F73, docs/AI.md "Crowds"): hundreds of agents walking a navmesh together, steering around each other and around the walls, with… | 18 | 18 |
+| `ai/Crowd.h` | Credit: DetourCrowd from Recast & Detour (Mikko Mononen, https://github.com/recastnavigation/recastnavigation, zlib), used as a library (do… | 18 | 18 |
 | `ai/Emotion.h` | Emotions for animals (docs/AI.md "Emotions and the day"): six feelings that rise and fade over time, read from what the animal senses and n… | 9 | 9 |
 | `ai/Learning.h` | Teaching by example (imitation learning, docs/AI.md "Teaching by example"). | 17 | 17 |
 | `ai/NavMesh.h` | Learned from, uses as a library: Mononen, Recast and Detour (https://github.com/recastnavigation/recastnavigation, zlib). | 35 | 35 |

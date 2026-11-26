@@ -1,3 +1,4 @@
+// Credit: see kke/Mocap.h.
 #include "kke/Mocap.h"
 #include "kke/Text.h"
 

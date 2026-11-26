@@ -1,3 +1,4 @@
+// Credit: see kke/voice/VoiceCodec.h.
 #include "kke/voice/VoiceCodec.h"
 
 #include <opus.h>

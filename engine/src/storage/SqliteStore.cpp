@@ -1,3 +1,4 @@
+// Credit: see kke/storage/SqliteStore.h.
 #include "kke/storage/SqliteStore.h"
 
 #include "kke/storage/MemoryStore.h"

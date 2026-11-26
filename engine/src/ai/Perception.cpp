@@ -1,3 +1,4 @@
+// Credit: see kke/ai/Perception.h.
 #include "kke/ai/Perception.h"
 
 #include <algorithm>

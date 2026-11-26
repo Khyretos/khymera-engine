@@ -1,3 +1,4 @@
+// Credit: see kke/FluidSurface.h.
 #include "kke/FluidSurface.h"
 
 #include "FluidSurfaceGpu.h"

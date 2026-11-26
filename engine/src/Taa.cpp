@@ -1,3 +1,4 @@
+// Credit: see kke/Taa.h.
 #include "kke/Taa.h"
 
 #include <algorithm>
