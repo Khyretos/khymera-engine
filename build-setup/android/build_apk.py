@@ -101,8 +101,8 @@ def looks_like_paid_art(rel):
     # Same rule as tools/packaging/package.sh: paid packs (Synty) are
     # never shipped, whatever a local build folder holds.
     low = rel.lower()
-    if low == "assets/animations/ual1_standard.fbx":
-        return False  # Quaternius' CC0 mannequin, in the repository: characters without art are that, not blocks
+    if low in ("assets/animations/ual1_standard.fbx", "assets/animations/ual2_starter_rm.fbx"):
+        return False  # Quaternius' CC0 animation libraries, in the repository (art_guard.sh lets the same two through)
     if low.startswith("assets/kits/") and low.endswith(".kit.json") and low.count("/") == 2:
         return False  # a kit tag file (names, roles, tags, sizes: never a mesh), as tools/packaging/art_guard.sh lets through
     in_manual = low.startswith("manual/") or "/manual/" in low
