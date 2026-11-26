@@ -522,7 +522,7 @@ Written from the code (`engine/src/modules/ScriptModule.cpp` physics.box, `engin
 - **Actual (read in `EditorAddUi.cpp`):** **Add component** offers **Player control** and **Follow camera** for moving things, no **Chase**; the lesson needs
   a script in the enemy, plus a line in the cube's and changes to the coin's and goal's scripts (a trigger area notices every moving thing, not only the player).
 - **Needed:** a **Chase** component (who, how fast) and a trigger area that can be told to notice the player only.
-
+- **Partly fixed in build 59** **[theory]**, read in `EDITOR.md`: **Add component > Chase** (target: the player or another prefab) and **Only the player** on a trigger area. No lesson run has tried them.
 
 ## G97: saving a node graph while the game runs breaks a graph that writes text on the screen [proven 2026-11-26, batch 59 mouse run; reproduced without the editor on batch 57]
 - **Step:** series 2, lesson 3, mistake 1: change the graph, **Ctrl+S**, **Play**.

@@ -15,7 +15,9 @@ You start where [Lesson 0e](lesson-0e-goal-and-score.md) ended: your cube, five 
 
 ## What works without code, and what does not
 
-The ball itself, its colour and its physics are all clicks. No part you can add makes a thing chase another one yet (gap G96), so the chasing is a short script.
+The ball itself, its colour and its physics are all clicks. In build 58, no part you can add makes a thing chase another one (gap G96), so this lesson does the chasing with a short script.
+
+**Build 59 and newer** also has a **Chase** part (**Add component** > **Chase**, with a **Target** and a **Speed**), which walks one thing towards another without code, and an **Only the player** tick on a trigger area **[theory]**: read in the editor's guide, not tried, and this lesson does not use them yet. What happens when you are caught would still need a script.
 
 ## Make the enemy (no code)
 
