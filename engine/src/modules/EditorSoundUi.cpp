@@ -477,7 +477,10 @@ void EditorModule::soundGraphPanel() {
     // ---- top row: pick, new, save, undo, redo, play ----
     gui::setNextItemWidth(fs * 14.0f);
     if (gui::beginCombo("##sound", v.open ? fs::path(v.path).filename().string().c_str() : "No sound open")) {
-        for (const fs::path& f : savedSounds(m_app)) {
+        const std::vector<fs::path> saved = savedSounds(m_app);
+        // An empty list read as a list that did not open (b56 sweep): say why it is empty and what fills it.
+        if (saved.empty()) gui::textDisabled("No saved sounds yet: type a name beside this list and press New.");
+        for (const fs::path& f : saved) {
             if (gui::selectable(f.filename().string().c_str(), v.open && v.path == f.string())) {
                 if (v.dirty) {
                     v.error = "Save or revert before opening another.";

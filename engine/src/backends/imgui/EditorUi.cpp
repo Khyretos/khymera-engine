@@ -389,7 +389,21 @@ TextFace textFace() { return g_face; }
 
 void setTheme(Theme t) {
     g_theme = t < Theme::Count ? t : Theme::KreativeKompas;
-    if (g_scale > 0.0f && ImGui::GetCurrentContext()) applyTheme();
+    if (!(g_scale > 0.0f && ImGui::GetCurrentContext())) return;
+    applyTheme();
+    // Picked mid-frame (the Settings page's list): every colour and size pushed so far would be popped back to the old
+    // theme's, and the panels drawn before stayed dark with dark text on them (b56 sweep, Standard Light and Retro).
+    // What the pops put back is the new theme's.
+    ImGuiContext& g = *ImGui::GetCurrentContext();
+    ImGuiStyle& style = ImGui::GetStyle();
+    for (ImGuiColorMod& m : g.ColorStack) m.BackupValue = style.Colors[m.Col];
+    for (ImGuiStyleMod& m : g.StyleVarStack) {
+        const ImGuiStyleVarInfo* info = ImGui::GetStyleVarInfo(m.VarIdx);
+        const float* now = static_cast<const float*>(info->GetVarPtr(&style));
+        if (info->DataType != ImGuiDataType_Float) continue; // ImGui's style sizes are all floats
+        m.BackupFloat[0] = now[0];
+        if (info->Count > 1) m.BackupFloat[1] = now[1];
+    }
 }
 Theme theme() { return g_theme; }
 const char* themeName(Theme t) { return kLooks[size_t(t < Theme::Count ? t : Theme::KreativeKompas)].name; }

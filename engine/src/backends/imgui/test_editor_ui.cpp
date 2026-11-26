@@ -239,6 +239,19 @@ TEST(EditorUi, ThemesApplyLiveAndComeBackTheSame) {
     EXPECT_FLOAT_EQ(again.FramePadding.x, first.FramePadding.x);
     EXPECT_EQ(ui::colour(ui::Colour::Mist), kkText);
 
+    // Picked while colours and sizes are pushed (the Settings page's list, mid-frame): the pops put back the new
+    // theme's, not the old one's (b56 sweep: the side panels stayed dark after Standard Light).
+    ImGui::PushStyleColor(ImGuiCol_WindowBg, ImVec4(1, 0, 1, 1));
+    ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, 9.0f);
+    ui::setTheme(ui::Theme::Retro);
+    const ImVec4 retroBg = ImGui::GetStyle().Colors[ImGuiCol_WindowBg];
+    const float retroRounding = ImGui::GetStyle().FrameRounding;
+    ImGui::PopStyleVar();
+    ImGui::PopStyleColor();
+    EXPECT_EQ(ImGui::ColorConvertFloat4ToU32(ImGui::GetStyle().Colors[ImGuiCol_WindowBg]), ImGui::ColorConvertFloat4ToU32(retroBg));
+    EXPECT_FLOAT_EQ(ImGui::GetStyle().FrameRounding, retroRounding);
+    ui::setTheme(ui::Theme::KreativeKompas);
+
     // An sRGB swapchain: the style and the tokens are converted the same way.
     ui::setup(1.0f, true);
     ui::setTheme(ui::Theme::StandardLight);

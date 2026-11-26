@@ -318,11 +318,14 @@ bool combo(const char* l, int* c, const char* (*g)(void*, int), void* u, int n, 
     }
     return ImGui::Combo(l, c, g, u, n, h);
 }
-bool dragFloat(const char* l, float* v, float s, float a, float b, const char* f, int fl) { return ImGui::DragFloat(l, v, s, a, b, f, fl); }
-bool dragFloat2(const char* l, float v[2], float s, float a, float b, const char* f, int fl) { return ImGui::DragFloat2(l, v, s, a, b, f, fl); }
-bool dragFloat3(const char* l, float v[3], float s, float a, float b, const char* f, int fl) { return ImGui::DragFloat3(l, v, s, a, b, f, fl); }
-bool dragFloat4(const char* l, float v[4], float s, float a, float b, const char* f, int fl) { return ImGui::DragFloat4(l, v, s, a, b, f, fl); }
-bool dragInt(const char* l, int* v, float s, int a, int b, const char* f, int fl) { return ImGui::DragInt(l, v, s, a, b, f, fl); }
+// A number with limits keeps to them when typed too (Ctrl+click or double-click), not only when dragged: ImGui lets a
+// typed one through unless asked (b56 sweep: a Size typed as -5 or 1e30 was taken though dragging stopped at 0.01-1000).
+static int clampTyped(float a, float b, int fl) { return a < b ? fl | ImGuiSliderFlags_AlwaysClamp : fl; }
+bool dragFloat(const char* l, float* v, float s, float a, float b, const char* f, int fl) { return ImGui::DragFloat(l, v, s, a, b, f, clampTyped(a, b, fl)); }
+bool dragFloat2(const char* l, float v[2], float s, float a, float b, const char* f, int fl) { return ImGui::DragFloat2(l, v, s, a, b, f, clampTyped(a, b, fl)); }
+bool dragFloat3(const char* l, float v[3], float s, float a, float b, const char* f, int fl) { return ImGui::DragFloat3(l, v, s, a, b, f, clampTyped(a, b, fl)); }
+bool dragFloat4(const char* l, float v[4], float s, float a, float b, const char* f, int fl) { return ImGui::DragFloat4(l, v, s, a, b, f, clampTyped(a, b, fl)); }
+bool dragInt(const char* l, int* v, float s, int a, int b, const char* f, int fl) { return ImGui::DragInt(l, v, s, a, b, f, clampTyped(float(a), float(b), fl)); }
 bool sliderFloat(const char* l, float* v, float a, float b, const char* f, int fl) { return ImGui::SliderFloat(l, v, a, b, f, fl); }
 bool sliderInt(const char* l, int* v, int a, int b, const char* f, int fl) { return ImGui::SliderInt(l, v, a, b, f, fl); }
 bool inputInt(const char* l, int* v, int s, int sf, int f) { return ImGui::InputInt(l, v, s, sf, f); }

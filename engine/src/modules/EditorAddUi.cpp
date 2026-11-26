@@ -43,6 +43,7 @@
 #include <filesystem>
 #include <fstream>
 #include <sstream>
+#include <map>
 #include <string>
 #include <vector>
 
@@ -117,6 +118,11 @@ struct PendingComponentEdit {
     std::string what;
 };
 PendingComponentEdit g_compEdit;
+// Each prefab as last saved: the "before" of the next edit's undo step. Taken from the file's state, not from the
+// frame the edit was first seen (b56 sweep: after a typed Size, Ctrl+Z left the size, as the step's "before" already
+// held the typed number, and the next Ctrl+Z took the Cube away).
+std::map<std::string, prefab::Prefab> g_saved;
+const prefab::Prefab& savedOf(const prefab::Prefab& now) { return g_saved.try_emplace(now.name, now).first->second; }
 
 } // namespace
 
@@ -259,6 +265,7 @@ void EditorModule::changePrefab(const prefab::Prefab& before, const prefab::Pref
         if (shapeChanged && !p.shape.empty() && s->writeShapeModel(p, &why)) s->remakePrefabModel(p.name);
         else s->prefabChanged(p.name);
         if (!s->prefabs().save(p, &why)) log::get(name())->warn("prefab {} not saved: {}", p.name, why);
+        g_saved.insert_or_assign(p.name, p);
         m_prefabsDirty.erase(p.name);
     };
     const bool shapeChanged = before.shape.size != after.shape.size || before.shape.kind != after.shape.kind || before.shape.segments != after.shape.segments;
@@ -271,15 +278,24 @@ void EditorModule::changePrefab(const prefab::Prefab& before, const prefab::Pref
 void EditorModule::componentEdit(const prefab::Prefab& now, const prefab::Prefab& next, const std::string& what, bool changed) {
     auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
     if (!scripts) return;
+    if (g_compEdit.active && g_compEdit.before.name != now.name) g_compEdit.active = false; // another prefab picked mid-edit
+    if (!changed && !g_compEdit.active) { // at rest: what it is now is its "before" (a file changed outside, an undo)
+        g_saved.insert_or_assign(now.name, now);
+        return;
+    }
+    const prefab::Prefab before = savedOf(now);
     if (changed && gui::isAnyItemActive()) {
-        if (!g_compEdit.active) g_compEdit = { true, now, what };
+        if (!g_compEdit.active) g_compEdit = { true, before, what };
         scripts->prefabs().put(next);
         if (next.shape.size == now.shape.size) scripts->prefabChanged(next.name); // a new shape size waits for the drag to end
         return;
     }
-    if (changed) changePrefab(g_compEdit.active ? g_compEdit.before : now, next, what);
-    else if (g_compEdit.active && !gui::isAnyItemActive()) {
-        if (const prefab::Prefab* p = scripts->prefabs().get(g_compEdit.before.name)) changePrefab(g_compEdit.before, *p, g_compEdit.what);
+    if (changed) {
+        changePrefab(before, next, what);
+    } else if (g_compEdit.active && !gui::isAnyItemActive()) {
+        // The edit ended (Enter, a click away): one step from the saved state, none when it came back to it.
+        if (const prefab::Prefab* p = scripts->prefabs().get(now.name); p && prefab::toJson(*p) != prefab::toJson(before))
+            changePrefab(before, *p, g_compEdit.what);
     } else {
         return;
     }

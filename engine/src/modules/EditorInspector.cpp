@@ -184,6 +184,7 @@ float valueWidth() { return gui::contentRegionAvail().x - g_reserve; }
 // The marks on the three numbers: x y z (Godot's red, green, blue) or a colour's r g b.
 constexpr ui::Colour kChannel[] = { ui::Colour::Bad, ui::Colour::Good, ui::Colour::Info };
 constexpr const char* kAxisNames[] = { "x", "y", "z" };
+constexpr float kWorldEdge = 100000.0f; // metres from the middle: a float still holds centimetres there
 constexpr const char* kColourNames[] = { "Red", "Green", "Blue" };
 
 // Along the field's bottom edge, not at its left: a narrow field (a colour's three numbers beside its swatch and chip)
@@ -203,7 +204,7 @@ bool dragThree(glm::vec3& v, float width, float speed, float lo, float hi, const
         gui::pushId(k);
         gui::setNextItemWidth(w);
         const glm::vec2 at = gui::cursorScreenPos();
-        changed |= gui::dragFloat("##c", &v[k], speed, lo, hi, format);
+        changed |= gui::dragFloat("##c", &v[k], speed, lo, hi, format); // a typed number keeps to the limits too (GuiImGui.cpp)
         grab.note(k, names[k]);
         channelBar(at, gui::itemRectSize(), k);
         gui::popId();
@@ -1103,7 +1104,11 @@ bool EditorModule::propertyGrid(const std::vector<Prop>& list, const std::string
                 } else {
                     const std::string unit = p.kind == PropKind::Angle && p.unit.empty() ? "deg" : p.unit;
                     const std::string fmt = std::string(p.speed < 0.001f ? "%.4f" : p.speed < 0.01f ? "%.3f" : "%.2f") + (unit.empty() ? "" : " " + unit);
-                    const float lo = p.min, hi = p.max;
+                    // A place in metres with no limits of its own keeps inside the world's edge (b56 sweep: a Position typed as
+                    // 1e30 moved the cube there, where nothing can be seen or simulated); its tooltip says where that is.
+                    const bool place = p.kind == PropKind::Vec3 && p.min == 0.0f && p.max == 0.0f && p.unit == "m";
+                    const float lo = place ? -kWorldEdge : p.min, hi = place ? kWorldEdge : p.max;
+                    if (place) why += " Between -100 000 and 100 000 m (100 km from the middle each way): past that, numbers lose their centimetres.";
                     switch (p.kind) {
                     case PropKind::Bool: {
                         bool b = asBool(now);
@@ -1188,7 +1193,20 @@ bool EditorModule::propertyGrid(const std::vector<Prop>& list, const std::string
                     if (changed) {
                         editor::apply(p, edit);
                         changedAny = true;
+                        m_propWatchKey = what + "/" + p.name;
+                        m_propWatchValue = p.get();
+                        m_propWatchUntil = gui::frameCount() + 4;
+                        m_propFought.clear();
                     }
+                    // Set back by the running game (its code sets it every frame): the box would just jump back with no word.
+                    const std::string key = what + "/" + p.name;
+                    if (!changed && key == m_propWatchKey && gui::frameCount() <= m_propWatchUntil && !editor::sameValue(p.get(), m_propWatchValue)) {
+                        m_propFought = key;
+                        m_propWatchKey.clear();
+                    }
+                    if (key == m_propFought)
+                        ui::message(ui::Colour::Warn, "The running game sets this itself every frame, so a typed value goes straight back. "
+                                                      "Change it where the game's code sets it (its scripts are in the Project panel's scripts/ folder).");
                     if (released || (instant && changed)) {
                         const PropValue before = m_propBefore, after = p.get();
                         if (!editor::sameValue(before, after)) {

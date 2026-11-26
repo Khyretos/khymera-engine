@@ -846,6 +846,10 @@ private:
     UndoStack m_undo;
     mutable Mood m_moodOriginal;     // the mood as first seen: what the inspector's reset arrows go back to
     editor::PropValue m_propBefore;  // the property being dragged, as it was when grabbed (its undo step's "before")
+    std::string m_propWatchKey;      // the property last changed here, watched for a few frames ...
+    editor::PropValue m_propWatchValue; // ... for the value it was given ...
+    int m_propWatchUntil = 0;        // ... until this frame
+    std::string m_propFought;        // a property the running game set back: its row says so (b56 sweep: the camera)
     bool m_moodEdited = false;       // the mood changed since the last save
     std::string m_status;            // the last save's result, shown in the menu bar
     float m_statusUntil = 0.0f;
