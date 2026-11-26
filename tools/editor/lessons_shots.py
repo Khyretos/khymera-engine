@@ -2661,7 +2661,7 @@ def lessonN1(r):
     node_lesson(r, "lesson-n1-3d-base-nodes.md", "nodes.json", "walk.graph.json", "my_first_3d", [("W", 60), ("W", 90), ("D", 45)], mistakes=bool(os.environ.get("LESSONS_MISTAKES")))
 
 
-def lesson0e(r):
+def lesson0e(r, then=None):
     """Lesson 0e: from the cube of 0d (its floor, cube and typed script made first, the same way), five coins, their trigger areas and
     script, a goal, the counter in main.lua, Play with held arrows to every coin and the goal, R, and the page's mistake."""
     import re
@@ -2883,7 +2883,141 @@ def lesson0e(r):
         if play("fixed", [("Right", 60)]):
             problems("fixed")
             ed.key("F2")
+            ed.settle(40)
+    if then:
+        then(dict(locals()))
     save_facts()
+
+
+def lesson0f(r):
+    """Lesson 0f by mouse, on top of 0e (made first, the same way): the enemy, its Rigid body and script, the lines in the cube's,
+    coin's, goal's and main scripts, Play until it catches the cube, and the page's mistake."""
+    lesson0e(r, then=lambda env: steps_0f(r, env))
+
+
+def steps_0f(r, env):
+    import re
+    lab, ed, script, insert, add_component, position, play, problems = (env[k] for k in
+        ("lab", "ed", "script", "insert", "add_component", "position", "play", "problems"))
+    root = pathlib.Path(__file__).resolve().parents[2]
+    page = (root / "docs" / "manual" / "lesson-0f-enemy-that-chases-you.md").read_text()
+    cube_says, cube_top, enemy_top, enemy_update, coin_player, coin_new, goal_player, goal_new, main_new, mistake = re.findall(r"```lua\n(.*?)\n```", page, re.S)[:10]
+    files = lambda: {f.name for f in script("main.lua").parent.glob("*.lua")}
+
+    def open_file(name, tag):
+        r.click("Code", step=f"{tag}: Code view")
+        ed.settle(20)
+        rows = sorted([i for i in lab.vis() if (i.text or "").strip() == name and i.centre[0] < 430], key=lambda i: -(i.rect[2] - i.rect[0]))
+        lab.press(rows, f"{tag}: open {name}", f"{name} in the Files list", double=True)
+        ed.settle(30)
+
+    def replace(name, first, last, block, tag):
+        """The page's "delete these lines and type these in their place": lines first..last (by their start) of the open file."""
+        lines = script(name).read_text().split("\n")
+        a = next((i for i, l in enumerate(lines) if l.strip().startswith(first)), None)
+        if a is None:
+            r.gap(tag, f"a line starting '{first}'", f"not in {name}")
+            return False
+        b = a if last is None else next(i for i, l in enumerate(lines) if i > a and l.strip() == last) - 1
+        ed.click_at(900, 400)
+        ed.settle(5)
+        ed.key("Home", "ctrl")
+        for _ in range(a):
+            ed.key("Down")
+        ed.key("End")
+        ed.key("Home")
+        ed.key("Home")
+        for _ in range(b - a + 1):
+            ed.key("Down", "shift")
+        ed.key("Delete")
+        ed.key("Up")
+        ed.key("End")
+        for line in block.split("\n"):
+            ed.key("Return")
+            ed.type(line)
+        ed.settle(20)
+        r.shot(tag)
+        ed.key("s", "ctrl")
+        ed.settle(90)
+        want = [l.strip() for l in block.split("\n") if l.strip()]
+        have = [l.strip() for l in script(name).read_text().split("\n") if l.strip()]
+        ok = any(have[i:i + len(want)] == want for i in range(len(have)))
+        lab.say(f"{tag}: the new lines in {name}: {ok}; the old first line gone: {first not in script(name).read_text() or first in block}")
+        if not ok:
+            (r.out / f"{tag}-{name}").write_text(script(name).read_text())
+        return ok
+
+    r.click("Scene", step="0f step 1: Scene")
+    ed.settle(30)
+    before = files()
+    if not lab.add("Sphere", "0f step 1: + Sphere"):
+        return
+    position("-4", "0", "2", "0f step 1: Position")
+    position("0.8", "0.8", "0.8", "0f step 1: Scale", row="Scale")
+    lab.tint(("0.85", "0.15", "0.15"), "0f step 1: Tint")
+    r.shot("0f-step1-enemy")
+    lab.rigid_body("0f step 2: Rigid body")
+    r.shot("0f-step2-body")
+    add_component("Script", "0f step 3: Script")
+    ed.settle(30)
+    new = sorted(files() - before)
+    lab.say(f"0f step 3: the enemy's script: {new}")
+    if len(new) != 1:
+        r.gap("0f step 3", "one new script file", str(new))
+        return
+    enemy = new[0]
+    coin = env["name"]
+    open_file("cube.lua", "0f step 4")
+    insert("cube.lua", cube_says, "local here = physics.position(body)", "0f-step4-cube")
+    insert("cube.lua", cube_top, 'input.define("go.near"', "0f-step5-cube")
+    open_file(enemy, "0f step 6")
+    insert(enemy, enemy_top, "-- copy is", "0f-step6-enemy")
+    insert(enemy, enemy_update, "update = function(copy, dt)", "0f-step7-enemy")
+    open_file(coin, "0f step 8")
+    insert(coin, coin_player, "end)", "0f-step8-coin")
+    replace(coin, "if taken[copy] then return end", "end,", coin_new, "0f-step9-coin")
+    open_file("cylinder.lua", "0f step 10")
+    insert("cylinder.lua", goal_player, "-- copy is", "0f-step10-goal")
+    replace("cylinder.lua", "if #prefab.inside(copy) > 0 then", None, goal_new, "0f-step11-goal")
+    open_file("main.lua", "0f step 12")
+    insert("main.lua", main_new, None, "0f-step12-main")
+    problems("0f step 12")
+    r.click("Scene", step="0f step 13: Scene")
+    ed.settle(30)
+
+    def watch(tag):
+        for n in range(6):
+            ed.settle(30)
+            r.shot(f"{tag}-{n}")
+
+    if play("0f-play", []):
+        watch("0f-play-still")
+        ed.input([{"keydown": "Right"}, {"wait": 60}, {"keyup": "Right"}, {"wait": 10}], timeout=120.0)
+        r.shot("0f-play-coin")
+        watch("0f-play-after-coin")
+        problems("0f play")
+        ed.key("F2")
+        ed.settle(40)
+        r.shot("0f-play-back")
+    open_file(enemy, "0f mistake")
+    replace(enemy, "physics.setVelocity(body, Vec(roll.x", None, mistake, "0f-mistake")
+    r.click("Scene", step="0f mistake: Scene")
+    ed.settle(30)
+    if play("0f-mistake", []):
+        for n in range(8):
+            ed.input([{"keydown": "Space"}, {"wait": 4}, {"keyup": "Space"}, {"wait": 22}], timeout=60.0)
+            r.shot(f"0f-mistake-jump-{n}")
+        ed.key("F2")
+        ed.settle(40)
+    open_file(enemy, "0f fix")
+    replace(enemy, "physics.setVelocity(body, (target - here)", None, "        physics.setVelocity(body, Vec(roll.x, physics.velocity(body).y, roll.z))", "0f-fixed")
+    r.click("Scene", step="0f fixed: Scene")
+    ed.settle(30)
+    if play("0f-fixed", []):
+        watch("0f-fixed-play")
+        problems("0f fixed")
+        ed.key("F2")
+        ed.settle(40)
 
 
 def lessonN2(r):
@@ -3046,7 +3180,7 @@ def lesson6(r):
     (r.out / "facts.json").write_text(json.dumps(lab.facts, indent=1))
 
 
-LESSONS = {"0": lesson0, "1": lesson1, "1b": lesson1b, "B": lessonB, "K": lessonK, "T": lessonT, "2d": lesson2d, "3": lesson3, "L1": lessonL1, "D1": lessonD1, "D2": lessonD2, "D3": lessonD3, "B40": lessonB40, "C40": lessonC40, "G49": lessonG49, "F1": lesson1_full, "D0": lesson0d, "D0N": lesson0d_nocode, "S2": lessonS2, "S3": lessonS3, "S4": lessonS4, "G72": lessonG72, "G83": lessonG83, "0E": lesson0e, "S5": lessonS5, "HUD": lessonHUD, "N1": lessonN1, "N3": lessonN3, "N2": lessonN2, "N4": lessonN4, "L6": lesson6}
+LESSONS = {"0": lesson0, "1": lesson1, "1b": lesson1b, "B": lessonB, "K": lessonK, "T": lessonT, "2d": lesson2d, "3": lesson3, "L1": lessonL1, "D1": lessonD1, "D2": lessonD2, "D3": lessonD3, "B40": lessonB40, "C40": lessonC40, "G49": lessonG49, "F1": lesson1_full, "D0": lesson0d, "D0N": lesson0d_nocode, "S2": lessonS2, "S3": lessonS3, "S4": lessonS4, "G72": lessonG72, "G83": lessonG83, "0E": lesson0e, "0F": lesson0f, "S5": lessonS5, "HUD": lessonHUD, "N1": lessonN1, "N3": lessonN3, "N2": lessonN2, "N4": lessonN4, "L6": lesson6}
 
 
 def pick_port(low=7600, high=7899):
