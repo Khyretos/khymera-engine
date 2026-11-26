@@ -435,7 +435,7 @@ The editor tells you about a mistake in two ways: a *ring or coloured border on 
 
 **Mistake 3: a wire that does not fit.**
 
-1. Drag from the **Both?** pin of **Both** (labelled *and all five coins*, a yes/no) to the **Radius** pin of **Make a ball** (labelled *the win signal*, a number).
+1. Drag from the **Both?** pin of **Both (E at the door)** (a yes/no) to the **Left (pixels)** pin of **Show text on screen (won)** (a number).
 2. The wire does not stay, and the line at the bottom of the window says **Those two pins don't fit together**. (While you drag, a pin that cannot take it fades **[theory]**.) The editor does not let a yes/no into a number slot.
    (The test checked it too: the connection is refused.) Nothing needs fixing.
 
