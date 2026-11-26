@@ -10,6 +10,7 @@
 #include "kke/modules/AudioModule.h"
 #include "kke/Log.h"
 #include "kke/ModelShape.h"
+#include "kke/ScriptBreakables.h"
 #include "kke/SphereImpostors.h"
 #include "kke/modules/InputModule.h"
 #include "kke/modules/InteractionModule.h"
