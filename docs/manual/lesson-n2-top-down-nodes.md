@@ -1,7 +1,6 @@
 # Series 2, lesson 2: a dungeon room seen from above, with nodes (as far as they go today)
 
-**[theory]** for every click: nobody has followed these steps in the editor yet. A step becomes **[proven]** only after a mouse-driven run did it and
-its pictures were looked at.
+**[proven]** every step from the launcher to **Ctrl+S** and **Play**: on 2026-11-26 a test that moves the real mouse and types on the real keyboard did them in this order in the batch 54 editor, adding and typing at **57%** and moving the canvas with a right drag. The saved graph `graphs/dungeon.graph.json` matched this page (71 of 71 nodes, 93 of 93 wires, no wrong values; one wire was long enough that the test rolled out to 50% to drag it), **Problems** showed 0 errors and 0 warnings before and after Play, and in Play **W** collected the five coins and **E** at the door showed **Level won!**. **[theory]**: the mistakes on purpose further down, and typing in the **Inspector** instead.
 What is also proven, without the mouse, is the graph itself: a test builds it with the editor's own node library <!-- tests/test_node_lesson.cpp -->,
 and a test script <!-- tools/lessons/check_node_lessons.py --> runs it in a real Blank project (see "A real run" below). Every node name, pin and message on this page comes from that.
 
@@ -39,11 +38,11 @@ The editor opens on your empty project. You will not use the Code view in this l
 
 ## Build the graph
 
-5. **Open the Node Graph.** Click the **Graph** icon in the strip at the left edge. The **Node Graph** tab opens in the middle. Pick **New graph** in the picker at its top left: an empty canvas. **[theory]**: these words are from [the editor's guide](../EDITOR.md); the first click-through confirms them.
+5. **Open the Node Graph.** Click the **Graph** icon in the strip at the left edge. The **Node Graph** tab opens in the middle. Pick **New graph** in the picker at its top left: an empty canvas.
 6. **Name the graph.** In the **Inspector** on the right, click the box beside **Name** (it says `New graph`), press **Ctrl+A**, type `dungeon` and press **Enter**. The name shows above the facts, and Save will use it for the file. (The **Name** box shows while no single node is picked: click an empty spot of the canvas if it is gone.)
 7. **Make room.** This graph is big. Click the three small buttons at the top right, **Side bar**, **Bottom panel** and **Inspector**, to hide them: the canvas gets the whole window (**[proven]** in batch 54; in batches 49 to 51 the **Project** and **Assistant** panels stayed, gap G88). The same buttons bring them back.
 
-Add a node: press **Space** (or Tab, or right-click on empty canvas). A search box opens. Type part of the node's name, use the arrow keys and press **Enter**. The node appears where the mouse was. To type a value, click the box next to a pin and type it (`0 -0.2 0` means a place: across 0, up -0.2, along 0). Nodes with the same name are told apart by the words in brackets: remember where you put each one. If the nodes do not fit, move the canvas by dragging with the right mouse button (**[theory]**). Roll the mouse wheel to zoom, but keep the number above the canvas at **57%** or more while you type and wire: below that the nodes hide their pin names and value boxes, and nothing says so (**[proven]** at 50%, gap G95). Zoomed too far? Roll the wheel the other way and they come back. You can also click a node and type its values in the **Inspector** on the right (bring it back with its button at the top right if you hid it) (**[theory]**).
+Add a node: press **Space** (or Tab, or right-click on empty canvas). A search box opens. Type part of the node's name, use the arrow keys and press **Enter**. The node appears where the mouse was. To type a value, click the box next to a pin and type it (`0 -0.2 0` means a place: across 0, up -0.2, along 0). Nodes with the same name are told apart by the words in brackets: remember where you put each one. If the nodes do not fit, move the canvas by dragging with the right mouse button (**[proven]** in lesson n2). For a wire too long to see both of its ends, roll the wheel out one step, drag the wire, and roll back (**[proven]** in lesson n2). Roll the mouse wheel to zoom, but keep the number above the canvas at **57%** or more while you type and wire: below that the nodes hide their pin names and value boxes, and nothing says so (**[proven]** at 50%, gap G95). Zoomed too far? Roll the wheel the other way and they come back. You can also click a node and type its values in the **Inspector** on the right (bring it back with its button at the top right if you hid it) (**[theory]**).
 
 ### The room
 
@@ -250,7 +249,21 @@ Now the wires for **the door**. Drag from a pin to another pin. A pin that canno
 171. Drag from the white **No** pin of **If (all five coins?)** to the white pin of **Show text on screen (locked)**.
 
 172. Press **Ctrl+S**. The graph is saved as `graphs/dungeon.graph.json` in your project, and the game loads every graph in that folder by itself ([NODES.md](../NODES.md)).
-173. Press **Play** (**F5**). A cream floor with brown walls, a dark door at the far end, five yellow balls in a line and the mannequin at the near end, all seen from above, and `Coins: 0` in the top left corner. **W** walks the hero along the line of coins: each ball vanishes as you touch it and the line counts up. **E** at the door says `The door is locked...` with fewer than five and `Level won!` with all five. **[theory]** for the clicks; the game itself is proven below.
+173. Press **Play** (**F5**). A cream floor with brown walls, a dark door at the far end, five yellow balls in a line and the mannequin at the near end, all seen from above, and `Coins: 0` in the top left corner. **W** walks the hero along the line of coins: each ball vanishes as you touch it and the line counts up. **E** at the door says `The door is locked...` with fewer than five and `Level won!` with all five.
+
+## What it looked like (the click-through)
+
+![The finished graph at 57% after Ctrl+S: No problems; the status line at the bottom names graphs/dungeon.graph.json](lessons-media/lesson-n2-b54-graph.jpg)
+*The finished graph at 57% after Ctrl+S: No problems; the status line at the bottom names graphs/dungeon.graph.json*
+
+![Play: Coins: 0, five coins in a line ahead of the mannequin](lessons-media/lesson-n2-b54-play-start.jpg)
+*Play: Coins: 0, five coins in a line ahead of the mannequin*
+
+![After W: the coins gone, Coins: 5, the mannequin at the door](lessons-media/lesson-n2-b54-play-coins.jpg)
+*After W: the coins gone, Coins: 5, the mannequin at the door*
+
+![After E at the door: Level won!](lessons-media/lesson-n2-b54-play-won.jpg)
+*After E at the door: Level won!*
 
 ## A real run, on a Blank project
 
@@ -424,7 +437,7 @@ The editor tells you about a mistake in two ways: a *ring or coloured border on 
 
 ## What you have
 
-A Blank project with one graph, `graphs/dungeon.graph.json`, that plays the idea of Lesson 2 in 3D: a room with walls that stop you, five coins that vanish when touched and are counted on screen, and a door that opens only with all five. **[theory]** for the clicks, proven for the graph.
+A Blank project with one graph, `graphs/dungeon.graph.json`, that plays the idea of Lesson 2 in 3D: a room with walls that stop you, five coins that vanish when touched and are counted on screen, and a door that opens only with all five. **[proven]** by a mouse run in batch 54.
 
 ## What is not there yet (so you are not surprised)
 
