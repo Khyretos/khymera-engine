@@ -45,13 +45,17 @@ local doc = ui.open([[
   #close { position: absolute; right: 16dp; top: 16dp; width: 80dp; height: 26dp; line-height: 26dp; text-align: center;
            border-radius: 5dp; background-color: #ffffff22; cursor: pointer; }
   #close:hover { background-color: #ffffff44; }
+  #town { margin-top: 12dp; height: 32dp; line-height: 32dp; text-align: center; font-size: 17dp; font-weight: bold;
+          border-radius: 6dp; background-color: #3f9b4f; color: #ffffff; cursor: pointer; }
+  #town:hover { background-color: #52c266; }
 </style></head>
 <body>
   <div id="panel">
     <h1>Job done!</h1>
     <div id="close">Close</div>
     <div id="lines"></div>
-    <div id="next">Next job: coming soon. You can keep knocking down what is left.</div>
+    <div id="next">Next job: the town behind the yard (through the gap in the back fence): huts, and brick houses with steel posts.</div>
+    <div id="town">Continue to town</div>
   </div>
 </body></rml>]])
 
@@ -64,6 +68,10 @@ local function setOpen(on)
   if player.captureMouse then player.captureMouse(not on) end
 end
 ui.onClick(doc, "close", function() setOpen(false) end)
+ui.onClick(doc, "town", function()
+  setOpen(false)
+  hook.Run("TownRequested")
+end)
 setOpen(false)
 
 local function line(label, value)

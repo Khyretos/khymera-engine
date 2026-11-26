@@ -178,6 +178,8 @@ if HUT.lamp and light and light.point then
   light.point { pos = site.hut + Vec(0, HUT.height - 0.3, 0), color = Vec(1.0, 0.85, 0.65), intensity = 3, range = 6 }
 end
 shared.hut = { id = hutId, parts = #parts, size = Vec(W, H, D) }
+-- The same hut again elsewhere (town.lua builds the town's huts from these parts).
+shared.hutParts = parts
 -- What each part is made of and where it stood, so a hit knows wood from steel (tools.lua; the
 -- engine doesn't say yet which material a breakable's piece is: request E4 in TASKS.md).
 shared.structures = shared.structures or {}
