@@ -108,8 +108,26 @@ glm::ivec2 Tilemap::cellAt(const glm::vec2& world) const {
     return glm::ivec2(int(std::floor(c.x)), int(std::floor(c.y)));
 }
 
+void Tilemap::setIsometric(const glm::vec2& cell, const glm::vec2& base, float unitsPerPixel) {
+    m_isoCell = cell;
+    m_isoBase = base;
+    m_isoPx = unitsPerPixel;
+    ++m_version;
+}
+
+// Tiled's isometric map: cell (i, j) (j counted from the top) has its box at ((i - j + rows - 1) w / 2, (i + j) h / 2) pixels
+// from the picture's top-left, w x h big, and the diamond's corners are the middles of its sides.
+std::array<glm::vec2, 4> Tilemap::isoDiamond(int x, int y) const {
+    const int j = m_h - 1 - y;
+    const float left = float(x - j + m_h - 1) * m_isoCell.x * 0.5f, top = float(x + j) * m_isoCell.y * 0.5f;
+    auto at = [&](float px, float py) { return m_isoBase + glm::vec2(px, -py) * m_isoPx; };
+    const float w = m_isoCell.x, h = m_isoCell.y;
+    return { at(left, top + h * 0.5f), at(left + w * 0.5f, top + h), at(left + w, top + h * 0.5f), at(left + w * 0.5f, top) };
+}
+
 std::vector<Tilemap::Box> Tilemap::solidBoxes() const {
     std::vector<Box> out;
+    if (isometric()) return out; // see setIsometric
     std::vector<uint8_t> used(m_cells.size(), 0);
     auto kind = [&](int x, int y) -> int { // 0 none, 1 solid, 2 one-way
         const uint16_t t = at(x, y);
@@ -178,6 +196,16 @@ uint16_t Tilemap::shown(uint16_t tile, float time) const {
 
 std::vector<Tilemap::Shape> Tilemap::solidShapes() const {
     std::vector<Shape> out;
+    if (isometric()) {
+        for (int y = 0; y < m_h; ++y)
+            for (int x = 0; x < m_w; ++x) {
+                const uint16_t t = at(x, y);
+                if (!solid(t)) continue;
+                const std::array<glm::vec2, 4> d = isoDiamond(x, y);
+                out.push_back({ { d[0], d[1], d[2], d[3] }, oneWay(t) });
+            }
+        return out;
+    }
     for (const Box& b : solidBoxes()) out.push_back({ { b.min, { b.max.x, b.min.y }, b.max, { b.min.x, b.max.y } }, b.oneWay });
     for (int y = 0; y < m_h; ++y)
         for (int x = 0; x < m_w; ++x) {

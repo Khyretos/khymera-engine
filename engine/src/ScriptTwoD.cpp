@@ -620,6 +620,13 @@ ScriptTwoD::MapLayer* ScriptTwoD::layer(int id) {
     return nullptr;
 }
 
+std::vector<const Tilemap*> ScriptTwoD::rigidMaps() const {
+    std::vector<const Tilemap*> out;
+    for (const MapLayer& m : m_maps)
+        if (m.collides || m.isoSolid) out.push_back(&m.map);
+    return out;
+}
+
 std::vector<const Tilemap*> ScriptTwoD::collisionMaps() const {
     std::vector<const Tilemap*> out;
     for (const MapLayer& m : m_maps)
@@ -686,7 +693,7 @@ void ScriptTwoD::fixedUpdate(float dt) {
     m_world.setObstacles(std::move(obstacles));
     m_world.step(dt, maps);
     m_rigid.applyPushes(m_world.pushes());
-    m_rigid.setTiles(maps);
+    m_rigid.setTiles(rigidMaps());
     m_rigid.syncCharacters(m_world, dt);
     m_rigid.setGravity(m_world.gravity);
     m_rigid.step(dt);
@@ -809,7 +816,7 @@ void ScriptTwoD::shadowSegments(std::vector<glm::vec2>& out) const {
         }
     };
     // The tiles: rebuilt only when a colliding map changes.
-    const std::vector<const Tilemap*> maps = collisionMaps();
+    const std::vector<const Tilemap*> maps = rigidMaps();
     bool same = maps.size() == m_tileEdgeVersions.size();
     for (size_t i = 0; same && i < maps.size(); ++i) same = m_tileEdgeVersions[i].first == maps[i] && m_tileEdgeVersions[i].second == maps[i]->version();
     if (!same) {
@@ -1378,9 +1385,7 @@ int ScriptTwoD::tiled(lua_State* L, const std::string& source) {
                 // Which tiles collide: a layer with solid = true, every tile (unless
                 // the tile says solid = false); one without the property, only tiles
                 // that say how they collide; solid = false, none.
-                if (iso) {
-                    m.collides = false; // the grid is not turned: an isometric layer is only drawn
-                } else if (layerSolid) {
+                if (layerSolid) {
                     m.collides = layerSolid->asBool();
                 } else {
                     m.collides = anyCollision && l.parallax == glm::vec2(1.0f);
@@ -1393,6 +1398,13 @@ int ScriptTwoD::tiled(lua_State* L, const std::string& source) {
                                                (prop(it->second.properties, "oneway") && prop(it->second.properties, "oneway")->asBool()));
                             if (!says) m.map.setSolid(uint16_t(local + 1), false);
                         }
+                }
+                if (iso) {
+                    // The grid is not turned: characters (which step through grid cells) don't collide with it, but rigid bodies
+                    // and the light edges follow the diamonds that are drawn (Tilemap::setIsometric).
+                    m.isoSolid = m.collides;
+                    m.collides = false;
+                    m.map.setIsometric(m.isoCell, m.isoBase, m.isoPx);
                 }
                 m.z = z;
                 m.parallax = l.parallax.x;
@@ -2742,7 +2754,7 @@ void ScriptTwoD::bind(ScriptVM& vm) {
     // twod.hit(from, to) -> point, normal, id (a rigid body; 0 a tile), or nil
     vm.registerFunction("twod", "hit", [this](lua_State* L) {
         RigidWorld2D::RayHit hit;
-        const std::vector<const Tilemap*> maps = collisionMaps();
+        const std::vector<const Tilemap*> maps = rigidMaps();
         m_rigid.setTiles(maps);
         if (!m_rigid.raycast(glm::vec2(ScriptVM::toVec3(L, 1)), glm::vec2(ScriptVM::toVec3(L, 2)), hit)) {
             lua_pushnil(L);

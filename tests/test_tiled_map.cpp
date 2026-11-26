@@ -309,3 +309,48 @@ TEST(TwoDIsometric, DiamondsAreDrawnFromTheTopRowAndObjectsFollow) {
     std::error_code ec;
     fs::remove_all(dir, ec);
 }
+
+// Collision on an isometric map follows the drawn diamonds: rigid bodies and the light edges use them, characters (which step through
+// grid cells) do not. A layer with `solid = true` collides; the grid itself is not turned.
+TEST(TwoDIsometric, SolidDiamondsAreShapesAtThePicturesPlace) {
+    namespace fs = std::filesystem;
+    const fs::path dir = fs::temp_directory_path() / ("kke_isosolid_" + std::to_string(::testing::UnitTest::GetInstance()->random_seed()));
+    fs::create_directories(dir);
+    std::ofstream(dir / "tiles.png", std::ios::binary) << "not drawn in tests";
+    std::ofstream(dir / "iso.tmx") << R"(<map orientation="isometric" width="2" height="2" tilewidth="32" tileheight="16">
+ <tileset firstgid="1" name="blocks" tilewidth="32" tileheight="32" tilecount="1" columns="1"><image source="tiles.png" width="32" height="32"/></tileset>
+ <layer name="walls" width="2" height="2"><properties><property name="solid" type="bool" value="true"/></properties><data encoding="csv">1,0,0,0</data></layer>
+ <layer name="floor" width="2" height="2"><data encoding="csv">1,1,1,1</data></layer>
+</map>)";
+    kke::ScriptVM vm;
+    kke::ScriptTwoD td(nullptr);
+    td.searchDirs = { dir };
+    td.bind(vm);
+    ASSERT_TRUE(vm.runString(R"(level, why = twod.tiled("iso.tmx", { tile = 1 }); assert(level, why))", "game.lua"))
+        << (vm.errors().empty() ? std::string() : vm.errors().back().message);
+    const std::vector<const kke::Tilemap*> rigid = td.rigidMaps();
+    ASSERT_EQ(rigid.size(), 1u) << "only the walls layer collides";
+    EXPECT_TRUE(td.collisionMaps().empty()) << "characters step through grid cells: not through diamonds";
+    const kke::Tilemap& walls = *rigid[0];
+    ASSERT_TRUE(walls.isometric());
+    EXPECT_TRUE(walls.solidBoxes().empty());
+    const std::vector<kke::Tilemap::Shape> shapes = walls.solidShapes();
+    ASSERT_EQ(shapes.size(), 1u) << "one solid cell, one diamond";
+    // Tiled's first cell (column 0, row 0) of a 2 x 2 map is the diamond at pixels left 16, top 0: its corners are the middles of
+    // its 32 x 16 box (a unit wide, half a unit tall, y up from the map's bottom: the picture is 2 diamonds tall).
+    const auto& p = shapes[0].points;
+    ASSERT_EQ(p.size(), 4u);
+    EXPECT_NEAR(p[0].x, 0.5f, 1e-5f);
+    EXPECT_NEAR(p[0].y, 0.75f, 1e-5f) << "left corner";
+    EXPECT_NEAR(p[1].x, 1.0f, 1e-5f);
+    EXPECT_NEAR(p[1].y, 0.5f, 1e-5f) << "bottom corner";
+    EXPECT_NEAR(p[2].x, 1.5f, 1e-5f);
+    EXPECT_NEAR(p[3].y, 1.0f, 1e-5f) << "top corner";
+    // Counter-clockwise: the area is positive.
+    float area = 0.0f;
+    for (size_t i = 0; i < 4; ++i) area += p[i].x * p[(i + 1) % 4].y - p[(i + 1) % 4].x * p[i].y;
+    EXPECT_GT(area, 0.0f);
+    EXPECT_NEAR(area * 0.5f, 0.25f, 1e-5f) << "a 1 x 0.5 diamond";
+    std::error_code ec;
+    fs::remove_all(dir, ec);
+}

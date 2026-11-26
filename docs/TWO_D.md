@@ -127,7 +127,7 @@ used.
   collides when its tiles say how (the properties above), and only those
   tiles do.
 
-Isometric maps (`orientation="isometric"`, diamond cells, usually 2:1) load too: `tile` is then the width of a diamond in world units, so a 64 x 32 px diamond with `tile = 1` is one unit wide and half a unit tall, and tiles taller than the diamond stand on its bottom edge as Tiled draws them. Rows are drawn from the top, so near cells cover far ones. Objects keep Tiled's isometric coordinates (a cell is `tileheight` square) and come back as world positions. Isometric layers are only drawn: they do not collide (the grid is not turned). Staggered, hexagonal and infinite isometric maps give an error.
+Isometric maps (`orientation="isometric"`, diamond cells, usually 2:1) load too: `tile` is then the width of a diamond in world units, so a 64 x 32 px diamond with `tile = 1` is one unit wide and half a unit tall, and tiles taller than the diamond stand on its bottom edge as Tiled draws them. Rows are drawn from the top, so near cells cover far ones. Objects keep Tiled's isometric coordinates (a cell is `tileheight` square) and come back as world positions. A layer that collides (`solid = true` as a Tiled layer property, or its `solid` tiles) is solid for rigid bodies (`twod.rigid`), `twod.hit` and the light edges, each solid cell as its diamond, at the place the picture shows it. Characters and bodies that move by grid cells (`twod.body`, `twod.raycast`) do not use it: the grid is not turned, so an isometric game keeps its characters on its own paths. Staggered, hexagonal and infinite isometric maps give an error.
 
 `twod.tiled` returns a table, or nil and the reason:
 
@@ -377,7 +377,7 @@ The editor's 2D panel (docs/EDITOR.md "The 2D panel") paints on the layers `twod
 
 ## Not yet
 
-Ceiling slopes, hexagonal and staggered Tiled maps, collision on isometric maps, a 2D editor in the
+Ceiling slopes, hexagonal and staggered Tiled maps, a character's own collision on isometric maps (rigid bodies and lights use the diamonds), a 2D editor in the
 sandbox.
 
 ## Project tilemaps: no script needed

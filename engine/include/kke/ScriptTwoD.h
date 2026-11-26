@@ -247,6 +247,8 @@ public:
     // The 2D simulation (bodies and rigid bodies), bit for bit; 0 with nothing 2D (replays).
     uint64_t stateHash() const;
 
+    std::vector<const Tilemap*> collisionMaps() const; // every tilemap that collides (what characters walk on: ordinary grids)
+    std::vector<const Tilemap*> rigidMaps() const;     // those, and the isometric ones whose diamonds rigid bodies and light edges use
 private:
     // A picture cut into cells: its name, file, grid, pixel look, sizes and normal map.
     struct Atlas {
@@ -270,6 +272,7 @@ private:
         float z = 0.0f;
         float parallax = 1.0f; // 1 moves with the world
         bool collides = true;
+        bool isoSolid = false; // an isometric layer that collides (as diamonds, for rigid bodies and shadows; not for characters)
         bool visible = true; // hidden Tiled layers still collide
         glm::vec4 tint{1.0f};
         // An isometric Tiled layer (drawn only; collision stays off): the diamond's size in pixels, the
@@ -397,7 +400,6 @@ private:
     Sprite* sprite(int id);
     // The map layer with this id, or null.
     MapLayer* layer(int id);
-    std::vector<const Tilemap*> collisionMaps() const; // every tilemap that collides
     int tiled(lua_State* L, const std::string& source); // twod.tiled
     int ldtk(lua_State* L, const std::string& source);  // twod.ldtk
     int aseprite(lua_State* L, const std::string& source); // twod.aseprite

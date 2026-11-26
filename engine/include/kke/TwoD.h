@@ -7,6 +7,7 @@
 #include <span>
 #include <string>
 #include <utility>
+#include <array>
 #include <vector>
 
 namespace kke {
@@ -62,6 +63,16 @@ public:
     // Height in world units of a slope cell's surface at world x (clamped to the cell).
     float slopeSurface(int x, int y, float worldX) const;
 
+    // An isometric map's grid is not turned: its cells stay the logical grid (x across, y up) and the picture is drawn
+    // as diamonds. This says where a cell's diamond is in the world, so the collision follows the picture:
+    // `cell` is the diamond's width and height in pixels, `base` the world position of the picture's top-left corner
+    // (the map's pixel (0, 0)) and `unitsPerPixel` how big a pixel is. Then solidShapes() gives one diamond per solid
+    // cell and solidBoxes() none (a body that moves by grid cells can't use them).
+    void setIsometric(const glm::vec2& cell, const glm::vec2& base, float unitsPerPixel);
+    bool isometric() const { return m_isoPx > 0.0f; } // set by setIsometric
+    // The corners of cell (x, y)'s diamond in the world, counter-clockwise from the left one (isometric maps).
+    std::array<glm::vec2, 4> isoDiamond(int x, int y) const;
+
     // World <-> cell.
     glm::ivec2 cellAt(const glm::vec2& world) const;
     // A cell's lower-left corner in the world.
@@ -107,6 +118,8 @@ private:
     glm::vec2 m_origin{0.0f};
     std::vector<uint16_t> m_cells;
     std::vector<uint8_t> m_flags; // per tile id: 1 solid, 2 one-way, 8 slope (default: solid when non-empty)
+    glm::vec2 m_isoCell{0.0f}, m_isoBase{0.0f};
+    float m_isoPx = 0.0f; // isometric: world units per pixel (0: an ordinary map)
     std::vector<glm::vec2> m_slopes; // per tile id: left and right heights when a slope
     std::vector<uint8_t> m_flips;    // per cell, empty until a tile is flipped
     std::vector<std::pair<uint16_t, Animation>> m_anims;

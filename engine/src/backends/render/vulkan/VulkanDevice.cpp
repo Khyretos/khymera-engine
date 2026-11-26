@@ -24,6 +24,10 @@
 #include <stdexcept>
 #include <vector>
 #include <algorithm>
+#if defined(__linux__) && defined(__GLIBC__)
+#include <execinfo.h>
+#endif
+#include <cstdlib>
 #ifdef __linux__
 #include <dlfcn.h>
 #endif
@@ -157,8 +161,24 @@ VKAPI_ATTR VkBool32 VKAPI_CALL debugCallback(
     const VkDebugUtilsMessengerCallbackDataEXT* data,
     void* /*userData*/) {
     if (severity >= VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT) {
-        g_validationErrors.fetch_add(1, std::memory_order_relaxed);
+        const uint64_t n = g_validationErrors.fetch_add(1, std::memory_order_relaxed);
         log::get("VulkanDevice")->error("{}", data->pMessage);
+#if defined(__linux__) && defined(__GLIBC__)
+        // The first few errors say where the call came from (the layer calls this on the thread that made the bad call): a
+        // "vkDestroyBuffer ... in use" names no owner otherwise. Feed the module+offset lines to addr2line -e <module> -f -C.
+        if (n < 4) {
+            void* frames[24];
+            const int count = backtrace(frames, 24);
+            if (char** lines = backtrace_symbols(frames, count)) {
+                std::string trace;
+                for (int i = 1; i < count; ++i) trace += std::string("\n    ") + lines[i];
+                std::free(lines);
+                log::get("VulkanDevice")->error("the call came from:{}", trace);
+            }
+        }
+#else
+        (void)n;
+#endif
     } else if (severity >= VK_DEBUG_UTILS_MESSAGE_SEVERITY_WARNING_BIT_EXT) {
         log::get("VulkanDevice")->warn("{}", data->pMessage);
     }
