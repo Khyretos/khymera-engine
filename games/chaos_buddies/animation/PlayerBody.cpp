@@ -259,7 +259,13 @@ void PlayerBody::verifyFrame(const kke::Locomotion& loco, const kke::Pose& pose,
     m_verify->limits() = *m_verifyLimits;
     if (twoHanded && m_twoHand.active()) {
         float speed = 0.0f, accel = 0.0f;
-        m_twoHand.plannedMotion(m_twoHand.t, 3.0f / 60.0f, 0.25f, speed, accel);
+        // The twitch check judges the frame `window` frames back, against its own path smoothed over `window`
+        // frames each side (TwitchMeter::Limits::smoothed), so the plan is read round that frame and as wide as that
+        // path (KD d85d0472b: centred on now, the head stopping dead on a wall at the hit was judged against the
+        // recoil's plan and failed every swing at a wall).
+        const kke::TwitchMeter::Limits& tw = m_verify->limits().twitch;
+        const float back = tw.smoothed ? float(tw.window) / 60.0f : 0.0f;
+        m_twoHand.plannedMotion(m_twoHand.t - back, 3.0f / 60.0f + 2.0f * back, 0.25f, speed, accel);
         kke::MotionVerifier::Limits& lim = m_verify->limits();
         lim.twitch.speed = std::max(lim.twitch.speed, speed * 1.25f);
         lim.twitch.accel = std::max(lim.twitch.accel, accel * 1.25f);
