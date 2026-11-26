@@ -257,6 +257,18 @@ words: its files must not be extractable from the game.
 | `check` | fine for local demos; before a public release Kees says which store each came from (no licence inside the zip) or it is swapped out. `kke_cook --sounds` lists them | 400 Sounds Pack, Classic Arcade SFX, FreeSFX, Horror SFX Complete, Interface Bleeps, RPG_Essentials_Free, Free Fantasy SFX (TomMusic) |
 | `no` | left out of a release by `kke_cook --sounds` | (none in use) |
 
+**The downloads' sound library.** The editor's own download and the
+release carry only the packs in
+[`tools/packaging/release_sound_packs.txt`](../tools/packaging/release_sound_packs.txt):
+CC0, or a licence that asks for credit. They are cooked with
+`kke_cook --sounds assets/sounds --out <cooked>/sounds --pack NAME` (one
+`--pack` per line), which leaves every other pack out and writes a
+`sound_events.json` naming only the files that came along (an event with
+none of them is dropped and falls back to its parent), then packaged with
+`package.sh --cooked <cooked>`. Without a library a project from the
+download shows a warning in Problems ("No sound library"), which
+`tools/packaging/check_kits_in_download.py` fails on.
+
 **Credits.** `credit:` lines become `SOUND_CREDITS.txt`, written by
 `map_sounds.py` next to the mapping and by `kke_cook --sounds` for a
 release, where `package.sh` puts it beside LICENSE.txt and the README

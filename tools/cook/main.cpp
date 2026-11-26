@@ -14,6 +14,11 @@
 //                                                events under it), all its files cooked, and a
 //                                                sound_events.json that names just those events
 //                                                (a game's own download, tools/export)
+//   kke_cook --sounds DIR --out DIR --pack NAME [--pack NAME]...
+//                                                only those packs' files (the editor and release
+//                                                downloads: the packs whose licence lets them out);
+//                                                every other pack is left out, and the mapping
+//                                                beside them names only the files that came along
 //
 // Files keep their path relative to --root, so a game finds them by name
 // as before: cook into <bin>/assets/synty. --root may be given more than
@@ -66,7 +71,7 @@ bool readFile(const fs::path& p, std::vector<uint8_t>& out) {
 
 int usage() {
     std::fprintf(stderr, "usage:\n  kke_cook --root DIR [--root DIR...] --out DIR (--trace FILE | --all)\n  kke_cook --check DIR\n"
-                         "  kke_cook --sounds DIR --out DIR [--trace FILE] [--event NAME]...\n");
+                         "  kke_cook --sounds DIR --out DIR [--trace FILE] [--event NAME]... [--pack NAME]...\n");
     return 2;
 }
 
@@ -89,6 +94,7 @@ struct SoundFilter {
     bool active = false;
     std::set<std::string> traced; // absolute, normalised
     std::vector<std::string> events;
+    std::set<std::string> packs; // --pack: only these packs' files; empty = every pack the ship rules allow
 };
 
 int cookSounds(const fs::path& dir, const fs::path& out, const SoundFilter& filter) {
@@ -131,6 +137,22 @@ int cookSounds(const fs::path& dir, const fs::path& out, const SoundFilter& filt
         }
         files.assign(keep.begin(), keep.end());
     }
+    std::set<std::string> notChosen;
+    if (!filter.packs.empty()) {
+        for (const std::string& want : filter.packs)
+            if (!lib.packs().count(want)) {
+                std::fprintf(stderr, "kke_cook: --pack '%s' is not a pack of %s\n", want.c_str(), mapping.string().c_str());
+                return 1;
+            }
+        std::vector<std::string> chosen;
+        for (const std::string& rel : files) {
+            const std::string pack = kke::SoundLibrary::packOf(rel);
+            if (filter.packs.count(pack)) chosen.push_back(rel);
+            else notChosen.insert(pack);
+        }
+        files = std::move(chosen);
+    }
+    std::set<std::string> cookedFiles;
     for (const std::string& rel : files) {
         const std::string pack = kke::SoundLibrary::packOf(rel);
         const auto it = lib.packs().find(pack);
@@ -158,26 +180,36 @@ int cookSounds(const fs::path& dir, const fs::path& out, const SoundFilter& filt
         }
         bytesIn += plain.size();
         ++cookedCount;
+        cookedFiles.insert(rel);
     }
     std::error_code ec;
-    if (filter.active) {
+    if (filter.active || !filter.packs.empty()) {
         // The mapping names only the events whose files are here, so nothing asks for a sound that was left out.
         nlohmann::json j = nlohmann::json::object();
         j["version"] = 1;
         j["packs"] = nlohmann::json::object();
         for (const auto& [name, pack] : lib.packs()) {
+            if (!filter.packs.empty() && !filter.packs.count(name)) continue;
             nlohmann::json p = { { "licence", pack.licence }, { "ship", pack.ship } };
             if (!pack.credit.empty()) p["credit"] = pack.credit;
             if (!pack.note.empty()) p["note"] = pack.note;
             j["packs"][name] = p;
         }
         j["events"] = nlohmann::json::object();
-        for (const std::string& name : keptEvents) {
-            const auto it = lib.events().find(name);
-            nlohmann::json e = { { "files", it->second.files }, { "gain", it->second.gain }, { "pitchJitter", it->second.pitchJitter } };
-            if (!it->second.heavy.empty()) {
-                e["heavy"] = it->second.heavy;
-                e["heavyFrom"] = it->second.heavyFrom;
+        auto here = [&](const std::vector<std::string>& list) {
+            std::vector<std::string> kept;
+            for (const std::string& f : list)
+                if (cookedFiles.count(f)) kept.push_back(f);
+            return kept;
+        };
+        for (const auto& [name, ev] : lib.events()) {
+            if (filter.active && !keptEvents.count(name)) continue;
+            const std::vector<std::string> keptFiles = here(ev.files), keptHeavy = here(ev.heavy);
+            if (keptFiles.empty()) continue; // an event with none of its files falls back to its parent ("impact.glass" -> "impact")
+            nlohmann::json e = { { "files", keptFiles }, { "gain", ev.gain }, { "pitchJitter", ev.pitchJitter } };
+            if (!keptHeavy.empty()) {
+                e["heavy"] = keptHeavy;
+                e["heavyFrom"] = ev.heavyFrom;
             }
             j["events"][name] = e;
         }
@@ -195,7 +227,7 @@ int cookSounds(const fs::path& dir, const fs::path& out, const SoundFilter& filt
     }
     std::string credits = "Sound credits\n\nSound effects in this game come from these packs, whose licences ask for credit:\n\n";
     std::vector<std::string> lines = lib.credits();
-    if (filter.active) { // only the packs of the files that came along
+    if (filter.active || !filter.packs.empty()) { // only the packs of the files that came along
         std::set<std::string> used;
         for (const std::string& rel : files) {
             const auto it = lib.packs().find(kke::SoundLibrary::packOf(rel));
@@ -210,6 +242,8 @@ int cookSounds(const fs::path& dir, const fs::path& out, const SoundFilter& filt
         return 1;
     }
     for (const std::string& p : leftOut) std::printf("kke_cook: left out '%s' (ship: no)\n", p.c_str());
+    for (const std::string& p : notChosen)
+        if (!leftOut.count(p)) std::printf("kke_cook: left out '%s' (not a --pack)\n", p.c_str());
     for (const std::string& p : toCheck)
         std::printf("kke_cook: '%s' is in (ship: check): say which store it came from before this download goes public\n", p.c_str());
     std::printf("kke_cook: %d sound file(s), %.1f MB, cooked into %s; %zu credit line(s) in SOUND_CREDITS.txt%s\n", cookedCount,
@@ -240,6 +274,7 @@ int main(int argc, char** argv) {
     std::vector<fs::path> roots;
     fs::path out, traceFile, checkDir, soundsDir;
     std::vector<std::string> soundEvents;
+    std::set<std::string> soundPacks;
     bool all = false;
     for (int i = 1; i < argc; ++i) {
         const std::string a = argv[i];
@@ -251,6 +286,7 @@ int main(int argc, char** argv) {
         else if (a == "--check") checkDir = next();
         else if (a == "--sounds") soundsDir = next();
         else if (a == "--event") soundEvents.push_back(next());
+        else if (a == "--pack") soundPacks.insert(next());
         else return usage();
     }
     if (!checkDir.empty()) return check(checkDir);
@@ -259,6 +295,7 @@ int main(int argc, char** argv) {
         SoundFilter filter;
         filter.active = !traceFile.empty() || !soundEvents.empty();
         filter.events = soundEvents;
+        filter.packs = soundPacks;
         if (!traceFile.empty()) {
             std::ifstream in(traceFile);
             if (!in) {
