@@ -2749,16 +2749,9 @@ def lesson0e(r):
     r.shot("step2-coin")
     remove_collider("step 3: remove the Collider")
     add_component("Trigger area", "step 4: Trigger area")
-    kinds = sorted(lab.field("Kind") or lab.scroll_field("Kind"), key=lambda i: -i.centre[1])
-    if kinds:
-        ed.click_at(*kinds[0].centre)
-        ed.settle(12)
-        r.shot("step5-kind-list")
-        lab.press(lab.named("Pickup", popup=True), "step 5: Pickup", "'Pickup' in the Kind list")
-        ed.settle(20)
-    else:
-        r.gap("step 5", "the trigger area's Kind list", "no Kind box found")
-    r.shot("step5-pickup")
+    kinds = sorted(lab.field("Kind") or lab.scroll_field("Kind"), key=lambda i: -i.centre[1])   # step 5: it stays Prop
+    lab.say(f"step 5: the Kind box says {[i.shown or i.text for i in kinds][:2]}")
+    r.shot("step5-kind")
     add_component("Script", "step 6: Script")
     r.shot("step6-script")
     name = "sphere.lua" if script("sphere.lua").exists() else "sphere2.lua"
