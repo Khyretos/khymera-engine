@@ -14,11 +14,11 @@ It follows [Lesson 0b](lesson-0b-shapes-and-physics.md), where you made a plane,
 | **Density, mass** | How heavy it is. *Density* is kilograms per cubic metre; the engine works the *mass* out from the shape's size. Water is 1000, wood about 500. |
 | **Friction, bounce** | How much it grips (0 is ice, 1 is rubber) and how much it springs back (0 is a dead thud, 1 a superball). |
 | **Material** | A number that says what it *sounds* like when it hits something (stone, wood...). |
-| **Collision layer** | A group a body belongs to, so that some groups can pass through each other. See "Layers" below: the engine has them, but you can not set them yet. |
+| **Collision layer** | A group a body belongs to, so that some groups can pass through each other. See "Layers" below. |
 
 ## 1. A cube in one line
 
-**[theory]** for the typing. In build 40, selecting all the text of a script and replacing it **hides the Code view** (gap G49): add the lines **under** what is already in the file instead of pressing Ctrl+A. And a Blank project has **no floor**, so this cube alone falls out of sight and keeps falling (in the test run its height was -42 after a few seconds). Add a floor line first: `physics.box { pos = Vec(0, -0.25, 0), size = Vec(10, 0.5, 10), static = true }`.
+**[proven]** for the typing (build 63, 2026-11-26: the two lines typed under what was there, no errors, the cube showed in Play). In build 40, selecting all the text of a script and replacing it **hides the Code view** (gap G49): add the lines **under** what is already in the file instead of pressing Ctrl+A. And a Blank project has **no floor**, so this cube alone falls out of sight and keeps falling (in the test run its height was -42 after a few seconds). Add a floor line first: `physics.box { pos = Vec(0, -0.25, 0), size = Vec(10, 0.5, 10), static = true }`.
 
 In a game's `scripts/main.lua` (Lesson 1 says how to open it), this line makes a cube:
 
@@ -125,7 +125,7 @@ Field by field, in plain words:
 | `layers`, `collidesWith` | Written only when you change them: the layers it is on and the layers it bumps into (empty `layers` means the first layer, empty `collidesWith` means all of them). | **Is on**, **Collides with** |
 | `parts` | Lights, sounds and so on that belong to it: none for a new cube. | the **Prefab** section |
 
-**[theory]** What you changed in the Inspector is what you read in the file: change **Bounce**, press **Ctrl+S**, open the source again and the number moved (each change is saved to the file at once and is one undo step). <!-- source: docs/EDITOR.md "Components (+ Add component)" -->
+**[proven]** (build 63) What you changed in the Inspector is what you read in the file: change **Bounce**, press **Ctrl+S**, open the source again and the number moved (each change is saved to the file at once and is one undo step). <!-- source: docs/EDITOR.md "Components (+ Add component)" -->
 **Shape code (C++)** is for people who have the engine's source code. In the plain download it only says, at the bottom of the window:
 **This install has no engine source (engine/src/ShapeMesh.cpp): it comes with the source download.** That is all right: nothing in these
 lessons needs it. (Seen in the batch 54 download by a test without the mouse.)
@@ -133,7 +133,7 @@ lessons needs it. (Seen in the batch 54 download by a test without the mouse.)
 *In the plain download, **Shape code (C++)** says the engine's source comes with the source download*
 
 With the source code, it opens `engine/src/ShapeMesh.cpp` in the Code view, the engine's own code that makes the cube's mesh from its size,
-read only **[theory]**. <!-- source: EditorAddUi.cpp "Shape code (C++)" -->
+read only **[proven]** (build 63, on a PC that had the source; the code checker marked **1 error** in it, though the engine builds it). <!-- source: EditorAddUi.cpp "Shape code (C++)" -->
 
 
 What the Inspector of a body made by a *script* (`physics.box`) shows is different, see "A cube a script made" below: its list entry is `Body 12 (dynamic)`, its **Physics body** rows **Moves**, **Centre**, **Half size**, **Velocity**, **Spin** and **Mass** are only shown, and **Friction**, **Bounce**, **Material** and **Layer** can be changed live. <!-- source: EditorModule.cpp:911; EditorInspector.cpp:714-729 --> A model has a **Made by** row too. <!-- source: EditorInspector.cpp:668 -->
@@ -166,7 +166,10 @@ Put the line from section 1 into `scripts/main.lua`; the game runs inside the ed
 ![Right-click on the row: Save as Prefab](lessons-media/lesson0c-row-menu.jpg)
 *Right-click on the row: Save as Prefab*
 
-6. **[theory]** Place copies with **+** > **Model...** or by dragging the file from the Project panel. Each copy is a thing made with **+ Add**: edit it in the Inspector, with no code (section 2 above).
+6. **[proven]** (build 63) Place copies by dragging the file from the Project panel (open **prefabs**, drag **cube.prefab.json** into the scene): a copy appears with the same components. **+** > **Model...** opens the **Assets** view **[proven]**; placing a copy from there is **[theory]**. Each copy is a thing made with **+ Add**: edit it in the Inspector, with no code (section 2 above).
+
+![A copy dragged from the Project panel, with the prefab's components](lessons-media/lesson0c-b63-dragged-copy.jpg)
+*Build 63: the dragged copy, with the prefab's **Rigid body** and **Collider***
 
 So a script-made body says which line made it and opens it (G40), its grip and bounce can be tried live (G41), and it can be kept as a file (G44, first part).
 
