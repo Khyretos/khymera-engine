@@ -4,9 +4,9 @@
  "counts": {
   "examples": 73,
   "functions_shown": 266,
-  "functions": 978,
+  "functions": 987,
   "tables_shown": 60,
-  "tables": 89
+  "tables": 90
  },
  "chapters": [
   {
@@ -2945,6 +2945,7 @@
   "shading": [
    "example:cookbook/recipes/shading_rate"
   ],
+  "shapes": [],
   "sign": [],
   "sky": [
    "example:cookbook/recipes/living_sky",
@@ -4301,6 +4302,7 @@
   "prefab",
   "ragdoll",
   "rulebook",
+  "shapes",
   "sign",
   "tune",
   "view",

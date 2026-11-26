@@ -5,7 +5,7 @@ small, complete script that runs in the starter game: save it into the game's `s
 folder and it starts at once. The editor's Examples page shows the same list, from
 `engine/api/kke_examples.json`; open an example there to read it, run it, or copy it into your game.
 
-73 examples call 266 of the engine's 978 Lua functions, from 60 of its 89 tables. Every function's own example, one or two lines, is in the [Lua API reference](reference/lua-api.md) and in the editor's tooltips.
+73 examples call 266 of the engine's 987 Lua functions, from 60 of its 90 tables. Every function's own example, one or two lines, is in the [Lua API reference](reference/lua-api.md) and in the editor's tooltips.
 
 This page is made by `tools/api_index/examples_index.py`; CI fails when it is out of date.
 Don't edit it by hand: change the recipe's opening comment instead.
@@ -262,6 +262,7 @@ so the gaps are plain to see.
 | `server` | [sv_arena.lua](cookbook/recipes/arena_server/sv_arena.lua) |
 | `settings` | [settings_menu.lua](cookbook/recipes/settings_menu.lua) |
 | `shading` | [shading_rate.lua](cookbook/recipes/shading_rate.lua) |
+| `shapes` | none yet: see its functions in the Lua API reference |
 | `sign` | none yet: see its functions in the Lua API reference |
 | `sky` | [living_sky.lua](cookbook/recipes/living_sky.lua), [natural_light.lua](cookbook/recipes/natural_light.lua) |
 | `store` | [round.lua](cookbook/recipes/round.lua) |

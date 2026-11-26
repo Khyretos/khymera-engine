@@ -6,7 +6,7 @@ top of each file; edit the file, not this page. Libraries are in
 [DEPENDENCIES.md](DEPENDENCIES.md). We learn and write anew; where code was taken, the
 block names the licence.
 
-**211 files cited, 0 still to trace** (the list is in
+**212 files cited, 0 still to trace** (the list is in
 `tools/ci/credits_pending.json` and may only shrink; releases need it empty).
 
 ## `engine/include/kke/Accessibility.h`
@@ -323,6 +323,25 @@ Task 133f: the default cells are 24 across, 14 down and 32 deep, the first slice
 Soucouyant compared grids on the town at night (task 133e's runs, KKE_CLUSTER_GRID): 24x14x32@4 came
 within 0.1 ms of the best one tried, with 40 % fewer cells than 32x18x32 to list each frame and to keep
 in memory (10752 cells of 128 entries: 5.5 MB of light lists instead of 9.4 MB).
+```
+
+## `engine/include/kke/CombatTargeting.h`
+
+```text
+pragma once
+Credit: idea only (the freeflow combat of the Batman: Arkham games, where the stick picks the next enemy and the hero steps to them; the lock-on
+of the Souls games). Our own rule, written from the description, nothing taken from either game (task 184).
+
+CombatTargeting: which enemy a fighter means to hit, and how it gets to them. The pieces are plain functions over positions, so a game, a bot
+and a test all use the same rule (docs/COMBAT.md "Targeting").
+
+  - pick(): the soft lock. The stick (or the mouse) points a way; the enemy that is most that way, near and dangerous wins. Nothing pointed:
+    the one already chosen stays, else the nearest in front. An enemy outside the cone the stick points into is not chosen.
+  - Lock: the hard lock (souls style), a toggle. It stays on its enemy until it dies or gets too far; flicking the stick moves it to the
+    next enemy in that direction.
+  - approach(): the turn and the step to the chosen enemy, within the body: it turns no faster than turnRate and steps no faster than
+    stepSpeed, and an enemy out of reach is only faced (no teleport, no sliding past a person's running speed).
+include "kke/Combat.h"
 ```
 
 ## `engine/include/kke/Csg.h`
@@ -2444,16 +2463,25 @@ emission on top. The sun (light 0) and its shadow, the sky's light.
 ## `engine/shaders/camera_cutout.glsl`
 
 ```text
-Learned from (textbook): Bayer 1973, "An optimum method for two-level rendition of continuous-tone pictures"
-(IEEE International Conference on Communications): the 4x4 ordered-dither matrix of the soft rim.
 ifndef KKE_CAMERA_CUTOUT_GLSL
 define KKE_CAMERA_CUTOUT_GLSL
-The see-through circle round the player (Kees 2026-11-25 23:21: the camera never moves on its own; "make the
-wall invisible or draw a circle around the player to mask that to show the player"): a surface nearer the
-camera than the player is not drawn above the player's shins, nor inside the cone from the camera to a circle `radius` m round the player's middle,
-is not drawn; its last quarter out is dithered (a 4x4 Bayer pattern) so the edge is soft. Fragment shaders
-only, after lighting_ubo.glsl: `if (cameraCutout(fragPosWorld)) discard;`. kke::Lighting::cutouts fills it.
-Learned from: Bayer 1973, "An optimum method for two-level rendition of continuous-tone pictures" (IEEE ICC): the 4x4 ordered-dither matrix.
+The camera's see-through (Kees 2026-11-25 23:21: the camera never moves on its own, "make the wall invisible or
+draw a circle around the player"; 2026-11-26: "restore 80% of the visibility", and only what is between the
+camera and the player, never anything else). Off unless a game turns it on (kke::CameraRig::Settings::seeThrough,
+Lua player.seeThrough): lighting.cutout.w is then 0 and nothing is cut.
+
+Cut: what is on one of the see-through's layers (kke::Lighting::seeThroughLayers; the draw says so: model_main.glsl,
+cube.frag) and nearer the camera than the player, by more than 0.5 m along the
+view, from the player's shins up, inside a circle round the player on the screen that covers lighting.cutoutView.x
+of the screen (at least lighting.cutout.w m wide at the player). Its rim is dithered (a 4x4 Bayer pattern: screen-door
+transparency, Mulder, Groen and van Wijk, "Pixel masks for screen-door transparency", IEEE Visualization 1998,
+https://ir.cwi.nl/pub/4637). This is the usual third-person occluder fade (hide what lies between the camera and the
+character, in a screen circle round it: e.g. forums.unrealengine.com/t/properly-hide-parts-of-objects-between-camera-
+and-character/501612), written here from that idea. The wall left at the
+screen's edges says the camera is in a wall. Never cut: anything on no see-through layer, anything at or behind the
+player, the ground under the camera, and characters or what they hold.
+
+Fragment shaders only, after lighting_ubo.glsl: `if (cameraCutout(fragPosWorld)) discard;`.
 ```
 
 ## `engine/shaders/cloth.frag`
@@ -3927,6 +3955,7 @@ What changes on the way:
 - `engine/src/Cloth.cpp`: see `kke/Cloth.h`
 - `engine/src/CloudNoise.cpp`: see `kke/CloudNoise.h`
 - `engine/src/ClusteredLights.cpp`: see `kke/ClusteredLights.h`
+- `engine/src/CombatTargeting.cpp`: see `kke/CombatTargeting.h`
 - `engine/src/DepLayout.cpp`: see `kke/DepLayout.h`
 - `engine/src/DroneCamera.cpp`: see `kke/DroneCamera.h`
 - `engine/src/DungeonRules.cpp`: see `kke/DungeonRules.h`

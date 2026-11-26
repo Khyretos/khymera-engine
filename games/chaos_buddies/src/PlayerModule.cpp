@@ -834,7 +834,7 @@ struct UpdateTiming {
     std::chrono::steady_clock::time_point last;
     double sum[6] = {};
     int frames = 0;
-    void start() { if (on) last = std::chrono::steady_clock::now(); }
+    void start() { if (on) last = std::chrono::steady_clock::now(); } // determinism: ok (KKE_PLAYER_MS timing log only)
     void mark(int i) {
         if (!on) return;
         const auto now = std::chrono::steady_clock::now();

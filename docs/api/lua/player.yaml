@@ -381,7 +381,7 @@ functions:
   source: games/chaos_buddies/src/PlayerModule.cpp:954
   stability: experimental
 - name: seeThrough
-  tip: Turns the camera's see-through on or off, walls between the camera and you are hidden round you.
+  tip: Turns the camera see-through on or off (walls between camera and you are hidden).
   doc: |
     Off unless a game turns it on (Chaos Buddies does, for its "Walls" layer). What is on `layers` and nearer the camera than you, from your shins up, is hidden in a circle round you that covers `share` of the screen, its rim dithered; the wall left at the edges shows the camera is in a wall. Characters and what they hold are never hidden. Without arguments it only reports.
   params:

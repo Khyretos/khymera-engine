@@ -99,6 +99,11 @@ function breakable.pinned(pin) end
 ---@param id Handle From breakable.box or ball
 function breakable.remove(id) end
 
+--- Only what is on the see-through's layers (player.seeThrough) may be hidden between the camera and the player. A breakable is on the first layer until this, or breakable.structure{layers = ...}, says otherwise. It changes what may be hidden, not what collides.
+---@param id Handle From breakable.structure (or breakable.box)
+---@param layers integer A mask: physics.layer("Walls")
+function breakable.setLayers(id, layers) end
+
 --- The volume of its pieces that are still there and held up (in a static body joined to an anchor; loose pieces
 --- lying still don't count), and the volume of the pieces it was made with. standing / total is how much of a base
 --- or a wall still stands (Chaos Buddies: who has the most of their base left).
@@ -119,7 +124,7 @@ function breakable.stress(id) end
 --- falls. Stone next to steel holds on harder (grip), so a wall blown out of its frame leaves stone
 --- stuck to it. The standing part is fixed in the world. Rigid kind only (games without FEMFX), and
 --- local: not sent to other players yet (docs/BREAKABLES.md "Weight and supports").
----@param opts {pos?: Vec, parts: table, ground?: boolean, arm?: number, sturdiness?: number, grip?: number, cell?: number, exact?: boolean, bend?: boolean, fracture?: boolean} The structure
+---@param opts {pos?: Vec, parts: table, ground?: boolean, layers?: integer, arm?: number, sturdiness?: number, grip?: number, cell?: number, exact?: boolean, bend?: boolean, fracture?: boolean} The structure
 ---@return Handle|nil id The breakable's id
 ---@return string|nil reason When the physics world is full
 function breakable.structure(opts) end
