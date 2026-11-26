@@ -416,6 +416,8 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 
 ### performance (36)
 
+### performance (34)
+
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
 | [A setter called with its current value must cost nothing](performance/a-setter-with-the-same-value-costs-nothing.md) | fix | 148 | The living town jumped 2 ms on every 16th frame. |
@@ -425,6 +427,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Flat-shaded levels of detail pick each corner's closest normal](performance/flat-shaded-lods-pick-the-closest-normal.md) | fix | 194b | After task 194 the crowd town (./kke demo crowd, 51k rigid copies) fell from 134 to 33-39 fps on the RX 9070 XT: GPU 6.5 -> 21 ms, about 3x the triangles. |
 | [Free GPU things after the frames that still use them](performance/free-gpu-things-after-the-frames-that-use-them.md) | fix | 165b | Switching between the worlds demo's voxel, marching and dual small demos logged 20 Vulkan validation errors (vkDestroyBuffer and vkDestroyPipeline "currently in use by VkCommandBuffer"). |
 | [Clamp a depth-pyramid fetch with sizes you computed, not textureSize()](performance/gpu-occlusion-edge-clamp.md) | fix | PF7 | With GPU occlusion on, wall pieces and lamp posts at the right and bottom edges of the crowd town were missing. |
+| [A hidden developer panel must cost nothing: the Performance panel was built every frame](performance/hidden-panels-cost-nothing.md) | fix | 225 | A cloud profile of a CB match showed the Performance panel (Stats.renderUi) at 0.32 ms and 359 allocations a frame, as much as the game's own player, while nobody could see it: hidden panels still run ImGui's frame, and the panel kept allocation counting and the shading-rate readback on. |
 | [Levels of detail never collapse across a hard edge](performance/lod-never-collapses-across-hard-edges.md) | fix | 194 | Every Synty asset (worst in the dungeon top view) showed a faceted triangle look, odd shading and shadows and LOD pops. The automatic levels simplified by shape only, so a far triangle got the normal and palette UV of another face. |
 | [Long work mid-game goes behind the load screen; the start logs where its time went](performance/long-work-mid-game-goes-behind-the-load-screen.md) | fix | 217b | Tab between the crowd town and the plane froze the picture for 1-4 s when the island had to be made again (erosion, some 20,000 trees), which looks like a hang. The start took about 3 s to the first picture, with no way to see which step. |
 | [Make what is made on first use while the game loads](performance/make-first-use-things-while-loading.md) | fix | 162f | After 162e the world builder had one hitch left in 60 s on the PC: 53 ms on the first fill, all in 'lua: wfc place' (Scripts.update 51.3). Later fills were smooth. |
