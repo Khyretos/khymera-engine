@@ -21,8 +21,11 @@ A copied model brings the textures it names (an .obj's .mtl and its maps; textur
 taken from the same pack folder when the name is in several. A model from a pack with a MaterialList_*.txt (Synty) also brings
 that list, the images it names for the model and the pack's first atlas (..._Texture_01, ..._Texture_01_A): the FBX often names a
 file the pack does not ship, and the engine then takes the look from the list or the atlas, inside the project only.
+When kke_impostor is built (build*/bin/tools, or $KKE_IMPOSTOR), a copied model also brings every picture the engine itself draws
+it with (kke_impostor --list-textures: the pack's atlas, a tree's leaf and bark pictures, also for packs with no MaterialList),
+so a project's copy looks as it does from the shared packs (b68: the town's forest trees came without theirs and drew grey).
 """
-import argparse, os, re, shutil
+import argparse, glob, os, re, shutil, subprocess
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 EXT = (".glb", ".gltf", ".fbx", ".obj", ".dae", ".mtl", ".bvh", ".anim", ".png", ".jpg", ".jpeg", ".tga", ".bmp", ".ktx2", ".wav", ".ogg",
@@ -272,6 +275,55 @@ def copy_pack_look(root, model, dest, dry, done):
     return out
 
 
+def impostor_tool():
+    """kke_impostor, to ask which pictures the engine draws a model with ("" when it is not built)."""
+    env = os.environ.get("KKE_IMPOSTOR", "")
+    if env and os.path.isfile(env):
+        return env
+    build = os.environ.get("KKE_BUILD", "")
+    for name in ("kke_impostor", "kke_impostor.exe"):
+        if build and os.path.isfile(os.path.join(build, "bin", "tools", name)):
+            return os.path.join(build, "bin", "tools", name)
+    for pattern in ("build*/bin/tools/kke_impostor", "build*/bin/tools/kke_impostor.exe", "out/*/bin/tools/kke_impostor*"):
+        hits = sorted(glob.glob(os.path.join(ROOT, pattern)), key=os.path.getmtime, reverse=True)
+        if hits:
+            return hits[0]
+    return ""
+
+
+def copy_engine_textures(tool, roots, root, model, dest, dry, done):
+    """The pictures the engine draws `model` with (kke_impostor --list-textures), copied keeping their path in their pack."""
+    if not tool:
+        return []
+    cmd = [tool, "--list-textures"]
+    for r in roots:
+        if os.path.basename(os.path.normpath(r)) == "synty" and os.path.isdir(r):
+            cmd += ["--catalog", r]
+    try:
+        out = subprocess.run(cmd + [model], capture_output=True, text=True, timeout=120).stdout
+    except (OSError, subprocess.SubprocessError):
+        return []
+    copied = []
+    for line in out.splitlines():
+        if not line.startswith("texture "):
+            continue
+        hit = os.path.abspath(line[len("texture "):].strip())
+        if hit in done or not os.path.isfile(hit):
+            continue
+        # Its path in the same search folder as the model when it is inside it, else in the first one that holds it.
+        base = next((r for r in [root] + list(roots) if hit.startswith(os.path.abspath(r) + os.sep)), None)
+        if not base or os.path.abspath(dest) in hit:
+            continue
+        done.add(hit)
+        rel = os.path.relpath(hit, base)
+        target = os.path.join(dest, rel)
+        if not dry and not os.path.exists(target):
+            os.makedirs(os.path.dirname(target), exist_ok=True)
+            shutil.copy2(hit, target)
+        copied.append((rel, os.path.getsize(hit)))
+    return copied
+
+
 def words_match(path, words):
     """True when every word is in the file's name, in any spelling (case, spaces, underscores and dashes do not matter)."""
     flat = loose(os.path.basename(path))
@@ -310,6 +362,8 @@ def main():
         warnings.append(text)
         print("warning:", text)
     tex_done = set()
+    # (--only, tests with fake packs: only a tool named in $KKE_IMPOSTOR, never one found in the build folders)
+    tool = (os.environ.get("KKE_IMPOSTOR", "") if a.only else impostor_tool())
     if a.find:
         hits, total = find_by_name(by_name["\0all"], a.find)
         for p, r in hits:
@@ -334,7 +388,8 @@ def main():
                     shutil.copy2(hit, target)
             print("%s -> %s" % (n, os.path.relpath(target, ROOT)))
             if hit.lower().endswith(MODEL):
-                for rel, _ in copy_textures(by_name, root, hit, dest, a.dry, tex_done) + copy_pack_look(root, hit, dest, a.dry, tex_done):
+                for rel, _ in (copy_textures(by_name, root, hit, dest, a.dry, tex_done) + copy_pack_look(root, hit, dest, a.dry, tex_done) +
+                               copy_engine_textures(tool, roots, root, hit, dest, a.dry, tex_done)):
                     print("  texture %s" % rel)
             copied += 1
         print("%d of %d added%s" % (copied, len(a.add), " (dry run)" if a.dry else ""))
@@ -390,6 +445,7 @@ def main():
         if hit.lower().endswith(MODEL):
             found += copy_textures(by_name, root, hit, dest, a.dry, tex_done)
             found += copy_pack_look(root, hit, dest, a.dry, tex_done)
+            found += copy_engine_textures(tool, roots, root, hit, dest, a.dry, tex_done)
     lines = ["# Assets this project uses", "", "Made by `tools/project/gather_assets.py`.", "", "## Copied here (%d)" % len(found), ""]
     lines += ["- `%s` (%.1f KB)" % (n, s / 1024) for n, s in found] or ["(none found on this machine)"]
     lines += ["", "## Named but not found (%d)" % len(missing), "", "Made at run time, downloaded by `kke_assets`, or in a pack this machine doesn't have.", ""]

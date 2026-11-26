@@ -113,6 +113,25 @@ class GatherAssets(unittest.TestCase):
         self.assertIn("texture POLYGON_Town", out)
         self.assertTrue(self.copied("POLYGON_Town", "Models", "SM_Prop_Crate_01.fbx"))
 
+    def test_a_model_brings_the_pictures_the_engine_draws_it_with(self):
+        # A pack without a MaterialList whose FBX names no picture (MeadowForest's trees): only the engine knows
+        # which pictures it finds, so the tool asks kke_impostor --list-textures (here a stand-in script).
+        pack = os.path.join(self.packs, "POLYGON_MeadowForest")
+        write(os.path.join(pack, "FBX", "SM_Env_Tree_Meadow_01.fbx"), b"Kaydara FBX Binary\x00")
+        write(os.path.join(pack, "Textures", "Leaves_01.png"), "leaves")
+        write(os.path.join(pack, "Textures", "Unused.png"), "unused")
+        fake = os.path.join(self.tmp.name, "fake_impostor.py")
+        write(fake, "#!%s\nprint('texture %s')\n" % (sys.executable, os.path.join(pack, "Textures", "Leaves_01.png")))
+        os.chmod(fake, 0o755)
+        self.lua('models.load("SM_Env_Tree_Meadow_01")\n')
+        os.environ["KKE_IMPOSTOR"] = fake
+        try:
+            self.run_tool()
+        finally:
+            del os.environ["KKE_IMPOSTOR"]
+        self.assertTrue(self.copied("POLYGON_MeadowForest", "Textures", "Leaves_01.png"))
+        self.assertFalse(self.copied("POLYGON_MeadowForest", "Textures", "Unused.png"))
+
 
 if __name__ == "__main__":
     unittest.main()

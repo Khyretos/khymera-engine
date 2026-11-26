@@ -12,6 +12,9 @@
 //                                         Repeatable. A pack model whose own folder holds no pictures (a project's copy
 //                                         of a few FBX files) is looked up by its pack and file name in every --catalog
 //                                         folder and in $KKE_ASSETS_DIR (and its synty folder), and baked from that copy
+//   kke_impostor --list-textures MODEL... print the picture files each model is drawn with, found as the game finds them
+//                                         ("texture <path>" lines; nothing is baked): tools/project/gather_assets.py copies
+//                                         exactly these into a project (b68: the town's forest trees came without theirs)
 //   kke_impostor --allow-plain ...        write a pack model's card even when its pictures were not found (white);
 //                                         without it such a card is not written, so a bake never makes a game look worse
 //   kke_impostor --missing ...            only models with no card yet (in --out, or beside the model)
@@ -38,6 +41,7 @@
 #include <cstdlib>
 #include <filesystem>
 #include <map>
+#include <set>
 #include <memory>
 #include <string>
 #include <system_error>
@@ -121,7 +125,7 @@ int main(int argc, char** argv) {
     fs::path out;
     std::vector<std::string> textureDirs;
     std::vector<fs::path> models;
-    bool missing = false, lods = false, allowPlain = false;
+    bool missing = false, lods = false, allowPlain = false, listTextures = false;
     std::vector<fs::path> catalogRoots;
     Catalogs catalogs;
     for (int i = 1; i < argc; ++i) {
@@ -133,6 +137,7 @@ int main(int argc, char** argv) {
         else if (a == "--textures") textureDirs.push_back(value());
         else if (a == "--catalog") catalogRoots.push_back(value());
         else if (a == "--allow-plain") allowPlain = true;
+        else if (a == "--list-textures") listTextures = true;
         else if (a == "--missing") missing = true;
         else if (a == "--lods") lods = true;
         else if (!a.empty() && a[0] == '-') return usage(); // -h, --help, or an option it doesn't know
@@ -226,6 +231,14 @@ int main(int argc, char** argv) {
             continue;
         }
         if (data.meshes.empty()) continue; // failed above
+        if (listTextures) {
+            // Every picture the materials resolved to (the foliage split gives leaves and trunk their own), once each.
+            std::set<std::string> seen;
+            for (const kke::ModelMaterial& mat : data.materials)
+                for (const std::string* t : { &mat.albedoTexture, &mat.normalTexture, &mat.roughnessTexture, &mat.metallicTexture, &mat.emissiveTexture })
+                    if (!t->empty() && seen.insert(*t).second) std::printf("texture %s\n", t->c_str());
+            continue;
+        }
         if (source != m) std::printf("%s: pictures from %s\n", m.string().c_str(), source.string().c_str());
         if (lods) {
             // The settings ModelModule uses by default: the cache is keyed by them, so the game finds these.
