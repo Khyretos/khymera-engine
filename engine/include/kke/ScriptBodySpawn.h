@@ -41,6 +41,7 @@ void teleport(lua_State* L, RigidWorld& world, RigidWorld::BodyId body);
 // character.spawn{pos, radius, height, stepUp, maxSlope} and character.move(id, velocity, jump): one reading for the game's scripts
 // and the dedicated server's (the arguments start at stack index `at`).
 RigidWorld::CharacterDesc readCharacter(lua_State* L, int at);
+// The speed to walk at (y ignored) and whether to jump.
 RigidWorld::CharacterInput readCharacterInput(lua_State* L, int at);
 
 // Vec(pitch, yaw, roll) in degrees <-> a quaternion: yaw about up (Y), then pitch about the turned X, then roll
