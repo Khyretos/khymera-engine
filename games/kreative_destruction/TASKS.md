@@ -91,3 +91,9 @@ Kees 16:46: his feedback while the game is built is notes, filed here or in docs
 - E2: breakables drawn as a model (the Synty house walls), the same as bug 218-20.
 - E3: cut along a line (saws, grinder).
 - E4: which material a breakable's piece is, from a ray hit (`physics.raycast` gives 0 for breakable pieces). tools.lua looks it up from where the part stood until then (D-41).
+
+## Hand-off 2026-11-26 (stop until Saturday)
+- In b69b: M35 (overhead bow/knee drop, no calves in walls), M36+M37 (overhead wind-up hands at (0.05, 1.80, 0.30): overhead hard-break frames 0, scenario 9 passes, 10/11 down to 3/4 bad frames).
+- Open twitches: scenario 11 left elbow 3 frames at the ground strike (BodyShape swivelRate 20 deg/frame; an eased swivel, swivelAccel, halved it but added pose flags in 4 scenarios: reverted). Side swings: lowerarm_r ~60 m/s^2 over at 0.30 s; scenario 6 upper arms at 0.07 s. First-step calf/foot twitches belong to the engine thread.
+- Kees fixes finger clipping himself in the editor (interactions.json fingerRoom): don't code it.
+- Test: m5-test/zz_swing_scenarios.lua (shared.zzOnly = n or {a,b}); KKE_SWING_LOG=1 logs swing, drawn wrists + elbows, socket drift.
