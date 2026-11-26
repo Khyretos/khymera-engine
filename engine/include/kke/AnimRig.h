@@ -215,6 +215,10 @@ public:
         // standing sole 1-2 cm up, which the old "never into the ground"
         // rule left as it was. 0 = off.
         float soleSnap = 0.0f;
+        // 1/s: the flush pull comes on this quickly (it goes at once). By sole height alone it took 1.5 cm in 1-2 frames as the
+        // foot landed and the calf twitched (6 of the walk's 12 twitch frames). 0 = by height only (the default; the starter game's
+        // KKE_WALK_SMOOTH=1 tries 15: a film switch, see tools/anim_weight/record_walk_smooth.sh).
+        float soleSnapIn = 0.0f;
         // Task 122c: on a slope the floor under a foot is the plane under its
         // ball (heel and toe only count as a step above it). Off: the
         // highest of heel, ball and toe, which stood a foot 5-7 cm over a
@@ -304,6 +308,7 @@ private:
     float m_ballRest[2] = { 0.0f, 0.0f };
     Settings m_s;
     float m_footOffset[2] = { 0.0f, 0.0f };
+    float m_snapNow[2] = { 0.0f, 0.0f }; // the flush pull applied (soleSnapIn)
     float m_riseSpeed[2] = { 0.0f, 0.0f }; // m/s each foot is rising at (swingRiseAccel)
     glm::vec3 m_backOff[2]{};
     glm::vec3 m_lastFoot[2]{};      // last frame's animated ankles (model space), for lookAhead

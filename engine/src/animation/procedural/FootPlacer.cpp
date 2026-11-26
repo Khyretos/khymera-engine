@@ -420,7 +420,15 @@ void FootPlacer::apply(const ModelData& model, Pose& pose, const SurfaceQuery& g
     for (int i = 0; i < 2; ++i)
         if (soleAbove[i] <= 0.02f) lowestStanding = std::min(lowestStanding, want[i]);
     const float wantPelvis = lowestStanding < 1e8f ? std::max(-m_s.maxDrop, std::min(0.0f, lowestStanding)) : m_pelvisOffset;
-    for (int i = 0; i < 2; ++i) want[i] -= snap[i];
+    for (int i = 0; i < 2; ++i) {
+        if (m_s.soleSnapIn > 0.0f && dt > 0.0f) {
+            // On quickly but not at once; off at once (a foot lifting off is let go as before).
+            if (snap[i] > m_snapNow[i]) m_snapNow[i] += (snap[i] - m_snapNow[i]) * (1.0f - std::exp(-m_s.soleSnapIn * dt));
+            else m_snapNow[i] = snap[i];
+            snap[i] = m_snapNow[i];
+        }
+        want[i] -= snap[i];
+    }
     const float k = dt > 0.0f ? 1.0f - std::exp(-m_s.smoothing * dt) : 1.0f;
     const float kUp = dt > 0.0f ? 1.0f - std::exp(-std::max(m_s.riseSmoothing, m_s.smoothing) * dt) : 1.0f;
     for (int i = 0; i < 2; ++i) {
