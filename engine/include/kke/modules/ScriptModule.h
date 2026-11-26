@@ -793,6 +793,7 @@ private:
         float animGround = 0.0f;            // player control: seconds on the ground in a row
         bool animLoop = false;              // player control: the in-air loop is playing
         float animAir = 0.0f;               // player control: seconds off the ground (0: on it)
+        std::shared_ptr<float> animArms;    // player control: how far the arms are lowered in the air (G108; read by its pose modifier)
         float playerYaw = 0.0f;            // player control: the way it faces (radians about +y)
         bool playerReady = false;          // player control: Play started for it (its yaw read, where it was kept)
         bool playerSlid = false;           // player control without a body: it moved the model (put back for the editor)

@@ -6934,6 +6934,8 @@ constexpr ApiEntry kEntries[] = {
     { "lowAt", "float lowAt(float when) const", "two-hand swing helper", "kke/TwoHandTool.h" },
     { "lowChest", "glm::vec3 lowChest() const", "Where the chest goes for a low (knee-height) blow.", "kke/TwoHandTool.h" },
     { "Lower", "kke::TerrainBrushMode::Lower", "One of kke::TerrainBrushMode: What a brush does.", "kke/TerrainBrush.h" },
+    { "lowerArmsInAir", "void lowerArmsInAir(const ModelData& rig, Pose& pose, float weight, float downDegrees = 52.0f)", "Turns the arms of `pose` down (upperarm_l/_r, measured to hand_l/_r): `weight` 0..1 how far (0 leaves the pose), `downDegrees` how far below the shoulder's l...", "kke/JumpArms.h" },
+    { "lowerArmsInAir", "void lowerArmsInAir(const ModelData& rig, std::vector<glm::mat4>& modelBones, float weight, float downDegrees = 52.0f)", "The same on model-space bones (a ModelModule pose modifier).", "kke/JumpArms.h" },
     { "lowFps", "float lowFps() const { return m_lowFps; }", "the slowest frame of the last 2 s, as frames a second", "kke/FpsCounter.h" },
     { "lowNow", "float lowNow() const { return lowAt(t); }", "0..1: how far into the low pose the body is now: in over the wind-up to the hit, out as the tool returns.", "kke/TwoHandTool.h" },
     { "lowPass", "void lowPass(float hz, float q, int sampleRate)", "Sets a low-pass filter.", "kke/EngineSound.h" },

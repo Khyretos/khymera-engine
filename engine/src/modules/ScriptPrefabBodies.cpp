@@ -11,6 +11,7 @@
 #include "kke/Layers.h"
 
 #include "kke/AnimPlayer.h"
+#include "kke/JumpArms.h"
 #include "kke/Application.h"
 #include "kke/GameManifest.h"
 #include "kke/Log.h"
@@ -680,9 +681,19 @@ void ScriptModule::animatePlayer(LivePrefab& live, const prefab::Prefab& p, floa
         AnimPlay how;
         how.fade = 0.0f;
         ap->play("player", how);
+        // G108: the mannequin's jump clips hold both arms straight out at the shoulders (a T-pose in the air): they are
+        // turned down while it is off the ground (kke/JumpArms.h).
+        live.animArms = std::make_shared<float>(0.0f);
+        const ModelData* rig = models->model(models->instanceModel(live.instance));
+        if (rig)
+            models->setPoseModifier(live.instance, [rig, arms = live.animArms](std::vector<glm::mat4>& bones, float) {
+                lowerArmsInAir(*rig, bones, *arms);
+            });
     }
     live.animSpeed += (speed - live.animSpeed) * (1.0f - std::exp(-10.0f * std::max(dt, 0.0f)));
     if (AnimState* mix = ap->find("player")) mix->setParameter(live.animSpeed);
+    if (live.animArms) // the arms go down as the jump clip comes in, and back to the walk's as it fades out on landing
+        *live.animArms += ((live.animAir > 0.0f ? 1.0f : 0.0f) - *live.animArms) * (1.0f - std::exp(-12.0f * std::max(dt, 0.0f)));
     AnimPlay fade;
     // A frame or two of "on the ground" right after take-off do not count as a landing: it has to stay down for a moment.
     live.animGround = grounded ? live.animGround + dt : 0.0f;

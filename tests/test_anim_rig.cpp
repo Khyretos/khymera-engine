@@ -1,4 +1,5 @@
 #include "kke/AnimRig.h"
+#include "kke/JumpArms.h"
 #include "kke/Steps.h"
 #include "kke/Animator.h"
 
@@ -1231,5 +1232,35 @@ TEST(AnimRig, HumanArmElbowHintDoesNotFlipWhileTheHandPassesOverTheShoulder) {
             e1 = e;
         }
         EXPECT_LT(worst, 150.0f) << (hint ? "with" : "without") << " a hint";
+    }
+}
+
+TEST(AnimRig, TheJumpClipsArmsComeDownInTheAir) {
+    // G108: UAL 1's Jump_Loop holds the hands level with the shoulders, 0.48 m out (a T-pose in the air).
+    namespace fs = std::filesystem;
+    const fs::path ual = fs::path(KKE_SOURCE_DIR) / "assets/animations/UAL1_Standard.fbx";
+    if (!fs::exists(ual)) GTEST_SKIP() << "UAL 1 not installed";
+    const ModelData src = kke::loadModel(ual.string());
+    const kke::AnimationSet set(src);
+    const int loop = set.find("Jump_Loop"), idle = set.find("Idle_Loop");
+    ASSERT_GE(loop, 0);
+    ASSERT_GE(idle, 0);
+    for (const char* side : { "l", "r" }) {
+        const int hand = src.findBone(std::string("hand_") + side), sh = src.findBone(std::string("upperarm_") + side),
+                  lower = src.findBone(std::string("lowerarm_") + side);
+        Pose p;
+        set.sample(loop, 0.6f, true, p);
+        const float elbowBefore = glm::length(pos(src, p, hand) - pos(src, p, lower));
+        EXPECT_GT(pos(src, p, hand).y - pos(src, p, sh).y, -0.15f) << "the clip still holds the arm out (else this test is moot)";
+        kke::lowerArmsInAir(src, p, 1.0f);
+        const float drop = pos(src, p, sh).y - pos(src, p, hand).y, reach = glm::length(pos(src, p, hand) - pos(src, p, sh));
+        EXPECT_GT(drop / reach, std::sin(glm::radians(45.0f))) << side << ": the hand hangs well below the shoulder";
+        EXPECT_NEAR(glm::length(pos(src, p, hand) - pos(src, p, lower)), elbowBefore, 1e-3f) << "the forearm keeps its length";
+        // An arm already down (the idle) is left as the clip has it.
+        Pose q, q0;
+        set.sample(idle, 0.0f, true, q);
+        q0 = q;
+        kke::lowerArmsInAir(src, q, 1.0f);
+        EXPECT_LT(glm::length(pos(src, q, hand) - pos(src, q0, hand)), 1e-4f);
     }
 }

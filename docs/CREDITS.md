@@ -6,7 +6,7 @@ top of each file; edit the file, not this page. Libraries are in
 [DEPENDENCIES.md](DEPENDENCIES.md). We learn and write anew; where code was taken, the
 block names the licence.
 
-**215 files cited, 0 still to trace** (the list is in
+**216 files cited, 0 still to trace** (the list is in
 `tools/ci/credits_pending.json` and may only shrink; releases need it empty).
 
 ## `engine/include/kke/Accessibility.h`
@@ -929,6 +929,21 @@ Learned from, written anew (nothing copied):
 Rotation part of a 3x3 matrix, iteratively (Mueller et al. 2016, "A
 robust method to extract the rotational part of deformations"), warm
 started from `q`. Exposed for tests.
+```
+
+## `engine/include/kke/JumpArms.h`
+
+```text
+pragma once
+Arms in the air (G108, task 241): the free mannequin's jump clips (UAL 1 Jump_Start, Jump_Loop) hold both arms
+straight out to the side at shoulder height (measured: the hand 0.48 m out from the shoulder and level with it),
+which reads as a T-pose while the character is off the ground. lowerArmsInAir turns each upper arm down about the
+body's forward axis until the hand is at least `downDegrees` below the shoulder's level, keeping the clip's elbow
+and wrist; an arm already lower is left as it is. 52 degrees: Chaos Buddies' own jump arms (38 degrees from hanging down).
+
+Credit: original.
+include "kke/AnimRig.h"
+include "kke/ModelAsset.h"
 ```
 
 ## `engine/include/kke/LdtkMap.h`

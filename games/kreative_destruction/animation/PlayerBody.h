@@ -371,6 +371,7 @@ private:
     kke::ModelModule* m_models = nullptr;
     kke::ModelModule::ModelId m_model = 0;
     kke::ModelModule::InstanceId m_instance = 0;
+    float m_airArms = 0.0f; // G108: how far the arms are turned down in the air (0..1, eased)
     kke::ModelData m_rig; // UAL1's bones with every clip we use (UAL2's appended by bone name)
     std::unique_ptr<kke::AnimationSet> m_set;
     std::unique_ptr<kke::AnimPlayer> m_player;
