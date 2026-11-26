@@ -174,6 +174,7 @@ struct PlayerBody::Held {
     float length = 0.7f;          // the upper grip -> the middle of the head (m)
     float faceOffset = 0.0f;      // the striking face ahead of the handle's axis (m)
     glm::vec3 face{ 0.0f, 0.0f, 1.0f }; // model space, the way the head's face looks
+    float gripSlide = 0.0f;       // R11 (Kees 2026-11-26): m the lower hand may slide along the handle; 0 = none
     std::optional<glm::mat4> posed; // where poseTwoHands put the tool this frame (world): drawn there
     bool stowed = false;          // on the back, the hands free (stow)
 };
@@ -225,7 +226,25 @@ void PlayerBody::verifyFrame(const kke::Locomotion& loco, const kke::Pose& pose,
     f.feetDown = (m_ik.footDown(kke::CharacterIk::Left) ? 1 : 0) | (m_ik.footDown(kke::CharacterIk::Right) ? 2 : 0);
     f.airOk = loco.state() != kke::Locomotion::State::Ground; // a jump, a fall, a hang, a vault, a ragdoll
     const bool twoHanded = m_held->model && m_held->support >= 0 && !m_held->stowed;
+    if (!twoHanded) m_socketed[0] = m_socketed[1] = false;
     if (twoHanded) {
+        // R11 (Kees 2026-11-26): both hands are socketed to the tool once each has arrived on its grip (within 1 cm);
+        // the verifier fails a hand that then moves on it (in the tool's own space) past its gripSlide + 2 cm.
+        if (m_bothHandsOn && m_held->placed) {
+            const std::vector<glm::mat4> drawnM = kke::poseToModel(m_rig, pose);
+            const glm::mat4 item = m_held->posed.value_or(m_held->world);
+            for (int s = 0; s < 2; ++s) {
+                const glm::mat4 rest = m_held->equip.handFor(s, m_held->item, s == m_holdSide ? 0 : m_held->support, glm::mat4(1.0f));
+                const int hb = m_handBone[s];
+                if (!m_socketed[s] && hb >= 0) {
+                    const glm::vec3 wrist(toWorld * drawnM[static_cast<size_t>(hb)][3]);
+                    m_socketed[s] = glm::length(glm::vec3(glm::inverse(item) * glm::vec4(wrist, 1.0f)) - glm::vec3(rest[3])) < 0.01f;
+                }
+                if (m_socketed[s]) f.sockets.push_back({ s, item, glm::vec3(rest[3]), m_held->gripSlide + 0.02f, "held tool" });
+            }
+        } else {
+            m_socketed[0] = m_socketed[1] = false;
+        }
         f.heldBy = -1; // both hands hold it (the shared two-handed tool; its own pose check is in the engine)
     } else if (m_heldCapsule && m_held->model && m_handBone[m_holdSide == 0 ? 0 : 1] >= 0) {
         const glm::mat4 hand = toWorld * kke::poseToModel(m_rig, pose)[static_cast<size_t>(m_handBone[m_holdSide == 0 ? 0 : 1])];
@@ -1784,6 +1803,7 @@ void PlayerBody::poseTwoHands(const kke::Locomotion& loco, kke::Pose& pose, cons
     }
     const kke::TwoHandTargets tg = kke::twoHandTargets(m_twoHand, held, frame);
     m_held->posed = tg.itemWorld; // drawn as posed; the hands go to its grips as near as the arms reach
+    m_bothHandsOn = tg.raised >= 1.0f; // R11: both hands on the tool (itemFromHands, the Socket check)
     auto handTo = [&](int side) {
         const auto ik = side == 0 ? kke::CharacterIk::Left : kke::CharacterIk::Right;
         m_ik.hand(ik, tg.hand[side], tg.elbow[side], tg.handTurn[side]);
@@ -2541,6 +2561,22 @@ void PlayerBody::pose(const kke::Locomotion& loco, kke::RigidWorld& world, kke::
         m_hangWallResidual *= std::exp(-8.0f * dt);
     }
     if (m_statsOn || m_popLog) m_drawn = pose;
+    // R11 (Kees 2026-11-26): the hands are anchors. With the tool in both hands, it is drawn where the drawn hands hold
+    // it (kke::itemFromHands): rigid on the top hand, its handle turned toward the lower hand.
+    if (m_held->model && m_held->support >= 0 && !m_held->stowed && m_held->posed && m_bothHandsOn) {
+        const int top = m_handBone[m_holdSide == 0 ? 0 : 1], low = m_handBone[m_holdSide == 0 ? 1 : 0];
+        if (top >= 0 && low >= 0) {
+            const std::vector<glm::mat4> drawnM = kke::poseToModel(m_rig, pose);
+            kke::TwoHandHeld held;
+            held.equip = &m_held->equip;
+            held.item = &m_held->item;
+            held.topSide = m_holdSide;
+            held.support = m_held->support;
+            held.gripSlide = m_held->gripSlide;
+            const kke::TwoHandFit fit = kke::itemFromHands(held, drawnM[static_cast<size_t>(top)], glm::vec3(drawnM[static_cast<size_t>(low)][3]));
+            m_held->posed = m_models->transform(m_instance) * fit.itemModel;
+        }
+    }
     verifyFrame(loco, pose, dt);
     kke::poseToLocals(pose, *locals);
     placeHeld(pose);

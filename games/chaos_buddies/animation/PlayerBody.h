@@ -482,6 +482,8 @@ private:
     std::optional<kke::MotionVerifier::Limits> m_verifyLimits; // the limits as set, before a swing widens them
     glm::vec3 m_verifyLastPos{0.0f};
     bool m_verifyHavePos = false;
+    bool m_bothHandsOn = false;              // R11: both hands on the two-handed tool this frame
+    bool m_socketed[2] = { false, false };   // R11: each hand has arrived on its grip (the verifier's Socket check from then on)
     bool m_teleported = false; // noteTeleport()
     double m_verifyLogClock = -1.0, m_verifyClock = 0.0;
     uint64_t m_verifyFrames = 0, m_verifyLines = 0;
