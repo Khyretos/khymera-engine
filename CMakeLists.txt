@@ -522,6 +522,16 @@ FetchContent_Declare(
     UPDATE_DISCONNECTED TRUE
 )
 FetchContent_MakeAvailable(rmlui)
+# PATCH_COMMAND runs only when the source is first fetched: a tree fetched before a fix was added to the script (a
+# shared FETCHCONTENT_BASE_DIR, a FULLY_DISCONNECTED build) never got it, and tests/test_rml_url.cpp failed there
+# (cloud 2026-11-26). The script changes nothing on a patched tree, so it runs on every configure as well, and
+# editing it configures again.
+execute_process(COMMAND ${CMAKE_COMMAND} -DRMLUI_SOURCE_DIR=${rmlui_SOURCE_DIR} -P ${CMAKE_CURRENT_SOURCE_DIR}/build-setup/cmake/patch_rmlui.cmake
+                RESULT_VARIABLE kke_rmlui_patched)
+if(NOT kke_rmlui_patched EQUAL 0)
+    message(FATAL_ERROR "build-setup/cmake/patch_rmlui.cmake failed on ${rmlui_SOURCE_DIR}")
+endif()
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/build-setup/cmake/patch_rmlui.cmake)
 # Link-time optimisation (task 112) finds things in vendored code the compiler alone did not: RmlUi's decorators allocate an array
 # whose size the optimiser sees as -1 on a path that never runs. GCC reports it at the link, not at the library's compile, so the
 # flag is a link option that travels with the library to whatever links it.
