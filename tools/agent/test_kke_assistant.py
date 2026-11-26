@@ -453,3 +453,38 @@ class OwnPaths(unittest.TestCase):
             got = kke_assistant.own_paths(str(p), {"file": "scripts/player_jump.lua"})["file"]
             self.assertEqual(got, str(p / "scripts" / "player_jump.lua"))
             self.assertFalse(got.startswith(".."))
+
+
+class ApiCheck(unittest.TestCase):
+    def test_made_up_and_other_game_functions_are_named(self):
+        got = {p["call"]: p for p in kke_assistant.api_problems("audio.PlayTone(1)\nplayer.speedScale(2)\naudio.play(1)\nphysics.box{}\nmath.floor(1)", "/x/proj")}
+        self.assertEqual(sorted(got), ["audio.PlayTone", "player.speedScale"])
+        self.assertIn("audio.play", got["audio.PlayTone"]["did_you_mean"])
+        self.assertIn("chaos_buddies", got["player.speedScale"]["problem"])
+        self.assertEqual(kke_assistant.api_problems("audio.play(1)\nphysics.box{}\nhook.Add('Init','x',function() end)\nVec(1,2,3)"), [])
+
+    def test_a_write_reports_api_problems(self):
+        import tempfile
+        with tempfile.TemporaryDirectory(dir=kke_assistant.ROOT / "tools" / "agent") as tmp:
+            f = pathlib.Path(tmp) / "a.lua"
+            f.write_text("audio.PlayTone(1)\n")
+            real = kke_assistant.kke_agent.call
+            kke_assistant.kke_agent.call = lambda op, **k: {"ok": True}
+            try:
+                r = kke_assistant.lua_problem(tmp, "write", {"path": f.relative_to(kke_assistant.ROOT).as_posix()})
+            finally:
+                kke_assistant.kke_agent.call = real
+            self.assertEqual(r["api_problems"][0]["call"], "audio.PlayTone")
+
+    def test_another_game_cannot_be_run_as_if_it_were_the_project(self):
+        with self.assertRaises(kke_assistant.Fail) as c:
+            kke_assistant.run_engine_tool("run", {"name": "walk_demo"}, str(kke_assistant.ROOT / "runs" / "p1"), 0)
+        self.assertIn("another game", str(c.exception))
+
+    def test_run_hints(self):
+        h = kke_assistant.with_run_hints({"errors": ["VulkanDevice: vkDestroyBuffer(): x"]})
+        self.assertIn("software renderer", h["hint"])
+        h = kke_assistant.with_run_hints({"errors": ["Scripts: a.lua:40: attempt to index a nil value (global 'coin')", "Scripts: a.lua:11: attempt to call a nil value (field 'sounds')"]})
+        self.assertIn("local coin = {}", h["hint"])
+        self.assertIn("'sounds'", h["hint"])
+        self.assertNotIn("hint", kke_assistant.with_run_hints({"errors": []}))

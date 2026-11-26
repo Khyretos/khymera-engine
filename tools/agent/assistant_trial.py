@@ -84,15 +84,10 @@ def lua_clean(project):
 
 
 def used_unknown_api(project):
-    """Lua calls on the engine's tables that the API index does not list (a made-up function)."""
-    api = (ROOT / "docs" / "SCRIPTING.md").read_text(encoding="utf-8", errors="replace")
-    for y in sorted((ROOT / "docs" / "api" / "lua").glob("*.yaml")):  # the per-function reference lists more than the overview page
-        api += "\n" + y.read_text(encoding="utf-8", errors="replace")
-    bad = []
-    for ns, fn in sorted(set(re.findall(r"\b(physics|models|audio|player|hook|input|ui|timeline|ai|nav|store|interact|button|view|anim|breakable)\.(\w+)\s*[({]", added_text(project)))):
-        if not re.search(r"\b" + ns + r"\b.{0,3000}?\b" + fn + r"\b", api, re.S) and not re.search(r"`" + fn + r"\b", api):
-            bad.append(f"{ns}.{fn}")
-    return bad
+    """Calls the engine's API reference does not know, or that exist only in another game's C++ (the assistant's own check, reused)."""
+    sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+    import kke_assistant
+    return [p["call"] for p in kke_assistant.api_problems(added_text(project), project)]
 
 
 # Each ask: id, what is said, files to put in first, and checks (project, reply_text, tool_names) -> (ok, note).

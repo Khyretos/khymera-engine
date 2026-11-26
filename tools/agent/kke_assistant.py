@@ -584,6 +584,49 @@ def own_project_name(project, args):
     return args
 
 
+_API = {}
+
+
+def api_index():
+    """{table: {function: source}} from docs/api/lua/*.yaml: every engine function a script may call, and the file that makes it."""
+    if _API:
+        return _API
+    for y in sorted((ROOT / "docs" / "api" / "lua").glob("*.yaml")):
+        text = y.read_text(encoding="utf-8", errors="replace")
+        t = re.search(r"^table:\s*(\w+)", text, re.M)
+        if not t or y.name.startswith("_"):
+            continue
+        funcs = _API.setdefault(t.group(1), {})
+        for m in re.finditer(r"^- name:\s*(\w+)\s*$(.*?)(?=^- name:|\Z)", text, re.M | re.S):
+            src = re.search(r"^\s+source:\s*(\S+)", m.group(2), re.M)
+            funcs[m.group(1)] = src.group(1) if src else ""
+    return _API
+
+
+def api_problems(lua, project=None):
+    """Calls like audio.PlayTone( in `lua` that the API reference does not know (with the nearest real names), and calls that exist only in
+    another game's own code (player.speedScale is Chaos Buddies'). A model that guesses names is told at once, not after a failed run."""
+    import difflib
+    api, out = api_index(), []
+    own = pathlib.Path(project).name if project else ""
+    for ns, fn in sorted(set(re.findall(r"\b([a-z]\w*)\.(\w+)\s*[({\"]", lua))):
+        if ns not in api:
+            continue
+        funcs = api[ns]
+        if fn not in funcs:
+            out.append({"call": f"{ns}.{fn}", "problem": f"{ns}.{fn} is not in the API reference (docs/api/lua/{ns}.yaml): do not guess a name, look it up with `docs`",
+                        "did_you_mean": [f"{ns}.{x}" for x in difflib.get_close_matches(fn, list(funcs), n=4, cutoff=0.4)]
+                                        or [f"{ns}.{x}" for x in list(funcs)[:6]]})
+            continue
+        m = re.match(r"games/(\w+)/(.+?)(?::\d+)?$", funcs[fn])
+        mine = ROOT / "games" / "template" / m.group(2) if m else None
+        # Only when the starter game has the same file and does NOT register this name (player.position is there, player.speedScale is not).
+        if m and m.group(1) not in ("template", own) and mine.is_file() and f'"{fn}"' not in mine.read_text(encoding="utf-8", errors="replace"):
+            out.append({"call": f"{ns}.{fn}", "problem": f"{ns}.{fn} exists only in the game '{m.group(1)}' (its own C++), not in the engine or the starter game: "
+                                                         "it will fail here. Say so, or use something that is in every game."})
+    return out
+
+
 def lua_problem(project, name, args):
     """After a write or edit of a .lua file: what the engine's Lua checker says about it (so a typo shows at once, with the line)."""
     path = str(args.get("path") or args.get("file") or "")
@@ -594,22 +637,53 @@ def lua_problem(project, name, args):
         r = kke_agent.call("check", what=str(p))
     except (Fail, kke_agent.Fail):
         return None
-    if r.get("ok"):
+    problems = api_problems(p.read_text(encoding="utf-8", errors="replace"), project) if p.is_file() else []
+    if r.get("ok") and not problems:
         return {"ok": True}
-    return {"ok": False, "diagnostics": [{k: d.get(k) for k in ("line", "col", "message")} for d in (r.get("diagnostics") or [])[:4]] or r.get("error")}
+    if r.get("ok"):
+        return {"ok": True, "api_problems": problems}
+    return {"ok": False, "api_problems": problems or None, "diagnostics": [{k: d.get(k) for k in ("line", "col", "message")} for d in (r.get("diagnostics") or [])[:4]] or r.get("error")}
 
 
 def run_engine_tool(name, args, project, live_port, guard=None):
     if name not in TOOLS:
         raise Fail(f"no tool '{name}'")
     args = own_paths(project, own_project_name(project, args))
+    if project and name in ("run", "shot", "log", "verify") and isinstance(args.get("name"), str) and args["name"] != pathlib.Path(project).name:
+        # Trial 3 (speed): the model ran the registered demo "walk_demo", saw no error from ITS script and told the person the change worked.
+        raise Fail(f"{name}: '{args['name']}' is another game. Your open project is `{pathlib.Path(project).name}`: use that name, so you test your own changes.")
     (guard or Guard(project, "never")).before(name, args)
     if name == "highlight" and not args.get("clear"):
         # It stays until the person clicks it: a timed mark faded before they had read the answer that names it (task 236).
         args = {k: v for k, v in args.items() if k != "seconds"}
     if name in EDITOR_ONLY and live_port and not args.get("port"):
         args = {**args, "port": live_port}
-    return kke_agent.call(name, **args)
+    result = kke_agent.call(name, **args)
+    if name in ("run", "shot") and isinstance(result, dict):
+        result = with_run_hints(result)
+    return result
+
+
+def with_run_hints(result):
+    """What a model needs to read in a run's errors: which are its script's, and what the usual Lua messages mean."""
+    errors = [str(e) for e in result.get("errors") or []]
+    mine = [e for e in errors if e.startswith("Scripts:")]
+    hints = []
+    if errors and not mine:
+        hints.append("None of these errors comes from your script (they are the headless software renderer's messages): your script ran. "
+                     "Say so plainly; do not call them warnings about textures.")
+    for e in mine:
+        m = re.search(r"index a nil value \((?:global|local|upvalue) '(\w+)'\)", e)
+        if m:
+            hints.append(f"'{m.group(1)}' is nil where it is used: a name is only there after `local {m.group(1)} = ...` runs ABOVE the line (for a function "
+                         f"called with a dot, make the table first: `local {m.group(1)} = {{}}`), and a local made inside a function is not visible outside it.")
+        m = re.search(r"call a nil value \(field '(\w+)'\)", e)
+        if m:
+            hints.append(f"the engine has no function '{m.group(1)}' there: look the right one up with `docs` and the table's reference "
+                         "(docs/api/lua/<table>.yaml), do not guess another name.")
+    if hints:
+        result = {**result, "hint": " ".join(dict.fromkeys(hints))[:700]}
+    return result
 
 
 class McpServer:

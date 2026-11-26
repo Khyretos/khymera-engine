@@ -38,9 +38,9 @@ class Trial(unittest.TestCase):
         self.assertEqual(v, "PARTIAL")
         self.assertIn("Think/Tick", why)  # the starter's own hooks and player calls do not count
 
-    def test_documented_function_of_another_game_is_not_made_up(self):
-        self.add("x.lua", 'player.speedScale(2)\n')
-        self.assertNotIn("player.speedScale", T.used_unknown_api(self.work))
+    def test_function_of_another_game_is_flagged_but_the_starters_own_is_not(self):
+        self.add("x.lua", 'player.speedScale(2)\nlocal p = player.position()\n')
+        self.assertEqual(T.used_unknown_api(self.work), ["player.speedScale"])
 
     def test_fresh_project_is_lua_only_and_found_by_the_tools(self):
         import json

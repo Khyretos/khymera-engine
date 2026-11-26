@@ -315,3 +315,10 @@ It needs the built `kke_check` (the Lua checker). `--ask chase fix` runs only th
 The engine's tools find projects by name. The project you have open is added to that list under its folder name (`KKE_OPEN_PROJECT`, set by the
 assistant), also when it lives in no `games/` folder, and the assistant is told that name. A model that writes `.` or the folder path for
 "the open project" gets it. After every write or edit of a `.lua` file the Lua checker's answer (line and column) comes back with the result.
+
+### Checks the assistant gets for free
+
+After it writes a `.lua` file the answer carries the Lua checker's result and an **API check**: a call such as `audio.PlayTone` that is not in the
+API reference (`docs/api/lua/*.yaml`) comes back with the nearest real names, and a call that exists only in another game's own code
+(`player.speedScale` is Chaos Buddies') says so. A `run` of another game than the open project is refused, and a run's errors are split into
+the script's own and the headless renderer's, with a hint for the usual Lua messages (a nil global, a function that does not exist).
