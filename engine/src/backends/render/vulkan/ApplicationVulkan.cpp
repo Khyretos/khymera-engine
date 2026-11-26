@@ -263,6 +263,7 @@ void Application::startVulkanResources() {
                             !m_renderer->outputEncodesSrgb());
     // Shipping builds start (and stay) with the developer panels hidden.
     gui::setImageProvider([this](const std::string& path) { return guiImage(path); }); // gui::imageFile (2D editor atlas)
+    gui::setPixelsProvider([this](const std::string& key, const uint8_t* rgba, int w, int h) { return guiPixels(key, rgba, w, h); }); // video frames
     m_debugUi->setVisible(dev::kEnabled);
 }
 
@@ -1743,6 +1744,27 @@ uint64_t Application::guiImage(const std::string& path) {
     }
     if (image.texture) image.id = DebugUi::addTexture(image.texture->ref());
     return m_guiImages.emplace(path, std::move(image)).first->second.id;
+}
+
+uint64_t Application::guiPixels(const std::string& key, const uint8_t* rgba, int width, int height) {
+    if (!m_renderer || !m_debugUi || !rgba || width <= 0 || height <= 0) return 0;
+    std::vector<GuiImage>& images = m_guiPixels[key];
+    GuiImage image;
+    try {
+        const auto w = uint32_t(width), h = uint32_t(height);
+        image.texture = m_debugUi->targetIsSrgb() ? std::make_unique<Texture>(gpu(), rgba, w, h) : std::make_unique<Texture>(gpu(), rgba, w, h, Texture::LinearData{});
+    } catch (const std::exception& e) {
+        log::get("Application")->warn("pixels {} for a panel: {}", key, e.what());
+        return images.empty() ? 0 : images.back().id;
+    }
+    image.id = DebugUi::addTexture(image.texture->ref());
+    images.push_back(std::move(image));
+    // Four kept: older than the frames the GPU can still be drawing (one new picture a frame at most).
+    while (images.size() > 4) {
+        DebugUi::removeTexture(images.front().id);
+        images.erase(images.begin());
+    }
+    return images.back().id;
 }
 
 } // namespace kke

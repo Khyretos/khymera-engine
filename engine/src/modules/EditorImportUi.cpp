@@ -57,12 +57,14 @@ ui::Icon kindIcon(assetimport::Kind k) {
     return tb::File;
 }
 
-// A zip unpacking on its own thread (a big one takes minutes; the editor keeps drawing and the status bar counts).
+// A zip unpacking, or a video FFmpeg is making into AV1 WebM, on its own thread (a big one takes minutes; the editor
+// keeps drawing and the status bar counts).
 struct UnzipJob {
     std::thread thread;
-    std::atomic<uint64_t> done{ 0 }, total{ 0 };
+    std::atomic<uint64_t> done{ 0 }, total{ 0 }; // bytes of a zip; milliseconds of a video
     std::atomic<bool> finished{ false };
     bool ok = false;
+    bool video = false;
     std::string why, name, folder;
 };
 std::shared_ptr<UnzipJob> g_unzip; // the thread holds it too, so quitting mid-unzip frees nothing it still uses
@@ -102,11 +104,13 @@ bool EditorModule::importNow(const std::string& path, const std::string& name, b
     o.overwrite = overwrite;
     const assetimport::Plan p = assetimport::plan(path, game, o);
     std::string why;
-    if (p.kind == assetimport::Kind::Archive && p.problem.empty()) {
-        // Unpacked on a thread of its own, one at a time (importWindow starts the next and says when each is done).
+    if ((p.kind == assetimport::Kind::Archive || !p.webm.empty()) && p.problem.empty()) {
+        // Unpacked or converted on a thread of its own, one at a time (importWindow starts the next and says when each is done).
         g_unzipQueue.emplace_back(p, fs::path(path).filename().string());
         std::error_code zec;
-        if (message) *message = "Unpacking " + fs::path(path).filename().string() + " into " + fs::relative(p.target, game, zec).generic_string() + " (" + p.note + ")";
+        if (message)
+            *message = std::string(p.webm.empty() ? "Unpacking " : "Converting ") + fs::path(path).filename().string() +
+                       (p.webm.empty() ? " into " : " to ") + fs::relative(p.target, game, zec).generic_string() + " (" + p.note + ")";
         if (whereOut) whereOut->clear();
         return true;
     }
@@ -161,8 +165,12 @@ void EditorModule::importWindow() {
             scripts->assetIds().scan(importFolder(), true);
             scripts->rescanCatalog();
         }
-        m_status = g_unzip->ok ? "Unpacked " + g_unzip->name + " into " + g_unzip->folder + " (the Project panel shows it)"
-                               : "Unpacking " + g_unzip->name + " stopped: " + g_unzip->why;
+        if (g_unzip->video)
+            m_status = g_unzip->ok ? "Converted " + g_unzip->name + " to " + g_unzip->folder + ", an AV1 WebM video the engine plays"
+                                   : "Converting " + g_unzip->name + " stopped: " + g_unzip->why;
+        else
+            m_status = g_unzip->ok ? "Unpacked " + g_unzip->name + " into " + g_unzip->folder + " (the Project panel shows it)"
+                                   : "Unpacking " + g_unzip->name + " stopped: " + g_unzip->why;
         m_statusUntil = float(gui::time()) + 10.0f;
         log::get(name())->info("{}", m_status);
         if (g_unzip->ok) revealFile((fs::path(importFolder()) / g_unzip->folder).string());
@@ -173,6 +181,7 @@ void EditorModule::importWindow() {
         g_unzipQueue.erase(g_unzipQueue.begin());
         g_unzip = std::make_shared<UnzipJob>();
         g_unzip->name = zipName;
+        g_unzip->video = !plan.webm.empty();
         std::error_code ec;
         g_unzip->folder = fs::relative(plan.target, importFolder(), ec).generic_string();
         g_unzip->total = plan.zipBytes;
@@ -186,7 +195,15 @@ void EditorModule::importWindow() {
             job->finished = true;
         });
     }
-    if (g_unzip) {
+    if (g_unzip && g_unzip->video) {
+        const double total = double(g_unzip->total) / 1000.0, done = double(g_unzip->done) / 1000.0;
+        char text[256];
+        std::snprintf(text, sizeof text, "Converting %s to %s with FFmpeg: %.0f%% (%.1f of %.1f s)%s", g_unzip->name.c_str(), g_unzip->folder.c_str(),
+                      total > 0.0 ? 100.0 * done / total : 0.0, done, total,
+                      g_unzipQueue.empty() ? "" : (", " + std::to_string(g_unzipQueue.size()) + " more waiting").c_str());
+        m_status = text;
+        m_statusUntil = float(gui::time()) + 1.0f;
+    } else if (g_unzip) {
         const double total = double(std::max<uint64_t>(g_unzip->total, 1));
         char text[256];
         std::snprintf(text, sizeof text, "Unpacking %s into %s: %.0f%% (%.1f of %.1f MB)%s", g_unzip->name.c_str(), g_unzip->folder.c_str(),

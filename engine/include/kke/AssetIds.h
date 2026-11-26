@@ -27,7 +27,7 @@ namespace kke {
 
 namespace assetids {
 
-// Which kind of asset a project file is ("model", "image", "sound", "font", "script", "ui", "scene", "level",
+// Which kind of asset a project file is ("model", "image", "sound", "video", "font", "script", "ui", "scene", "level",
 // "prefab", "animation", "data"), or "" when the file is not an asset (a .meta, a source file, a README).
 // `relative` is the path inside the project with '/' separators.
 std::string kindOf(const std::string& relative);

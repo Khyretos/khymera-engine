@@ -1410,6 +1410,10 @@ private:
     struct GuiImage { std::unique_ptr<Texture> texture; uint64_t id = 0; };
     std::unordered_map<std::string, GuiImage> m_guiImages;
     uint64_t guiImage(const std::string& path); // 0: not readable, or no panel textures on this tier
+    // Pictures made of pixels shown in panels (gui::imagePixels: a video's frames), by key: the newest last; the few
+    // before it stay alive while the GPU may still draw them.
+    std::unordered_map<std::string, std::vector<GuiImage>> m_guiPixels;
+    uint64_t guiPixels(const std::string& key, const uint8_t* rgba, int width, int height); // 0: no panel textures on this tier
     std::unique_ptr<TextureStreamer> m_textureStreamer;
     float m_fixedDt;
     uint32_t m_maxFixedStepsPerFrame = 2;

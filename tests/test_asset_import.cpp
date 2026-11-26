@@ -1,5 +1,6 @@
 // Importing a file into a game's assets/ folder (kke/AssetImport.h).
 #include "kke/AssetImport.h"
+#include "kke/Video.h"
 
 #include <gtest/gtest.h>
 
@@ -124,7 +125,7 @@ TEST(AssetImport, AnyFileComesInAndSaysWhatTheEngineDoesWithIt) {
     write(src / "level.blend", std::string("BLENDER-v300\0\0", 14));
     write(src / "trailer.mp4", std::string("\0\0\0\x18" "ftypmp42", 12));
     write(src / "plan.weird", "plain words, no zero byte\n");
-    for (const char* f : { "setup.exe", "level.blend", "trailer.mp4", "plan.weird" }) {
+    for (const char* f : { "setup.exe", "level.blend", "plan.weird" }) {
         const Plan p = plan(src / f, game);
         EXPECT_TRUE(p.problem.empty()) << f << ": " << p.problem;
         EXPECT_FALSE(p.note.empty()) << f;
@@ -135,6 +136,22 @@ TEST(AssetImport, AnyFileComesInAndSaysWhatTheEngineDoesWithIt) {
     EXPECT_EQ(plan(src / "setup.exe", game, { "setup_2", false }).target, game / "assets/other/setup_2.exe");
     EXPECT_NE(plan(src / "setup.exe", game, { "setup_2", false }).note.find("unsupported"), std::string::npos);
     EXPECT_EQ(kindOf(src / "plan.weird"), Kind::Text); // no extension anybody named, but its bytes are text
+    // A video that is not AV1 WebM: FFmpeg would make it one; this one is no video at all, so with FFmpeg there it says
+    // why and keeps the original, and without FFmpeg it is copied as it is.
+    const Plan v = plan(src / "trailer.mp4", game);
+    EXPECT_TRUE(v.problem.empty()) << v.problem;
+    EXPECT_FALSE(v.note.empty());
+    std::string why;
+    if (kke::video::ffmpegProgram().empty()) {
+        EXPECT_TRUE(v.webm.empty());
+        EXPECT_TRUE(run(v, &why)) << why;
+    } else {
+        EXPECT_EQ(v.webm, game / "assets/videos/trailer.webm");
+        EXPECT_FALSE(run(v, &why));
+        EXPECT_NE(why.find("FFmpeg"), std::string::npos) << why;
+        EXPECT_NE(why.find("original was copied"), std::string::npos) << why;
+        EXPECT_FALSE(fs::exists(v.webm));
+    }
     EXPECT_TRUE(fs::exists(game / "assets/videos/trailer.mp4"));
 }
 

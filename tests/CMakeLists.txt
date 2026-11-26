@@ -344,6 +344,7 @@ add_executable(kke_tests
     test_input_event_map.cpp
     test_floating_bodies.cpp
     test_audio.cpp
+    test_video.cpp
     test_cpu_check.cpp
     test_engine_sound.cpp
     test_tyre.cpp
@@ -456,6 +457,9 @@ kke_set_program_kind(kke_tests tests) # bin/tests/
 target_compile_definitions(kke_tests PRIVATE KKE_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
 if(KKE_ENABLE_OPUS_FILES)
     target_compile_definitions(kke_tests PRIVATE KKE_TEST_OPUS_FILES=1) # .opus decoding is built in (test_audio.cpp)
+endif()
+if(KKE_ENABLE_VIDEO)
+    target_compile_definitions(kke_tests PRIVATE KKE_TEST_VIDEO=1) # AV1 WebM video is built in (test_video.cpp)
 endif()
 target_compile_definitions(kke_tests PRIVATE KKE_SHADER_DIR="${KKE_RUNTIME_DIR}/shaders") # test_gl_device.cpp
 # test_cpu_check.cpp (task 107c): whether this configuration's engine needs

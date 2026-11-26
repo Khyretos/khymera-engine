@@ -61,6 +61,12 @@ using TextureId = uint64_t; // a texture the panels can draw: gui::texture(...),
 TextureId imageFile(const std::string& path);
 /// Who loads image files for imageFile(). The engine sets it when it starts; a test may set its own (an empty function: none).
 void setImageProvider(std::function<TextureId(const std::string&)> provider);
+/// A picture made of pixels (a video's frame: width*height RGBA, top row first) as a texture a panel can draw. `key` names
+/// it; each call makes a new texture of the new pixels, so call it only when they change and keep the id in between (the
+/// last few stay valid while the GPU may still draw them). 0 when the renderer has no panel textures (the GL tier).
+TextureId imagePixels(const std::string& key, const uint8_t* rgba, int width, int height);
+/// Who makes the textures for imagePixels(). The engine sets it when it starts.
+void setPixelsProvider(std::function<TextureId(const std::string&, const uint8_t*, int, int)> provider);
 
 // A rectangle on screen.
 struct Rect {

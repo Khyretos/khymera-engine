@@ -116,6 +116,8 @@ shown. "Key" is the name the dependency check looks for.
 | libogg | `ogg` | v1.3.5 | The Ogg container under .opus sound files (opusfile) | BSD-3-Clause | Keep the copyright notice and licence text (THIRD_PARTY_LICENSES.txt) |
 | opusfile | `opusfile` | v0.12 | Playing .opus sound files (Ogg Opus) in the miniaudio backend; its four decoding files only, no HTTP streaming | BSD-3-Clause | Keep the copyright notice and licence text (THIRD_PARTY_LICENSES.txt) |
 | libwebp | `libwebp` | v1.5.0 | Reading .webp pictures on import: the editor turns them into a PNG the engine draws (kke/AssetImport.h); decoder and demuxer only | BSD-3-Clause | Keep the copyright notice and licence text (THIRD_PARTY_LICENSES.txt) |
+| dav1d | `dav1d` | 1.5.1 | Playing AV1 video in .webm files (kke/Video.h, the editor's video player); its C files compiled by build-setup/cmake/video.cmake without assembly, 8- and 10-bit | BSD-2-Clause | Keep the copyright notice and licence text (THIRD_PARTY_LICENSES.txt) |
+| libwebm | `libwebm` | libwebm-1.0.0.32 | Reading .webm (Matroska) video files around the AV1 and Opus (mkvparser); mkvmuxer for writing them | BSD-3-Clause | Keep the copyright notice and licence text (THIRD_PARTY_LICENSES.txt) |
 | cgltf | `cgltf` (vendored in third_party/cgltf) | v1.15 | glTF 2.0 model and animation import | MIT | Keep its copyright notice (third_party/cgltf/LICENSE) |
 | yaml-cpp | `yaml_cpp` | yaml-cpp-0.9.0 | YAML versions of every data file (`pack.yml`, `server.yml`, `settings.yml`, ...; kke/DataFile.h, docs/DATA_FILES.md) | MIT | Keep the copyright notice |
 | meshoptimizer | `meshoptimizer` | v1.3 | Crowd LODs: welding and simplifying skinned characters (kke/MeshLod.h, the goblin horde) | MIT | Keep the copyright notice |
@@ -260,6 +262,7 @@ you build with them.
 | GoogleTest | `googletest` | BSD-3-Clause | Unit tests only (`KKE_ENABLE_TESTS`) |
 | wayland-scanner | `wayland_scanner_src` | MIT | Built from source (1.26.0) to generate SDL's Wayland code; needs `expat` and optionally `libxml-2.0` (both MIT) |
 | CMake, Ninja | `cmake`, `ninja-build`, `ninja` | BSD-3-Clause, Apache-2.0 | `ninja` is the Chocolatey package on Windows CI |
+| FFmpeg | `ffmpeg` (a program, not linked) | LGPL-2.1+ (use an LGPL build: no `--enable-gpl`, no x264/x265) | The editor runs it to make any imported video an AV1 WebM (kke/Video.h `convertToWebm`), found as `KKE_FFMPEG`, `tools/ffmpeg/` beside the editor, or on PATH. A separate program: never linked, never in an exported game |
 | GCC, Clang, MinGW-w64 | `build-essential`, `clang`, `mingw-w64`, `g++-mingw-w64-x86-64-posix`, `gcc-mingw-w64-x86-64-posix` | GPL-3 with the GCC Runtime Library Exception; Apache-2.0 with LLVM exception; MinGW-w64: ZPL/MIT/BSD | The compilers' licences don't reach your game (runtime exceptions) |
 | MSVC (Visual Studio Build Tools) | `ilammy/msvc-dev-cmd` | Microsoft's licence (proprietary) | Only the Windows build check in `platforms.yml`; releases use MinGW-w64, so no Microsoft runtime is shipped |
 | Emscripten SDK (emsdk) | `emsdk`, or a distribution's `emscripten` 3.1.29+ | MIT / University of Illinois NCSA; its LLVM and Binaryen are Apache-2.0 | The web build (`emcmake cmake --preset web`, [WEB.md](WEB.md)). Its runtime ships inside web games (above) |

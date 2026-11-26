@@ -713,6 +713,13 @@ std::function<TextureId(const std::string&)> g_imageProvider;
 
 TextureId imageFile(const std::string& path) { return g_imageProvider ? g_imageProvider(path) : TextureId(0); }
 void setImageProvider(std::function<TextureId(const std::string&)> provider) { g_imageProvider = std::move(provider); }
+namespace {
+std::function<TextureId(const std::string&, const uint8_t*, int, int)> g_pixelsProvider;
+} // namespace
+TextureId imagePixels(const std::string& key, const uint8_t* rgba, int width, int height) {
+    return g_pixelsProvider ? g_pixelsProvider(key, rgba, width, height) : TextureId(0);
+}
+void setPixelsProvider(std::function<TextureId(const std::string&, const uint8_t*, int, int)> provider) { g_pixelsProvider = std::move(provider); }
 
 void DrawList::addImage(TextureId tex, Vec2 a, Vec2 b, Vec2 ua, Vec2 ub, uint32_t c) const {
     dlOf(*this)->AddImage(ImTextureRef(ImTextureID(tex)), iv(a), iv(b), iv(ua), iv(ub), c);

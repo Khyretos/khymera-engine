@@ -985,7 +985,8 @@ dialog imports nothing and opens no window.
 | Picture made into a .png | webp gif psd pnm ppm pgm pic | `assets/textures/`, the original and `<name>.png` | draws the .png |
 | Picture not read yet | tif tiff exr avif heic jxl svg | `assets/textures/` | kept |
 | Sound | wav ogg opus mp3 flac (also aiff mod xm it) | `assets/sounds/` | plays wav, ogg (Vorbis or Opus), opus, mp3, flac |
-| Video | mp4 webm mkv mov avi ogv m4v | `assets/videos/` | kept: video playback is planned (support matrix) |
+| Video, AV1 WebM | webm with AV1 inside | `assets/videos/` | plays it (the video player: double-click it; kke/Video.h) |
+| Video, any other | mp4 mov mkv avi ogv m4v wmv mpg, VP9 webm | `assets/videos/<name>.webm` | FFmpeg makes it an AV1 WebM with Opus sound on a thread of its own (the status bar counts the seconds), and that is imported; the original stays where it was. Without FFmpeg (put it in the editor's `tools/ffmpeg/` folder, on PATH, or name it in `KKE_FFMPEG`) the video is only kept, and the note says so. |
 | Text and code | md txt rst | `docs/` | opens in the code editor |
 | | lua | `scripts/` | runs it, as every script |
 | | c cpp h hpp | `src/` | opens in the code editor |
@@ -2672,9 +2673,11 @@ licences are in `docs/DEPENDENCIES.md`: MIT for Tabler Icons, SIL OFL 1.1 for
 the text fonts, Apache 2.0 for Material Icons.
 
 
-## Sounds, tables and live data files (task 222 coverage)
+## Sounds, videos, tables and live data files (task 222 coverage)
 - **Files list, double-click**: a sound (.wav, .ogg, .opus, .mp3, .flac) plays at once in a small Sound window (Play, Stop, length) and the Assets
-  view is filtered to it; a model or image opens the Assets view; a .csv or .tsv opens the **Table** window (cells editable, Row and Column
+  view is filtered to it; a video opens the **Video** window (its picture, Play/Pause, Stop, Loop, a time bar to drag, its
+  sound; an AV1 .webm plays, any other video says to import it again so FFmpeg makes it one; right-click > Play and the
+  Inspector's Play open it too); a model or image opens the Assets view; a .csv or .tsv opens the **Table** window (cells editable, Row and Column
   add, Save writes the file back with the same separator; kke/Csv.h); everything else opens as text in the Code tab.
 - **Live reload of data files** (developer builds): `editor_placed.json` (the scene: placed models, lights, wires) and `things.json` are
   polled twice a second. A changed scene file re-runs the scripts so they put their models down with the new edits; a changed

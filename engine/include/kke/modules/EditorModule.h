@@ -1188,6 +1188,10 @@ private:
     bool m_ownCopyAsked = false, m_askOwnCopy = false;
     // Sound preview and the .csv table (EditorMediaUi.cpp): the Files list opens them by what a file is.
     bool previewSound(const std::string& path, std::string* error = nullptr);
+    // Opens the video player on a .webm (AV1): its first picture, Play/Pause, Stop, Loop, a time bar, its sound. False with
+    // why when it can't play (another kind of video: importing it again makes it AV1 WebM).
+    bool previewVideo(const std::string& path, std::string* error = nullptr);
+    void videoWindow(); // the video player (mediaWindows draws it)
     bool openTable(const std::string& path, std::string* error = nullptr);
     void mediaWindows();
     MediaState& media() const;                     // the files waiting to be imported, with their options

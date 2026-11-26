@@ -63,6 +63,7 @@ std::string kindOf(const std::string& relative) {
     if (images.count(ext)) return "image";
     if (sounds.count(ext)) return "sound";
     if (fonts.count(ext)) return "font";
+    if (ext == ".webm") return "video";
     if (ext == ".lua") return "script";
     if (ext == ".rml" || ext == ".rcss") return "ui";
     if (ext == ".json" || ext == ".yml" || ext == ".yaml") return inAssetFolder(relative) ? "data" : "";

@@ -1273,6 +1273,8 @@ if(KKE_ENABLE_OPUS_FILES)
     set_target_properties(kke_opusfile PROPERTIES POSITION_INDEPENDENT_CODE ON)
 endif()
 
+include(build-setup/cmake/video.cmake) # AV1 WebM video: dav1d and libwebm (KKE_ENABLE_VIDEO)
+
 # ---------------------------------------------------------------------------
 # Cleaning up the microphone for voice chat (kke::voice::VoiceCleaner):
 #   RNNoise (BSD-3, Xiph, https://github.com/xiph/rnnoise): noise

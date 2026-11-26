@@ -68,7 +68,7 @@ bool endsWith(const std::string& s, const char* tail) {
 
 } // namespace
 
-// What a file is, for the browser: "folder", "picture", "model", "animation", "sound", "script", "scene", "prefab", "text",
+// What a file is, for the browser: "folder", "picture", "model", "animation", "sound", "video", "script", "scene", "prefab", "text",
 // or "file".
 std::string EditorModule::fileKind(const std::string& path) const {
     std::error_code ec;
@@ -82,6 +82,7 @@ std::string EditorModule::fileKind(const std::string& path) const {
     if (k == "models") return "model";
     if (k == "animations") return "animation";
     if (k == "sounds") return "sound";
+    if (k == "videos") return "video";
     if (k == "scripts") return "script";
     if (k == "data" || k == "docs" || k == "code" || k == "ui" || k == "shaders" || k == "build") return "text";
     return "file";
@@ -189,6 +190,8 @@ void EditorModule::fileHoverPreview(const std::string& path) {
         gui::popFont();
     } else if (kind == "sound") {
         gui::textDisabled("A sound. Double-click or right-click > Play to hear it.");
+    } else if (kind == "video") {
+        gui::textDisabled("A video. Double-click or right-click > Play to watch it.");
     }
     gui::endTooltip();
 }
@@ -212,6 +215,7 @@ void EditorModule::fileMenuItems(const std::string& path) {
     if (kind == "model" && ui::menuItem(tb::Box, "Show in Assets", nullptr, false, "Opens the Assets view on this model: its axes, grips and what it is for."))
         openByKind(path);
     if (kind == "sound" && ui::menuItem(tb::PlayerPlay, "Play", nullptr, false, "Plays the sound once, here in the editor.")) previewSound(path);
+    if (kind == "video" && ui::menuItem(tb::PlayerPlay, "Play##video", nullptr, false, "Opens the video player on it: its pictures and sound.")) previewVideo(path);
     if (kind == "picture" && ui::menuItem(tb::Photo, "Show in Inspector", nullptr, false, "Shows the picture big in the Inspector, with its size."))
         inspectFile(path);
     if (kind == "script" && ui::menuItem(tb::Code, "Open Script", nullptr, false, "Opens it in the Code view to read and change; it runs again when you save."))
@@ -388,7 +392,7 @@ bool EditorModule::fileInspector() {
     const std::string kind = fileKind(path);
     const float fs = gui::fontSize();
     const fs::path rel = fs::relative(path, fileProjectRoot(), ec);
-    ui::heading(kind == "picture" ? tb::Photo : kind == "model" ? tb::Cube : kind == "sound" ? tb::Volume : kind == "script" ? tb::FileCode : tb::File,
+    ui::heading(kind == "picture" ? tb::Photo : kind == "model" ? tb::Cube : kind == "sound" ? tb::Volume : kind == "video" ? tb::Movie : kind == "script" ? tb::FileCode : tb::File,
                 fs::path(path).filename().string().c_str());
     const auto bytes = fs::file_size(path, ec);
     const std::string size = ec ? std::string() : bytes < 1024 ? std::to_string(bytes) + " bytes" : std::to_string((bytes + 512) / 1024) + " kB";
@@ -399,6 +403,8 @@ bool EditorModule::fileInspector() {
                        : kind == "model"   ? "A 3D model. Drag it onto the scene view, or press Place in Scene."
                        : kind == "animation" ? "An animation file: moves for a character's bones. Give it to a character in the Animation view."
                        : kind == "sound"   ? "A sound. Play hears it; a Sound component or audio.play in a script plays it in the game."
+                       : kind == "video"   ? (lowerExt(path) == ".webm" ? "A video. Play opens the video player; AV1 WebM is what the engine plays."
+                                                                        : "A video the engine doesn't play as it is: import it again and FFmpeg makes it an AV1 WebM.")
                        : kind == "script"  ? "A Lua script: it runs when the game starts, and again each time you save it."
                        : kind == "scene"   ? "A scene: a level's placed models, lights and spawn point."
                        : kind == "prefab"  ? "A prefab: a model with its parts (collider, sound, script) to place many times."
@@ -426,7 +432,8 @@ bool EditorModule::fileInspector() {
     const std::string q = filePlaceable(path);
     if (!q.empty() && ui::button(tb::Cube, "Place in Scene##fileInspect", "Puts a copy in the middle of the scene view.")) placeAtViewCentre(q);
     if (kind == "sound" && ui::button(tb::PlayerPlay, "Play##fileInspect", "Plays the sound once, here in the editor.")) previewSound(path);
-    if (kind != "picture" && kind != "model" && kind != "sound" && kind != "texture" && kind != "animation" &&
+    if (kind == "video" && ui::button(tb::PlayerPlay, "Play##fileInspectVideo", "Opens the video player on it: its pictures and sound.")) previewVideo(path);
+    if (kind != "picture" && kind != "model" && kind != "sound" && kind != "video" && kind != "texture" && kind != "animation" &&
         ui::button(tb::FileArrowRight, "Open##fileInspect", "Opens it in the Code view (a graph file in the Node Graph view).")) openByKind(path);
     if ((kind == "model" || kind == "picture" || kind == "animation") && ui::button(tb::Box, "Show in Assets##fileInspect", "Opens the Assets view on it."))
         openByKind(path);
@@ -497,6 +504,7 @@ ui::Icon EditorModule::fileKindIcon(const std::string& path) const {
     if (kind == "model") return tb::Cube;
     if (kind == "animation") return tb::Run;
     if (kind == "sound") return tb::Volume;
+    if (kind == "video") return tb::Movie;
     if (kind == "script") return tb::FileCode;
     if (kind == "scene") return tb::Map;
     if (kind == "prefab") return tb::Box;

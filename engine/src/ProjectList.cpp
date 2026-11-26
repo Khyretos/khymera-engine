@@ -415,6 +415,8 @@ std::string kindOf(const fs::path& file) {
         { ".tga", "textures" },   { ".hdr", "textures" },  { ".exr", "textures" },  { ".webp", "textures" }, { ".wav", "sounds" },
         { ".ogg", "sounds" },     { ".mp3", "sounds" },    { ".flac", "sounds" },   { ".opus", "sounds" },   { ".vert", "shaders" },
         { ".frag", "shaders" },   { ".comp", "shaders" },  { ".glsl", "shaders" },  { ".ttf", "fonts" },     { ".otf", "fonts" },
+        { ".webm", "videos" },    { ".mp4", "videos" },    { ".mkv", "videos" },    { ".mov", "videos" },    { ".avi", "videos" },
+        { ".ogv", "videos" },     { ".m4v", "videos" },
     };
     if (file.filename() == "CMakeLists.txt") return "build";
     const std::string ext = lower(file.extension().string());

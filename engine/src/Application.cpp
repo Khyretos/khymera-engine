@@ -443,7 +443,11 @@ Application::~Application() {
     // guarantees nothing is still using it on the GPU by this point.
     for (auto& [path, image] : m_guiImages) DebugUi::removeTexture(image.id); // the panels' side first, then the textures
     m_guiImages.clear();
+    for (auto& [key, images] : m_guiPixels)
+        for (GuiImage& image : images) DebugUi::removeTexture(image.id);
+    m_guiPixels.clear();
     gui::setImageProvider({});
+    gui::setPixelsProvider({});
     if (m_renderer) {
         m_shadowMapLayout.reset();
         removeFrameCompute(m_textureStreamer.get());

@@ -1,6 +1,7 @@
-// Sound preview and the table view (docs/EDITOR.md "Sounds and tables"): double-clicking a sound in the Files list plays it and
-// opens a small player (Play, Stop, length); double-clicking a .csv opens it as a table of cells you can edit, add rows and
-// columns to, and save (kke/Csv.h).
+// Sound and video preview and the table view (docs/EDITOR.md "Sounds and tables"): double-clicking a sound in the Files list
+// plays it and opens a small player (Play, Stop, length); double-clicking a .webm video opens the video player (its pictures,
+// Play/Pause, a time bar, its sound; kke/Video.h); double-clicking a .csv opens it as a table of cells you can edit, add rows
+// and columns to, and save (kke/Csv.h).
 #include "kke/Isolation.h"
 #include "kke/modules/EditorModule.h"
 
@@ -10,6 +11,7 @@
 #include "kke/EditorIconsNerd.h"
 #include "kke/EditorUi.h"
 #include "kke/Log.h"
+#include "kke/Video.h"
 #include "kke/modules/AudioModule.h"
 
 #include "kke/Gui.h"
@@ -40,6 +42,17 @@ struct MediaState {
     std::string tableNote;
     int editRow = -1, editCol = -1;
     std::string editText;
+    // video
+    std::string videoPath, videoError;
+    std::unique_ptr<video::Player> player;
+    video::Frame frame;          // the picture showing
+    bool frameNew = false;       // not on the GPU yet
+    gui::TextureId videoTexture = 0;
+    bool videoOpen = false, videoPlaying = false, videoLoop = false;
+    double videoAt = 0.0;        // seconds into the video
+    double playedFrom = 0.0, playedAt = 0.0; // gui::time() when Play was pressed, and videoAt then
+    SoundHandle videoSound;      // its sound track, mono (decoded once)
+    uint32_t videoVoice = 0;
 };
 
 MediaState& EditorModule::media() const {
@@ -68,6 +81,42 @@ bool EditorModule::previewSound(const std::string& path, std::string* error) {
     d.pitch = m.speed;
     d.category = SoundCategory::Ui;
     m.voice = audio->mixer().play(d);
+    return true;
+}
+
+bool EditorModule::previewVideo(const std::string& path, std::string* error) {
+    MediaState& m = media();
+    auto* audio = m_app ? m_app->getModule<AudioModule>() : nullptr;
+    if (audio && m.videoVoice) audio->mixer().stop(m.videoVoice);
+    m.videoVoice = 0;
+    m.videoPath = path;
+    m.videoOpen = true;
+    m.videoPlaying = false;
+    m.videoAt = 0.0;
+    m.videoTexture = 0;
+    m.videoSound.reset();
+    m.frame = {};
+    m.videoError.clear();
+    m.player = video::Player::open(path, &m.videoError);
+    if (!m.player) {
+        if (error) *error = m.videoError;
+        return false;
+    }
+    m.frameNew = m.player->next(m.frame); // the first picture shows at once
+    if (m.player->info().hasSound) {
+        const std::vector<float> pcm = m.player->sound();
+        auto buffer = std::make_shared<SoundBuffer>();
+        const size_t ch = size_t(std::max(1, m.player->info().soundChannels));
+        buffer->samples.resize(pcm.size() / ch);
+        for (size_t i = 0; i < buffer->samples.size(); ++i) {
+            float sum = 0.0f;
+            for (size_t c = 0; c < ch; ++c) sum += pcm[i * ch + c];
+            buffer->samples[i] = sum / float(ch);
+        }
+        buffer->sampleRate = 48000;
+        buffer->name = path;
+        m.videoSound = buffer;
+    }
     return true;
 }
 
@@ -116,6 +165,7 @@ void EditorModule::mediaWindows() {
         gui::end();
         if (!m.soundOpen && audio && m.voice) audio->mixer().stop(m.voice);
     }
+    if (m.videoOpen) videoWindow();
     if (!m.tableOpen) return;
     static const std::string title = ui::title(tb::Table, "Table");
     gui::setNextWindowSize(glm::vec2(fs * 40.0f, fs * 24.0f), gui::Cond::Appearing);
@@ -169,6 +219,114 @@ void EditorModule::mediaWindows() {
         }
     }
     gui::end();
+}
+
+void EditorModule::videoWindow() {
+    MediaState& m = media();
+    auto* audio = m_app ? m_app->getModule<AudioModule>() : nullptr;
+    const float fs = gui::fontSize();
+    auto stopSound = [&] {
+        if (audio && m.videoVoice) audio->mixer().stop(m.videoVoice);
+        m.videoVoice = 0;
+    };
+    auto startSound = [&] {
+        stopSound();
+        if (!audio || !m.videoSound) return;
+        VoiceDesc d;
+        d.sound = m.videoSound;
+        d.spatial = false;
+        d.category = SoundCategory::Ui;
+        d.startSeconds = float(m.videoAt);
+        m.videoVoice = audio->mixer().play(d);
+    };
+    // Goes to `seconds`: the picture showing then, the sound from there when playing.
+    auto seekTo = [&](double seconds) {
+        if (!m.player) return;
+        m.videoAt = std::clamp(seconds, 0.0, std::max(0.0, m.player->info().seconds));
+        m.player->seek(m.videoAt);
+        m.frameNew = m.player->next(m.frame);
+        m.playedFrom = gui::time();
+        m.playedAt = m.videoAt;
+        if (m.videoPlaying) startSound();
+    };
+    // Playing: the pictures follow the clock (a slow decode skips none; it falls behind and catches up).
+    if (m.player && m.videoPlaying) {
+        m.videoAt = m.playedAt + (gui::time() - m.playedFrom);
+        const double frameTime = m.player->info().fps > 0.0 ? 1.0 / m.player->info().fps : 1.0 / 30.0;
+        for (int i = 0; i < 4 && m.frame.seconds + frameTime <= m.videoAt; ++i) {
+            if (!m.player->next(m.frame)) {
+                if (m.videoLoop) {
+                    m.videoPlaying = true;
+                    seekTo(0.0);
+                } else {
+                    m.videoPlaying = false;
+                    m.videoAt = m.player->info().seconds;
+                    stopSound();
+                }
+                break;
+            }
+            m.frameNew = true;
+        }
+    }
+    if (m.frameNew && !m.frame.rgba.empty()) {
+        m.videoTexture = gui::imagePixels("editor-video", m.frame.rgba.data(), m.frame.width, m.frame.height);
+        m.frameNew = false;
+    }
+
+    static const std::string title = ui::title(tb::Movie, "Video");
+    gui::setNextWindowSize(glm::vec2(fs * 34.0f, fs * 26.0f), gui::Cond::Appearing);
+    if (gui::begin((title + "###video").c_str(), &m.videoOpen, gui::WindowFlags::NoDocking | gui::WindowFlags::NoCollapse)) {
+        gui::textUnformatted(fs::path(m.videoPath).filename().string().c_str());
+        if (!m.player) {
+            gui::pushTextWrapPos(0.0f);
+            ui::message(ui::Colour::Warn, ("It can't play: " + m.videoError +
+                                           ". Import the video again (Files > Import): FFmpeg makes it an AV1 WebM the engine plays.").c_str());
+            gui::popTextWrapPos();
+        } else {
+            const video::Info& in = m.player->info();
+            gui::textDisabled("%d x %d pixels, %.1f frames a second, %.2f s, AV1%s%s", in.width, in.height, in.fps, in.seconds,
+                              in.bitDepth > 8 ? (" " + std::to_string(in.bitDepth) + "-bit").c_str() : "",
+                              in.hasSound ? ", with sound" : ", no sound");
+            // The picture, as big as the window allows, keeping its shape.
+            const glm::vec2 avail = gui::contentRegionAvail() - glm::vec2(0.0f, fs * 3.2f);
+            const float aspect = in.height > 0 ? float(in.width) / float(in.height) : 16.0f / 9.0f;
+            glm::vec2 size(std::max(avail.x, fs * 4.0f), std::max(avail.x, fs * 4.0f) / aspect);
+            if (size.y > avail.y && avail.y > fs * 3.0f) size = glm::vec2(avail.y * aspect, avail.y);
+            if (m.videoTexture) gui::image(m.videoTexture, size);
+            else gui::dummy(size);
+            ui::explain("Picture", "The video's picture at the time on the bar below, decoded here by the engine as a game plays it.");
+            if (ui::button(m.videoPlaying ? tb::PlayerPause : tb::PlayerPlay, m.videoPlaying ? "Pause##video" : "Play##video",
+                           m.videoPlaying ? "Stop where it is." : "Play it from the time on the bar (from the start once it has ended).")) {
+                if (m.videoPlaying) {
+                    m.videoPlaying = false;
+                    stopSound();
+                } else {
+                    m.videoPlaying = true;
+                    seekTo(m.videoAt >= in.seconds - 1e-3 ? 0.0 : m.videoAt);
+                }
+            }
+            gui::sameLine();
+            if (ui::button(tb::PlayerStop, "Stop##video", "Stop and go back to the start.")) {
+                m.videoPlaying = false;
+                stopSound();
+                seekTo(0.0);
+            }
+            gui::sameLine();
+            gui::checkbox("Loop##video", &m.videoLoop);
+            gui::setItemTooltip("Start again at the end.");
+            float at = float(m.videoAt);
+            gui::setNextItemWidth(-FLT_MIN);
+            if (gui::sliderFloat("##time##video", &at, 0.0f, float(std::max(in.seconds, 0.01)), "%.2f s")) seekTo(double(at));
+            gui::setItemTooltip("Where in the video it is. Drag to go to any time.");
+        }
+    }
+    gui::end();
+    if (!m.videoOpen) {
+        stopSound();
+        m.player.reset();
+        m.videoSound.reset();
+        m.videoTexture = 0;
+    }
 }
 
 } // namespace kke

@@ -387,6 +387,7 @@
 { "Open in browser", "This page in your web browser, with its links and pictures.", "Manual", "" },
 { "Open the manual online", "", "Manual", "" },
 { "Column", "Add an empty column at the end.", "Media", "" },
+{ "Picture", "The video's picture at the time on the bar below, decoded here by the engine as a game plays it.", "Media", "" },
 { "Play", "Play it from the start.", "Media", "" },
 { "Row", "Add an empty row at the end.", "Media", "" },
 { "Save", "Write the table back to the file.", "Media", "" },

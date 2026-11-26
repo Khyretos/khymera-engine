@@ -37,6 +37,8 @@ set(ENGINE_SOURCES
     src/EditorIconNames.cpp
     src/EditorHints.cpp
     src/AssetImport.cpp
+    src/Video.cpp
+    src/VideoConvert.cpp
     src/FpsCounter.cpp
     src/EditorProps.cpp
     src/EditorView.cpp
@@ -1025,6 +1027,11 @@ target_link_libraries(kke_engine PRIVATE miniz webp webpdemux)
 if(KKE_ENABLE_OPUS_FILES)
     target_link_libraries(kke_engine PRIVATE kke_opusfile) # .opus sound files (MiniaudioBackend.cpp)
     target_compile_definitions(kke_engine PRIVATE KKE_HAVE_OPUSFILE=1)
+endif()
+if(KKE_ENABLE_VIDEO)
+    # AV1 WebM video (kke/Video.h): dav1d and libwebm. Only src/Video.cpp uses them.
+    target_link_libraries(kke_engine PRIVATE kke_dav1d kke_libwebm)
+    target_compile_definitions(kke_engine PRIVATE KKE_HAVE_VIDEO=1)
 endif()
 target_link_libraries(kke_engine PUBLIC
     SDL3::SDL3
