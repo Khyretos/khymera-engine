@@ -132,6 +132,10 @@ trap 'rm -rf "$stage"' EXIT
 	cp -P -p "$bin/$f" "$stage/$f"
 done
 
+# A build's runtime/ fills up while its programs run here (screenshots, saves, settings): only what the allow-list
+# names goes on (tools/packaging/runtime_layout.py).
+python3 "$repo/tools/packaging/runtime_layout.py" trim "$stage" || die "could not trim $stage/runtime"
+
 # --- Editor only: the example games and demos are downloads of their own. --
 # Kept: games/starter_game (every starter kit's program) and the data of the
 # programs that stay (kke_demo's is the editor's).
@@ -278,6 +282,8 @@ fi
 leak="$("$repo/tools/packaging/art_guard.sh" "$stage")" || [ -n "$leak" ] || die "the art check could not run on $stage"
 [ -z "$leak" ] || die "refusing to package paid/third-party art found in $bin:
 $leak"
+python3 "$repo/tools/packaging/runtime_layout.py" check "$stage" ||
+	die "the package holds files that are not the engine's (the lines above)"
 
 # The editor's own download must hold what a first hour needs: the starter game, its own Python, the kits and
 # template, the mannequin, and every manual page the editor or a lesson names.

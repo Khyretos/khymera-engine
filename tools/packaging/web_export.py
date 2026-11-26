@@ -55,6 +55,9 @@ import tempfile
 import zipfile
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import runtime_layout  # noqa: E402  saves and settings stay out of a web export
+
 REPO = Path(__file__).resolve().parents[2]
 WEB = REPO / 'tools' / 'packaging' / 'web'
 # Files a desktop build leaves in bin/ that no browser needs.
@@ -156,7 +159,7 @@ def game_files(bin_dir, game):
             stem = path.name.split('.')[0]
             if stem in executables or path.suffix in ('.js', '.wasm', '.html'):
                 continue  # this game's own .js/.wasm go next to the page, others' not at all
-        if parts[0] in SKIP_DIRS or path.suffix in SKIP_SUFFIXES:
+        if parts[0] in SKIP_DIRS or path.suffix in SKIP_SUFFIXES or runtime_layout.personal(rel):
             continue
         if parts[0] in ('games', 'marketplace') and len(parts) > 1 and parts[1] != game and parts[1] in games | executables:
             continue

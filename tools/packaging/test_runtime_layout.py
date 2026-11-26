@@ -1,0 +1,63 @@
+"""tools/packaging/runtime_layout.py: a used build's runtime/ keeps only what the engine ships."""
+import pathlib
+import sys
+import tempfile
+import unittest
+
+sys.dont_write_bytecode = True
+HERE = pathlib.Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import runtime_layout as rt  # noqa: E402
+
+SHIPPED = ["runtime/shaders/model.frag.spv", "runtime/assets/fonts/NotoSans-Regular.ttf", "runtime/assets/sounds/sound_events.json",
+           "runtime/games/crowd_demo/data/wildlife_shipped.json", "runtime/ui/shell.rml", "runtime/manual/index.html", "runtime/isolated",
+           "runtime/project", "games/starter_game", "install/kits/blank/kit.json", "python/lib/python3.13/logging/__init__.py",
+           "python/lib/python3.13/site-packages/x/settings.json"]
+# What the batch 60 download shipped by mistake, and its kind elsewhere.
+LEFTOVERS = ["runtime/bp-before.png", "runtime/lod.png", "runtime/climb_race_progress.json", "runtime/horde_lobby.json",
+             "runtime/party_lobby.json", "runtime/pet_companion_save.json", "runtime/editor_cloth.json", "runtime/settings.json",
+             "runtime/imgui.ini", "runtime/save/scripts.db", "runtime/vf-take1/f00001.png", "runtime/benchmark/results.csv",
+             "runtime/games/dungeon_demo/save/slot1.json", "runtime/scripts/dungeon_lobby.json", "games/logs/starter_game.log",
+             "editor/settings.json", "runtime/new_folder/anything.json"]
+
+
+class Layout(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.folder = pathlib.Path(self.tmp.name) / "download"
+        for rel in SHIPPED + LEFTOVERS:
+            (self.folder / rel).parent.mkdir(parents=True, exist_ok=True)
+            (self.folder / rel).write_text("x")
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def files(self, root=None):
+        root = root or self.folder
+        return sorted(p.relative_to(root).as_posix() for p in root.rglob("*") if p.is_file())
+
+    def test_the_check_names_every_file_that_is_not_the_engines(self):
+        self.assertEqual(sorted(rt.unwanted(self.folder)), sorted(LEFTOVERS))
+        self.assertEqual(rt.main(["x", "check", str(self.folder)]), 1)
+
+    def test_trim_leaves_exactly_the_shipped_files(self):
+        said = []
+        rt.trim(self.folder, said.append)
+        self.assertEqual(self.files(), sorted(SHIPPED))
+        self.assertIn("left out 17 file(s)", said[0])
+        self.assertFalse((self.folder / "runtime" / "vf-take1").exists())
+        self.assertEqual(rt.main(["x", "check", str(self.folder)]), 0)
+
+    def test_copy_takes_only_the_allowed_files(self):
+        dest = pathlib.Path(self.tmp.name) / "app" / "Resources"
+        rt.copy(self.folder / "runtime", dest)
+        self.assertEqual(self.files(dest), sorted(s.removeprefix("runtime/") for s in SHIPPED if s.startswith("runtime/")))
+
+    def test_every_packer_uses_the_list(self):
+        for packer in ("package.sh", "macos_app.sh", "export_game.py", "web_export.py"):
+            self.assertIn("runtime_layout", (HERE / packer).read_text(encoding="utf-8"), packer)
+        self.assertIn("runtime_layout", (HERE.parents[1] / "build-setup" / "android" / "build_apk.py").read_text(encoding="utf-8"))
+
+
+if __name__ == "__main__":
+    unittest.main()

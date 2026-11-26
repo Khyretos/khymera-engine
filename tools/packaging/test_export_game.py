@@ -69,6 +69,27 @@ class ExportGame(unittest.TestCase):
         self.assertEqual(export_game.record_env("crowd_demo"), {"KKE_WILD_SOURCE": "shipped"})
         self.assertEqual(export_game.record_env("anim_demo"), {})
 
+    @unittest.skipIf(os.name == "nt", "--verify is for the Linux folder")
+    def test_what_the_check_run_writes_never_reaches_the_packed_export(self):
+        # The check runs the game from the export folder; b52 packed pet_companion_save.json and save/scripts.db with it.
+        def ran_the_game(folder, *args, **kwargs):
+            touch(folder / "runtime" / "pet_companion_save.json")
+            touch(folder / "runtime" / "settings.json")
+            touch(folder / "runtime" / "save" / "scripts.db")
+            touch(folder / "logs" / "kke_demo.log")
+
+        real = export_game.isolation_check
+        export_game.isolation_check = ran_the_game
+        try:
+            code, out, printed = self.run_export_for("kke_demo", "--platform", "linux", "--verify")
+        finally:
+            export_game.isolation_check = real
+        self.assertEqual(code, 0, printed)
+        with tarfile.open(next(out.rglob("*.tar.gz"))) as packed:
+            names = packed.getnames()
+        self.assertTrue(any(n.endswith("runtime/shaders/model.frag.spv") for n in names), names)
+        self.assertEqual([n for n in names if "save" in n or n.endswith(("settings.json", ".log"))], [])
+
     def test_library_lists_are_read_from_the_files_themselves(self):
         junk = Path(self.tmp.name) / "junk.exe"
         junk.write_bytes(b"not a program at all" * 8)

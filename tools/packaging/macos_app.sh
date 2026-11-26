@@ -88,20 +88,9 @@ for f in "$bin"/lib/*.dylib; do
 	cp -P -p "$f" "$app/Contents/Frameworks/"
 done
 
-# --- Resources: every folder and data file of bin/runtime/, but no logs or
-# a local run's leftovers (saves, ImGui layout). -------------------------
-for f in "$bin"/runtime/*; do
-	[ -e "$f" ] || continue
-	base="$(basename "$f")"
-	case "$base" in
-	*.dylib | *.so | *.so.* | *.log | imgui.ini | *.a | CTestTestfile.cmake | *_tests.cmake | benchmark | results | save) continue ;;
-	esac
-	if [ -d "$f" ]; then
-		cp -R -p "$f" "$app/Contents/Resources/"
-	elif [ ! -x "$f" ]; then
-		cp -p "$f" "$app/Contents/Resources/"
-	fi
-done
+# --- Resources: bin/runtime/, only what the allow-list names (no logs, saves,
+# settings or pictures a run on this PC left). -----------------------------
+python3 "$repo/tools/packaging/runtime_layout.py" copy "$bin/runtime" "$app/Contents/Resources" || die "could not copy $bin/runtime"
 # The packages' licence texts, when there.
 [ -f "$repo/LICENSE" ] && cp "$repo/LICENSE" "$app/Contents/Resources/LICENSE.txt"
 "$repo/tools/packaging/third_party_licenses.sh" --platform macos >"$app/Contents/Resources/THIRD_PARTY_LICENSES.txt"

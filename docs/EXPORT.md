@@ -172,6 +172,10 @@ friends directly. **Never** put it on a public download page.
 | `--verify` | Linux: start the finished folder on its own and fail if it opens a file outside itself, logs a warning, ships pack models its scripts do not find (`asset catalog: 0 assets`), or reports pack art missing that the `--assets` recording run found |
 | `--rebuild` | build the game first |
 
+Only the game goes in: `runtime/` holds the folders on the allow-list (`tools/packaging/runtime_layout.py`), never
+a save, a settings file, a log or a picture a run on this PC left, the `--verify` run's own included. The same list
+packs the engine's downloads.
+
 A game that uses pack art never loses it quietly. With `--assets`, an export none of whose pack models went in fails.
 Without `--assets` (a game to publish: licensed art stays out) the export still finishes, and its output says
 `!! WITHOUT ITS ART:` with the game's name, because it would run on stand-in blocks.

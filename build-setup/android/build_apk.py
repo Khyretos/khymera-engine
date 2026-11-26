@@ -39,6 +39,9 @@ import sys
 import zipfile
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools" / "packaging"))
+import runtime_layout  # noqa: E402  saves and settings stay out of an app
+
 REPO = Path(__file__).resolve().parents[2]
 HERE = Path(__file__).resolve().parent
 MIN_SDK = 28  # Android 9: the engine's Vulkan and API floor (CMakePresets.json)
@@ -427,8 +430,8 @@ def main():
         rel = path.relative_to(bin_dir).as_posix()
         if rel.startswith("benchmark/"):
             continue  # the desktop benchmark's folder (a stale one in an old build tree); the suite is added below
-        if rel.endswith((".log", ".part")) or path.name == "imgui.ini" or is_elf(path):
-            continue  # run logs, and the host-side tools the build also made
+        if rel.endswith((".log", ".part")) or path.name == "imgui.ini" or runtime_layout.personal(rel) or is_elf(path):
+            continue  # run logs, saves and settings, and the host-side tools the build also made
         if args.no_manual and rel.startswith(("runtime/manual/", "manual/")):
             continue
         if looks_like_paid_art(rel):

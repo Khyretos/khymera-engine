@@ -51,13 +51,14 @@ import time
 import zipfile
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import runtime_layout  # what a download's or an export's runtime/ may hold
+
 ROOT = Path(__file__).resolve().parents[2]
 # Where the art packs, animations and sounds are (they are not in git): this checkout, or KKE_ASSET_ROOT when the
 # tool runs from a worktree of it.
 ASSET_ROOT = Path(os.environ.get("KKE_ASSET_ROOT") or ROOT)
-SKIP_NAMES = {"imgui.ini"}
 SKIP_SUFFIXES = {".log", ".a", ".lib", ".exp", ".ilk", ".pdb"}
-SKIP_RUNTIME = {"save", "benchmark"}  # a developer's saves; the benchmark's results. runtime/manual goes in only with --manual.
 ART_EXT = {".fbx", ".obj", ".gltf", ".glb", ".png", ".tga", ".jpg", ".jpeg", ".bmp", ".psd", ".sk", ".ktx2"}
 # Windows' own libraries: a program may import these without shipping them.
 SYSTEM_DLL = re.compile(
@@ -275,8 +276,8 @@ def find_libraries(exe, search, plat):
 # ------------------------------------------------------------------ runtime files
 
 def runtime_files(bin_dir, game, progs, manual=False):
-    """(source, relative path in the folder) for runtime/: what the build copied in, minus saves, logs, layouts and
-    other games' folders, and the engine's manual unless asked for."""
+    """(source, relative path in the folder) for runtime/: only what tools/packaging/runtime_layout.py allows, minus other
+    games' folders, and the engine's manual unless asked for."""
     picked = []
     base = bin_dir / "runtime"
     if not base.is_dir():
@@ -286,13 +287,9 @@ def runtime_files(bin_dir, game, progs, manual=False):
             continue
         rel = p.relative_to(bin_dir)
         parts = rel.parts
-        if p.name in SKIP_NAMES or p.suffix in SKIP_SUFFIXES:
-            continue
-        if len(parts) > 1 and (parts[1] in SKIP_RUNTIME or (parts[1] == "manual" and not manual)):
-            continue
-        if len(parts) > 1 and parts[1].startswith("vf-"):  # video frames a capture run left
-            continue
-        if len(parts) == 2 and p.suffix in (".png", ".json", ".txt"):  # a capture run's pictures and notes in runtime/
+        if p.suffix in SKIP_SUFFIXES or len(parts) < 2 or not runtime_layout.allowed("/".join(parts[1:])):
+            continue  # not on the allow-list: a save, a picture, settings or a layout a run on this PC left
+        if parts[1] == "manual" and not manual:  # the engine's manual goes in only with --manual
             continue
         # Another program's own folder (runtime/games/<other>, runtime/marketplace/<other>) stays out.
         if len(parts) > 2 and parts[1] in ("games", "demos", "marketplace") and parts[2] in progs and parts[2] != game:
@@ -748,20 +745,24 @@ def overlay_project_files(folder, game, say, runtime_game=None, replace=False):
         return sum(1 for _ in d.rglob("*")) if d.is_dir() else 0
 
     before = count(target)
+    def not_personal(folder_, names):  # saves, settings and logs from playing the project here stay here
+        return [n for n in names if runtime_layout.personal(Path(folder_, n).relative_to(proj).as_posix())]
+
     for d in sorted(p for p in proj.iterdir() if p.is_dir() and p.name not in NOT_THE_GAMES_FILES and not p.name.startswith(".")):
-        shutil.copytree(d, target / d.name, dirs_exist_ok=True)
+        if not runtime_layout.personal(d.name):
+            shutil.copytree(d, target / d.name, dirs_exist_ok=True, ignore=not_personal)
     assets = proj / "assets"
     if assets.is_dir():  # a New project's own art (a 2D kit's tilesheet ...); the licensed packs are cooked instead
         for d in sorted(assets.iterdir()):
             if d.name in LICENSED_ASSET_FOLDERS or d.name.startswith("."):
                 continue
             if d.is_dir():
-                shutil.copytree(d, target / "assets" / d.name, dirs_exist_ok=True)
-            elif d.suffix.lower() not in (".md", ".txt"):
+                shutil.copytree(d, target / "assets" / d.name, dirs_exist_ok=True, ignore=not_personal)
+            elif d.suffix.lower() not in (".md", ".txt") and not runtime_layout.personal(d.name):
                 (target / "assets").mkdir(parents=True, exist_ok=True)
                 shutil.copy2(d, target / "assets" / d.name)
     for f in sorted(proj.iterdir()):
-        if f.is_file() and f.suffix.lower() in ROOT_DATA_EXT:  # twod_project.json, game.json ...
+        if f.is_file() and f.suffix.lower() in ROOT_DATA_EXT and not runtime_layout.personal(f.name):  # twod_project.json, game.json ...
             shutil.copy2(f, target / f.name)
     added = count(target) - before
     if added:
@@ -1531,6 +1532,10 @@ def export(build, game, out, version, plat, rebuild, say, assets=False, assets_d
     art_check(folder)
     if verify and plat == "linux":
         isolation_check(folder, game, say, recorded=recorded_run(out, game))
+    # The check runs the game from this folder: what it saved and logged there is not the friend's (and nothing else may slip in).
+    runtime_layout.trim(folder, lambda text: say("  " + text))
+    if bad := runtime_layout.unwanted(folder):
+        raise ExportError(f"the export holds files that are this PC's own, not the game's: {', '.join(bad[:8])}")
     say("packing")
     arc = archive(folder, plat, label)
     size = sum(p.stat().st_size for p in folder.rglob("*") if p.is_file())
