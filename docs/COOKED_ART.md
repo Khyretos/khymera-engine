@@ -86,7 +86,8 @@ that is cooked too. Where each file was, an empty file of the same name stays, s
 unchanged; `readAssetFile` reads the contents from the bundle. The CC0 art is sealed with the rest. Not in the bundle:
 `assets/fonts/` and the web manual (`manual/`), whose licences let them be passed on; scripts, levels and other data.
 `--loose-assets` leaves the files as they are. Android and web exports, the engine's own downloads and exports made by a
-download are not sealed yet.
+download are not sealed yet. (`kke_seal`, [ANTI_CHEAT.md](ANTI_CHEAT.md) "Sealed game data", is another thing: it signs data so
+tampering shows, and hides nothing.)
 
 An export checks that its cooker is of the same bake as its programs (`bin/art-build.tag` against `kke_cook --tag`).
 

@@ -25,7 +25,7 @@ script in the repository, `tools/bake`: [BAKING.md](BAKING.md).
 | [kke_license](#kke_license) | Licence files for games that want a licence check | Developers who choose to use Kreative DRM |
 | [kke_packs](#kke_packs) | Make and check DLC and mod packs, see their load order | Modders and developers with DLC |
 | [kke_server](#kke_server) | A server that runs without a window: join codes, server lists, 24/7 worlds | Whoever hosts |
-| `kke_cook` | Encrypts art for a private download | `tools/bake` runs it ([COOKED_ART.md](COOKED_ART.md)) |
+| `kke_cook` | Encrypts art for a private download, and seals an exported game's art and sounds into one file | `tools/bake` and Export Game run it ([COOKED_ART.md](COOKED_ART.md)) |
 | `kke_bench`, `benchmark/kke_benchmark` | Measure performance | [BENCHMARKS.md](BENCHMARKS.md) |
 | `kke_audio_preview` | Listen to the engine's synthesised sounds | [AUDIO.md](AUDIO.md) |
 

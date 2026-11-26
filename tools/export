@@ -14,6 +14,8 @@ tools/export NAME [options]       NAME = a game or demo (tools/export --list sho
 
   --assets          put the art and sounds the game uses inside the folder (private: for friends)
   --assets-dir DIR  your Synty packs (default: assets/synty)
+  --loose-assets    pictures, models and sounds as ordinary files (default: sealed into runtime/assets.kkpack);
+                    only when their licences allow passing the files on
   --platform P      linux (default on Linux), windows, android, or all
   --out DIR         where it goes (default dist/export)
   --version V       a name for README.txt (default: today's date)

@@ -32,8 +32,6 @@ std::string utf8(const fs::path& p) {
     return std::string(u.begin(), u.end());
 }
 
-fs::path fromUtf8(const std::string& s) { return fs::path(std::u8string(s.begin(), s.end())); }
-
 std::string lower(std::string s) {
     for (char& c : s) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
     return s;
