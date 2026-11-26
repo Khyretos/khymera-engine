@@ -893,7 +893,7 @@ std::shared_ptr<const kke::MantleSet> PlayerBody::mantles() const {
 void PlayerBody::loadHangClips(const std::string& exeDir) {
     namespace fs = std::filesystem;
     std::vector<std::string> roots;
-    if (const char* env = std::getenv("KKE_MIXAMO_DIR"); env && *env) roots.emplace_back(env);
+    if (const char* env = std::getenv("KKE_MIXAMO_DIR"); env && *env && !kke::isolatedProject()) roots.emplace_back(env); // R7: an isolated program ignores the setting
     if (std::string mixamo = kke::findAnimationFile("mixamo", exeDir); !mixamo.empty()) roots.push_back(std::move(mixamo));
     std::map<std::string, std::string> files; // simpleName -> path (the first found wins)
     for (const std::string& root : roots) {

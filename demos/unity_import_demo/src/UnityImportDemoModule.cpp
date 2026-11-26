@@ -246,7 +246,7 @@ void UnityImportDemoModule::init(kke::Application& app) {
     std::vector<std::string> searched;
     std::string root = kke::findAssetFolder("assets/unity-store", { "KKE_UNITY_STORE_DIR" }, exe, &searched);
     if (root.empty())
-        if (const char* assets = std::getenv("KKE_ASSETS_DIR"); assets && *assets) {
+        if (const char* assets = std::getenv("KKE_ASSETS_DIR"); assets && *assets) { // R7 allowed: the owner's own Unity packs, never part of an export
             std::error_code ec;
             if (fs::is_directory(fs::path(assets) / "unity-store", ec)) root = (fs::path(assets) / "unity-store").string();
         }
@@ -1772,7 +1772,7 @@ void UnityImportDemoModule::loadEffects() {
     size_t total = 0;
     for (const StorePack& p : m_packs) {
         if (p.effects.empty()) continue;
-        std::ifstream in(p.effects);
+        std::ifstream in(p.effects); // R7 allowed: the owner's own Unity packs: never part of an export
         const json effects = json::parse(in, nullptr, false);
         if (!effects.is_object()) continue;
         EffectPack ep;
@@ -1793,7 +1793,7 @@ void UnityImportDemoModule::loadEffects() {
             if (!isSubEffect(n) && m_library->has(n)) ep.names.push_back(n);
         std::sort(ep.names.begin(), ep.names.end());
         if (!p.report.empty()) {
-            std::ifstream r(p.report);
+            std::ifstream r(p.report); // R7 allowed: the owner's own Unity packs: never part of an export
             ep.report = json::parse(r, nullptr, false);
         }
         total += ep.names.size();

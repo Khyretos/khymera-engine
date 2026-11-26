@@ -1,3 +1,4 @@
+#include "kke/Isolation.h"
 #include "kke/Blueprint.h"
 #include "kke/Parse.h"
 #include "CrowdDemoModule.h"
@@ -546,7 +547,7 @@ const kke::blueprint::Edits& CrowdDemoModule::townEditsOf(int unit) const {
     std::error_code ec;
     const fs::path file = townEditsReadFile(unit);
     if (fs::is_regular_file(file, ec)) {
-        std::ifstream in(file, std::ios::binary);
+        kke::isolation::ifstream in(file, std::ios::binary);
         std::stringstream text;
         text << in.rdbuf();
         std::string why;
@@ -640,7 +641,7 @@ void CrowdDemoModule::buildTown() {
             const fs::path file = townEditsReadFile(unit);
             std::error_code code;
             if (!fs::is_regular_file(file, code)) return nullptr;
-            std::ifstream in(file, std::ios::binary);
+            kke::isolation::ifstream in(file, std::ios::binary);
             std::stringstream text;
             text << in.rdbuf();
             auto edits = std::make_shared<kke::blueprint::Edits>();

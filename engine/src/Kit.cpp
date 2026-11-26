@@ -1116,7 +1116,7 @@ Library& lib() {
 
 std::vector<std::filesystem::path> defaultFolders() {
     std::vector<std::filesystem::path> f;
-    if (const char* d = std::getenv("KKE_KITS_DIR"); d && *d) f.emplace_back(d);
+    if (const char* d = std::getenv("KKE_KITS_DIR"); d && *d && !isolatedProject()) f.emplace_back(d); // R7: an isolated program ignores the setting
     if (const char* base = runtimeBasePath()) f.push_back(std::filesystem::path(base) / "assets" / "kits");
     f.push_back(std::filesystem::path("assets") / "kits");
     return f;

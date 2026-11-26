@@ -443,7 +443,7 @@ void PetModule::choosePet(int breed, int coat) {
 }
 
 void PetModule::loadSave() {
-    std::ifstream f(kSaveFile);
+    std::ifstream f(kSaveFile); // R7 allowed: the player's own save
     if (!f) return;
     nlohmann::json j = nlohmann::json::parse(f, nullptr, false);
     if (!j.is_object()) {

@@ -103,7 +103,7 @@ bool Ghost::save(const std::filesystem::path& file, std::string* error) const {
 }
 
 std::optional<Ghost> Ghost::load(const std::filesystem::path& file, std::string* error) {
-    std::ifstream in(file, std::ios::binary);
+    std::ifstream in(file, std::ios::binary); // R7 allowed: the player's own ghost recording
     if (!in) return std::nullopt; // no ghost yet: not an error
     const std::vector<uint8_t> bytes((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
     auto g = decode(bytes);

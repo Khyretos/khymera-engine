@@ -36,7 +36,7 @@ bool isModelFile(const fs::path& p) {
 }
 
 json readJson(const fs::path& file) {
-    std::ifstream in(file);
+    std::ifstream in(file); // R7 allowed: the owner's own Unity packs: never part of an export
     if (!in) return json();
     return json::parse(in, nullptr, /*allow_exceptions=*/false);
 }
@@ -1014,7 +1014,7 @@ std::string partTextureFor(const StorePack& pack, const std::string& modelRelati
 }
 
 float unityImportScale(const fs::path& model) {
-    std::ifstream in(model.string() + ".meta");
+    std::ifstream in(model.string() + ".meta"); // R7 allowed: the owner's own Unity packs: never part of an export
     std::string line;
     while (std::getline(in, line)) {
         const auto at = line.find("globalScale:");
@@ -1262,7 +1262,7 @@ std::string lookTexture(const StorePack& pack, const std::string& modelRelative,
 }
 
 std::map<std::string, std::string> readClipIndex(const fs::path& file) {
-    std::ifstream in(file, std::ios::binary);
+    std::ifstream in(file, std::ios::binary); // R7 allowed: the owner's own Unity packs: never part of an export
     std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
     // RTF: paragraph and line marks to new lines, other control words and braces gone.
     std::string plain;

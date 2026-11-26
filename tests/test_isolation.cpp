@@ -269,3 +269,38 @@ TEST(IsolationWrites, NoRawWritersInTheEditor) {
     for (const std::string& s : found) list += "\n  " + s;
     EXPECT_TRUE(found.empty()) << "write through kke::isolation (ofstream, makeFolders, checkWrite):" << list;
 }
+
+// R7, reads: a game or demo that opens a file the guard cannot see leaks without the audit noticing. In games/ and demos/ every
+// read goes through kke::isolation::ifstream (or the asset catalog), and no asset-folder setting is read straight from the
+// environment unless the program is isolated (kke::isolatedProject). A line that reads the player's own file, a file named
+// on the command line or the owner's own Unity packs on purpose says "R7 allowed" and why. A new raw reader fails here.
+TEST(Isolation, NoRawReadersOrOpenSettingsInGamesAndDemos) {
+    const fs::path root = fs::path(KKE_SOURCE_DIR);
+    const std::regex rawRead(R"(std::ifstream|fopen\s*\([^;]*"r)");
+    const std::regex setting(R"re(getenv\("KKE_(ASSETS|ANIMATIONS|SYNTY|MIXAMO|UNITY|UNITY_STORE|SPRITES|SOUNDS|KITS|ASSET)_(DIR|ROOT)"\))re");
+    size_t looked = 0;
+    std::vector<std::string> found;
+    for (const char* top : { "games", "demos" })
+        for (const auto& e : fs::recursive_directory_iterator(root / top)) {
+            const std::string ext = e.path().extension().string();
+            if (!e.is_regular_file() || (ext != ".cpp" && ext != ".h")) continue;
+            ++looked;
+            std::ifstream in(e.path());
+            std::string line;
+            int n = 0;
+            while (std::getline(in, line)) {
+                ++n;
+                const size_t comment = line.find("//");
+                const std::string code = comment == std::string::npos ? line : line.substr(0, comment);
+                if (line.find("R7 allowed") != std::string::npos) continue;
+                const bool raw = std::regex_search(code, rawRead);
+                const bool open = std::regex_search(code, setting) && code.find("isolatedProject") == std::string::npos;
+                if (raw || open)
+                    found.push_back(fs::relative(e.path(), root).generic_string() + ":" + std::to_string(n) + (raw ? ": a raw read, use kke::isolation::ifstream: " : ": an asset setting read while isolated: ") + line);
+            }
+        }
+    ASSERT_GT(looked, 100u);
+    std::string list;
+    for (const std::string& s : found) list += "\n  " + s;
+    EXPECT_TRUE(found.empty()) << "reads of a game or demo must stay in its own folder (docs/ISOLATION.md):" << list;
+}

@@ -5,6 +5,7 @@
 // live. Recipes are the palette blocks' own graphs: the bat's is what
 // knocks people over.
 
+#include "kke/Isolation.h"
 #include "kke/ui/GraphEditor.h"
 #include "SandboxModule.h"
 
@@ -57,7 +58,7 @@ std::string recipeSource(const std::string& block) { return "graph:recipe:" + bl
 std::string luaSource(uint32_t id) { return "lua:thing:" + std::to_string(id); }
 
 std::string readText(const std::filesystem::path& file) {
-    std::ifstream in(file, std::ios::binary);
+    kke::isolation::ifstream in(file, std::ios::binary);
     if (!in) return {};
     std::stringstream s;
     s << in.rdbuf();

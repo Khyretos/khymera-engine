@@ -1,3 +1,4 @@
+#include "kke/Isolation.h"
 #include "SandboxModule.h"
 #include "kke/Parse.h"
 #include "kke/Uuid.h"
@@ -216,7 +217,7 @@ void SandboxModule::loadBlockFiles(const std::string& folder) {
         if (entry.is_regular_file(ec) && kke::datafile::formatOf(entry.path())) files.push_back(entry.path());
     std::sort(files.begin(), files.end()); // the same palette order on every machine
     for (const std::filesystem::path& file : files) {
-        std::ifstream in(file, std::ios::binary);
+        kke::isolation::ifstream in(file, std::ios::binary);
         std::stringstream text;
         text << in.rdbuf();
         std::vector<kke::PlayBlock> blocks;
@@ -2780,7 +2781,7 @@ void SandboxModule::updatePad(float dt) {
 // Pushed as the same SDL events real hardware makes, except that SDL's
 // touch-to-mouse emulation doesn't run for pushed finger events.
 bool SandboxModule::loadReplay(const std::string& path) {
-    std::ifstream in(path);
+    std::ifstream in(path); // R7 allowed: a replay file named on the command line
     if (!in) {
         kke::log::get(name())->error("replay '{}' can't be read", path);
         return false;

@@ -1,3 +1,4 @@
+#include "kke/Isolation.h"
 #include "Wildlife.h"
 
 #include "kke/Hash.h"
@@ -75,7 +76,7 @@ kke::CrowdAction wildActionOf(const std::string& key) {
 }
 
 bool loadWildManifest(const std::string& file, WildManifest& out, std::string* error) {
-    std::ifstream in(file);
+    kke::isolation::ifstream in(file);
     if (!in) {
         if (error) *error = "can't open " + file;
         return false;

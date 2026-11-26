@@ -1,3 +1,4 @@
+#include "kke/Isolation.h"
 #include "TownRules.h"
 
 #include <nlohmann/json.hpp>
@@ -540,7 +541,7 @@ bool townRulesFromJson(const std::string& text, TownRules& out, std::string* err
 }
 
 bool loadTownRules(const std::string& path, TownRules& out, std::string* error) {
-    std::ifstream f(path);
+    kke::isolation::ifstream f(path);
     if (!f) {
         if (error) *error = path + ": can't be read";
         return false;
