@@ -124,8 +124,8 @@ function physics.removeJoint(joint) end
 ---@return table quat {x, y, z, w}
 function physics.rotation(body) end
 
---- Ticked on the editor's Camera page (game.json "seeThroughLayers"); every layer when none are ticked. For player.seeThrough(on, share, physics.seeThroughLayers()).
----@return integer mask The layers' bits
+--- game.json "seeThroughLayers" (the editor's Camera page > See through) as a mask, the way physics.layer gives bits. 0 when none are ticked: nothing is cut, so crates, props and doors stay solid.
+---@return integer mask The ticked layers' bits; 0 for none
 function physics.seeThroughLayers() end
 
 --- Only how it is drawn changes, not how it collides. In multiplayer an sv_ script's body is recoloured for every
@@ -134,10 +134,10 @@ function physics.seeThroughLayers() end
 ---@param color Vec Red, green and blue, each 0 to 1
 function physics.setColor(body, color) end
 
---- Each of layers and collidesWith is a layer's name, a list of names or a mask (physics.layer). collidesWith left out: every layer. Works on a script's bodies and a prefab copy's body (prefab.body); a copy keeps it when its body is made again, otherwise it follows the editor's picker. A body resting on something it now passes through falls.
+--- Each of layers and collidesWith is a layer's name, a list of names or a mask (physics.layer). collidesWith left out: what the game's table says (every layer but the pairs unticked in Game settings > Layers, game.json layerPairsOff). Works on a script's bodies and a prefab copy's body (prefab.body); a copy keeps it when its body is made again, otherwise it follows the editor's picker. A body resting on something it now passes through falls.
 ---@param body integer The body
 ---@param layers any The layers it is on: a name, a list of names or a mask
----@param collidesWith? any The layers it bumps into (left out: every layer)
+---@param collidesWith? any The layers it bumps into (left out: the game's table, Game settings > Layers)
 function physics.setLayer(body, layers, collidesWith) end
 
 --- Moves the body's centre straight to `pos`: no flight in between, no push on what is on the way. Its speed and spin

@@ -429,11 +429,6 @@ functions:
   example: |
     local on, with = physics.layersOf(b)
     if on & physics.layer("Player") ~= 0 then print("a player's") end
-- name: seeThroughLayers
-  tip: The layers the camera's see-through cuts open, as a mask.
-  doc: "Ticked on the editor's Camera page (game.json \"seeThroughLayers\"); 0 (nothing is cut) when none are ticked. For player.seeThrough(on, share, physics.seeThroughLayers())."
-  params: []
-  returns: [{name: mask, type: integer, doc: "The layers' bits"}]
 - name: layers
   tip: The game's collision layer names, in order.
   doc: "game.json \"collisionLayers\" (at most 32). Layer i (from 1) has the bit 2^(i-1)."
