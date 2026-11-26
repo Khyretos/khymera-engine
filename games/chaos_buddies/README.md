@@ -28,7 +28,7 @@ Switches for test runs and filmed proof (each is `KKE_OPTION_<NAME>=value` befor
 | `LEVEL=name` | Plays `levels/<name>.level.json` instead of the arena |
 | `VIEW=first`, `PITCH=-80` | Starts in first person, looking down |
 | `PROOF=chase` | The camera follows the rival from behind its shoulder, the way a player sees it (for videos) |
-| `PROOF=wire` | You try to climb the red wall, first bare, then from crate steps into the barbed wire (with `RIVAL=0`) |
+| `PROOF=climb` | You try to climb the red wall, first bare, then from crate steps into the barbed wire (with `RIVAL=0`) |
 | `PROOF=hammer` | You walk up to the outer wall that faces the sun (red or blue) with a sledgehammer and swing every 1.6 s (the aimed two-handed swing; `SWING=overhead` or `both` for the alt fire, `VIEW=first` from the eyes) on one spot: 4 hits crack it, the 5th bursts it at about 10 s (with `RIVAL=0`; film 15 s) |
 | `PROOF=stow` | You take a sledgehammer, put it on your back (G), walk with it there and take it out again (TASKS 1.21) |
 | `PROOF=knockout` | At 11 s a full slap knocks you out: the body falls as a ragdoll and gets up by itself (with `RIVAL=0`) |

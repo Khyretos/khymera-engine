@@ -10,7 +10,7 @@
 --
 -- Loaded last (zz_) so the rival is there. Normal play never runs it.
 
---   KKE_OPTION_PROOF=wire    you (player 1, your own camera) try the red base
+--   KKE_OPTION_PROOF=climb   you (player 1, your own camera) try the red base
 --                            the climbing way (Kees 2026-11-24, D45): first a
 --                            run and jump at the 4.5 m wall (no grip), then up
 --                            a stack of steps against the wall and a jump for
@@ -639,10 +639,10 @@ if mode == "knockout" then
   print("zz_proof.lua: knockout proof")
   return
 end
-if mode == "wire" then
+if mode == "climb" then
   local base = shared.cb and shared.cb.bases and shared.cb.bases.red
   if not (base and player and player.steer) then
-    print("zz_proof.lua: wire proof needs the red base and the player")
+    print("zz_proof.lua: climb proof needs the red base and the player")
     return
   end
   -- the red gate's wall, and which way is out of the base
@@ -690,7 +690,7 @@ if mode == "wire" then
         tostring(player.grip()), tostring(shared.cb.health and shared.cb.health("p1"))))
     end
   end)
-  print("zz_proof.lua: wire proof (two tries at the red wall)")
+  print("zz_proof.lua: climb proof (two tries at the red wall)")
   return
 end
 if mode ~= "chase" then return end
