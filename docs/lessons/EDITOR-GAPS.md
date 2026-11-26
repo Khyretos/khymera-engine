@@ -558,7 +558,7 @@ Written from the code (`engine/src/modules/ScriptModule.cpp` physics.box, `engin
 - **Actual:** the collected coins stay hidden in the editor: their eye in the **Scene** list is crossed and **Shown** is unticked. Whether **Ctrl+S** then saves them hidden was not tried.
 - **Needed:** **F2** restores what a script changed about what is shown, or the Scene tree says a script hid it and Save leaves it out.
 
-## G102: the Follow camera does not follow a player cube that replaced a scripted one [proven 2026-11-26, batch 59 lesson run pictures; the cause is [theory]]
+## G102: the Follow camera does not follow a player cube that replaced a scripted one [proven 2026-11-26, batch 59 lesson run pictures; the cause is [theory]] [fixed in b63: editor test 2026-11-26, the camera follows the new player with no Reload all]
 - **Step:** lesson 0f without code: after lesson 0e, delete the scripted **Cube**, add a new cube with **Player control** and **Follow camera**, save, **Play**.
 - **Expected:** the camera follows the new cube.
 - **Actual:** the camera stayed where the old cube's script had put it while the new cube walked and was pushed.

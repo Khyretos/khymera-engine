@@ -3188,8 +3188,9 @@ def steps_0f_nocode(r, env):
     r.shot("0fn-step2-player")
     cam = inspector_find(r, lab, lambda: [i for i in lab.vis() if "inspector" in i.window.lower() and i.tip.startswith("Take the Follow camera off")], "0f step 2: Follow camera listed")
     lab.say(f"0f step 2: Follow camera on the cube without adding it: {bool(cam)}")
-    # build 62 needed Reload all (the Scripts (Lua) tab) here: the camera lesson 0d's script held stayed (G102); build 63 lets go by itself
-    if not env.get("no_reload"):
+    # build 62 needed Reload all (the Scripts (Lua) tab) here: the camera lesson 0d's script held stayed (G102). Build 63 lets go by itself, so
+    # the step is off the page; env reload_all=True runs it for an older build
+    if env.get("reload_all"):
         tab = [i for i in lab.vis() if (i.text or "") == "Scripts (Lua)" and i.kind == "tab"]
         lab.press(tab, "0f step 2b: the Scripts (Lua) tab", "the Scripts (Lua) tab")
         ed.settle(20)
@@ -3273,9 +3274,176 @@ def delete_file_check(r, lab):
     lab.say(f"G100: after Ctrl+Z the file is back: {file.exists()}")
 
 
+def lesson0g(r):
+    """Lesson 0g from the page: a Blank project, floor, cube with Player control, a Kinematic lift with the page's script, the download's
+    meadow_day.flac dropped on the window and a Sound part on the player, Play with a ride up, the page's mistake (Dynamic)."""
+    import re
+    lab = Lab(r)
+    root = pathlib.Path(__file__).resolve().parents[2]
+    top, update = re.findall(r"```lua\n(.*?)\n```", (root / "docs" / "manual" / "lesson-0g-moving-platform-and-sound.md").read_text(), re.S)[:2]
+    if not new_blank(r, "lesson_0g_lift"):
+        return
+    ed = r.ed
+
+    def save_facts():
+        (r.out / "facts.json").write_text(json.dumps(lab.facts, indent=1))
+
+    def problems(tag):
+        e, w, rows = ed.problems()
+        lab.say(f"{tag}: problems {e} errors, {w} warnings: " + " | ".join(str(q.get("text"))[:220] for q in rows[:5]))
+
+    def add_component(word, step):
+        lab.to_top()
+        lab.scroll_to("Add component", step)
+        if not lab.press(lab.named("Add component", popup=False), step, "'Add component' in the Inspector"):
+            return False
+        ed.settle(12)
+        if not lab.press(lab.named(word, popup=True), step, f"'{word}' in the Add component menu"):
+            return False
+        ed.settle(50)
+        r.shot(f"component-{step.split(':')[0].replace(' ', '-')}-{word.split()[0].lower()}")
+        return True
+
+    def position(x, y, z, step, row="Position"):
+        n_row = 1 if row == "Scale" else 0
+        lab.to_top()
+        for n, v in enumerate((x, y, z)):
+            rows = lab.triples()
+            if len(rows) <= n_row:
+                r.gap(step, f"the three {row} boxes", f"{len(rows)} rows of three boxes on screen")
+                return False
+            lab.number(rows[n_row][n], v, step)
+        r.shot(f"typed-{row}-{x}-{z}".replace(".", "_"))
+        return True
+
+    def body_type(word, step):
+        if not lab.type_box(step):
+            return False
+        ed.settle(15)
+        r.shot(f"type-list-{word.lower()}")
+        ok = lab.press(lab.named(word, popup=True), step, f"'{word}' in the Type list")
+        ed.settle(30)
+        return ok
+
+    def kind(name):
+        f = lab.project_file("prefabs", name + ".prefab.json")
+        return (json.loads(f.read_text()).get("body") or {}).get("motion") if f.exists() else None
+
+    if not lab.add("Plane", "0g step 2: + Plane"):
+        return
+    me = lab.add("Cube", "0g step 3: + Cube")
+    if not me:
+        return
+    position("0", "0", "3", "0g step 3: Position")
+    lab.rigid_body("0g step 4: Rigid body")
+    add_component("Player control", "0g step 5: Player control")
+    status = ed.ask("ping").get("status") or {}
+    lab.say(f"0g step 5: the bottom line: {status.get('text') if isinstance(status, dict) else status}")
+    r.shot("0g-step5-player")
+    lift = lab.add("Cube", "0g step 6: + Cube (lift)")
+    if not lift:
+        return
+    position("0", "1.5", "-1", "0g step 6: Position")
+    position("3", "0.3", "3", "0g step 6: Scale", row="Scale")
+    lab.rigid_body("0g step 7: Rigid body")
+    body_type("Kinematic", "0g step 7: Type Kinematic")
+    r.shot("0g-step7-kinematic")
+    before = {f.name for f in lab.project_file("scripts").glob("*.lua")}
+    add_component("Script", "0g step 8: Script")
+    ed.settle(30)
+    made = sorted({f.name for f in lab.project_file("scripts").glob("*.lua")} - before)
+    lab.say(f"0g step 8: the new script: {made}; saved lift type: {kind('cube2')}")
+    if made != ["cube2.lua"]:
+        r.gap("0g step 8", "scripts/cube2.lua", str(made))
+        save_facts()
+        return
+    type_after(r, lab, "cube2.lua", top, "-- copy is", "0g-step9")
+    type_after(r, lab, "cube2.lua", update, "update = function(copy, dt)", "0g-step10")
+    problems("0g step 10")
+    sound = pathlib.Path(r.bin) / "runtime" / "assets" / "ambience" / "meadow_day.flac"
+    r.click("Scene", step="0g: the Scene view") if not lab.row(text="Cube") else None
+    ed.settle(30)
+    ed.input([{"drop": str(sound)}, {"wait": 6}], timeout=60.0)
+    ed.settle(40)
+    r.shot("0g-step11-dropped")
+    status = ed.ask("ping").get("status") or {}
+    have = sorted(str(f.relative_to(lab.project_file("assets"))) for f in lab.project_file("assets").rglob("*.flac"))
+    lab.say(f"0g step 11: the bottom line: {status.get('text') if isinstance(status, dict) else status}; .flac files in assets/: {have}")
+    if pick_row(lab, "Cube", "0g step 12: click Cube"):
+        ed.settle(20)
+        add_component("Sound", "0g step 12: Sound")
+        got = inspector_find(r, lab, lambda: lab.field("Volume"), "0g step 12: Volume")
+        if got:
+            lab.number(got[0], "0.5", "0g step 12: Volume")
+        ed.settle(20)
+        r.shot("0g-step12-sound")
+        f = lab.project_file("prefabs", "cube.prefab.json")
+        lab.say(f"0g step 12: cube.prefab.json parts: {json.loads(f.read_text()).get('parts') if f.exists() else None}")
+    ed.key("s", "ctrl")
+    ed.settle(40)
+
+    def height(inst):
+        p = lab.where(inst[0])
+        return None if p is None else round(p[2], 2)
+
+    def ride(tag):
+        got = [i for i in lab.vis() if i.tip.startswith("Play the game on its own")]
+        if not lab.press(got, tag, "the green Play button"):
+            return
+        ed.settle(20)
+        r.shot(f"{tag}-start")
+        for n in range(60):   # wait for the lift to come down
+            y = height(lift)
+            if y is not None and y < 0.35:
+                break
+            ed.settle(8)
+        lab.say(f"{tag}: lift low at y={height(lift)}, me y={height(me)}, me z={lab.where(me[0])}")
+        ed.input([{"keydown": "Up"}, {"wait": 10}, {"keydown": "Space"}, {"wait": 4}, {"keyup": "Space"}, {"wait": 40}, {"keyup": "Up"}, {"wait": 4}], timeout=120.0)
+        r.shot(f"{tag}-on")
+        lab.say(f"{tag}: after walking: me {lab.where(me[0])}, lift {lab.where(lift[0])}")
+        for n in range(8):
+            ed.settle(25)
+            r.shot(f"{tag}-ride-{n}")
+            lab.say(f"{tag}: ride {n}: me y={height(me)} lift y={height(lift)}")
+        problems(tag)
+        sounds = ed.problems()
+        ed.key("F2")
+        ed.settle(40)
+        r.shot(f"{tag}-back")
+
+    ride("0g-play")
+    if pick_row(lab, "Cube 2", "0g mistake: click the lift"):
+        ed.settle(20)
+        body_type("Dynamic", "0g mistake: Type Dynamic")
+        r.shot("0g-mistake-dynamic")
+        lab.say(f"0g mistake: saved lift type before save: {kind('cube2')}")
+        ed.key("s", "ctrl")
+        ed.settle(40)
+        got = [i for i in lab.vis() if i.tip.startswith("Play the game on its own")]
+        if lab.press(got, "0g mistake: Play", "the green Play button"):
+            for n in range(6):
+                ed.settle(20)
+                r.shot(f"0g-mistake-play-{n}")
+                lab.say(f"0g mistake: {n}: lift {lab.where(lift[0])}")
+            ed.key("F2")
+            ed.settle(40)
+        body_type("Kinematic", "0g fix: Type Kinematic")
+        ed.key("s", "ctrl")
+        ed.settle(40)
+        got = [i for i in lab.vis() if i.tip.startswith("Play the game on its own")]
+        if lab.press(got, "0g fix: Play", "the green Play button"):
+            for n in range(5):
+                ed.settle(40)
+                r.shot(f"0g-fixed-play-{n}")
+                lab.say(f"0g fixed: {n}: lift y={height(lift)}")
+            ed.key("F2")
+            ed.settle(40)
+    save_facts()
+
+
 def lesson0f_camera(r):
     """Lessons 0e and 0f without code, no Reload all: does the Follow camera follow once the Script part is off (build 63, G102)?"""
-    lesson0e(r, then=lambda env: steps_0f_nocode(r, dict(env, no_reload=True)))
+    lesson0e(r, then=lambda env: steps_0f_nocode(r, env))
 
 
 def lesson0f_both(r):
@@ -3494,6 +3662,40 @@ def type_under(r, lab, name, block, tag):
     ed.key("s", "ctrl")
     ed.settle(60)
     file = lab.project_file("scripts", name)
+    want = [l.strip() for l in block.split("\n") if l.strip()]
+    have = [l.strip() for l in file.read_text().split("\n") if l.strip()]
+    ok = any(have[i:i + len(want)] == want for i in range(len(have)))
+    lab.say(f"{tag}: the lines in {name} as typed: {ok}")
+    if not ok:
+        (r.out / f"{tag}-{name}").write_text(file.read_text())
+    return ok
+
+
+def type_after(r, lab, name, block, after, tag):
+    """The page's "click at the end of the line that starts ...": types the lines there, saves, and says whether the file holds them."""
+    ed = r.ed
+    file = lab.project_file("scripts", name)
+    lines = file.read_text().split("\n")
+    at = next((i for i, l in enumerate(lines) if l.strip().startswith(after)), None)
+    if at is None:
+        r.gap(tag, f"a line starting '{after}'", f"not in {name}")
+        return False
+    open_code(r, lab, name, tag)
+    ed.settle(20)
+    ed.click_at(900, 600)
+    ed.settle(8)
+    ed.key("Home", "ctrl")
+    for _ in range(at):
+        ed.key("Down")
+    ed.key("End")
+    ed.settle(5)
+    for line in block.split("\n"):
+        ed.key("Return")
+        ed.type(line)
+    ed.settle(20)
+    r.shot(tag)
+    ed.key("s", "ctrl")
+    ed.settle(90)
     want = [l.strip() for l in block.split("\n") if l.strip()]
     have = [l.strip() for l in file.read_text().split("\n") if l.strip()]
     ok = any(have[i:i + len(want)] == want for i in range(len(have)))
@@ -3894,7 +4096,7 @@ def lesson6(r):
     (r.out / "facts.json").write_text(json.dumps(lab.facts, indent=1))
 
 
-LESSONS = {"0": lesson0, "1": lesson1, "1b": lesson1b, "B": lessonB, "K": lessonK, "T": lessonT, "2d": lesson2d, "3": lesson3, "L1": lessonL1, "D1": lessonD1, "D2": lessonD2, "D3": lessonD3, "B40": lessonB40, "C40": lessonC40, "G49": lessonG49, "F1": lesson1_full, "D0": lesson0d, "D0N": lesson0d_nocode, "S2": lessonS2, "S3": lessonS3, "S4": lessonS4, "G72": lessonG72, "G83": lessonG83, "0E": lesson0e, "0F": lesson0f, "0FN": lesson0f_nocode, "0FB": lesson0f_both, "0FC": lesson0f_camera, "0CF": lesson0c_file, "PICK": lessonPick, "C61": lesson0c_rest, "B61F": lesson0b_rest, "B61P": lesson0b_physics, "G97": lessonG97, "S5": lessonS5, "HUD": lessonHUD, "N1": lessonN1, "N3": lessonN3, "N2": lessonN2, "N4": lessonN4, "L6": lesson6}
+LESSONS = {"0": lesson0, "1": lesson1, "1b": lesson1b, "B": lessonB, "K": lessonK, "T": lessonT, "2d": lesson2d, "3": lesson3, "L1": lessonL1, "D1": lessonD1, "D2": lessonD2, "D3": lessonD3, "B40": lessonB40, "C40": lessonC40, "G49": lessonG49, "F1": lesson1_full, "D0": lesson0d, "D0N": lesson0d_nocode, "S2": lessonS2, "S3": lessonS3, "S4": lessonS4, "G72": lessonG72, "G83": lessonG83, "0E": lesson0e, "0F": lesson0f, "0FN": lesson0f_nocode, "0FB": lesson0f_both, "0FC": lesson0f_camera, "0G": lesson0g, "0CF": lesson0c_file, "PICK": lessonPick, "C61": lesson0c_rest, "B61F": lesson0b_rest, "B61P": lesson0b_physics, "G97": lessonG97, "S5": lessonS5, "HUD": lessonHUD, "N1": lessonN1, "N3": lessonN3, "N2": lessonN2, "N4": lessonN4, "L6": lesson6}
 
 
 def pick_port(low=7600, high=7899):

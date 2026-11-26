@@ -1,6 +1,6 @@
 # Lesson 0f: an enemy that chases you
 
-**Needs build 62 or newer** for the part without code (taking a **Script** part off stops it, and **Player control** brings a camera); the script part works from build 58 (`physics.setPosition`). **[proven]** on a step means: on 2026-11-26 a test that points, clicks and types inside the build 59 editor (not with a physical mouse), on a hidden screen, did it and its pictures were looked at; the whole lesson was run again that way on build 62 the same day, with both routes. **[theory]** means nobody has done it that way. The colour pick of the red ball was done the same way on build 61, by clicking in the picker (the build 59 pictures were taken without it, so in them the enemy is blue).
+**Needs build 63 or newer** for the part without code (taking a **Script** part off stops it and lets go of the camera, and **Player control** brings a camera of its own); the script part works from build 58 (`physics.setPosition`). **[proven]** on a step means: on 2026-11-26 a test that points, clicks and types inside the build 59 editor (not with a physical mouse), on a hidden screen, did it and its pictures were looked at; the whole lesson was run again that way on build 62 the same day, with both routes, and the part without code again on build 63. **[theory]** means nobody has done it that way. The colour pick of the red ball was done the same way on build 61, by clicking in the picker (the build 59 pictures were taken without it, so in them the enemy is blue).
 
 You start where [Lesson 0e](lesson-0e-goal-and-score.md) ended: your cube, five coins, a counter and a goal. You add a red ball that rolls after you: first without code, then the same with a script that also sends you back to the start when the ball touches you. Time: about 30 minutes.
 
@@ -14,7 +14,7 @@ You start where [Lesson 0e](lesson-0e-goal-and-score.md) ended: your cube, five 
 | **Distance** | How far apart two things are, in metres. |
 | **Normalized** | The same direction with a length of 1: "which way", without "how far". |
 
-## Without code (build 62 and newer)
+## Without code (build 63 and newer)
 
 The **Chase** part walks the ball towards the player, so first your cube has to be a **player**.
 
@@ -23,7 +23,7 @@ The **Chase** part walks the ball towards the player, so first your cube has to 
 If your cube already has **Player control** (the "Without code" part of [Lesson 0d](lesson-0d-make-the-cube-a-player.md)), go to step 3.
 
 1. **[proven]** In the **Scene** view click **Cube** in the Scene list. If its **Components** show **Script** (Lesson 0d's), click the bin button beside **Script**. The script's file stays in the project, but it no longer drives the cube.
-2. **[proven]** Click **Add component** and choose **Player control**. The editor adds **Follow camera** too and says so at the bottom of the window. Then let go of Lesson 0d's camera: in the bottom panel click the **Scripts (Lua)** tab and press **Reload all**. Lesson 0d's script was holding the camera still, and it keeps holding it until the scripts are loaded again (editor gap G102).
+2. **[proven]** Click **Add component** and choose **Player control**. The editor adds **Follow camera** too and says so at the bottom of the window.
 
 ### Coins and the goal are for the player only
 

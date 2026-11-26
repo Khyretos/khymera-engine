@@ -34,6 +34,7 @@ The idea of one Markdown file for the contents comes from mdBook's SUMMARY.md (h
 - [Lesson 0d: make the cube a player](lesson-0d-make-the-cube-a-player.md)
 - [Lesson 0e: add a goal and a score](lesson-0e-goal-and-score.md)
 - [Lesson 0f: an enemy that chases you](lesson-0f-enemy-that-chases-you.md)
+- [Lesson 0g: a moving platform and background sound](lesson-0g-moving-platform-and-sound.md)
 - [Lesson 1 (coding): the 3D base from nothing](lesson-1-3d-base.md)
 - [Lesson 2 (coding): a dungeon from above](lesson-2-top-down.md)
 - [Lesson 3 (coding): the dungeon on the diagonal](lesson-3-isometric.md)
