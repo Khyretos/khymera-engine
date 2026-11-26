@@ -138,7 +138,7 @@ ShadingRatePass::ShadingRatePass(VulkanDevice& device) : m_device(device), m_tex
         ii.usage = VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT;
         ii.samples = VK_SAMPLE_COUNT_1_BIT;
         VmaAllocationCreateInfo aci{};
-        aci.usage = VMA_MEMORY_USAGE_GPU_ONLY;
+        aci.usage = VMA_MEMORY_USAGE_AUTO_PREFER_DEVICE;
         VK_CHECK(vmaCreateImage(device.allocator(), &ii, &aci, &m_dummy, &m_dummyAlloc, nullptr));
         VkImageViewCreateInfo vi{};
         vi.sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO;
@@ -147,7 +147,7 @@ ShadingRatePass::ShadingRatePass(VulkanDevice& device) : m_device(device), m_tex
         vi.format = ii.format;
         vi.subresourceRange = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1 };
         VK_CHECK(vkCreateImageView(dev, &vi, nullptr, &m_dummyView));
-        m_dummyBuffer = std::make_unique<Buffer>(device, 4, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, VMA_MEMORY_USAGE_GPU_ONLY);
+        m_dummyBuffer = std::make_unique<Buffer>(device, 4, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, BufferMemory::Device);
         submitNow(device, [&](VkCommandBuffer cmd) {
             imageBarrier(cmd, m_dummy, VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, 0,
                          VK_PIPELINE_STAGE_TRANSFER_BIT, VK_ACCESS_TRANSFER_WRITE_BIT);
@@ -196,7 +196,7 @@ void ShadingRatePass::makeImage(VkExtent2D tiles, VkImageUsageFlags usage, VkIma
     ii.usage = usage;
     ii.samples = VK_SAMPLE_COUNT_1_BIT;
     VmaAllocationCreateInfo ai{};
-    ai.usage = VMA_MEMORY_USAGE_GPU_ONLY;
+    ai.usage = VMA_MEMORY_USAGE_AUTO_PREFER_DEVICE;
     VK_CHECK(vmaCreateImage(m_device.allocator(), &ii, &ai, &image, &alloc, nullptr));
     VkImageViewCreateInfo vi{};
     vi.sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO;
@@ -248,7 +248,7 @@ void ShadingRatePass::record(VkCommandBuffer cmd, uint32_t frame, const Frame& f
     const size_t cells = size_t(s.tiles.width) * s.tiles.height;
     if (f.stats && s.readbackCapacity < cells) {
         // This slot's last frame is finished (its fence): its old buffer can go now.
-        s.readback = std::make_unique<Buffer>(m_device, cells * sizeof(uint32_t), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, VMA_MEMORY_USAGE_GPU_TO_CPU);
+        s.readback = std::make_unique<Buffer>(m_device, cells * sizeof(uint32_t), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, BufferMemory::Readback);
         s.readbackCapacity = cells;
     }
     const bool stats = f.stats && s.readback;

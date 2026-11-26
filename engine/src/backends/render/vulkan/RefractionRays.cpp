@@ -52,7 +52,7 @@ RefractionRays::RefractionRays(VulkanDevice& device) : m_device(device) {
     ai.pSetLayouts = layouts.data();
     VK_CHECK(vkAllocateDescriptorSets(dev, &ai, m_sets));
     for (Slot& slot : m_slots)
-        slot.params = std::make_unique<Buffer>(m_device, sizeof(RayParams), VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT, VMA_MEMORY_USAGE_CPU_TO_GPU);
+        slot.params = std::make_unique<Buffer>(m_device, sizeof(RayParams), VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT, BufferMemory::Upload);
 }
 
 RefractionRays::~RefractionRays() {
@@ -72,7 +72,7 @@ VkDescriptorSet RefractionRays::update(uint32_t frame, const RayScene& scene, co
     if (!slot.materials || slot.materialCapacity < count) {
         slot.materialCapacity = std::max<size_t>(64, count * 2);
         slot.materials = std::make_unique<Buffer>(m_device, slot.materialCapacity * sizeof(RayMaterial), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT,
-                                                  VMA_MEMORY_USAGE_CPU_TO_GPU);
+                                                  BufferMemory::Upload);
     }
     if (!materials.empty()) slot.materials->upload(materials.data(), materials.size() * sizeof(RayMaterial));
     const RayParams params{ viewToWorld, glm::vec4(glm::normalize(sunDirection), 0.0f), glm::vec4(sunColor, 0.0f),

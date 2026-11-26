@@ -71,10 +71,10 @@ ClusterLightPass::ClusterLightPass(VulkanDevice& device, const ClusterGrid& grid
     const VkDeviceSize cells = static_cast<VkDeviceSize>(m_grid.x) * m_grid.y * m_grid.z;
     for (uint32_t s = 0; s < n; ++s) {
         Slot& slot = m_slots[s];
-        slot.lights = std::make_unique<Buffer>(m_device, kMaxLights * sizeof(GpuLight), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, VMA_MEMORY_USAGE_CPU_TO_GPU);
-        slot.counts = std::make_unique<Buffer>(m_device, cells * sizeof(uint32_t), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, VMA_MEMORY_USAGE_GPU_ONLY);
+        slot.lights = std::make_unique<Buffer>(m_device, kMaxLights * sizeof(GpuLight), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, BufferMemory::Upload);
+        slot.counts = std::make_unique<Buffer>(m_device, cells * sizeof(uint32_t), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, BufferMemory::Device);
         slot.indices = std::make_unique<Buffer>(m_device, cells * m_grid.maxPerCluster * sizeof(uint32_t), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT,
-                                                VMA_MEMORY_USAGE_GPU_ONLY);
+                                                BufferMemory::Device);
         const std::array<VkDescriptorBufferInfo, 3> info{ { { slot.lights->handle(), 0, VK_WHOLE_SIZE },
                                                             { slot.counts->handle(), 0, VK_WHOLE_SIZE },
                                                             { slot.indices->handle(), 0, VK_WHOLE_SIZE } } };

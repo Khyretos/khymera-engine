@@ -78,7 +78,7 @@ DofPass::DofPass(VulkanDevice& device) : m_device(device) {
     ai.pSetLayouts = layouts.data();
     VK_CHECK(vkAllocateDescriptorSets(dev, &ai, m_sets));
 
-    m_focus = std::make_unique<Buffer>(device, 16, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT, VMA_MEMORY_USAGE_GPU_ONLY);
+    m_focus = std::make_unique<Buffer>(device, 16, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT, BufferMemory::Device);
 }
 
 DofPass::~DofPass() {
@@ -138,7 +138,7 @@ void DofPass::makeImage(Image& out, VkExtent2D extent) {
     ii.samples = VK_SAMPLE_COUNT_1_BIT;
     ii.sharingMode = VK_SHARING_MODE_EXCLUSIVE;
     VmaAllocationCreateInfo ai{};
-    ai.usage = VMA_MEMORY_USAGE_GPU_ONLY;
+    ai.usage = VMA_MEMORY_USAGE_AUTO_PREFER_DEVICE;
     VK_CHECK(vmaCreateImage(m_device.allocator(), &ii, &ai, &out.image, &out.alloc, nullptr));
     VkImageViewCreateInfo vi{};
     vi.sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO;

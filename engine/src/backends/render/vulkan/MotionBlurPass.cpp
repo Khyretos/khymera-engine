@@ -119,7 +119,7 @@ void MotionBlurPass::ensureImage(VkExtent2D extent) {
     ii.samples = VK_SAMPLE_COUNT_1_BIT;
     ii.sharingMode = VK_SHARING_MODE_EXCLUSIVE;
     VmaAllocationCreateInfo ai{};
-    ai.usage = VMA_MEMORY_USAGE_GPU_ONLY;
+    ai.usage = VMA_MEMORY_USAGE_AUTO_PREFER_DEVICE;
     VK_CHECK(vmaCreateImage(m_device.allocator(), &ii, &ai, &m_result.image, &m_result.alloc, nullptr));
     VkImageViewCreateInfo vi{};
     vi.sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO;

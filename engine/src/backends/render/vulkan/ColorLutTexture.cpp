@@ -23,7 +23,7 @@ ColorLutTexture::ColorLutTexture(VulkanDevice& device, const ColorLut& lut) : m_
         half.push_back(glm::packHalf1x16(v.b));
         half.push_back(glm::packHalf1x16(1.0f));
     }
-    auto staging = std::make_shared<Buffer>(device, half.size() * sizeof(uint16_t), VK_BUFFER_USAGE_TRANSFER_SRC_BIT, VMA_MEMORY_USAGE_CPU_ONLY);
+    auto staging = std::make_shared<Buffer>(device, half.size() * sizeof(uint16_t), VK_BUFFER_USAGE_TRANSFER_SRC_BIT, BufferMemory::Staging);
     staging->upload(half.data(), half.size() * sizeof(uint16_t));
 
     VkImageCreateInfo ii{};
@@ -38,7 +38,7 @@ ColorLutTexture::ColorLutTexture(VulkanDevice& device, const ColorLut& lut) : m_
     ii.usage = VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT;
     ii.samples = VK_SAMPLE_COUNT_1_BIT;
     VmaAllocationCreateInfo ai{};
-    ai.usage = VMA_MEMORY_USAGE_GPU_ONLY;
+    ai.usage = VMA_MEMORY_USAGE_AUTO_PREFER_DEVICE;
     VK_CHECK(vmaCreateImage(device.allocator(), &ii, &ai, &m_image, &m_alloc, nullptr));
 
     VkCommandBufferAllocateInfo cai{};

@@ -231,9 +231,9 @@ BigCrowdModule::Layered BigCrowdModule::makeLayered(const std::vector<std::vecto
     ii.usage = VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT;
     ii.initialLayout = VK_IMAGE_LAYOUT_UNDEFINED;
     VmaAllocationCreateInfo ai{};
-    ai.usage = VMA_MEMORY_USAGE_GPU_ONLY;
+    ai.usage = VMA_MEMORY_USAGE_AUTO_PREFER_DEVICE;
     VK_CHECK(vmaCreateImage(device.allocator(), &ii, &ai, &out.image, &out.alloc, nullptr));
-    Buffer staging(device, std::max<VkDeviceSize>(all.size(), 4), VK_BUFFER_USAGE_TRANSFER_SRC_BIT, VMA_MEMORY_USAGE_CPU_ONLY);
+    Buffer staging(device, std::max<VkDeviceSize>(all.size(), 4), VK_BUFFER_USAGE_TRANSFER_SRC_BIT, BufferMemory::Staging);
     staging.upload(all.data(), all.size());
     std::vector<VkBufferImageCopy> copies;
     for (uint32_t i = 0; i < count; ++i) {
@@ -493,7 +493,7 @@ void BigCrowdModule::init(Application& app) {
         log::get(name())->warn("no crowd shaders ({}): big crowds off", e.what());
         return;
     }
-    for (Frame& f : m_frames) f.readback = std::make_unique<Buffer>(app.device(), 16, VK_BUFFER_USAGE_TRANSFER_DST_BIT, VMA_MEMORY_USAGE_GPU_TO_CPU);
+    for (Frame& f : m_frames) f.readback = std::make_unique<Buffer>(app.device(), 16, VK_BUFFER_USAGE_TRANSFER_DST_BIT, BufferMemory::Readback);
     app.renderer().setExtraObjectMotionWriter(this, [this](const Renderer::ObjectMotionPass& pass) { recordMotion(pass); });
     m_supported = true;
     m_ready = true;
@@ -629,7 +629,7 @@ void BigCrowdModule::shutdown() {
 
 
 void BigCrowdModule::uploadNow(Buffer& to, const void* data, uint64_t bytes) {
-    Buffer staging(m_app->device(), bytes, VK_BUFFER_USAGE_TRANSFER_SRC_BIT, VMA_MEMORY_USAGE_CPU_ONLY);
+    Buffer staging(m_app->device(), bytes, VK_BUFFER_USAGE_TRANSFER_SRC_BIT, BufferMemory::Staging);
     staging.upload(data, bytes);
     submitNow(m_app->device(), [&](VkCommandBuffer cmd) {
         const VkBufferCopy region{ 0, 0, bytes };
@@ -715,9 +715,9 @@ void BigCrowdModule::startPlane(const Plane& plane) {
     retire(m_app->device(), { &m_sims, &m_cellCounts, &m_cellItems, &m_obstacles, &m_obstacleCells });
     const VkBufferUsageFlags storage = VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT;
     const uint32_t cells = m_cellsX * m_cellsZ;
-    m_sims = std::make_unique<Buffer>(m_app->device(), VkDeviceSize(count) * sizeof(GpuSim), storage, VMA_MEMORY_USAGE_GPU_ONLY);
-    m_cellCounts = std::make_unique<Buffer>(m_app->device(), VkDeviceSize(cells) * 4, storage, VMA_MEMORY_USAGE_GPU_ONLY);
-    m_cellItems = std::make_unique<Buffer>(m_app->device(), VkDeviceSize(cells) * m_cellCap * 4, storage, VMA_MEMORY_USAGE_GPU_ONLY);
+    m_sims = std::make_unique<Buffer>(m_app->device(), VkDeviceSize(count) * sizeof(GpuSim), storage, BufferMemory::Device);
+    m_cellCounts = std::make_unique<Buffer>(m_app->device(), VkDeviceSize(cells) * 4, storage, BufferMemory::Device);
+    m_cellItems = std::make_unique<Buffer>(m_app->device(), VkDeviceSize(cells) * m_cellCap * 4, storage, BufferMemory::Device);
     // The things standing in the crowd, and per cell the one whose edge is nearest (within 3 m of it).
     {
         std::vector<glm::vec4> obstacles;
@@ -744,8 +744,8 @@ void BigCrowdModule::startPlane(const Plane& plane) {
                     owner[cell] = static_cast<uint32_t>(k) + 1u;
                 }
         }
-        m_obstacles = std::make_unique<Buffer>(m_app->device(), VkDeviceSize(obstacles.size()) * sizeof(glm::vec4), storage, VMA_MEMORY_USAGE_GPU_ONLY);
-        m_obstacleCells = std::make_unique<Buffer>(m_app->device(), VkDeviceSize(cells) * 4, storage, VMA_MEMORY_USAGE_GPU_ONLY);
+        m_obstacles = std::make_unique<Buffer>(m_app->device(), VkDeviceSize(obstacles.size()) * sizeof(glm::vec4), storage, BufferMemory::Device);
+        m_obstacleCells = std::make_unique<Buffer>(m_app->device(), VkDeviceSize(cells) * 4, storage, BufferMemory::Device);
         uploadNow(*m_obstacles, obstacles.data(), obstacles.size() * sizeof(glm::vec4));
         uploadNow(*m_obstacleCells, owner.data(), owner.size() * 4);
     }
@@ -774,26 +774,26 @@ void BigCrowdModule::ensurePeopleBuffers(uint32_t count, uint32_t passes) {
         retire(device, { &m_agents, &m_prevAgents });
         m_capacity = grow(count, m_capacity, 1024);
         m_agents = std::make_unique<Buffer>(device, VkDeviceSize(m_capacity) * sizeof(CrowdAgentGpu),
-                                            storage | dst | VK_BUFFER_USAGE_TRANSFER_SRC_BIT, VMA_MEMORY_USAGE_GPU_ONLY);
-        m_prevAgents = std::make_unique<Buffer>(device, VkDeviceSize(m_capacity) * sizeof(CrowdAgentGpu), storage | dst, VMA_MEMORY_USAGE_GPU_ONLY);
+                                            storage | dst | VK_BUFFER_USAGE_TRANSFER_SRC_BIT, BufferMemory::Device);
+        m_prevAgents = std::make_unique<Buffer>(device, VkDeviceSize(m_capacity) * sizeof(CrowdAgentGpu), storage | dst, BufferMemory::Device);
     }
     if (passBuffers) {
         retire(device, { &m_counts, &m_cursors, &m_commands, &m_passBuffer, &m_groupFirstBuffer, &m_statsBuffer });
         m_passCapacity = std::max(passes, m_passCapacity);
         const VkDeviceSize counts = VkDeviceSize(m_passCapacity) * kMaxDraws * 4;
-        m_counts = std::make_unique<Buffer>(device, counts, storage | dst, VMA_MEMORY_USAGE_GPU_ONLY);
-        m_cursors = std::make_unique<Buffer>(device, counts, storage | dst, VMA_MEMORY_USAGE_GPU_ONLY);
+        m_counts = std::make_unique<Buffer>(device, counts, storage | dst, BufferMemory::Device);
+        m_cursors = std::make_unique<Buffer>(device, counts, storage | dst, BufferMemory::Device);
         m_commands = std::make_unique<Buffer>(device, VkDeviceSize(m_passCapacity) * kMaxDraws * kCommandStride,
-                                              storage | VK_BUFFER_USAGE_INDIRECT_BUFFER_BIT, VMA_MEMORY_USAGE_GPU_ONLY);
-        m_passBuffer = std::make_unique<Buffer>(device, VkDeviceSize(m_passCapacity) * sizeof(GpuPass), storage | dst, VMA_MEMORY_USAGE_GPU_ONLY);
-        m_groupFirstBuffer = std::make_unique<Buffer>(device, VkDeviceSize(kMaxBodies + 1) * 4, storage | dst, VMA_MEMORY_USAGE_GPU_ONLY);
-        m_statsBuffer = std::make_unique<Buffer>(device, 16, storage | dst | VK_BUFFER_USAGE_TRANSFER_SRC_BIT, VMA_MEMORY_USAGE_GPU_ONLY);
+                                              storage | VK_BUFFER_USAGE_INDIRECT_BUFFER_BIT, BufferMemory::Device);
+        m_passBuffer = std::make_unique<Buffer>(device, VkDeviceSize(m_passCapacity) * sizeof(GpuPass), storage | dst, BufferMemory::Device);
+        m_groupFirstBuffer = std::make_unique<Buffer>(device, VkDeviceSize(kMaxBodies + 1) * 4, storage | dst, BufferMemory::Device);
+        m_statsBuffer = std::make_unique<Buffer>(device, 16, storage | dst | VK_BUFFER_USAGE_TRANSFER_SRC_BIT, BufferMemory::Device);
     }
     if (visible) {
         retire(device, { &m_visible });
         const uint64_t need = uint64_t(m_capacity) * m_passCapacity;
         m_visibleCapacity = static_cast<uint32_t>(std::min<uint64_t>(need, 0xFFFFFFFFull));
-        m_visible = std::make_unique<Buffer>(device, VkDeviceSize(m_visibleCapacity) * 4, storage, VMA_MEMORY_USAGE_GPU_ONLY);
+        m_visible = std::make_unique<Buffer>(device, VkDeviceSize(m_visibleCapacity) * 4, storage, BufferMemory::Device);
     }
     m_setsStale = true;
 }
@@ -1011,7 +1011,7 @@ void BigCrowdModule::computeEveryFrame(const ComputeContext& ctx) {
             if (f.staging) m_app->retire(std::move(f.staging));
             f.stagingCapacity = grow(m_count, f.stagingCapacity, 1024);
             f.staging = std::make_unique<Buffer>(m_app->device(), VkDeviceSize(f.stagingCapacity) * sizeof(CrowdAgentGpu), VK_BUFFER_USAGE_TRANSFER_SRC_BIT,
-                                                 VMA_MEMORY_USAGE_CPU_TO_GPU);
+                                                 BufferMemory::Upload);
         }
         f.staging->upload(m_upload.data(), agentBytes);
         vkCmdCopyBuffer(cmd, f.staging->handle(), m_agents->handle(), 1, &whole);

@@ -51,7 +51,7 @@ struct Fsr3Upscaler::Impl {
             ii.usage = kSharedUsage;
             ii.samples = VK_SAMPLE_COUNT_1_BIT;
             VmaAllocationCreateInfo ai{};
-            ai.usage = VMA_MEMORY_USAGE_GPU_ONLY;
+            ai.usage = VMA_MEMORY_USAGE_AUTO_PREFER_DEVICE;
             if (vmaCreateImage(device.allocator(), &ii, &ai, &shared[i].image, &shared[i].alloc, nullptr) != VK_SUCCESS) shared[i] = Shared{};
         }
         sharedFresh = true;

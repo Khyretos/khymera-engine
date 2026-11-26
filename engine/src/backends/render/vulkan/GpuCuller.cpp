@@ -144,20 +144,20 @@ void GpuCuller::ensureCapacity(uint32_t slots, uint32_t passes) {
     const VkBufferUsageFlags storage = VK_BUFFER_USAGE_STORAGE_BUFFER_BIT;
     const VkBufferUsageFlags dst = VK_BUFFER_USAGE_TRANSFER_DST_BIT;
     if (newPool) {
-        m_slotBuffer = std::make_unique<Buffer>(m_device, VkDeviceSize(m_slotCapacity) * sizeof(GpuCullSlot), storage | dst, VMA_MEMORY_USAGE_GPU_ONLY);
+        m_slotBuffer = std::make_unique<Buffer>(m_device, VkDeviceSize(m_slotCapacity) * sizeof(GpuCullSlot), storage | dst, BufferMemory::Device);
         m_lods = std::make_unique<Buffer>(m_device, VkDeviceSize(m_slotCapacity) * kLodStateBytes, storage | dst | VK_BUFFER_USAGE_TRANSFER_SRC_BIT, // KKE_LOD_DUMP reads it back
-                                         VMA_MEMORY_USAGE_GPU_ONLY);
+                                         BufferMemory::Device);
     }
-    m_counts = std::make_unique<Buffer>(m_device, VkDeviceSize(m_countCapacity) * 4, storage | dst, VMA_MEMORY_USAGE_GPU_ONLY);
-    m_cursors = std::make_unique<Buffer>(m_device, VkDeviceSize(m_countCapacity) * 4, storage | dst, VMA_MEMORY_USAGE_GPU_ONLY);
+    m_counts = std::make_unique<Buffer>(m_device, VkDeviceSize(m_countCapacity) * 4, storage | dst, BufferMemory::Device);
+    m_cursors = std::make_unique<Buffer>(m_device, VkDeviceSize(m_countCapacity) * 4, storage | dst, BufferMemory::Device);
     m_out = std::make_unique<Buffer>(m_device, VkDeviceSize(m_instanceCapacity) * kInstanceStride, storage | VK_BUFFER_USAGE_VERTEX_BUFFER_BIT,
-                                     VMA_MEMORY_USAGE_GPU_ONLY);
+                                     BufferMemory::Device);
     m_commands = std::make_unique<Buffer>(m_device, VkDeviceSize(m_drawCapacity) * kCommandStride, storage | VK_BUFFER_USAGE_INDIRECT_BUFFER_BIT,
-                                          VMA_MEMORY_USAGE_GPU_ONLY);
+                                          BufferMemory::Device);
     for (Frame& f : m_frames) {
-        f.views = std::make_unique<Buffer>(m_device, VkDeviceSize(m_passCapacity) * sizeof(GpuView), storage, VMA_MEMORY_USAGE_CPU_TO_GPU);
-        f.groups = std::make_unique<Buffer>(m_device, VkDeviceSize(m_groupCapacity) * sizeof(glm::uvec2), storage, VMA_MEMORY_USAGE_CPU_TO_GPU);
-        f.draws = std::make_unique<Buffer>(m_device, VkDeviceSize(m_drawCapacity) * sizeof(glm::uvec4), storage, VMA_MEMORY_USAGE_CPU_TO_GPU);
+        f.views = std::make_unique<Buffer>(m_device, VkDeviceSize(m_passCapacity) * sizeof(GpuView), storage, BufferMemory::Upload);
+        f.groups = std::make_unique<Buffer>(m_device, VkDeviceSize(m_groupCapacity) * sizeof(glm::uvec2), storage, BufferMemory::Upload);
+        f.draws = std::make_unique<Buffer>(m_device, VkDeviceSize(m_drawCapacity) * sizeof(glm::uvec4), storage, BufferMemory::Upload);
         f.layoutVersion = ~0ull;
     }
     if (newPool) {
@@ -242,7 +242,7 @@ void GpuCuller::record(VkCommandBuffer cmd, uint32_t frame, GpuCullSlots& slots,
         if (!f.staging || f.stagingCapacity < n) {
             f.stagingCapacity = grow(n, f.stagingCapacity, 256);
             f.staging = std::make_unique<Buffer>(m_device, VkDeviceSize(f.stagingCapacity) * sizeof(GpuCullSlot), VK_BUFFER_USAGE_TRANSFER_SRC_BIT,
-                                                 VMA_MEMORY_USAGE_CPU_TO_GPU);
+                                                 BufferMemory::Upload);
         }
         std::vector<GpuCullSlot> data(n);
         std::vector<VkBufferCopy> regions;
@@ -335,7 +335,7 @@ void GpuCuller::record(VkCommandBuffer cmd, uint32_t frame, GpuCullSlots& slots,
         // A copy of this frame's level state, read back once this frame slot comes round again.
         m_lodDumpWanted = false;
         const VkDeviceSize bytes = VkDeviceSize(slots.size()) * kLodStateBytes;
-        m_lodDump = std::make_unique<Buffer>(m_device, bytes, VK_BUFFER_USAGE_TRANSFER_DST_BIT, VMA_MEMORY_USAGE_GPU_TO_CPU);
+        m_lodDump = std::make_unique<Buffer>(m_device, bytes, VK_BUFFER_USAGE_TRANSFER_DST_BIT, BufferMemory::Readback);
         barrier(cmd, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, VK_ACCESS_SHADER_WRITE_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_ACCESS_TRANSFER_READ_BIT);
         const VkBufferCopy region{ 0, 0, bytes };
         vkCmdCopyBuffer(cmd, m_lods->handle(), m_lodDump->handle(), 1, &region);

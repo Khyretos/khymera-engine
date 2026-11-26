@@ -316,7 +316,7 @@ VirtualTexture::VirtualTexture(Application& app, uint32_t pages, size_t cacheByt
     m_cache = std::make_unique<vt::PageCache>(slots, m_layout);
 
     VmaAllocationCreateInfo gpuOnly{};
-    gpuOnly.usage = VMA_MEMORY_USAGE_GPU_ONLY;
+    gpuOnly.usage = VMA_MEMORY_USAGE_AUTO_PREFER_DEVICE;
     VkImageCreateInfo ii{};
     ii.sType = VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO;
     ii.imageType = VK_IMAGE_TYPE_2D;
@@ -390,11 +390,11 @@ VirtualTexture::VirtualTexture(Application& app, uint32_t pages, size_t cacheByt
     const VkDeviceSize feedbackBytes = m_feedbackWords * sizeof(uint32_t);
     m_feedback = std::make_unique<Buffer>(device, feedbackBytes,
                                           VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_SRC_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT,
-                                          VMA_MEMORY_USAGE_GPU_ONLY);
+                                          BufferMemory::Device);
     const VkDeviceSize tableBytes = m_layout.totalPages() * sizeof(uint32_t);
     for (int i = 0; i < Renderer::kMaxFramesInFlight; ++i) {
-        m_readback.push_back(std::make_unique<Buffer>(device, feedbackBytes, VK_BUFFER_USAGE_TRANSFER_DST_BIT, VMA_MEMORY_USAGE_GPU_TO_CPU));
-        m_staging.push_back(std::make_unique<Buffer>(device, tableBytes, VK_BUFFER_USAGE_TRANSFER_SRC_BIT, VMA_MEMORY_USAGE_CPU_ONLY));
+        m_readback.push_back(std::make_unique<Buffer>(device, feedbackBytes, VK_BUFFER_USAGE_TRANSFER_DST_BIT, BufferMemory::Readback));
+        m_staging.push_back(std::make_unique<Buffer>(device, tableBytes, VK_BUFFER_USAGE_TRANSFER_SRC_BIT, BufferMemory::Staging));
     }
     m_readbackFull.assign(m_readback.size(), false);
     m_wantedBits.assign(m_feedbackWords, 0u);

@@ -56,7 +56,7 @@ RayScene::Structure RayScene::makeStructure(VkAccelerationStructureTypeKHR type,
     Structure s;
     s.buffer = std::make_unique<Buffer>(m_device, size,
                                         VK_BUFFER_USAGE_ACCELERATION_STRUCTURE_STORAGE_BIT_KHR | VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT,
-                                        VMA_MEMORY_USAGE_GPU_ONLY);
+                                        BufferMemory::Device);
     VkAccelerationStructureCreateInfoKHR ci{};
     ci.sType = VK_STRUCTURE_TYPE_ACCELERATION_STRUCTURE_CREATE_INFO_KHR;
     ci.buffer = s.buffer->handle();
@@ -91,9 +91,9 @@ RayScene::Geometry RayScene::addTriangles(const std::vector<glm::vec3>& position
     if (shaded) usage |= VK_BUFFER_USAGE_STORAGE_BUFFER_BIT;
     // Host-visible, written now (no copy to wait for); the build reads them in the next build().
     const VkDeviceSize vertexBytes = shaded ? data.size() * sizeof(glm::vec3) : positions.size() * sizeof(glm::vec3);
-    auto vertices = std::make_unique<Buffer>(m_device, vertexBytes, usage, VMA_MEMORY_USAGE_CPU_TO_GPU);
+    auto vertices = std::make_unique<Buffer>(m_device, vertexBytes, usage, BufferMemory::Upload);
     vertices->upload(shaded ? static_cast<const void*>(data.data()) : static_cast<const void*>(positions.data()), vertexBytes);
-    auto index = std::make_unique<Buffer>(m_device, indices.size() * sizeof(uint32_t), usage, VMA_MEMORY_USAGE_CPU_TO_GPU);
+    auto index = std::make_unique<Buffer>(m_device, indices.size() * sizeof(uint32_t), usage, BufferMemory::Upload);
     index->upload(indices.data(), indices.size() * sizeof(uint32_t));
 
     VkAccelerationStructureGeometryKHR g{};
@@ -119,7 +119,7 @@ RayScene::Geometry RayScene::addTriangles(const std::vector<glm::vec3>& position
 
     Structure s = makeStructure(VK_ACCELERATION_STRUCTURE_TYPE_BOTTOM_LEVEL_KHR, sizes.accelerationStructureSize);
     s.scratch = std::make_unique<Buffer>(m_device, sizes.buildScratchSize + m_scratchAlign,
-                                         VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT, VMA_MEMORY_USAGE_GPU_ONLY);
+                                         VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT, BufferMemory::Device);
     s.stride = stride;
     s.vertexCount = static_cast<uint32_t>(positions.size());
     s.indexCount = static_cast<uint32_t>(indices.size());
@@ -203,7 +203,7 @@ RayScene::Geometry RayScene::addDynamic(VkDeviceAddress vertices, uint32_t strid
     Structure s = makeStructure(VK_ACCELERATION_STRUCTURE_TYPE_BOTTOM_LEVEL_KHR, sizes.accelerationStructureSize);
     // One scratch big enough to build it and, later, to update it.
     s.scratch = std::make_unique<Buffer>(m_device, std::max(sizes.buildScratchSize, sizes.updateScratchSize) + m_scratchAlign,
-                                         VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT, VMA_MEMORY_USAGE_GPU_ONLY);
+                                         VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT, BufferMemory::Device);
     s.dynamic = true;
     s.stride = stride;
     s.vertexCount = vertexCount;
@@ -346,7 +346,7 @@ void RayScene::growTop(Top& top, uint32_t count) {
     }
     top.capacity = std::max<uint32_t>(64, std::max(count, top.capacity * 2));
     top.instances = std::make_unique<Buffer>(m_device, top.capacity * sizeof(VkAccelerationStructureInstanceKHR), kInput,
-                                             VMA_MEMORY_USAGE_CPU_TO_GPU);
+                                             BufferMemory::Upload);
     VkAccelerationStructureGeometryKHR g{};
     g.sType = VK_STRUCTURE_TYPE_ACCELERATION_STRUCTURE_GEOMETRY_KHR;
     g.geometryType = VK_GEOMETRY_TYPE_INSTANCES_KHR;
@@ -363,7 +363,7 @@ void RayScene::growTop(Top& top, uint32_t count) {
     vkGetAccelerationStructureBuildSizesKHR(m_device.device(), VK_ACCELERATION_STRUCTURE_BUILD_TYPE_DEVICE_KHR, &build, &top.capacity, &sizes);
     top.buffer = std::make_unique<Buffer>(m_device, sizes.accelerationStructureSize,
                                           VK_BUFFER_USAGE_ACCELERATION_STRUCTURE_STORAGE_BIT_KHR | VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT,
-                                          VMA_MEMORY_USAGE_GPU_ONLY);
+                                          BufferMemory::Device);
     VkAccelerationStructureCreateInfoKHR ci{};
     ci.sType = VK_STRUCTURE_TYPE_ACCELERATION_STRUCTURE_CREATE_INFO_KHR;
     ci.buffer = top.buffer->handle();
@@ -372,7 +372,7 @@ void RayScene::growTop(Top& top, uint32_t count) {
     VK_CHECK(vkCreateAccelerationStructureKHR(m_device.device(), &ci, nullptr, &top.handle));
     top.scratch = std::make_unique<Buffer>(m_device, sizes.buildScratchSize + m_scratchAlign,
                                            VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT,
-                                           VMA_MEMORY_USAGE_GPU_ONLY);
+                                           BufferMemory::Device);
 }
 
 void RayScene::build(VkCommandBuffer cmd, uint32_t slot) {

@@ -90,7 +90,7 @@ ShadowRayPass::ShadowRayPass(VulkanDevice& device, bool software) : m_device(dev
     ai.pSetLayouts = layouts.data();
     VK_CHECK(vkAllocateDescriptorSets(dev, &ai, m_sets));
     for (Slot& slot : m_slots)
-        slot.params = std::make_unique<Buffer>(m_device, sizeof(RayParams), VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT, VMA_MEMORY_USAGE_CPU_TO_GPU);
+        slot.params = std::make_unique<Buffer>(m_device, sizeof(RayParams), VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT, BufferMemory::Upload);
     if (const char* timing = std::getenv("KKE_SHADOW_RAY_TIMING"); timing && timing[0] == '1') {
         VkPhysicalDeviceProperties props{};
         vkGetPhysicalDeviceProperties(device.physicalDevice(), &props);
@@ -167,7 +167,7 @@ void ShadowRayPass::prepare(VkExtent2D sceneExtent) {
     ii.samples = VK_SAMPLE_COUNT_1_BIT;
     ii.sharingMode = VK_SHARING_MODE_EXCLUSIVE;
     VmaAllocationCreateInfo ai{};
-    ai.usage = VMA_MEMORY_USAGE_GPU_ONLY;
+    ai.usage = VMA_MEMORY_USAGE_AUTO_PREFER_DEVICE;
     VK_CHECK(vmaCreateImage(m_device.allocator(), &ii, &ai, &m_image.image, &m_image.alloc, nullptr));
     VkImageViewCreateInfo vi{};
     vi.sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO;
@@ -194,7 +194,7 @@ void ShadowRayPass::record(VkCommandBuffer cmd, uint32_t frame, const VulkanRend
     if (!slot.materials || slot.materialCapacity < count) {
         slot.materialCapacity = std::max<size_t>(64, count * 2);
         slot.materials = std::make_unique<Buffer>(m_device, slot.materialCapacity * sizeof(RayMaterial), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT,
-                                                  VMA_MEMORY_USAGE_CPU_TO_GPU);
+                                                  BufferMemory::Upload);
     }
     if (!materials.empty()) slot.materials->upload(materials.data(), materials.size() * sizeof(RayMaterial));
     const RayParams params{ rays.viewToWorld, glm::vec4(glm::normalize(rays.sunDirection), 0.0f), glm::vec4(rays.sunColor, 0.0f),

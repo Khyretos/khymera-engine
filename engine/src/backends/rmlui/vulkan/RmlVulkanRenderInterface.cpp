@@ -261,7 +261,7 @@ RmlVulkanRenderInterface::CompiledTexture RmlVulkanRenderInterface::createTextur
     VkDeviceSize dataSize = static_cast<VkDeviceSize>(width) * height * 4;
 
     // --- Staging buffer with the raw pixel data ---
-    Buffer staging(m_device, dataSize, VK_BUFFER_USAGE_TRANSFER_SRC_BIT, VMA_MEMORY_USAGE_CPU_ONLY);
+    Buffer staging(m_device, dataSize, VK_BUFFER_USAGE_TRANSFER_SRC_BIT, BufferMemory::Staging);
     staging.upload(pixels, dataSize);
 
     // --- The actual sampled image ---
@@ -279,7 +279,7 @@ RmlVulkanRenderInterface::CompiledTexture RmlVulkanRenderInterface::createTextur
     imageInfo.sharingMode = VK_SHARING_MODE_EXCLUSIVE;
 
     VmaAllocationCreateInfo allocInfo{};
-    allocInfo.usage = VMA_MEMORY_USAGE_GPU_ONLY;
+    allocInfo.usage = VMA_MEMORY_USAGE_AUTO_PREFER_DEVICE;
     VK_CHECK(vmaCreateImage(m_device.allocator(), &imageInfo, &allocInfo, &texture.image, &texture.allocation, nullptr));
 
     // --- One-time command buffer: transition -> copy -> transition ---
@@ -453,9 +453,9 @@ Rml::CompiledGeometryHandle RmlVulkanRenderInterface::CompileGeometry(
     // CPU sat through the whole previous frame's GPU work.
     const VkDeviceSize vertexBytes = sizeof(Rml::Vertex) * vertices.size();
     const VkDeviceSize indexBytes = sizeof(int) * indices.size();
-    geometry->vertexBuffer = std::make_unique<Buffer>(m_device, vertexBytes, VK_BUFFER_USAGE_VERTEX_BUFFER_BIT, VMA_MEMORY_USAGE_CPU_TO_GPU);
+    geometry->vertexBuffer = std::make_unique<Buffer>(m_device, vertexBytes, VK_BUFFER_USAGE_VERTEX_BUFFER_BIT, BufferMemory::Upload);
     geometry->vertexBuffer->upload(vertices.data(), vertexBytes);
-    geometry->indexBuffer = std::make_unique<Buffer>(m_device, indexBytes, VK_BUFFER_USAGE_INDEX_BUFFER_BIT, VMA_MEMORY_USAGE_CPU_TO_GPU);
+    geometry->indexBuffer = std::make_unique<Buffer>(m_device, indexBytes, VK_BUFFER_USAGE_INDEX_BUFFER_BIT, BufferMemory::Upload);
     geometry->indexBuffer->upload(indices.data(), indexBytes);
 
     uintptr_t handle = m_nextGeometryHandle++;

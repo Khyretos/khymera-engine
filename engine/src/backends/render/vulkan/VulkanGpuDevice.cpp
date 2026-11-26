@@ -42,9 +42,9 @@ std::unique_ptr<Buffer> VulkanGpuDevice::createBuffer(const BufferDesc& desc, co
         made = std::make_unique<VulkanBuffer>(kke::Buffer::createDeviceLocal(m_device, initial, desc.size, flags), desc.size);
     } else {
         kke::Buffer buffer(m_device, desc.size, flags,
-                           desc.memory == Memory::Upload     ? VMA_MEMORY_USAGE_CPU_TO_GPU
-                           : desc.memory == Memory::Readback ? VMA_MEMORY_USAGE_GPU_TO_CPU
-                                                             : VMA_MEMORY_USAGE_GPU_ONLY);
+                           desc.memory == Memory::Upload     ? BufferMemory::Upload
+                           : desc.memory == Memory::Readback ? BufferMemory::Readback
+                                                             : BufferMemory::Device);
         if (initial) buffer.upload(initial, desc.size);
         made = std::make_unique<VulkanBuffer>(std::move(buffer), desc.size);
     }
@@ -251,7 +251,7 @@ void VulkanTexture::create(const TextureDesc& desc, const void* pixels, VkComman
         regions.push_back(r);
         offset += levelBytes(desc.format, w, h);
     }
-    auto stagingBuffer = std::make_unique<kke::Buffer>(m_device, offset, VK_BUFFER_USAGE_TRANSFER_SRC_BIT, VMA_MEMORY_USAGE_CPU_ONLY);
+    auto stagingBuffer = std::make_unique<kke::Buffer>(m_device, offset, VK_BUFFER_USAGE_TRANSFER_SRC_BIT, BufferMemory::Staging);
     kke::Buffer& staging = *stagingBuffer;
     staging.upload(pixels, offset);
 
@@ -268,7 +268,7 @@ void VulkanTexture::create(const TextureDesc& desc, const void* pixels, VkComman
     imageInfo.samples = VK_SAMPLE_COUNT_1_BIT;
     imageInfo.sharingMode = VK_SHARING_MODE_EXCLUSIVE;
     VmaAllocationCreateInfo allocInfo{};
-    allocInfo.usage = VMA_MEMORY_USAGE_GPU_ONLY;
+    allocInfo.usage = VMA_MEMORY_USAGE_AUTO_PREFER_DEVICE;
     VK_CHECK(vmaCreateImage(m_device.allocator(), &imageInfo, &allocInfo, &m_image, &m_allocation, nullptr));
 
     // Staging buffer to image: transfer-dst, copy, shader-read. Into `record` (a frame's commands: the

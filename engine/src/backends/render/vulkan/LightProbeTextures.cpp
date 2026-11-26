@@ -57,7 +57,7 @@ LightProbeTextures::LightProbeTextures(VulkanDevice& device, const LightProbeGri
     const glm::ivec3 dims = grid.dims();
     const size_t count = grid.probes().size();
     const std::vector<uint16_t> half = packHalves(grid);
-    Buffer staging(device, half.size() * sizeof(uint16_t), VK_BUFFER_USAGE_TRANSFER_SRC_BIT, VMA_MEMORY_USAGE_CPU_ONLY);
+    Buffer staging(device, half.size() * sizeof(uint16_t), VK_BUFFER_USAGE_TRANSFER_SRC_BIT, BufferMemory::Staging);
     staging.upload(half.data(), half.size() * sizeof(uint16_t));
 
     VkImageCreateInfo ii{};
@@ -72,7 +72,7 @@ LightProbeTextures::LightProbeTextures(VulkanDevice& device, const LightProbeGri
     ii.usage = VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT;
     ii.samples = VK_SAMPLE_COUNT_1_BIT;
     VmaAllocationCreateInfo ai{};
-    ai.usage = VMA_MEMORY_USAGE_GPU_ONLY;
+    ai.usage = VMA_MEMORY_USAGE_AUTO_PREFER_DEVICE;
     for (int ch = 0; ch < 4; ++ch) VK_CHECK(vmaCreateImage(device.allocator(), &ii, &ai, &m_images[static_cast<size_t>(ch)], &m_allocs[static_cast<size_t>(ch)], nullptr));
 
     VkCommandBufferAllocateInfo cai{};
@@ -144,7 +144,7 @@ LightProbeTextures::LightProbeTextures(VulkanDevice& device, const LightProbeGri
             di.format = VK_FORMAT_R16G16_SFLOAT;
             VK_CHECK(vmaCreateImage(device.allocator(), &di, &ai, &m_depthImage, &m_depthAlloc, nullptr));
             const std::vector<uint16_t> packed = packDepth(grid, m_depthExtent);
-            Buffer depthStaging(device, packed.size() * sizeof(uint16_t), VK_BUFFER_USAGE_TRANSFER_SRC_BIT, VMA_MEMORY_USAGE_CPU_ONLY);
+            Buffer depthStaging(device, packed.size() * sizeof(uint16_t), VK_BUFFER_USAGE_TRANSFER_SRC_BIT, BufferMemory::Staging);
             depthStaging.upload(packed.data(), packed.size() * sizeof(uint16_t));
             VkCommandBuffer dc = VK_NULL_HANDLE;
             VK_CHECK(vkAllocateCommandBuffers(dev, &cai, &dc));
@@ -197,7 +197,7 @@ void LightProbeTextures::record(VkCommandBuffer cmd, const LightProbeGrid& grid,
     const std::vector<uint16_t> half = packHalves(grid);
     if (m_staging.size() <= frame) m_staging.resize(frame + 1);
     std::unique_ptr<Buffer>& staging = m_staging[frame];
-    if (!staging) staging = std::make_unique<Buffer>(m_device, half.size() * sizeof(uint16_t), VK_BUFFER_USAGE_TRANSFER_SRC_BIT, VMA_MEMORY_USAGE_CPU_ONLY);
+    if (!staging) staging = std::make_unique<Buffer>(m_device, half.size() * sizeof(uint16_t), VK_BUFFER_USAGE_TRANSFER_SRC_BIT, BufferMemory::Staging);
     staging->upload(half.data(), half.size() * sizeof(uint16_t));
     for (int ch = 0; ch < 4; ++ch) {
         VkImageMemoryBarrier b{};
@@ -230,7 +230,7 @@ void LightProbeTextures::record(VkCommandBuffer cmd, const LightProbeGrid& grid,
         const std::vector<uint16_t> packed = packDepth(grid, m_depthExtent);
         if (m_depthStaging.size() <= frame) m_depthStaging.resize(frame + 1);
         std::unique_ptr<Buffer>& ds = m_depthStaging[frame];
-        if (!ds) ds = std::make_unique<Buffer>(m_device, packed.size() * sizeof(uint16_t), VK_BUFFER_USAGE_TRANSFER_SRC_BIT, VMA_MEMORY_USAGE_CPU_ONLY);
+        if (!ds) ds = std::make_unique<Buffer>(m_device, packed.size() * sizeof(uint16_t), VK_BUFFER_USAGE_TRANSFER_SRC_BIT, BufferMemory::Staging);
         ds->upload(packed.data(), packed.size() * sizeof(uint16_t));
         copyDepth(cmd, *ds, false);
         m_depthVersion = grid.depthVersion();

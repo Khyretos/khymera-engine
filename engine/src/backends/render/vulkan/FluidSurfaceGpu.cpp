@@ -263,7 +263,7 @@ VulkanFluidGpu::Image VulkanFluidGpu::makeImage(VkExtent2D e, VkFormat format, V
     ii.usage = usage;
     ii.initialLayout = VK_IMAGE_LAYOUT_UNDEFINED;
     VmaAllocationCreateInfo ac{};
-    ac.usage = VMA_MEMORY_USAGE_GPU_ONLY;
+    ac.usage = VMA_MEMORY_USAGE_AUTO_PREFER_DEVICE;
     VK_CHECK(vmaCreateImage(m_app->device().allocator(), &ii, &ac, &img.image, &img.alloc, nullptr));
     VkImageViewCreateInfo vi{};
     vi.sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO;
@@ -351,7 +351,7 @@ void VulkanFluidGpu::resize(uint32_t width, uint32_t height) {
 void VulkanFluidGpu::upload(uint32_t f, const std::vector<Particle>& particles) {
     if (capacity[f] < particles.size()) {
         capacity[f] = std::max<size_t>(particles.size() * 3 / 2, 512);
-        buffers[f] = std::make_unique<Buffer>(m_app->device(), capacity[f] * sizeof(Particle), VK_BUFFER_USAGE_VERTEX_BUFFER_BIT, VMA_MEMORY_USAGE_CPU_TO_GPU);
+        buffers[f] = std::make_unique<Buffer>(m_app->device(), capacity[f] * sizeof(Particle), VK_BUFFER_USAGE_VERTEX_BUFFER_BIT, BufferMemory::Upload);
     }
     buffers[f]->upload(particles.data(), particles.size() * sizeof(Particle));
 }

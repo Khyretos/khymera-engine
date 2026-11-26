@@ -97,9 +97,9 @@ VulkanThumbnailGpu::VulkanThumbnailGpu(Application& app, uint32_t tile, uint32_t
     m_lighting->update(light, thumbnailCameraPosition(), glm::mat4(1.0f), thumbnailProj() * thumbnailView());
     for (uint32_t f = 0; f < frames; ++f) {
         m_readback.push_back(std::make_unique<Buffer>(m_device, hdrTileBytes() * VkDeviceSize(renders), VK_BUFFER_USAGE_TRANSFER_DST_BIT,
-                                                      VMA_MEMORY_USAGE_GPU_TO_CPU));
+                                                      BufferMemory::Readback));
         m_upload.push_back(std::make_unique<Buffer>(m_device, tileBytes() * VkDeviceSize(uploads), VK_BUFFER_USAGE_TRANSFER_SRC_BIT,
-                                                    VMA_MEMORY_USAGE_CPU_TO_GPU));
+                                                    BufferMemory::Upload));
     }
 }
 
@@ -128,7 +128,7 @@ void VulkanThumbnailGpu::makeImage(Image& img, uint32_t size, VkFormat format, V
     ii.samples = static_cast<VkSampleCountFlagBits>(samples);
     ii.sharingMode = VK_SHARING_MODE_EXCLUSIVE;
     VmaAllocationCreateInfo ai{};
-    ai.usage = VMA_MEMORY_USAGE_GPU_ONLY;
+    ai.usage = VMA_MEMORY_USAGE_AUTO_PREFER_DEVICE;
     VK_CHECK(vmaCreateImage(m_device.allocator(), &ii, &ai, &img.image, &img.alloc, nullptr));
     VkImageViewCreateInfo vi{};
     vi.sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO;

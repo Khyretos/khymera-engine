@@ -87,8 +87,8 @@ bool rayQuerySelfTest(VulkanDevice& device, std::string* report) {
         for (size_t s = 0; s < 2; ++s) geo.push_back(scene.addTriangles(shapes[s].p, shapes[s].idx));
         // The moving triangle: vec4 vertices (16-byte stride) in host memory, built at z = -3, then moved.
         const VkBufferUsageFlags input = VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT | VK_BUFFER_USAGE_ACCELERATION_STRUCTURE_BUILD_INPUT_READ_ONLY_BIT_KHR;
-        Buffer moving(device, 3 * sizeof(glm::vec4), input, VMA_MEMORY_USAGE_CPU_TO_GPU);
-        Buffer movingIdx(device, 3 * sizeof(uint32_t), input, VMA_MEMORY_USAGE_CPU_TO_GPU);
+        Buffer moving(device, 3 * sizeof(glm::vec4), input, BufferMemory::Upload);
+        Buffer movingIdx(device, 3 * sizeof(uint32_t), input, BufferMemory::Upload);
         std::vector<glm::vec4> before, after;
         for (const glm::vec3& p : shapes[2].p) {
             before.push_back(glm::vec4(p.x, p.y, -3.0f, 1.0f));
@@ -107,7 +107,7 @@ bool rayQuerySelfTest(VulkanDevice& device, std::string* report) {
             rayData.push_back(glm::vec4(r.d, 0.0f));
         }
         Buffer rayBuffer = Buffer::createDeviceLocal(device, rayData.data(), rayData.size() * sizeof(glm::vec4), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT);
-        Buffer hitBuffer(device, rays.size() * sizeof(glm::vec4), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, VMA_MEMORY_USAGE_GPU_TO_CPU);
+        Buffer hitBuffer(device, rays.size() * sizeof(glm::vec4), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, BufferMemory::Readback);
 
         VkDevice dev = device.device();
         std::array<VkDescriptorSetLayoutBinding, 3> b{};
@@ -292,8 +292,8 @@ bool softwareRaySelfTest(VulkanDevice& device, std::string* report) {
         RayScene scene(device, RayScene::Mode::Software);
         std::vector<RayScene::Geometry> geo = { scene.addTriangles(box, boxIdx), scene.addTriangles(floorP, floorIdx) };
         const VkBufferUsageFlags input = VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT | VK_BUFFER_USAGE_STORAGE_BUFFER_BIT;
-        Buffer moving(device, sheetBefore.size() * sizeof(glm::vec4), input, VMA_MEMORY_USAGE_CPU_TO_GPU);
-        Buffer movingIdx(device, sheetIdx.size() * sizeof(uint32_t), input, VMA_MEMORY_USAGE_CPU_TO_GPU);
+        Buffer moving(device, sheetBefore.size() * sizeof(glm::vec4), input, BufferMemory::Upload);
+        Buffer movingIdx(device, sheetIdx.size() * sizeof(uint32_t), input, BufferMemory::Upload);
         std::vector<glm::vec4> v4;
         v4.reserve(sheetBefore.size());
         for (const glm::vec3& p : sheetBefore) v4.push_back(glm::vec4(p, 1.0f));
@@ -310,7 +310,7 @@ bool softwareRaySelfTest(VulkanDevice& device, std::string* report) {
         scene.setSunGrid(sun, glm::vec3(0.0f), 60.0f);
 
         Buffer pointBuffer = Buffer::createDeviceLocal(device, points.data(), points.size() * sizeof(glm::vec4), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT);
-        Buffer resultBuffer(device, points.size() * sizeof(uint32_t), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, VMA_MEMORY_USAGE_GPU_TO_CPU);
+        Buffer resultBuffer(device, points.size() * sizeof(uint32_t), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, BufferMemory::Readback);
         VkDevice dev = device.device();
         std::array<VkDescriptorSetLayoutBinding, 8> b{};
         for (uint32_t i = 0; i < 8; ++i) b[i] = { i, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, 1, VK_SHADER_STAGE_COMPUTE_BIT, nullptr };

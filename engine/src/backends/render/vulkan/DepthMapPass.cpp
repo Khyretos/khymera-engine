@@ -89,7 +89,7 @@ void DepthMapPass::record(VkCommandBuffer cmd, uint32_t frame, VkImageView depth
     const size_t cells = static_cast<size_t>(size.x) * size.y;
     if (s.capacity < cells) {
         // This slot's last frame is finished (its fence): its old buffer can go now.
-        s.buffer = std::make_unique<Buffer>(m_device, cells * sizeof(float), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, VMA_MEMORY_USAGE_GPU_TO_CPU);
+        s.buffer = std::make_unique<Buffer>(m_device, cells * sizeof(float), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, BufferMemory::Readback);
         s.capacity = cells;
     }
     s.size = size;

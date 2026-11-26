@@ -290,7 +290,7 @@ void SwapChain::createDepthResources() {
     imageInfo.sharingMode = VK_SHARING_MODE_EXCLUSIVE;
 
     VmaAllocationCreateInfo allocInfo{};
-    allocInfo.usage = VMA_MEMORY_USAGE_GPU_ONLY;
+    allocInfo.usage = VMA_MEMORY_USAGE_AUTO_PREFER_DEVICE;
 
     VK_CHECK(vmaCreateImage(m_device.allocator(), &imageInfo, &allocInfo, &m_depthImage, &m_depthImageAllocation, nullptr));
 

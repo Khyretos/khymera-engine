@@ -49,7 +49,7 @@ LightingBuffer::LightingBuffer(VulkanDevice& device) : m_device(device) {
     const std::array<uint16_t, 4> black{ glm::packHalf1x16(0.0f), glm::packHalf1x16(0.0f), glm::packHalf1x16(0.0f), glm::packHalf1x16(1.0f) };
     m_placeholder = std::make_unique<Texture>(m_gpu, black.data(), 1, 1, Texture::HalfFloatSky{});
     // Bound at bindings 9-11 while there are no many lights (never read then).
-    m_placeholderBuffer = std::make_unique<Buffer>(device, 64, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, VMA_MEMORY_USAGE_CPU_TO_GPU);
+    m_placeholderBuffer = std::make_unique<Buffer>(device, 64, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, BufferMemory::Upload);
     createVolumePlaceholder();
 
     for (uint32_t i = 0; i < kSlotCount; ++i) {
@@ -58,7 +58,7 @@ LightingBuffer::LightingBuffer(VulkanDevice& device) : m_device(device) {
         // Host-visible, updated directly every frame -- this buffer is
         // tiny, so a staging-buffer round trip would be pure overhead.
         m_buffers[i] = std::make_unique<Buffer>(device, sizeof(LightingUBOData), VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT,
-                                                VMA_MEMORY_USAGE_CPU_TO_GPU);
+                                                BufferMemory::Upload);
 
         const rhi::BindingWrite write{ .binding = 0, .buffer = rhi::VulkanCommandList::buffer(m_buffers[i]->handle()),
                                        .range = sizeof(LightingUBOData) };
@@ -90,7 +90,7 @@ void LightingBuffer::createVolumePlaceholder() {
     ii.usage = VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT;
     ii.samples = VK_SAMPLE_COUNT_1_BIT;
     VmaAllocationCreateInfo ai{};
-    ai.usage = VMA_MEMORY_USAGE_GPU_ONLY;
+    ai.usage = VMA_MEMORY_USAGE_AUTO_PREFER_DEVICE;
     VK_CHECK(vmaCreateImage(m_device.allocator(), &ii, &ai, &m_volumeImage, &m_volumeAlloc, nullptr));
     VkImageViewCreateInfo vi{};
     vi.sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO;
@@ -244,7 +244,7 @@ void LightingBuffer::writeGroundMist(glm::vec4 (&mist)[4]) {
     const VkDeviceSize bytes = static_cast<VkDeviceSize>(cells.size() * sizeof(GroundMist::Cell));
     std::unique_ptr<Buffer>& buffer = m_mistBuffers[m_slot];
     if (!buffer || m_mistBytes[m_slot] != bytes) {
-        buffer = std::make_unique<Buffer>(m_device, bytes, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, VMA_MEMORY_USAGE_CPU_TO_GPU);
+        buffer = std::make_unique<Buffer>(m_device, bytes, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, BufferMemory::Upload);
         m_mistBytes[m_slot] = bytes;
     }
     buffer->upload(cells.data(), bytes);

@@ -642,7 +642,7 @@ Application::VulkanFrameTimes Application::drawVulkanFrame(float dt, bool advanc
             BackendPtr<Buffer>& records = m_decalBuffers[frameSlot];
             if (!records)
                 records = std::make_unique<Buffer>(m_renderer->device(), DecalSet::kMax * sizeof(GpuDecal), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT,
-                                                   VMA_MEMORY_USAGE_CPU_TO_GPU);
+                                                   BufferMemory::Upload);
             records->upload(m_decalRecords.data(), m_decalRecords.size() * sizeof(GpuDecal));
             std::vector<ClusterLightPass::GpuLight> spheres;
             spheres.reserve(m_decalSpheres.size());

@@ -139,7 +139,7 @@ void SoftwareRayScene::ensureHostBuffer(std::unique_ptr<Buffer>& buffer, VkDevic
     if (buffer && buffer->size() >= bytes) return;
     // Growth only: a frame in flight may still read the old one.
     if (buffer) retire(std::move(buffer));
-    buffer = std::make_unique<Buffer>(m_device, bytes + bytes / 2, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, VMA_MEMORY_USAGE_CPU_TO_GPU);
+    buffer = std::make_unique<Buffer>(m_device, bytes + bytes / 2, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, BufferMemory::Upload);
 }
 
 RayScene::Geometry SoftwareRayScene::addTriangles(const std::vector<glm::vec3>& positions, const std::vector<uint32_t>& indices) {
@@ -188,7 +188,7 @@ RayScene::Geometry SoftwareRayScene::addDynamic(VkDeviceAddress vertices, uint32
         // The vertices as they are now, read back once to build the tree (load time, or when a mesh's buffer changes).
         const VkDeviceSize positionBytes = VkDeviceSize(vertexCount) * sizeof(glm::vec4), indexBytes = VkDeviceSize(indexCount) * sizeof(uint32_t);
         Buffer out(m_device, positionBytes + indexBytes, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT,
-                   VMA_MEMORY_USAGE_GPU_TO_CPU);
+                   BufferMemory::Readback);
         GatherPush pc{};
         split(vertices, pc.vertices);
         split(indices, pc.indices);
@@ -309,9 +309,9 @@ void SoftwareRayScene::pack(VkCommandBuffer frameCmd) {
     }
     std::array<std::unique_ptr<Buffer>, 4> fresh, staging;
     for (size_t i = 0; i < t.size(); ++i) {
-        fresh[i] = std::make_unique<Buffer>(m_device, std::max<VkDeviceSize>(t[i].size, 16), kShared, VMA_MEMORY_USAGE_GPU_ONLY);
+        fresh[i] = std::make_unique<Buffer>(m_device, std::max<VkDeviceSize>(t[i].size, 16), kShared, BufferMemory::Device);
         if (!t[i].staging.empty()) {
-            staging[i] = std::make_unique<Buffer>(m_device, t[i].staging.size(), VK_BUFFER_USAGE_TRANSFER_SRC_BIT, VMA_MEMORY_USAGE_CPU_ONLY);
+            staging[i] = std::make_unique<Buffer>(m_device, t[i].staging.size(), VK_BUFFER_USAGE_TRANSFER_SRC_BIT, BufferMemory::Staging);
             staging[i]->upload(t[i].staging.data(), t[i].staging.size());
         }
     }

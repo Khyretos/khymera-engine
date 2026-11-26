@@ -79,7 +79,7 @@ DecalTextures::DecalTextures(VulkanDevice& device) : m_device(device) {
     ii.usage = VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT;
     ii.samples = VK_SAMPLE_COUNT_1_BIT;
     VmaAllocationCreateInfo ai{};
-    ai.usage = VMA_MEMORY_USAGE_GPU_ONLY;
+    ai.usage = VMA_MEMORY_USAGE_AUTO_PREFER_DEVICE;
     VK_CHECK(vmaCreateImage(device.allocator(), &ii, &ai, &m_image, &m_alloc, nullptr));
     // Every layer cleared to transparent, all ready to be read.
     submitNow(device, [&](VkCommandBuffer cmd) {
@@ -176,7 +176,7 @@ void DecalTextures::upload(uint32_t layer, const std::vector<uint8_t>& rgba) {
         chain.insert(chain.end(), smaller.begin(), smaller.end());
         size = next;
     }
-    Buffer staging(m_device, chain.size(), VK_BUFFER_USAGE_TRANSFER_SRC_BIT, VMA_MEMORY_USAGE_CPU_ONLY);
+    Buffer staging(m_device, chain.size(), VK_BUFFER_USAGE_TRANSFER_SRC_BIT, BufferMemory::Staging);
     staging.upload(chain.data(), chain.size());
     // Frames in flight may be sampling other layers: wait for them before this layer changes layout.
     waitDeviceIdle(m_device.device());

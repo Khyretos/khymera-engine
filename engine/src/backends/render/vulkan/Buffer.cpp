@@ -8,7 +8,7 @@
 
 namespace kke {
 
-Buffer::Buffer(VulkanDevice& device, VkDeviceSize size, VkBufferUsageFlags usage, VmaMemoryUsage memoryUsage)
+Buffer::Buffer(VulkanDevice& device, VkDeviceSize size, VkBufferUsageFlags usage, BufferMemory memory)
     : m_device(device), m_size(size) {
     VkBufferCreateInfo bufferInfo{};
     bufferInfo.sType = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO;
@@ -17,9 +17,20 @@ Buffer::Buffer(VulkanDevice& device, VkDeviceSize size, VkBufferUsageFlags usage
     bufferInfo.sharingMode = VK_SHARING_MODE_EXCLUSIVE;
 
     VmaAllocationCreateInfo allocInfo{};
-    allocInfo.usage = memoryUsage;
-    if (memoryUsage == VMA_MEMORY_USAGE_CPU_ONLY || memoryUsage == VMA_MEMORY_USAGE_CPU_TO_GPU) {
+    switch (memory) {
+    case BufferMemory::Device:
+        allocInfo.usage = VMA_MEMORY_USAGE_AUTO_PREFER_DEVICE;
+        break;
+    case BufferMemory::Staging:
+    case BufferMemory::Upload:
+        allocInfo.usage = VMA_MEMORY_USAGE_AUTO;
         allocInfo.flags = VMA_ALLOCATION_CREATE_MAPPED_BIT | VMA_ALLOCATION_CREATE_HOST_ACCESS_SEQUENTIAL_WRITE_BIT;
+        break;
+    case BufferMemory::Readback:
+        // Random access so integrated GPUs give cached host memory.
+        allocInfo.usage = VMA_MEMORY_USAGE_AUTO_PREFER_HOST;
+        allocInfo.flags = VMA_ALLOCATION_CREATE_HOST_ACCESS_RANDOM_BIT;
+        break;
     }
 
     VK_CHECK(vmaCreateBuffer(device.allocator(), &bufferInfo, &allocInfo, &m_buffer, &m_allocation, nullptr));
@@ -116,10 +127,10 @@ const void* Buffer::mapRead(VkDeviceSize size) const {
 void Buffer::unmapRead() const { vmaUnmapMemory(m_device.allocator(), m_allocation); }
 
 Buffer Buffer::createDeviceLocal(VulkanDevice& device, const void* data, VkDeviceSize size, VkBufferUsageFlags usage, std::source_location /*where*/) {
-    auto staging = std::make_shared<Buffer>(device, size, VK_BUFFER_USAGE_TRANSFER_SRC_BIT, VMA_MEMORY_USAGE_CPU_ONLY);
+    auto staging = std::make_shared<Buffer>(device, size, VK_BUFFER_USAGE_TRANSFER_SRC_BIT, BufferMemory::Staging);
     staging->upload(data, size);
 
-    Buffer deviceLocal(device, size, usage | VK_BUFFER_USAGE_TRANSFER_DST_BIT, VMA_MEMORY_USAGE_GPU_ONLY);
+    Buffer deviceLocal(device, size, usage | VK_BUFFER_USAGE_TRANSFER_DST_BIT, BufferMemory::Device);
     const VkBuffer src = staging->handle(), dst = deviceLocal.handle();
     // No queue waits (task 217b): before, two waits for the whole queue per buffer stalled every
     // streamed frame. The upload queue orders the copy after earlier work and before later work

@@ -10,11 +10,22 @@ namespace kke {
 
 class VulkanDevice;
 
+// What a Buffer is for, in terms of who touches it. Maps to VMA's current
+// VMA_MEMORY_USAGE_AUTO with the matching host-access flag (task 115); the
+// old GPU_ONLY / CPU_ONLY / CPU_TO_GPU / GPU_TO_CPU values are deprecated and
+// tools/ci/check_vma_usage.py keeps them out.
+enum class BufferMemory {
+    Device,    // GPU only, device-local
+    Staging,   // CPU writes in order, then the GPU copies from it
+    Upload,    // CPU writes in order, the GPU reads it directly (per-frame data)
+    Readback,  // the GPU writes, the CPU reads back (random access, cached)
+};
+
 // Thin RAII wrapper around a VkBuffer + VMA allocation.
 // This is the piece that keeps us from hand-rolling VkDeviceMemory bookkeeping.
 class Buffer {
 public:
-    Buffer(VulkanDevice& device, VkDeviceSize size, VkBufferUsageFlags usage, VmaMemoryUsage memoryUsage);
+    Buffer(VulkanDevice& device, VkDeviceSize size, VkBufferUsageFlags usage, BufferMemory memory);
     ~Buffer();
 
     Buffer(const Buffer&) = delete;
@@ -28,7 +39,7 @@ public:
     // Writes `size` bytes at `offset` of a host-visible buffer.
     void uploadAt(VkDeviceSize offset, const void* data, VkDeviceSize size);
     // Reads `size` bytes back from a host-visible buffer (e.g. a
-    // GPU_TO_CPU readback target), after the GPU is done writing it.
+    // BufferMemory::Readback target), after the GPU is done writing it.
     void download(void* out, VkDeviceSize size) const;
     // The same, `size` bytes from `offset`.
     void downloadAt(VkDeviceSize offset, void* out, VkDeviceSize size) const;

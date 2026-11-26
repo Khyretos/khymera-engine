@@ -142,7 +142,7 @@ void RmlVulkanRenderInterface::createLayerResources() {
     depthInfo.samples = VK_SAMPLE_COUNT_1_BIT;
     depthInfo.sharingMode = VK_SHARING_MODE_EXCLUSIVE;
     VmaAllocationCreateInfo alloc{};
-    alloc.usage = VMA_MEMORY_USAGE_GPU_ONLY;
+    alloc.usage = VMA_MEMORY_USAGE_AUTO_PREFER_DEVICE;
     VK_CHECK(vmaCreateImage(m_device.allocator(), &depthInfo, &alloc, &m_layerDepth, &m_layerDepthAllocation, nullptr));
     VkImageViewCreateInfo viewInfo{};
     viewInfo.sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO;
@@ -210,7 +210,7 @@ std::unique_ptr<RmlVulkanRenderInterface::LayerTarget> RmlVulkanRenderInterface:
     info.samples = VK_SAMPLE_COUNT_1_BIT;
     info.sharingMode = VK_SHARING_MODE_EXCLUSIVE;
     VmaAllocationCreateInfo alloc{};
-    alloc.usage = VMA_MEMORY_USAGE_GPU_ONLY;
+    alloc.usage = VMA_MEMORY_USAGE_AUTO_PREFER_DEVICE;
     VK_CHECK(vmaCreateImage(m_device.allocator(), &info, &alloc, &t->image, &t->allocation, nullptr));
 
     VkImageViewCreateInfo viewInfo{};
@@ -532,7 +532,7 @@ Rml::TextureHandle RmlVulkanRenderInterface::SaveLayerAsTexture() {
     info.samples = VK_SAMPLE_COUNT_1_BIT;
     info.sharingMode = VK_SHARING_MODE_EXCLUSIVE;
     VmaAllocationCreateInfo alloc{};
-    alloc.usage = VMA_MEMORY_USAGE_GPU_ONLY;
+    alloc.usage = VMA_MEMORY_USAGE_AUTO_PREFER_DEVICE;
     VK_CHECK(vmaCreateImage(m_device.allocator(), &info, &alloc, &texture.image, &texture.allocation, nullptr));
     VkImageViewCreateInfo viewInfo{};
     viewInfo.sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO;

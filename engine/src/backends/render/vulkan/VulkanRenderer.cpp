@@ -239,7 +239,7 @@ void VulkanRenderer::recordCapture(VkCommandBuffer cmd) {
     const VkExtent2D e = m_swapChain->extent();
     const VkDeviceSize size = VkDeviceSize(e.width) * e.height * 4;
     if (!slot.buffer || slot.size < size) {
-        slot.buffer = std::make_unique<Buffer>(*m_device, size, VK_BUFFER_USAGE_TRANSFER_DST_BIT, VMA_MEMORY_USAGE_GPU_TO_CPU);
+        slot.buffer = std::make_unique<Buffer>(*m_device, size, VK_BUFFER_USAGE_TRANSFER_DST_BIT, BufferMemory::Readback);
         slot.size = size;
     }
     slot.extent = e;
@@ -691,7 +691,7 @@ void VulkanRenderer::ensureSceneTarget(uint32_t frame) {
         ii.samples = samples;
         ii.sharingMode = VK_SHARING_MODE_EXCLUSIVE;
         VmaAllocationCreateInfo ai{};
-        ai.usage = VMA_MEMORY_USAGE_GPU_ONLY;
+        ai.usage = VMA_MEMORY_USAGE_AUTO_PREFER_DEVICE;
         VK_CHECK(vmaCreateImage(m_device->allocator(), &ii, &ai, &image, &alloc, nullptr));
         VkImageViewCreateInfo vi{};
         vi.sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO;

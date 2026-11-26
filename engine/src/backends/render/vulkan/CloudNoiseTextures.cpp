@@ -55,7 +55,7 @@ CloudNoiseTextures::CloudNoiseTextures(VulkanDevice& device, const CloudNoiseDat
     VkDevice dev = device.device();
     const std::array<int, 2>& sizes = data.sizes;
     const std::array<uint32_t, 2>& levels = data.levels;
-    Buffer staging(device, data.bytes.size(), VK_BUFFER_USAGE_TRANSFER_SRC_BIT, VMA_MEMORY_USAGE_CPU_ONLY);
+    Buffer staging(device, data.bytes.size(), VK_BUFFER_USAGE_TRANSFER_SRC_BIT, BufferMemory::Staging);
     staging.upload(data.bytes.data(), data.bytes.size());
 
     VkCommandBufferAllocateInfo cai{};
@@ -85,7 +85,7 @@ CloudNoiseTextures::CloudNoiseTextures(VulkanDevice& device, const CloudNoiseDat
         ii.usage = VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT;
         ii.samples = VK_SAMPLE_COUNT_1_BIT;
         VmaAllocationCreateInfo ai{};
-        ai.usage = VMA_MEMORY_USAGE_GPU_ONLY;
+        ai.usage = VMA_MEMORY_USAGE_AUTO_PREFER_DEVICE;
         VK_CHECK(vmaCreateImage(device.allocator(), &ii, &ai, &m_images[t], &m_allocs[t], nullptr));
 
         VkImageMemoryBarrier b{};

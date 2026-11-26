@@ -161,8 +161,8 @@ void ReflectionPass::createRayPath() {
     VK_CHECK(vkAllocateDescriptorSets(dev, &ai, m_raySets));
     for (RaySlot& slot : m_raySlots) {
         slot.budget = std::make_unique<Buffer>(m_device, sizeof(uint32_t), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT,
-                                               VMA_MEMORY_USAGE_GPU_ONLY);
-        slot.params = std::make_unique<Buffer>(m_device, sizeof(RayParams), VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT, VMA_MEMORY_USAGE_CPU_TO_GPU);
+                                               BufferMemory::Device);
+        slot.params = std::make_unique<Buffer>(m_device, sizeof(RayParams), VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT, BufferMemory::Upload);
     }
 }
 
@@ -215,7 +215,7 @@ void ReflectionPass::ensureImages(VkExtent2D full) {
         ii.samples = VK_SAMPLE_COUNT_1_BIT;
         ii.sharingMode = VK_SHARING_MODE_EXCLUSIVE;
         VmaAllocationCreateInfo ai{};
-        ai.usage = VMA_MEMORY_USAGE_GPU_ONLY;
+        ai.usage = VMA_MEMORY_USAGE_AUTO_PREFER_DEVICE;
         VK_CHECK(vmaCreateImage(m_device.allocator(), &ii, &ai, &out.image, &out.alloc, nullptr));
         VkImageViewCreateInfo vi{};
         vi.sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO;
@@ -275,7 +275,7 @@ void ReflectionPass::record(VkCommandBuffer cmd, uint32_t frame, const VulkanRen
         if (!slot.materials || slot.materialCapacity < count) {
             slot.materialCapacity = std::max<size_t>(64, count * 2);
             slot.materials = std::make_unique<Buffer>(m_device, slot.materialCapacity * sizeof(RayMaterial), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT,
-                                                   VMA_MEMORY_USAGE_CPU_TO_GPU);
+                                                   BufferMemory::Upload);
         }
         if (!materials.empty()) slot.materials->upload(materials.data(), materials.size() * sizeof(RayMaterial));
         RayParams params{ rays->viewToWorld, glm::vec4(glm::normalize(rays->sunDirection), static_cast<float>(rays->budget)),

@@ -71,7 +71,7 @@ VkBuffer GroundMistBake::prepare(uint32_t slot, VkBuffer cells, uint32_t side) {
     // This slot's last frame is done with its buffer (the fence), so it can be replaced.
     if (!m_out[s] || m_side[s] != side) {
         m_out[s] = std::make_unique<Buffer>(m_device, static_cast<VkDeviceSize>(side) * side * sizeof(glm::vec2), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT,
-                                            VMA_MEMORY_USAGE_GPU_ONLY);
+                                            BufferMemory::Device);
         m_side[s] = side;
         m_cells[s] = VK_NULL_HANDLE; // write the set again
     }
