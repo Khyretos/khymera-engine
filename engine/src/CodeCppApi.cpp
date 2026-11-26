@@ -10253,7 +10253,6 @@ constexpr ApiEntry kEntries[] = {
     { "ScriptModule", "class kke::ScriptModule", "Lua gameplay scripts in a game, Garry's Mod style (docs/SCRIPTING.md).", "kke/modules/ScriptModule.h" },
     { "ScriptModule", "explicit ScriptModule(std::string scriptsDir = \"scripts\")", "Runs the Lua scripts in `scriptsDir` (relative to the game's folder).", "kke/modules/ScriptModule.h" },
     { "ScriptMusic", "class kke::ScriptMusic", "One adaptive score for the game: segments of layered stems that change with parameters, transitions on the beat, stingers.", "kke/ScriptMusic.h" },
-    { "scriptPackFolder", "std::string scriptPackFolder(const std::filesystem::path& project, bool exported, const std::filesystem::path& runtime)", "The folder a script game's catalog reads its packs from (R7 project isolation): the project's own assets/synty.", "kke/AssetCatalog.h" },
     { "ScriptParts", "class kke::ScriptParts", "The thing.* Lua functions and the real objects (lights, zones, models, bodies) parts make.", "kke/ScriptParts.h" },
     { "ScriptProcess", "class kke::ScriptProcess", "The game process diagrams scripts load and play.", "kke/ScriptProcess.h" },
     { "ScriptRagdoll", "class kke::ScriptRagdoll", "Powered ragdolls for Lua (ragdoll.*).", "kke/ScriptRagdoll.h" },

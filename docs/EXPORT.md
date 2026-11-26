@@ -98,6 +98,10 @@ those** into the folder. A game is typically a few hundred MB, not
 gigabytes. Models named in the game's scripts that the short run did not
 open come along too.
 
+While it records, the game reads the whole packs (the export's packs
+folder, `KKE_RECORD_PACKS`), scripts included, so every image a model asks
+for is opened and cooked, not only what the project already holds a copy of.
+
 If your friend sees a stand-in block or hears no sound somewhere in the
 game, that thing was not opened during the short run and was not named in
 the scripts. Run the export again with a longer recording,

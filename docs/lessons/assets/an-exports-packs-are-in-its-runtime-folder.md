@@ -25,8 +25,14 @@ developer run that is the demo's folder. In an export the same code looks at
 
 ## The fix
 
-`engine/src/AssetCatalog.cpp`: `scriptPackFolder(project, exported, runtime)`, used by
-`ScriptModule::startCatalogScan`. `tools/packaging/export_game.py`: `empty_catalog()`.
+`engine/src/AssetCatalog.cpp`: `scriptPackFolder(project, exported, runtime, recording)`, used by
+`ScriptModule::startCatalogScan`. `tools/packaging/export_game.py`: `empty_catalog()`,
+`missing_art()`, `art_left_behind()`.
+
+The same rule had blinded the export's art recording run: its scripts found no packs either, so only
+the models the sources name and each pack's atlas were cooked, and destruction's wire fences wore the
+atlas instead of `Fence_Alpha.tga`. The recording now reads the whole packs (`KKE_RECORD_PACKS`).
+A catalog count above zero and no warning did not show it: the picture did.
 
 ## How to check it
 

@@ -693,8 +693,9 @@ std::vector<std::string> findAssetFolders(const std::string& relative, const std
     return folders;
 }
 
-std::string scriptPackFolder(const fs::path& project, bool exported, const fs::path& runtime) {
+std::string scriptPackFolder(const fs::path& project, bool exported, const fs::path& runtime, const fs::path& recording) {
     std::error_code ec;
+    if (!exported && !recording.empty() && fs::is_directory(recording, ec)) return recording.string();
     if (!project.empty()) {
         const fs::path own = project / "assets" / "synty";
         if (fs::is_directory(own, ec)) return own.string();

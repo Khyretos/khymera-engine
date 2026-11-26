@@ -210,6 +210,7 @@ namespace {
 constexpr const char* kOutsideSettings[] = {
     "KKE_ASSETS_DIR", "KKE_ANIMATIONS_DIR", "KKE_SYNTY_DIR",  "KKE_SPRITES_DIR", "KKE_SOUNDS_DIR",     "KKE_MIXAMO_DIR", "KKE_HUMANS_DIR",
     "KKE_BODIES_DIR", "KKE_KITS_DIR",       "KKE_LOCALES_DIR", "KKE_UNITY_DIR",   "KKE_UNITY_STORE_DIR", "KKE_ASSET_ROOT", "KKE_REPO",
+    "KKE_RECORD_PACKS",
 };
 
 void unsetEnvironment(const char* name) {

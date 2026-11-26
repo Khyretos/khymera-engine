@@ -417,6 +417,9 @@ def trace_run(game, build, assets_dir, seconds, say, trace_file, watch_dir, scri
     env.update({
         "KKE_ASSET_TRACE": str(trace_file),
         "KKE_ASSETS_DIR": str(assets_dir),
+        # The scripts' catalog too (it otherwise reads only the project's own copies): every image the game asks for is in
+        # these packs, and only what the run opens from them can be cooked into the export.
+        "KKE_RECORD_PACKS": str(assets_dir),
         "KKE_ANIMATIONS_DIR": str(ASSET_ROOT / "assets" / "animations"),
         "KKE_ASSET_ROOT": str(ASSET_ROOT),
         "KKE_FULL_SPEED_IN_BACKGROUND": "1",

@@ -143,6 +143,10 @@ TEST(Isolation, AnExportedGamesPacksAreInItsRuntimeFolder) {
     EXPECT_TRUE(scriptPackFolder(f.project, false, shared).empty());
     fs::create_directories(game / "assets" / "synty");
     EXPECT_EQ(fs::path(scriptPackFolder(game, true, runtime)), game / "assets" / "synty"); // its own copies first
+    // The export's recording run reads the whole packs, whatever the project already holds; an export never does.
+    EXPECT_EQ(fs::path(scriptPackFolder(game, false, runtime, shared / "assets" / "synty")), shared / "assets" / "synty");
+    EXPECT_EQ(fs::path(scriptPackFolder(game, true, runtime, shared / "assets" / "synty")), game / "assets" / "synty");
+    EXPECT_EQ(fs::path(scriptPackFolder(game, false, runtime, shared / "no-such-folder")), game / "assets" / "synty");
 }
 
 // R7: the editor writes only into the open project. The b47 sweep found the Dependencies window saving into the

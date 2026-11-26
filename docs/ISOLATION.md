@@ -19,6 +19,10 @@ in this order:
 3. the working folder and the program's folder, **and five folders above
    each**, for `assets/...`.
 
+(One exception, and only in the export's art recording run: the scripts'
+catalog reads the whole packs folder, `KKE_RECORD_PACKS`, because the run is
+what finds the files to cook into the export. An exported game ignores it.)
+
 That was meant to make development easy (run from anywhere and the packs are
 found). It is exactly what made a baked game quietly load Kees's own files:
 on his PC the walk found `assets/synty` above the program, or the setting was
