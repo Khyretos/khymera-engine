@@ -1157,6 +1157,13 @@ local function detonate(i)
   boom(c.pos, c.it, c.who)
 end
 
+-- How many of `who`'s thrown C4 are still in the air (the rival waits for them to stick).
+shared.cb.c4InAir = function(who)
+  local n = 0
+  for _, f in ipairs(flying) do if f.who == who and not f.rocket then n = n + 1 end end
+  return n
+end
+
 -- Sets off every C4 `who` has stuck on (a person id or "rival").
 shared.cb.detonate = function(who)
   local n = 0

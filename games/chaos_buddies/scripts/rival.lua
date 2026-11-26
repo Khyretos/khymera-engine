@@ -472,7 +472,10 @@ local function decide()
     end
 
   elseif state == "wait" then
-    if now >= waitUntil then
+    -- and not while it is still in the air (a soak at low fps: it set off
+    -- nothing, and each blast went off one throw late)
+    local inAir = shared.cb.c4InAir and shared.cb.c4InAir("rival") or 0
+    if now >= waitUntil and (inAir == 0 or now >= waitUntil + 6) then
       shared.cb.detonate("rival")
       target = nil
       setState("fetch", "Fetching crates")
