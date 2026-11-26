@@ -3332,6 +3332,281 @@ def lessonPick(r):
     (r.out / "facts.json").write_text(json.dumps(lab.facts, indent=1))
 
 
+def inspector_find(r, lab, find, step, scroll=18):
+    """What `find` returns once the Inspector is scrolled to it (from its top, a little at a time)."""
+    lab.to_top()
+    got = []
+    for _ in range(scroll):
+        got = find()
+        if got:
+            return got
+        insp = [i for i in lab.vis() if "inspector" in i.window.lower()]
+        if not insp:
+            break
+        r.ed.wheel(sum(i.centre[0] for i in insp) / len(insp), 400, -2)
+        r.ed.settle(8)
+    r.gap(step, "the control in the Inspector", "not found by scrolling")
+    lab.dump("missing-" + "".join(c if c.isalnum() else "-" for c in step)[:40])
+    return got
+
+
+def type_under(r, lab, name, block, tag):
+    """Types the lines under what is in scripts/`name` (the page: do not select all), saves, and says whether the file holds them."""
+    ed = r.ed
+    open_code(r, lab, name, tag)
+    ed.settle(20)
+    ed.click_at(900, 400)
+    ed.settle(5)
+    ed.key("End", "ctrl")
+    ed.key("End")
+    for line in block.split("\n"):
+        ed.key("Return")
+        ed.type(line)
+    ed.settle(20)
+    r.shot(tag)
+    ed.key("s", "ctrl")
+    ed.settle(60)
+    file = lab.project_file("scripts", name)
+    want = [l.strip() for l in block.split("\n") if l.strip()]
+    have = [l.strip() for l in file.read_text().split("\n") if l.strip()]
+    ok = any(have[i:i + len(want)] == want for i in range(len(have)))
+    lab.say(f"{tag}: the lines in {name} as typed: {ok}")
+    if not ok:
+        (r.out / f"{tag}-{name}").write_text(file.read_text())
+    return ok
+
+
+def play_shots(r, lab, tag, waits):
+    got = [i for i in lab.vis() if i.tip.startswith("Play the game on its own")]
+    if not lab.press(got, tag, "the green Play button"):
+        return
+    for n, w in enumerate(waits):
+        r.ed.settle(w)
+        r.shot(f"{tag}-{n}")
+    e, w_, probs = r.ed.problems()
+    lab.say(f"{tag}: problems {e} errors, {w_} warnings: " + " | ".join(str(q.get("text"))[:200] for q in probs[:4] if "sound library" not in str(q.get("text"))))
+    r.ed.key("F2")
+    r.ed.settle(40)
+
+
+def remove_part(r, lab, title, step):
+    """The bin beside a part's heading in the Inspector."""
+    got = inspector_find(r, lab, lambda: [i for i in lab.vis() if "inspector" in i.window.lower() and i.tip.startswith(f"Take the {title} off")], step)
+    if got:
+        lab.press(got, step, f"the bin beside {title}")
+        r.ed.settle(30)
+    return bool(got)
+
+
+def lesson0b_rest(r):
+    """Lesson 0b's [theory] cases: a floor with a Dynamic rigid body falls with everything on it; a floor without a collider lets the cube through."""
+    lab = Lab(r)
+    if not new_blank(r, "lesson_0b_rest"):
+        return
+    ed = r.ed
+    if not lab.add("Plane", "0b: + Plane") or not lab.add("Cube", "0b: + Cube"):
+        return
+    three = inspector_find(r, lab, lambda: lab.triples(), "0b: Position")
+    if three:
+        lab.number(three[0][1], "3", "0b: cube at height 3")
+    lab.rigid_body("0b: cube Rigid body")
+    play_shots(r, lab, "0b-baseline", [6, 30, 90])
+    if pick_row(lab, "Plane", "0b: click Plane"):
+        ed.settle(20)
+        lab.rigid_body("0b: Plane Rigid body (Dynamic)")
+        r.shot("0b-plane-dynamic")
+        ed.key("s", "ctrl")
+        ed.settle(30)
+        play_shots(r, lab, "0b-floor-falls", [10, 30, 60])
+        pick_row(lab, "Plane", "0b: click Plane")
+        ed.settle(20)
+        remove_part(r, lab, "Rigid body", "0b: Plane without Rigid body")
+        remove_part(r, lab, "Collider", "0b: Plane without Collider")
+        r.shot("0b-plane-bare")
+        ed.key("s", "ctrl")
+        ed.settle(30)
+        play_shots(r, lab, "0b-no-collider", [10, 30, 60])
+    (r.out / "facts.json").write_text(json.dumps(lab.facts, indent=1))
+
+
+def lesson0b_physics(r):
+    """Lesson 0b's note: in a project without the RigidBodies module, Components shows Turn on physics."""
+    import kkui
+    lab = Lab(r)
+    ed = r.ed
+    first = ed.port
+    if not r.click("New project", step="0b: New project"):
+        return
+    ed.settle(20)
+    ed.click_at(1072, 104)
+    ed.type("no_physics")
+    ed.settle(5)
+    if not r.click("2D top-down dungeon", exact=False, step="0b: the 2D kit"):
+        return
+    ed.settle(10)
+    try:
+        r.click("Make and open", step="0b: Make and open")
+    except kkui.UiError:
+        pass
+    child = find_child(r, first, "no_physics")
+    if child is None:
+        r.gap("0b: Make and open", "the new project opens", "no editor came up")
+        return
+    r.ed = child
+    child.settle(150)
+    lab = Lab(r)
+    if not lab.add("Cube", "0b physics: + Cube"):
+        return
+    child.settle(30)
+    got = inspector_find(r, lab, lambda: [i for i in lab.vis() if "inspector" in i.window.lower() and i.text == "Turn on physics"], "0b: Turn on physics")
+    r.shot("0b-turn-on")
+    if got:
+        modules = lambda: json.loads(lab.project_file("game.json").read_text()).get("modules")
+        lab.say(f"0b physics: modules before {modules()}")
+        lab.press(got, "0b: Turn on physics", "Turn on physics")
+        child.settle(40)
+        r.shot("0b-turned-on")
+        lab.say(f"0b physics: modules after {modules()}")
+        t = child.ask("ping").get("status") or {}
+        lab.say(f"0b physics: the line at the bottom: {t.get('text') if isinstance(t, dict) else t}")
+    (r.out / "facts.json").write_text(json.dumps(lab.facts, indent=1))
+
+
+def lesson0c_rest(r):
+    """Lesson 0c's [theory] steps: typing the cube (and the hull ramp) into main.lua, a Bounce change read back in the prefab file, Shape code (C++)
+    in the plain download, a script body's live Friction, Material and Layer, a copy through + > Model..., and the Ghost layer that falls through."""
+    lab = Lab(r)
+    root = pathlib.Path(__file__).resolve().parents[2]
+    text = (root / "docs" / "manual" / "lesson-0c-what-is-a-cube-made-of.md").read_text()
+    blocks = re.findall(r"```lua\n(.*?)\n```", text, re.S)
+    floor = re.search(r"Add a floor line first: `(physics\.box \{.*?\})`", text)[1]
+    if not new_blank(r, "lesson_0c_rest"):
+        return
+    ed = r.ed
+
+    def save_facts():
+        (r.out / "facts.json").write_text(json.dumps(lab.facts, indent=1))
+
+    # section 1: the lines typed under what is there
+    type_under(r, lab, "main.lua", floor + "\n" + blocks[0], "c1-typed")
+    r.click("Scene", step="0c: Scene")
+    ed.settle(30)
+    play_shots(r, lab, "c1-play", [6, 20, 90])
+    save_facts()
+    # section 2 end: a script's body: live Friction, Material, Layer
+    rows = [i for i in lab.vis() if i.window.lower().find("scene") >= 0 and i.text.startswith("Body ") and "(dynamic)" in i.text]
+    if lab.press(rows, "0c body: click the script's body", "a 'Body ... (dynamic)' row"):
+        ed.settle(20)
+        for name, value in (("Friction", "0.2"), ("Material", "2")):
+            got = inspector_find(r, lab, lambda: lab.field(name), f"0c body: {name}")
+            if got:
+                lab.number(got[0], value, f"0c body: {name}")
+                r.shot(f"c2-body-{name}")
+                lab.say(f"0c body: {name} row tip: {got[0].tip[:200]}")
+        got = inspector_find(r, lab, lambda: [i for i in lab.vis() if "inspector" in i.window.lower() and i.tip.startswith("Layer")], "0c body: Layer")
+        if got:
+            ed.click(got[0])
+            ed.settle(15)
+            r.shot("c2-body-layer-list")
+            lab.say("0c body: the Layer list: " + str([i.text for i in lab.vis() if i.popup][:20]))
+            ed.click_at(600, 1068)
+            ed.settle(10)
+    save_facts()
+    # section 2: an added cube's Bounce, read back in its file; Shape code (C++)
+    if lab.add("Cube", "0c: + Cube"):
+        ed.settle(20)
+        lab.rigid_body("0c: Rigid body")
+        got = inspector_find(r, lab, lambda: lab.field("Bounce"), "0c: Bounce")
+        if got:
+            lab.number(got[0], "0.9", "0c: Bounce")
+            ed.key("s", "ctrl")
+            ed.settle(40)
+            r.shot("c3-bounce")
+            made = sorted(lab.project_file("prefabs").glob("cube*.prefab.json"), key=lambda f: f.stat().st_mtime)
+            lab.say(f"0c: {made[-1].name} body after Bounce 0.9: {json.loads(made[-1].read_text()).get('body')}" if made else "0c: no cube prefab file")
+        got = inspector_find(r, lab, lambda: [i for i in lab.vis() if "inspector" in i.window.lower() and i.text == "Open source"], "0c: Open source")
+        if got:
+            lab.press(got, "0c: Open source", "Open source")
+            ed.settle(40)
+            r.shot("c3-source")
+        r.click("Scene", step="0c: Scene again")
+        ed.settle(30)
+        got = inspector_find(r, lab, lambda: [i for i in lab.vis() if "inspector" in i.window.lower() and i.text.startswith("Shape code")], "0c: Shape code")
+        if got:
+            lab.press(got, "0c: Shape code (C++)", "Shape code (C++)")
+            ed.settle(40)
+            r.shot("c4-shape-code")
+            t = ed.ask("ping").get("status") or ed.ask("ping").get("toast") or {}
+            lab.say(f"0c: Shape code: the line at the bottom: {t.get('text') if isinstance(t, dict) else t}")
+        r.click("Scene", step="0c: Scene")
+        ed.settle(30)
+        # section 2 step 6: a copy through + > Model...
+        before = len([i for i in lab.vis() if i.window.lower().find("scene") >= 0 and i.text.startswith("Cube")])
+        plus = [i for i in lab.vis() if not i.popup and i.tip.startswith("+ Add")]
+        if lab.press(plus, "0c copy: +", "the + button"):
+            ed.settle(10)
+            r.shot("c5-add-menu")
+            if lab.press([i for i in lab.vis() if i.popup and i.text.strip().startswith("Model")], "0c copy: Model...", "'Model...' in the menu"):
+                ed.settle(40)
+                r.shot("c5-model-view")
+                lab.say("0c copy: after Model..., items naming cube: " + str([(i.window[-30:], i.text) for i in lab.vis() if "cube" in i.text.lower()][:12]))
+        r.click("Scene", step="0c: Scene")
+        ed.settle(30)
+        folder = [i for i in lab.vis() if (i.text or "").strip() == "prefabs" and ("Project" in i.window or "SideBar" in i.window)]
+        if lab.press(folder, "0c copy: open prefabs", "the prefabs folder"):
+            ed.settle(15)
+        files = [i for i in lab.vis() if (i.text or "").strip().startswith("cube") and ".prefab" in i.text]
+        if files:
+            x, y = files[0].centre
+            ed.drag(x, y, 900, 380, steps=20)
+            ed.settle(30)
+            r.shot("c5-dragged")
+        else:
+            r.gap("0c copy: drag the file", "cube.prefab.json in the Project panel", "not listed")
+        lab.say(f"0c copy: Cube rows in the scene before {before}, now {len([i for i in lab.vis() if i.window.lower().find('scene') >= 0 and i.text.startswith('Cube')])}")
+    save_facts()
+    # section 4 Try it: a Ghost layer
+    game = [i for i in lab.vis() if i.window.lower().find("scene") >= 0 and i.text == "lesson_0c_rest"]
+    if lab.press(game, "0c layers: the game's name", "the game's name at the top of the Scene tree"):
+        ed.settle(20)
+        got = inspector_find(r, lab, lambda: [i for i in lab.vis() if "inspector" in i.window.lower() and i.text == "Add layer"], "0c layers: Add layer")
+        if got:
+            lab.press(got, "0c layers: Add layer", "Add layer")
+            ed.settle(15)
+            r.shot("c6-layer-added")
+            names = [i for i in lab.vis() if "inspector" in i.window.lower() and i.tip.startswith("Layer name")]
+            lab.say("0c layers: Layer name boxes: " + str([(i.kind, i.shown or i.text) for i in names]))
+            if names:
+                ed.click_at(*(int(v) for v in names[-1].centre))
+                ed.settle(8)
+                ed.key("a", "ctrl")
+                ed.type("Ghost")
+                ed.key("Return")
+                ed.settle(20)
+                r.shot("c6-layer-named")
+    if lab.add("Plane", "0c layers: + Plane") and lab.add("Cube", "0c layers: + Cube"):
+        three = inspector_find(r, lab, lambda: lab.triples(), "0c layers: Position")
+        if three:
+            lab.number(three[0][1], "3", "0c layers: cube at height 3")
+        lab.rigid_body("0c layers: Rigid body")
+        boxes = inspector_find(r, lab, lambda: [i for i in lab.vis() if "inspector" in i.window.lower() and i.kind == "checkbox" and "layer" in (i.tip + i.label).lower()], "0c layers: the table")
+        r.shot("c6-table")
+        lab.say("0c layers: table boxes: " + str([(i.label[-30:], i.tip[:60], [round(v) for v in i.rect]) for i in boxes]))
+        grid = sorted(boxes, key=lambda i: (round(i.centre[1] / 10), i.centre[0]))
+        if len(grid) == 4:
+            on_default, on_ghost, with_default, with_ghost = grid
+            for box in (on_ghost, on_default, with_default):
+                ed.click_at(*(int(v) for v in box.centre))
+                ed.settle(15)
+            r.shot("c6-ghost-ticked")
+            ed.key("s", "ctrl")
+            ed.settle(40)
+            play_shots(r, lab, "c6-play", [6, 20, 60])
+        else:
+            r.gap("0c layers: Is on / Collides with", "a table with two columns", f"{len(grid)} boxes found")
+    save_facts()
+
+
 def lessonN2(r):
     node_lesson(r, "lesson-n2-top-down-nodes.md", "dungeon.nodes.json", "dungeon.graph.json", "my_first_3d", [("W", 90), ("E", 3)], mistakes=bool(os.environ.get("LESSONS_MISTAKES")))
 
@@ -3492,7 +3767,7 @@ def lesson6(r):
     (r.out / "facts.json").write_text(json.dumps(lab.facts, indent=1))
 
 
-LESSONS = {"0": lesson0, "1": lesson1, "1b": lesson1b, "B": lessonB, "K": lessonK, "T": lessonT, "2d": lesson2d, "3": lesson3, "L1": lessonL1, "D1": lessonD1, "D2": lessonD2, "D3": lessonD3, "B40": lessonB40, "C40": lessonC40, "G49": lessonG49, "F1": lesson1_full, "D0": lesson0d, "D0N": lesson0d_nocode, "S2": lessonS2, "S3": lessonS3, "S4": lessonS4, "G72": lessonG72, "G83": lessonG83, "0E": lesson0e, "0F": lesson0f, "0FN": lesson0f_nocode, "0CF": lesson0c_file, "PICK": lessonPick, "G97": lessonG97, "S5": lessonS5, "HUD": lessonHUD, "N1": lessonN1, "N3": lessonN3, "N2": lessonN2, "N4": lessonN4, "L6": lesson6}
+LESSONS = {"0": lesson0, "1": lesson1, "1b": lesson1b, "B": lessonB, "K": lessonK, "T": lessonT, "2d": lesson2d, "3": lesson3, "L1": lessonL1, "D1": lessonD1, "D2": lessonD2, "D3": lessonD3, "B40": lessonB40, "C40": lessonC40, "G49": lessonG49, "F1": lesson1_full, "D0": lesson0d, "D0N": lesson0d_nocode, "S2": lessonS2, "S3": lessonS3, "S4": lessonS4, "G72": lessonG72, "G83": lessonG83, "0E": lesson0e, "0F": lesson0f, "0FN": lesson0f_nocode, "0CF": lesson0c_file, "PICK": lessonPick, "C61": lesson0c_rest, "B61F": lesson0b_rest, "B61P": lesson0b_physics, "G97": lessonG97, "S5": lessonS5, "HUD": lessonHUD, "N1": lessonN1, "N3": lessonN3, "N2": lessonN2, "N4": lessonN4, "L6": lesson6}
 
 
 def pick_port(low=7600, high=7899):
