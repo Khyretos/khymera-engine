@@ -1,3 +1,4 @@
+// Credit: see kke/CloudNoise.h.
 #include "CloudPass.h"
 #include "QueueWait.h"
 

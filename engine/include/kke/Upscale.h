@@ -1,4 +1,5 @@
 #pragma once
+// Credit: see upscale_fsr1.glsl.
 
 // ENG-F14: CPU mirrors of engine/shaders/upscale_fsr1.glsl's maths (tests).
 

@@ -1,3 +1,4 @@
+// Credit: see kke/ai/BehaviorTree.h.
 #include "kke/ai/BehaviorTree.h"
 
 #include <nlohmann/json.hpp>

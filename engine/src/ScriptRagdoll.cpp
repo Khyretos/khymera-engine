@@ -1,3 +1,4 @@
+// Credit: see kke/ScriptRagdoll.h.
 #include <cstdio>
 #include <cstdlib>
 // ragdoll.*: powered ragdolls for Lua (task 196). kke/ScriptRagdoll.h says how it is used.

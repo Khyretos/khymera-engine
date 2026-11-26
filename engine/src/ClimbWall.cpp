@@ -1,3 +1,8 @@
+// Credit: the random numbers are xorshift64* (Vigna 2016, "An experimental exploration of
+// Marsaglia's xorshift generators, scrambled", ACM TOMS, arXiv:1402.6246: shifts 12, 25, 27 and
+// the multiplier 0x2545F4914F6CDD1D). The route finder is a plain breadth-first search over the
+// holds within reach (textbook; the code is original). The constants of hash3 below are of
+// unrecorded origin.
 #include "kke/ClimbWall.h"
 #include "kke/Steps.h"
 

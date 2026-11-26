@@ -1,3 +1,7 @@
+// Credit: the scenes are built on AMD FEMFX, the finite-element soft body library (MIT,
+// https://gpuopen.com/femfx/), vendored with our changes (docs/DEPENDENCIES.md,
+// third_party/FEMFX/KKE_FORK.md); the scene recipes (people, shields, swords, collision groups)
+// are original (no outside source).
 #include "FemfxTypes.h"
 #include "kke/SoftBodyLabScene.h"
 

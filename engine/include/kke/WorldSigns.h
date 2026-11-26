@@ -1,4 +1,6 @@
 #pragma once
+// Credit: original (no outside source): signs that hang at a point, face the camera and fade with distance, drawn with the UI; no
+// outside technique.
 // Signs in the world (task 220): a title and a line of text that hang at a point in the scene, face the camera and
 // fade out with distance, so a player can read what a thing is ("Brick: 1900 kg/m3. Crumbles brick by brick.").
 // Drawn with the players' UI (RmlUi, UiModule) in every build, in the style of the world buttons' prompt.

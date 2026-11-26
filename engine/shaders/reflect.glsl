@@ -1,3 +1,8 @@
+// Credit: marching a ray through the depth buffer for reflections is the screen-space reflection
+// technique; McGuire and Mara 2014, "Efficient GPU Screen-Space Ray Tracing" (JCGT 3(4),
+// https://jcgt.org/published/0003/04/04/paper.pdf) is the reference for it. Idea only, nothing
+// copied; ours is a plain fixed-step march, not their DDA march.
+
 // Reflections in screen space (ENG-F02, kke::ReflectionPass): one
 // invocation per pixel of a half-resolution image. Where the finished frame
 // shows a smooth lit surface (alpha >= 2: 2 + smoothness, written by the lit

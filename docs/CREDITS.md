@@ -6,7 +6,7 @@ top of each file; edit the file, not this page. Libraries are in
 [DEPENDENCIES.md](DEPENDENCIES.md). We learn and write anew; where code was taken, the
 block names the licence.
 
-**194 files cited, 0 still to trace** (the list is in
+**209 files cited, 0 still to trace** (the list is in
 `tools/ci/credits_pending.json` and may only shrink; releases need it empty).
 
 ## `engine/include/kke/Accessibility.h`
@@ -613,6 +613,14 @@ readily it breaks (the area it cuts against the size of the part it cuts off), s
 weak; the projection wears down the bonds across the faults (RigidFracture::damage) instead of cutting the mesh.
 ```
 
+## `engine/include/kke/GameRules.h`
+
+```text
+pragma once
+Credit: original (no outside source): a table of plain comparisons of named numbers that a server checks a client's claims against
+(docs/ANTI_CHEAT.md "Game rules"); our own design.
+```
+
 ## `engine/include/kke/Garment.h`
 
 ```text
@@ -630,6 +638,16 @@ edges and curvatures, stitches between edges, a placement per panel.
   kke::GarmentBuild g = kke::buildGarment(p);  // mesh + stitches
 
 Units are metres. Panels are drawn as seen from outside the garment.
+```
+
+## `engine/include/kke/GpuCulling.h`
+
+```text
+Credit: culling the instances in a compute shader and writing the draw commands for indirect
+draws is the GPU-driven pipeline of Haar and Aaltonen 2015, "GPU-Driven Rendering Pipelines"
+(SIGGRAPH 2015, Advances in Real-Time Rendering,
+https://advances.realtimerendering.com/s2015/aaltonenhaar_siggraph2015_combined_final_footer_220dpi.pdf).
+Idea only, nothing copied; ours culls whole instances of a rigid model, not clusters of triangles.
 ```
 
 ## `engine/include/kke/GroundMist.h`
@@ -1188,6 +1206,37 @@ include "kke/Animator.h"
 include "kke/Inertialization.h"
 ```
 
+## `engine/include/kke/MotionVerifier.h`
+
+```text
+pragma once
+Credit: original (no outside source): the checks are written from Kees's request (2026-11-23, quoted below); the numbers they test
+are the engine's own limits (kke/AnimEdits.h, kke/MotionLimits.h).
+Procedural animation verifier (Kees 2026-11-23: "a verification tool of testing the situation it is
+being programmed for ... whether all the movement is flawless ... what body parts moved beyond their
+limits that caused this, and how can we tweak that against the numbers"). Hardening by testing.
+
+Feed it the body frame by frame (a test, a headless scenario, or the game itself with
+KKE_VERIFY_MOTION=1); it lists every violation with the frame, the body part and the amount, and
+names the settings that drive it, so they can be tuned between the limits:
+  Joint    a joint past a person's range (kke/AnimEdits.h defaultJointLimit, or the project's
+           editor_animation.json limits), a knee bent backwards, a knee or elbow folded past its stop
+  Overlap  an arm (or what a hand holds) inside the body: the body's capsules (kke/BodyShape.h)
+  Grip     a hand off the grip it should hold (the target given each frame)
+  Reach    a hand or foot that didn't get to its IK target: the target is out of reach
+  Balance  the centre of mass off the feet: standing, outside the feet's area; moving, both feet
+           ahead of it (falling back; a hard stop may) or both behind at a walk (falling forward;
+           a start or a run may)
+  Airborne both feet off the ground without a jump or a fall
+  ToeTip   a toe tip sunk into the ground (reported, like Floating: it does not fail a run; see CharacterIk::bendToes)
+  Footing  a sole sunk into the ground (a heel in a step), or a standing foot half off an edge (with a ground query)
+  Fluidity the hips falling behind the body's pace, or both feet standing still while it moves on (stop and decide)
+  Twitch   a joint moving faster or sharper than the clip moves it (kke/MotionLimits.h TwitchMeter)
+  Floating a standing foot held over the ground under it (a soft kind, counted apart from the hard breaks, like Twitch)
+The engine's own scenarios (the kerb, the run start, carrying) run in tests/test_motion_verifier.cpp
+and through runLocomotionScenario below; engine/src/animation/procedural/README.md explains it.
+```
+
 ## `engine/include/kke/MotionWarp.h`
 
 ```text
@@ -1235,6 +1284,16 @@ depend on the thread count (particles write the grid in blocks, four
 colours of them one after another). On the GPU (setGpu; kke::MpmWaterGpu) the
 particles stay on the GPU and each step reads back positions and
 velocities. Pure C++ without a GPU: tests/test_mpm_water.cpp.
+```
+
+## `engine/include/kke/Occlusion.h`
+
+```text
+Credit: the test is conservative hierarchical-depth occlusion: Greene, Kass and Miller 1993,
+"Hierarchical Z-Buffer Visibility" (SIGGRAPH 1993,
+https://www.cs.princeton.edu/courses/archive/spring01/cs598b/papers/greene93.pdf). Idea only,
+nothing copied; ours keeps one level (the farthest depth of each 8x8 block) and reads it on
+the CPU two frames late.
 ```
 
 ## `engine/include/kke/Ocean.h`
@@ -1297,6 +1356,22 @@ Learned from (ideas only, no code copied): Kajiya, "The Rendering Equation", SIG
 Humphreys, "Physically Based Rendering", 4th ed. (2023), chapters on Monte Carlo integration, cosine-weighted
 hemisphere sampling and Russian roulette; Jarzynski and Olano, "Hash Functions for GPU Rendering", JCGT 9(3) 2020,
 for the PCG hash that seeds each pixel's random numbers.
+```
+
+## `engine/include/kke/PlayBlocks.h`
+
+```text
+pragma once
+Credit: original (no outside source): the Simple mode palette and the bat, from Kees's play-to-make design (docs/PLAY_TO_MAKE.md); pure
+logic with no outside technique.
+```
+
+## `engine/include/kke/PoseCheck.h`
+
+```text
+pragma once
+Credit: original (no outside source): the checks are written from Kees's request (D-51, 2026-11-18, quoted below); the numbers they
+test are the engine's own kke::ArmLimits.
 ```
 
 ## `engine/include/kke/PoweredRagdoll.h`
@@ -1684,6 +1759,30 @@ every frame. This is the CPU copy and the tests' reference; the shader
 (engine/shaders/screen_gi.comp) does the same per pixel.
 ```
 
+## `engine/include/kke/ScriptRagdoll.h`
+
+```text
+pragma once
+Credit: original (no outside source): the Lua binding of kke::PoweredRagdoll (its credits are in kke/PoweredRagdoll.h) and of the
+ragdoll physics interface; plain glue, no technique of its own.
+ScriptRagdoll: powered ragdolls for Lua, ragdoll.* (task 196, kke/PoweredRagdoll.h).
+
+  ragdoll.add(body, {mass = 95, tuning = "humanoid"})   -- a model instance (a skinned person)
+  local r = ragdoll.hit(body, e.point, e.push, {brace = 1, fall = false, from = attackerPos})
+  -- r.reaction: "flinch" (the part gives), "stagger" (the legs step), "fall" (loose), "braced"
+  local s = ragdoll.info(body)  -- {state, physical, feet, facing, balance, rise, faceUp, steps}
+  if s.physical then foePos = s.feet end -- the body's root is the ragdoll's while it is physical
+
+The physics is whichever module offers IRagdollPhysics (RigidBodyModule: Jolt, with joint
+motors). Every frame (after Think) each physical body is driven toward its clip (the muscles),
+stepped, laid limp with muscle tone or got up, and skinned from the bodies. Joint tuning (rest
+bend, tone, stiffness, limits) comes from assets/ragdoll/<name>.ragdoll.json (the editor's
+Ragdoll panel writes it) and ragdoll.setJoint. docs/COMBAT.md "Hit reactions".
+include "kke/Equipment.h"
+include "kke/PoweredRagdoll.h"
+include "kke/Ragdoll.h"
+```
+
 ## `engine/include/kke/ShadowMap.h`
 
 ```text
@@ -2059,10 +2158,40 @@ All learned from mxgmn/WaveFunctionCollapse and BorisTheBrave/DeBroglie
 other's side read backwards) is the usual one for kit pieces.
 ```
 
+## `engine/include/kke/WorldSigns.h`
+
+```text
+pragma once
+Credit: original (no outside source): signs that hang at a point, face the camera and fade with distance, drawn with the UI; no
+outside technique.
+Signs in the world (task 220): a title and a line of text that hang at a point in the scene, face the camera and
+fade out with distance, so a player can read what a thing is ("Brick: 1900 kg/m3. Crumbles brick by brick.").
+Drawn with the players' UI (RmlUi, UiModule) in every build, in the style of the world buttons' prompt.
+
+  kke::WorldSigns signs;
+  uint32_t id = signs.add({ glm::vec3(0, 2.6f, -6), "Brick", "1900 kg/m3. Crumbles brick by brick." });
+  signs.setText(id, "Broken!");
+  signs.show(*app.getModule<kke::UiModule>(), app.camera());   // every frame, in update()
+
+In Lua: sign.add{pos, title, text, reach} -> id, sign.text(id, title, text), sign.move(id, pos), sign.remove(id),
+sign.count(). A script's signs go when it is reloaded.
+include "kke/ui/Element.h"
+```
+
 ## `engine/include/kke/WorldStream.h`
 
 ```text
 Non-positive threshold or step falls back to the defaults (2000 and 1000).
+```
+
+## `engine/include/kke/ai/BehaviorTree.h`
+
+```text
+Credit: the node set (sequence, selector or fallback, parallel, decorators, a blackboard, nodes
+that answer Success, Failure or Running) is the behaviour tree of M. Colledanchise and P. Ogren
+2018, "Behavior Trees in Robotics and AI: An Introduction" (CRC Press, arXiv:1709.00084). The
+reactive variants' pre-emption is Unreal Engine's "observer aborts" (named in this header).
+Idea only, nothing copied.
 ```
 
 ## `engine/include/kke/ai/Crowd.h`
@@ -2329,6 +2458,15 @@ Returns the light the clouds send this way (rgb) and how much of what is behind 
 `pixel`: where the march starts within its first step comes from it (interleaved gradient noise).
 ```
 
+## `engine/shaders/contact_shadows.glsl`
+
+```text
+Credit: the per-pixel jitter is interleaved gradient noise, Jimenez 2014, "Next Generation Post
+Processing in Call of Duty: Advanced Warfare" (SIGGRAPH 2014, Advances in Real-Time Rendering,
+https://iryoku.com/next-generation-post-processing-in-call-of-duty-advanced-warfare), the same
+three constants. Idea only, nothing copied.
+```
+
 ## `engine/shaders/effect_flame.glsl`
 
 ```text
@@ -2563,6 +2701,15 @@ With screen-space GI (ENG-F01) the sky is shaded by what hides it and
 the light bounced off what is near is added.
 ```
 
+## `engine/shaders/reflect.glsl`
+
+```text
+Credit: marching a ray through the depth buffer for reflections is the screen-space reflection
+technique; McGuire and Mara 2014, "Efficient GPU Screen-Space Ray Tracing" (JCGT 3(4),
+https://jcgt.org/published/0003/04/04/paper.pdf) is the reference for it. Idea only, nothing
+copied; ours is a plain fixed-step march, not their DDA march.
+```
+
 ## `engine/shaders/sky.frag`
 
 ```text
@@ -2746,6 +2893,18 @@ Learned from (textbook formula): Rodrigues 1840, "Des lois geometriques qui regi
 dans l'espace" (J. Math. Pures Appl. 5): turning a vector about a unit axis. Idea only, no code taken;
 https://en.wikipedia.org/wiki/Rodrigues%27_rotation_formula
 include "kke/CameraRig.h"
+```
+
+## `engine/src/ClimbWall.cpp`
+
+```text
+Credit: the random numbers are xorshift64* (Vigna 2016, "An experimental exploration of
+Marsaglia's xorshift generators, scrambled", ACM TOMS, arXiv:1402.6246: shifts 12, 25, 27 and
+the multiplier 0x2545F4914F6CDD1D). The route finder is a plain breadth-first search over the
+holds within reach (textbook; the code is original). The constants of hash3 below are of
+unrecorded origin.
+include "kke/ClimbWall.h"
+include "kke/Steps.h"
 ```
 
 ## `engine/src/ColorLut.cpp`
@@ -3172,6 +3331,14 @@ include "kke/Wfc.h"
 include "kke/Index.h"
 ```
 
+## `engine/src/WorldBlueprint.cpp`
+
+```text
+Credit: original (no outside source): a view of this engine's own generated layout (graph, grid plan, 3D boxes); no outside technique.
+The World Blueprint view's data (task 174): kke/WorldBlueprint.h.
+include "kke/WorldBlueprint.h"
+```
+
 ## `engine/src/Zones.cpp`
 
 ```text
@@ -3270,6 +3437,30 @@ the base of support; walking is a controlled fall, so moving bodies get the both
 D. A. Winter, "Biomechanics and Motor Control of Human Movement" (segment masses for the centre
 of mass, here by capsule volume).
 include "kke/MotionVerifier.h"
+```
+
+## `engine/src/backends/femfx/PhysicsModuleRubble.cpp`
+
+```text
+Credit: the ray against a triangle is Möller and Trumbore 1997, "Fast, Minimum Storage
+Ray/Triangle Intersection" (Journal of Graphics Tools 2(1), https://doi.org/10.1080/10867651.1997.10487468);
+the ray against a box is the usual slab test. The hand-off of small broken pieces from FEMFX to
+the rigid world and the wear of a piece (task 188b) are original (no outside source).
+PhysicsModule's rubble handoff and its IPhysicsWorld side (issue #31,
+docs/PHYSICS_BRIDGE.md): small broken-off pieces of breakables leave
+FEMFX for the rigid-body world, and the queries every physics engine
+answers (kke/PhysicsWorld.h).
+```
+
+## `engine/src/backends/femfx/SoftBodyLabScene.cpp`
+
+```text
+Credit: the scenes are built on AMD FEMFX, the finite-element soft body library (MIT,
+https://gpuopen.com/femfx/), vendored with our changes (docs/DEPENDENCIES.md,
+third_party/FEMFX/KKE_FORK.md); the scene recipes (people, shields, swords, collision groups)
+are original (no outside source).
+include "FemfxTypes.h"
+include "kke/SoftBodyLabScene.h"
 ```
 
 ## `engine/src/backends/imgui/EditorUi.cpp`
@@ -3403,6 +3594,13 @@ Spatial hash of items by cell (counting sort, Teschner et al. 2003).
 ```
 
 ## `engine/src/backends/render/vulkan/VirtualTexture.h`
+
+```text
+Credit: virtual texturing is Sean Barrett's sparse virtual textures (GDC 2008,
+https://silverspaceship.com/src/svt); the terrain page cache follows Wicked Engine's terrain
+virtual texture (MIT, wiTerrain.cpp, Copyright (c) Turanszki Janos); the BC3 packing is after
+J.M.P. van Waveren 2006, "Real-Time DXT Compression" (id Software). Idea only, nothing copied.
+```
 
 ```text
 Virtual texturing (ENG-F09), after Sean Barrett's sparse virtual textures (the
@@ -3631,10 +3829,10 @@ What changes on the way:
 - `engine/include/kke/ScriptVoxels.h`: see `kke/Isosurface.h`
 - `engine/include/kke/ScriptWfc.h`: see `kke/Wfc.h`
 - `engine/include/kke/TwoD.h`: see `kke/EditorShell.h`
+- `engine/include/kke/Upscale.h`: see `upscale_fsr1.glsl`
 - `engine/include/kke/VoxelField.h`: see `kke/Isosurface.h`
 - `engine/include/kke/WfcRecipe.h`: see `kke/Wfc.h`
 - `engine/include/kke/ai/AiWorld.h`: see `kke/ai/Utility.h`
-- `engine/include/kke/ai/BehaviorTree.h`: see `kke/ai/Utility.h`
 - `engine/include/kke/modules/AudioModule.h`: see `kke/SteamAudioSpatializer.h`
 - `engine/include/kke/modules/EditorModule.h`: see `kke/Wfc.h`
 - `engine/include/kke/modules/ScriptModule.h`: see `kke/Wfc.h`
@@ -3686,6 +3884,7 @@ What changes on the way:
 - `engine/src/FluidSpray.cpp`: see `kke/FluidSpray.h`
 - `engine/src/FluidSurface.cpp`: see `kke/FluidSurface.h`
 - `engine/src/FracturePattern.cpp`: see `kke/VoronoiFracture.h`
+- `engine/src/GameRules.cpp`: see `kke/GameRules.h`
 - `engine/src/Hair.cpp`: see `kke/Hair.h`
 - `engine/src/HardwareTarget.cpp`: see `kke/Smaa.h`
 - `engine/src/HiZ.cpp`: see `kke/HiZ.h`
@@ -3708,6 +3907,7 @@ What changes on the way:
 - `engine/src/MpmWater.cpp`: see `kke/MpmWater.h`
 - `engine/src/Ocean.cpp`: see `kke/Ocean.h`
 - `engine/src/PathTrace.cpp`: see `kke/PathTrace.h`
+- `engine/src/PlayBlocks.cpp`: see `kke/PlayBlocks.h`
 - `engine/src/ProbeTransfer.cpp`: see `kke/LightProbes.h`
 - `engine/src/ProcessEdit.cpp`: see `kke/ProcessEdit.h`
 - `engine/src/ProcessRun.cpp`: see `kke/ProcessRun.h`
@@ -3722,6 +3922,7 @@ What changes on the way:
 - `engine/src/ScreenGi.cpp`: see `kke/ScreenGi.h`
 - `engine/src/ScriptBehavior.cpp`: see `kke/ai/Utility.h`
 - `engine/src/ScriptBreakables.cpp`: see `kke/VoronoiFracture.h`
+- `engine/src/ScriptRagdoll.cpp`: see `kke/ScriptRagdoll.h`
 - `engine/src/ScriptWfc.cpp`: see `kke/Wfc.h`
 - `engine/src/SettingsCatalog.cpp`: see `kke/Smaa.h`
 - `engine/src/ShadowMap.cpp`: see `kke/ShadowMap.h`
@@ -3738,7 +3939,9 @@ What changes on the way:
 - `engine/src/VoxelTets.cpp`: see `kke/VoxelTets.h`
 - `engine/src/WfcModels.cpp`: see `kke/WfcModels.h`
 - `engine/src/WfcRecipe.cpp`: see `kke/Wfc.h`
+- `engine/src/WorldSigns.cpp`: see `kke/WorldSigns.h`
 - `engine/src/WorldStream.cpp`: see `kke/WorldStream.h`
+- `engine/src/ai/BehaviorTree.cpp`: see `kke/ai/BehaviorTree.h`
 - `engine/src/ai/Crowd.cpp`: see `kke/ai/Crowd.h`
 - `engine/src/ai/Emotion.cpp`: see `kke/ai/Emotion.h`
 - `engine/src/ai/NavMesh.cpp`: see `kke/ai/NavMesh.h`
@@ -3754,7 +3957,9 @@ What changes on the way:
 - `engine/src/backends/render/vulkan/BloomPass.h`: see `kke/Bloom.h`
 - `engine/src/backends/render/vulkan/CloudNoiseTextures.cpp`: see `kke/CloudNoise.h`
 - `engine/src/backends/render/vulkan/CloudNoiseTextures.h`: see `kke/CloudNoise.h`
+- `engine/src/backends/render/vulkan/CloudPass.cpp`: see `kke/CloudNoise.h`
 - `engine/src/backends/render/vulkan/ClusterLightPass.h`: see `kke/ClusteredLights.h`
+- `engine/src/backends/render/vulkan/ContactShadowPass.cpp`: see `contact_shadows.glsl`
 - `engine/src/backends/render/vulkan/DofPass.cpp`: see `kke/Smaa.h`
 - `engine/src/backends/render/vulkan/DofPass.h`: see `kke/Smaa.h`
 - `engine/src/backends/render/vulkan/GroundMistBake.h`: see `kke/GroundMist.h`
@@ -3769,7 +3974,9 @@ What changes on the way:
 - `engine/src/backends/render/vulkan/SmaaPass.h`: see `kke/Smaa.h`
 - `engine/src/backends/render/vulkan/SoftwareRayScene.h`: see `kke/SoftwareBvh.h`
 - `engine/src/backends/render/vulkan/TaaPass.h`: see `kke/Taa.h`
+- `engine/src/backends/render/vulkan/TerrainLook.cpp`: see `VirtualTexture.h`
 - `engine/src/backends/render/vulkan/TextureStreaming.cpp`: see `kke/TextureStreaming.h`
+- `engine/src/backends/render/vulkan/VirtualTexture.cpp`: see `VirtualTexture.h`
 - `engine/src/backends/render/vulkan/VolumetricFogPass.h`: see `kke/VolumetricFog.h`
 - `engine/src/backends/render/vulkan/VulkanRenderer.h`: see `kke/Smaa.h`
 - `engine/src/backends/render/vulkan/VulkanShadowMap.h`: see `kke/ShadowMap.h`

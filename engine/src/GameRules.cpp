@@ -1,3 +1,4 @@
+// Credit: see kke/GameRules.h.
 #include "kke/GameRules.h"
 
 #include "kke/DataFile.h"

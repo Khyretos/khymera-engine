@@ -1,4 +1,6 @@
 #pragma once
+// Credit: original (no outside source): the Lua binding of kke::PoweredRagdoll (its credits are in kke/PoweredRagdoll.h) and of the
+// ragdoll physics interface; plain glue, no technique of its own.
 // ScriptRagdoll: powered ragdolls for Lua, ragdoll.* (task 196, kke/PoweredRagdoll.h).
 //
 //   ragdoll.add(body, {mass = 95, tuning = "humanoid"})   -- a model instance (a skinned person)

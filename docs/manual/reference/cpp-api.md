@@ -134,12 +134,12 @@ Every header under `engine/include/kke/`, what it is for, and how many of its pu
 | `FrameStats.h` | Frame timing for the end-user stress test (docs/ACTION_PLAN.md 1.7): every frame's time, split into named phases ("walk", "crates", "breaki… | 12 | 12 |
 | `GameManifest.h` | The parsed contents of a "game folder"'s game.json — see docs/HISTORY.md's "Game folder convention & marketplace" section for the full spec… | 5 | 5 |
 | `GameNodes.h` | GameNodes: the nodes that let a node graph build a game on its own (G20, G22, G23 of the lessons' gap list). | 3 | 3 |
-| `GameRules.h` | A game's "business rules" (docs/ANTI_CHEAT.md "Game rules"): what can't happen in this game unless someone injected code or typed a console… | 19 | 19 |
+| `GameRules.h` | Credit: original (no outside source): a table of plain comparisons of named numbers that a server checks a client's claims against (docs/AN… | 19 | 19 |
 | `Garment.h` | Sewing patterns: clothes made the way a tailor makes them (docs/CLOTH.md, "Making clothes"). | 28 | 28 |
 | `Gen.h` | Credit: see kke/Wfc.h. | 71 | 71 |
 | `GeometryArena.h` | Shared vertex and index buffers that meshes are copied into on the GPU (ModelModule's GPU-culled meshes: a pass binds them once and draws r… | 14 | 14 |
 | `GlFrame.h` | The GL tier's frame (docs/plans/rhi.md R2): what Application draws with when KKE_RENDERER=gl or gles. | 33 | 33 |
-| `GpuCulling.h` | GPU culling's CPU side (docs/OPTIMIZATION.md #58): the slots the culling shader (engine/shaders/gpu_cull.comp) reads, one per rigid instanc… | 11 | 11 |
+| `GpuCulling.h` | Credit: culling the instances in a compute shader and writing the draw commands for indirect draws is the GPU-driven pipeline of Haar and A… | 11 | 11 |
 | `GpuParticleRing.h` | The slots of one kind's GPU particles (ENG-G18 part 4): a particle is written into a slot once, when it is born, and drawn from it until it… | 6 | 6 |
 | `GpuSkin.h` | GPU skinning (ENG-G08); kke::ModelModule packs these buffers and engine/shaders/skin.comp reads them, writing kke::Vertex into each skinned… | 4 | 4 |
 | `Ground.h` | A base plane under pieces placed on it (task 162b, docs/lessons/world/ground-sits-under-placed-pieces.md). | 2 | 2 |
@@ -239,14 +239,14 @@ Every header under `engine/include/kke/`, what it is for, and how many of its pu
 | `MotionBlur.h` | Motion blur (ENG-F10 part 4): the camera's movement smears the image along each pixel's motion over the time the shutter is open. | 5 | 5 |
 | `MotionLimits.h` | Human limits on how fast a joint may move (task 122b). | 50 | 50 |
 | `MotionMatching.h` | Motion matching (task 46d, docs/MOTION_MATCHING.md): instead of a graph of states and blends that says which clip plays when, every frame o… | 48 | 48 |
-| `MotionVerifier.h` | Procedural animation verifier (Kees 2026-11-23: "a verification tool of testing the situation it is being programmed for ... | 26 | 26 |
+| `MotionVerifier.h` | Credit: original (no outside source): the checks are written from Kees's request (2026-11-23, quoted below); the numbers they test are the… | 26 | 26 |
 | `MotionWarp.h` | Credit: idea only (a product feature, no code taken): Unreal Engine's Motion Warping and its Game Animation Sample (Epic Games). | 25 | 25 |
 | `Moveset.h` | Movesets (task 175): weapons, their combo tables and the body that swings them, on top of kke/Combat.h. | 41 | 41 |
 | `MpmWater.h` | The water's settings: the tank box, particle size and the physics. | 42 | 42 |
 | `MpmWaterGpu.h` | kke::MpmWater on the GPU (docs/OPTIMIZATION.md #46): the particles live in GPU memory and every substep is four compute passes (engine/shad… | 8 | 8 |
 | `MusicDirector.h` | Adaptive music (ENG-F39, docs/AUDIO.md "Adaptive music"): what Wwise and FMOD's music systems and Unreal's MetaSounds music do, as data. | 58 | 58 |
 | `NodeGraph.h` | The Intermediate door of play-to-make (docs/PLAY_TO_MAKE.md): a node graph, "blueprints", where "when this happens" is wired to "do that". | 54 | 54 |
-| `Occlusion.h` | Occlusion culling (ENG-F13): models hidden behind others are neither skinned, uploaded nor drawn. | 5 | 5 |
+| `Occlusion.h` | Credit: the test is conservative hierarchical-depth occlusion: Greene, Kass and Miller 1993, "Hierarchical Z-Buffer Visibility" (SIGGRAPH 1… | 5 | 5 |
 | `Ocean.h` | An ocean surface as a sum of Gerstner (trochoidal) waves — the classic real-time ocean (GPU Gems 1 ch. | 10 | 10 |
 | `OceanRenderer.h` | A hull's real shape for kke::WaterMask, measured from its mesh: its half-width at kSlices places along it (+Z bow) and kLevels heights from… | 11 | 11 |
 | `OrderBridge.h` | The player's orders (kke/Orders.h) carried out by the AI core (kke/ai/AiWorld.h): one order system, two halves. | 7 | 7 |
@@ -271,9 +271,9 @@ Every header under `engine/include/kke/`, what it is for, and how many of its pu
 | `Picking.h` | Mouse picking math: screen point -> world ray -> what it hits. | 11 | 11 |
 | `Pipeline.h` | Every knob a graphics pipeline in this engine might need to flip. | 5 | 5 |
 | `Platform.h` | The operating-system services the engine needs that SDL3 does not already cover, behind one small interface (docs/PLATFORMS.md). | 31 | 31 |
-| `PlayBlocks.h` | Building blocks for Simple mode ("make the game while playing it", docs/PLAY_TO_MAKE.md): the big-icon palette a five-year-old drags things… | 34 | 34 |
+| `PlayBlocks.h` | Credit: original (no outside source): the Simple mode palette and the bat, from Kees's play-to-make design (docs/PLAY_TO_MAKE.md); pure log… | 34 | 34 |
 | `PlayScript.h` | The play blocks in Lua (docs/PLAY_TO_MAKE.md, "One set of building blocks"): the functions and events the Simple palette, the node graph an… | 39 | 39 |
-| `PoseCheck.h` | A pose check for procedural animation (D-51). | 9 | 9 |
+| `PoseCheck.h` | Credit: original (no outside source): the checks are written from Kees's request (D-51, 2026-11-18, quoted below); the numbers they test ar… | 9 | 9 |
 | `PosePops.h` | Finds pose pops: a bone that turns further in one frame than a body can (an arm that flips round, a knee that snaps the other way). | 14 | 14 |
 | `PoweredRagdoll.h` | A powered ragdoll for a fighter (task 196): hits land on the body part they touch, a balance controller decides what the whole body does, a… | 45 | 45 |
 | `Prefab.h` | Prefabs (task 158-5, docs/EDITOR.md "Prefabs"): a model plus named parts that belong to it: the light in a lantern, where a torch's fire st… | 42 | 42 |
@@ -328,7 +328,7 @@ Every header under `engine/include/kke/`, what it is for, and how many of its pu
 | `ScriptMusic.h` | ScriptMusic: the music.* Lua API over kke::MusicDirector (docs/AUDIO.md "Adaptive music"). | 7 | 7 |
 | `ScriptParts.h` | ScriptParts: the thing.* Lua API over kke::parts::Store (docs/PARTS.md) and the real objects the parts make: a zone part is a trigger area,… | 23 | 23 |
 | `ScriptProcess.h` | ScriptProcess: the process.* Lua API over kke::ProcessRun (docs/PROCESS.md, docs/plans/gpmn.md section 9). | 11 | 11 |
-| `ScriptRagdoll.h` | ScriptRagdoll: powered ragdolls for Lua, ragdoll.* (task 196, kke/PoweredRagdoll.h). | 23 | 23 |
+| `ScriptRagdoll.h` | Credit: original (no outside source): the Lua binding of kke::PoweredRagdoll (its credits are in kke/PoweredRagdoll.h) and of the ragdoll p… | 23 | 23 |
 | `ScriptStateMachine.h` | ScriptStateMachine: the state machines Lua scripts and node graphs run with fsm.* (docs/STATE_MACHINES.md). | 11 | 11 |
 | `ScriptStore.h` | Lua scripts keeping what outlives a session (docs/SCRIPTING.md "Saving"): a high score, what a player unlocked, the blocks someone built. | 8 | 8 |
 | `ScriptTables.h` | Synced tables for Lua (docs/SCRIPTING.md "Synced tables"): the server's scripts keep tables of rows, every player's scripts watch them and… | 13 | 13 |
@@ -401,7 +401,7 @@ Every header under `engine/include/kke/`, what it is for, and how many of its pu
 | `UiProbe.h` | UI probe (tools/editor/uitest/README.md): what the editor's ImGui drew in the last frame, as a list of controls with their screen rectangle… | 16 | 16 |
 | `UiProfile.h` | Which kind of screen and hands the game is played with. | 6 | 6 |
 | `UnityModelFind.h` | Task 175b: a model from a Unity Asset Store pack by name, for models.load("unity:<pack>/<name>"). | 4 | 4 |
-| `Upscale.h` | ENG-F14: CPU mirrors of engine/shaders/upscale_fsr1.glsl's maths (tests). | 3 | 3 |
+| `Upscale.h` | Credit: see upscale_fsr1.glsl. | 3 | 3 |
 | `UserData.h` | The folder where this user's data for `name` lives (saves, settings): created if it is not there, with a trailing slash. | 1 | 1 |
 | `Uuid.h` | Uuid: the id every asset and every placed thing carries (task 234, docs/UUIDS.md). | 7 | 7 |
 | `Vehicle.h` | Wheeled vehicles on Jolt's vehicle physics (JPH::VehicleConstraint with a WheeledVehicleController: ray-less cylinder casts per wheel, spri… | 5 | 5 |
@@ -431,7 +431,7 @@ Every header under `engine/include/kke/`, what it is for, and how many of its pu
 | `WorldBlueprint.h` | The World Blueprint view's data (task 174, docs/EDITOR.md "World Blueprint"): one generated world seen three ways at once, all from the sam… | 15 | 15 |
 | `WorldButtons.h` | Buttons in the world: walk up to one and press interact (E, or Y on a controller) to use it. | 13 | 13 |
 | `WorldFonts.h` | The fonts that let the game UI show every language (docs/LOCALIZATION.md "Fonts"): Thai and the Indic scripts ship with every game (small N… | 7 | 7 |
-| `WorldSigns.h` | Signs in the world (task 220): a title and a line of text that hang at a point in the scene, face the camera and fade out with distance, so… | 14 | 14 |
+| `WorldSigns.h` | Credit: original (no outside source): signs that hang at a point, face the camera and fade with distance, drawn with the UI; no outside tec… | 14 | 14 |
 | `WorldStream.h` | World and level streaming (ENG-F64, ENG-F78, docs/SCENES.md "Streaming"): Unreal's World Partition and level streaming, Unity's additive sc… | 53 | 53 |
 | `XrSession.h` | VR headsets through OpenXR (ENG-F20, docs/XR.md): SteamVR, Monado, WiVRn, Meta's PC runtime, any runtime with XR_KHR_vulkan_enable. | 50 | 48 |
 | `Zones.h` | Trigger areas (task 98, docs/ZONES.md): a box, sphere or capsule in the world that tells when something goes in, stays in and comes out, wi… | 33 | 33 |
@@ -442,7 +442,7 @@ Every header under `engine/include/kke/`, what it is for, and how many of its pu
 |---|---|---|---|
 | `ai/AiScript.h` | The AI core in Lua, as `ai.*` (docs/AI.md "Lua"), documented so every binding is also a node in the node graph (kke/NodeGraph.h) and so the… | 4 | 4 |
 | `ai/AiWorld.h` | Credit: see kke/ai/Utility.h. | 77 | 77 |
-| `ai/BehaviorTree.h` | Credit: see kke/ai/Utility.h. | 88 | 88 |
+| `ai/BehaviorTree.h` | Credit: the node set (sequence, selector or fallback, parallel, decorators, a blackboard, nodes that answer Success, Failure or Running) is… | 88 | 88 |
 | `ai/Clips.h` | Which of a model's clips shows an AiWorld animation name (Agent::anim: "idle", "walk", "run", "eat", "drink", "rest", "attack", "alert", "s… | 2 | 2 |
 | `ai/Crowd.h` | Credit: DetourCrowd from Recast & Detour (Mikko Mononen, https://github.com/recastnavigation/recastnavigation, zlib), used as a library (do… | 18 | 18 |
 | `ai/Emotion.h` | Emotions for animals (docs/AI.md "Emotions and the day"): six feelings that rise and fade over time, read from what the animal senses and n… | 9 | 9 |

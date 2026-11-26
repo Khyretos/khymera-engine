@@ -1,3 +1,4 @@
+// Credit: see contact_shadows.glsl.
 #include "ContactShadowPass.h"
 #include "QueueWait.h"
 

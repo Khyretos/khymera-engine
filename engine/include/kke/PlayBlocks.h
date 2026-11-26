@@ -1,4 +1,6 @@
 #pragma once
+// Credit: original (no outside source): the Simple mode palette and the bat, from Kees's play-to-make design (docs/PLAY_TO_MAKE.md); pure
+// logic with no outside technique.
 
 #include <glm/glm.hpp>
 

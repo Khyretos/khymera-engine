@@ -1,4 +1,11 @@
 #pragma once
+
+// Credit: the node set (sequence, selector or fallback, parallel, decorators, a blackboard, nodes
+// that answer Success, Failure or Running) is the behaviour tree of M. Colledanchise and P. Ogren
+// 2018, "Behavior Trees in Robotics and AI: An Introduction" (CRC Press, arXiv:1709.00084). The
+// reactive variants' pre-emption is Unreal Engine's "observer aborts" (named in this header).
+// Idea only, nothing copied.
+
 // Credit: see kke/ai/Utility.h.
 
 #include <glm/vec3.hpp>

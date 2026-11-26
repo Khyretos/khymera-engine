@@ -1,5 +1,11 @@
 #pragma once
 
+// Credit: the test is conservative hierarchical-depth occlusion: Greene, Kass and Miller 1993,
+// "Hierarchical Z-Buffer Visibility" (SIGGRAPH 1993,
+// https://www.cs.princeton.edu/courses/archive/spring01/cs598b/papers/greene93.pdf). Idea only,
+// nothing copied; ours keeps one level (the farthest depth of each 8x8 block) and reads it on
+// the CPU two frames late.
+
 #include <glm/glm.hpp>
 
 #include <cstdint>

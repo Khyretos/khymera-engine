@@ -1,3 +1,4 @@
+// Credit: see kke/WorldSigns.h.
 // Signs in the world (kke/WorldSigns.h, task 220).
 #include "kke/WorldSigns.h"
 

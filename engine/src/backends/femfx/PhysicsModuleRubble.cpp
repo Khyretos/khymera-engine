@@ -1,3 +1,7 @@
+// Credit: the ray against a triangle is Möller and Trumbore 1997, "Fast, Minimum Storage
+// Ray/Triangle Intersection" (Journal of Graphics Tools 2(1), https://doi.org/10.1080/10867651.1997.10487468);
+// the ray against a box is the usual slab test. The hand-off of small broken pieces from FEMFX to
+// the rigid world and the wear of a piece (task 188b) are original (no outside source).
 // PhysicsModule's rubble handoff and its IPhysicsWorld side (issue #31,
 // docs/PHYSICS_BRIDGE.md): small broken-off pieces of breakables leave
 // FEMFX for the rigid-body world, and the queries every physics engine

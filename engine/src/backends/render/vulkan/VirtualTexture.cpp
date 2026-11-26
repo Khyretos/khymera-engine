@@ -1,3 +1,4 @@
+// Credit: see VirtualTexture.h.
 #include "VirtualTexture.h"
 #include "kke/Parse.h"
 

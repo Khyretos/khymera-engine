@@ -1,3 +1,4 @@
+// Credit: see VirtualTexture.h.
 #include "../../../TerrainLook.h"
 #include "VirtualTexture.h"
 

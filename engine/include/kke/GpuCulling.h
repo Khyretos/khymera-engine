@@ -1,5 +1,11 @@
 #pragma once
 
+// Credit: culling the instances in a compute shader and writing the draw commands for indirect
+// draws is the GPU-driven pipeline of Haar and Aaltonen 2015, "GPU-Driven Rendering Pipelines"
+// (SIGGRAPH 2015, Advances in Real-Time Rendering,
+// https://advances.realtimerendering.com/s2015/aaltonenhaar_siggraph2015_combined_final_footer_220dpi.pdf).
+// Idea only, nothing copied; ours culls whole instances of a rigid model, not clusters of triangles.
+
 // GPU culling's CPU side (docs/OPTIMIZATION.md #58): the slots the culling
 // shader (engine/shaders/gpu_cull.comp) reads, one per rigid instance, and which
 // of them changed since the GPU last got them. Pure bookkeeping, no GPU:

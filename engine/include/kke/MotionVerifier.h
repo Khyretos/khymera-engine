@@ -1,4 +1,6 @@
 #pragma once
+// Credit: original (no outside source): the checks are written from Kees's request (2026-11-23, quoted below); the numbers they test
+// are the engine's own limits (kke/AnimEdits.h, kke/MotionLimits.h).
 // Procedural animation verifier (Kees 2026-11-23: "a verification tool of testing the situation it is
 // being programmed for ... whether all the movement is flawless ... what body parts moved beyond their
 // limits that caused this, and how can we tweak that against the numbers"). Hardening by testing.

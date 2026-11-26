@@ -1,4 +1,6 @@
 #pragma once
+// Credit: original (no outside source): the checks are written from Kees's request (D-51, 2026-11-18, quoted below); the numbers they
+// test are the engine's own kke::ArmLimits.
 
 #include "kke/AnimRig.h"
 #include "kke/BodyShape.h"

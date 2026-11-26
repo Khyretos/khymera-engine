@@ -1,5 +1,10 @@
 #pragma once
 
+// Credit: virtual texturing is Sean Barrett's sparse virtual textures (GDC 2008,
+// https://silverspaceship.com/src/svt); the terrain page cache follows Wicked Engine's terrain
+// virtual texture (MIT, wiTerrain.cpp, Copyright (c) Turanszki Janos); the BC3 packing is after
+// J.M.P. van Waveren 2006, "Real-Time DXT Compression" (id Software). Idea only, nothing copied.
+
 #include "VulkanCommandList.h"
 #include "kke/rhi/Device.h"
 

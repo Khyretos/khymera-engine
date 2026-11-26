@@ -1,3 +1,8 @@
+// Credit: the per-pixel jitter is interleaved gradient noise, Jimenez 2014, "Next Generation Post
+// Processing in Call of Duty: Advanced Warfare" (SIGGRAPH 2014, Advances in Real-Time Rendering,
+// https://iryoku.com/next-generation-post-processing-in-call-of-duty-advanced-warfare), the same
+// three constants. Idea only, nothing copied.
+
 // Contact shadows (ENG-F16, kke::ContactShadowPass; kke/ContactShadows.h):
 // after the frame, a short march towards the sun through its depth from
 // each pixel. Writes how lit it is (r) and its view depth (g, 0 = not

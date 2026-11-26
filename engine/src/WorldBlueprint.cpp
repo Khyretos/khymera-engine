@@ -1,3 +1,4 @@
+// Credit: original (no outside source): a view of this engine's own generated layout (graph, grid plan, 3D boxes); no outside technique.
 // The World Blueprint view's data (task 174): kke/WorldBlueprint.h.
 #include "kke/WorldBlueprint.h"
 

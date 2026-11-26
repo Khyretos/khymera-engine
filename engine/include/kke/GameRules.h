@@ -1,4 +1,6 @@
 #pragma once
+// Credit: original (no outside source): a table of plain comparisons of named numbers that a server checks a client's claims against
+// (docs/ANTI_CHEAT.md "Game rules"); our own design.
 
 #include <cstddef>
 #include <cstdint>
