@@ -7701,7 +7701,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:649"
+      "engine/src/ScriptCombat.cpp:655"
      ],
      "stability": "stable",
      "example": "local hero = combat.add({ team = 0, weapon = \"sword_shield\", build = \"light\", pos = Vec(0, 0, 0) })\nlocal brute = combat.add({ team = 1, weapon = \"hammer\", build = \"heavy\", pos = Vec(0, 0, -2), facing = Vec(0, 0, 1) })\n",
@@ -7744,7 +7744,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:1013"
+      "engine/src/ScriptCombat.cpp:1021"
      ],
      "stability": "stable",
      "example": "local s = combat.approach(hero, dt)\nif s and not s.arrived then models.move(heroBody, heroPos + s.velocity * dt) end\n",
@@ -7781,7 +7781,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:737"
+      "engine/src/ScriptCombat.cpp:743"
      ],
      "stability": "stable",
      "example": "combat.block(hero, input.held(\"block\"), \"left\")\n",
@@ -7824,7 +7824,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:774"
+      "engine/src/ScriptCombat.cpp:780"
      ],
      "stability": "stable",
      "errors": [
@@ -7861,7 +7861,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:1042"
+      "engine/src/ScriptCombat.cpp:1050"
      ],
      "stability": "stable",
      "errors": [
@@ -7891,7 +7891,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:750"
+      "engine/src/ScriptCombat.cpp:756"
      ],
      "stability": "stable",
      "errors": [
@@ -7927,7 +7927,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:730"
+      "engine/src/ScriptCombat.cpp:736"
      ],
      "stability": "stable",
      "errors": [
@@ -7968,7 +7968,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:1002"
+      "engine/src/ScriptCombat.cpp:1010"
      ],
      "stability": "stable",
      "errors": [
@@ -7992,7 +7992,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:764"
+      "engine/src/ScriptCombat.cpp:770"
      ],
      "stability": "stable",
      "errors": [
@@ -8028,7 +8028,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:930"
+      "engine/src/ScriptCombat.cpp:938"
      ],
      "stability": "stable",
      "example": "player.holdAdjust(combat.heldAdjust(me))",
@@ -8065,7 +8065,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:1203"
+      "engine/src/ScriptCombat.cpp:1211"
      ],
      "stability": "stable",
      "errors": [
@@ -8113,7 +8113,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:991"
+      "engine/src/ScriptCombat.cpp:999"
      ],
      "stability": "stable",
      "errors": [
@@ -8206,7 +8206,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:966"
+      "engine/src/ScriptCombat.cpp:974"
      ],
      "stability": "stable",
      "example": "local foe = combat.pickTarget(hero, Vec(stickX, 0, stickY))\n",
@@ -8241,7 +8241,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:709"
+      "engine/src/ScriptCombat.cpp:715"
      ],
      "stability": "stable",
      "errors": [
@@ -8283,7 +8283,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:718"
+      "engine/src/ScriptCombat.cpp:724"
      ],
      "stability": "stable",
      "example": "if input.pressed(\"attack\") then combat.press(hero, \"light\", \"left\") end\n",
@@ -8315,7 +8315,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:697"
+      "engine/src/ScriptCombat.cpp:703"
      ],
      "stability": "stable",
      "errors": [
@@ -8345,7 +8345,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:757"
+      "engine/src/ScriptCombat.cpp:763"
      ],
      "stability": "stable",
      "errors": [
@@ -8381,7 +8381,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:1263"
+      "engine/src/ScriptCombat.cpp:1271"
      ],
      "stability": "stable",
      "errors": [
@@ -8417,7 +8417,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:1252"
+      "engine/src/ScriptCombat.cpp:1260"
      ],
      "stability": "stable",
      "example": "local s = combat.started(hero)\nif s then anim.play(body, s.clips[1], { mode = \"fromStart\", loop = false, speed = s.rate }) end\n",
@@ -8454,7 +8454,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:1271"
+      "engine/src/ScriptCombat.cpp:1279"
      ],
      "stability": "stable",
      "example": "for _, e in ipairs(combat.step(dt)) do\n  if e.outcome == \"parried\" then audio.event(\"parry\", { pos = e.point }) end\nend\n",
@@ -8496,7 +8496,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:1184"
+      "engine/src/ScriptCombat.cpp:1192"
      ],
      "stability": "stable",
      "errors": [
@@ -8532,7 +8532,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:982"
+      "engine/src/ScriptCombat.cpp:990"
      ],
      "stability": "stable",
      "errors": [
@@ -8573,7 +8573,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:1102"
+      "engine/src/ScriptCombat.cpp:1110"
      ],
      "stability": "stable",
      "example": "combat.brain(orc, { aggression = 0.7, reaction = 0.3 })\nlocal s = combat.think(orc, dt)\nmodels.move(orcBody, orcPos + s.velocity * dt)\n",
@@ -8617,7 +8617,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:1090"
+      "engine/src/ScriptCombat.cpp:1098"
      ],
      "stability": "stable"
     },
@@ -8638,7 +8638,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:592"
+      "engine/src/ScriptCombat.cpp:598"
      ],
      "stability": "stable",
      "example": "for _, w in ipairs(combat.weapons()) do print(w.name, #w.moves) end\n",
@@ -8690,7 +8690,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:809"
+      "engine/src/ScriptCombat.cpp:815"
      ],
      "stability": "stable",
      "errors": [
