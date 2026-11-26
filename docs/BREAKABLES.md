@@ -395,6 +395,15 @@ vertices, and `appendMeshes` made the caller send all of them every frame
 any lump moved (cloud: 5-7 ms a frame for the meshes alone); with the
 lists the street goes out only when a blow breaks something off it.
 
+`meshBuckets(changed)` goes one step further for big scenes: the pieces
+come in buckets of up to 128 pieces of one breakable in one list, and
+only the buckets whose pieces moved, opened or changed list are handed
+out again, each for its own renderer (an empty one: drop it). Scripts'
+breakables (ScriptModule) draw this way. Chaos Buddies, 2026-11-26: its
+standing walls are 868 000 vertices in one held list, and every piece
+breaking off made that list and its upload again (25-100 ms a frame in
+the cloud after a blast); with buckets the meshes take 0.5 ms.
+
 ## Real fracture: cut where it is hit (task 144)
 
 Pieces made beforehand break where their bonds are, so every wall breaks
