@@ -35,6 +35,14 @@ bool isTeleport(const NetPlayerState& a, const NetPlayerState& b) {
     return (b.flags & kPlayerTeleported) != 0 || glm::length(b.position - a.position) > 8.0f;
 }
 
+// A body that moved between two snapshots more than 8 m (as a player's teleport) and more than twice what its speed
+// explains: put there (physics.setPosition), not flown there. A rocket at 200 m/s still slides.
+bool isTeleport(const NetBodyState& a, const NetBodyState& b, double dt) {
+    const float jump = glm::length(b.position - a.position);
+    const float flown = 0.5f * (glm::length(a.velocity) + glm::length(b.velocity)) * static_cast<float>(std::max(dt, 0.0));
+    return jump > 8.0f && jump > 2.0f * flown + 1.0f;
+}
+
 } // namespace
 
 NetPlayerState interpolate(const Timeline<NetPlayerState>& line, double time, double maxExtrapolation) {
@@ -68,6 +76,7 @@ NetBodyState interpolate(const Timeline<NetBodyState>& line, double time, double
         return s;
     }
     if (a == b) return *a;
+    if (isTeleport(*a, *b, dt)) return t < 1.0 ? *a : *b; // physics.setPosition: there at once, not slid across
     const float k = static_cast<float>(std::clamp(t, 0.0, 1.0));
     NetBodyState s = *b;
     s.position = glm::mix(a->position, b->position, k);

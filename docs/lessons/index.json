@@ -72,7 +72,7 @@
   },
   "network": {
    "about": "online play, rollback, replays",
-   "count": 9
+   "count": 10
   },
   "testing": {
    "about": "how to prove a fix: checks, videos, measurements",
@@ -1070,6 +1070,7 @@
    "feel/no-clipping",
    "feel/performance-first-60-fps",
    "feel/proof-tags",
+   "network/a-body-put-somewhere-jumps-there",
    "platforms/a-destructor-must-not-throw-while-unwinding",
    "platforms/windows-drive-letters-are-not-protocols",
    "process/borrowed-ideas-name-their-source",
@@ -9112,6 +9113,34 @@
    ],
    "path": "lighting/window-glass-is-a-thin-pane.md",
    "words": 123
+  },
+  {
+   "id": "network/a-body-put-somewhere-jumps-there",
+   "title": "A body put somewhere else jumps there on the clients, not slides",
+   "area": "network",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-11-26",
+   "tasks": [
+    "rule"
+   ],
+   "tags": [
+    "network",
+    "interpolation",
+    "teleport",
+    "setPosition",
+    "snapshot",
+    "bodies"
+   ],
+   "what": "physics.setPosition (fd3cd03ff, review 2026-11-26) moves a server body at once, but clients drew server bodies between two snapshots and slid it from the old place to the new one across the gap. Players already had a teleport check (a flag or more than 8 m); bodies had none.",
+   "why": "A teleport that slides looks like the body flew through the walls in between.",
+   "how": "interpolate(NetBodyState): a body that moved more than 8 m between two snapshots and more than twice what its speed explains (mean speed x the gap, plus 1 m) is shown at the old place until the new snapshot, then at the new one. A rocket that really flew the distance still slides.",
+   "purpose": "Every server body that scripts can move (physics.setPosition), in every online game.",
+   "kees": "(none: engine review)",
+   "source": "Engine review of fd3cd03ff for the coordinator (2026-11-26). Test NetSession.ABodyPutSomewhereElseJumpsThereAndAFastOneStillSlides.",
+   "related": [],
+   "path": "network/a-body-put-somewhere-jumps-there.md",
+   "words": 76
   },
   {
    "id": "network/a-joiner-that-rebuilds-gets-the-breaks-again",

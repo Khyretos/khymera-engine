@@ -245,7 +245,9 @@ functions:
     Moves the body's centre straight to `pos`: no flight in between, no push on what is on the way. Its speed and spin
     become zero and it is awake, so it falls from there if nothing holds it. Works on a script's own bodies and on a
     prefab copy's body (prefab.body): the copy is drawn there from the next frame. To keep it moving, set a speed
-    afterwards with physics.setVelocity.
+    afterwards with physics.setVelocity. Pick a free spot: put inside a wall, the floor or another body, physics
+    pushes the two apart hard on the next step and they fly off. In an online game the players see it jump there
+    too (a body that moves further than its speed explains is not slid between the two places).
   params:
   - {name: body, type: BodyId, doc: "A body this script made, or a prefab copy's body"}
   - {name: pos, type: Vec, doc: "Where its centre goes, metres"}

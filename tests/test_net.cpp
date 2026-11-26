@@ -1320,3 +1320,20 @@ TEST(NetSession, TheGamesMoveCheckRefusesAndCorrects) {
     ASSERT_EQ(onHost.size(), 1u);
     EXPECT_LT(onHost[0].state.position.x, 5.0f);
 }
+
+// physics.setPosition on the server: a client shows the body there at once, not sliding across the gap between the
+// two snapshots; a fast body (a rocket) that really flew the distance still slides.
+TEST(NetSession, ABodyPutSomewhereElseJumpsThereAndAFastOneStillSlides) {
+    Timeline<NetBodyState> put, rocket;
+    NetBodyState a, b;
+    a.position = glm::vec3(0.0f, 1.0f, 0.0f);
+    b.position = glm::vec3(30.0f, 1.0f, 0.0f); // 30 m in one 50 ms snapshot gap, standing still
+    put.push(1.0, a);
+    put.push(1.05, b);
+    EXPECT_NEAR(interpolate(put, 1.02, 0.1).position.x, 0.0f, 1e-4f) << "still the old place before the new snapshot";
+    EXPECT_NEAR(interpolate(put, 1.05, 0.1).position.x, 30.0f, 1e-4f) << "then the new one, nothing in between";
+    a.velocity = b.velocity = glm::vec3(600.0f, 0.0f, 0.0f); // flies the 30 m in the gap
+    rocket.push(1.0, a);
+    rocket.push(1.05, b);
+    EXPECT_NEAR(interpolate(rocket, 1.025, 0.1).position.x, 15.0f, 0.01f) << "half way: it slides";
+}

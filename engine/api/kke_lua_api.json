@@ -22212,7 +22212,7 @@
      "qualified": "physics.setPosition",
      "signature": "physics.setPosition(body, pos, rot?)",
      "tip": "Puts a body at a place at once, standing still (a teleport).",
-     "doc": "Moves the body's centre straight to `pos`: no flight in between, no push on what is on the way. Its speed and spin\nbecome zero and it is awake, so it falls from there if nothing holds it. Works on a script's own bodies and on a\nprefab copy's body (prefab.body): the copy is drawn there from the next frame. To keep it moving, set a speed\nafterwards with physics.setVelocity.\n",
+     "doc": "Moves the body's centre straight to `pos`: no flight in between, no push on what is on the way. Its speed and spin\nbecome zero and it is awake, so it falls from there if nothing holds it. Works on a script's own bodies and on a\nprefab copy's body (prefab.body): the copy is drawn there from the next frame. To keep it moving, set a speed\nafterwards with physics.setVelocity. Pick a free spot: put inside a wall, the floor or another body, physics\npushes the two apart hard on the next step and they fly off. In an online game the players see it jump there\ntoo (a body that moves further than its speed explains is not slid between the two places).\n",
      "params": [
       {
        "name": "body",
