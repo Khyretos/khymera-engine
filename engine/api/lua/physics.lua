@@ -163,6 +163,11 @@ function physics.showHidden(on) end
 ---@return BodyId body For the other physics functions
 function physics.sphere(opts) end
 
+--- Removing a body, or reloading the script that made it, takes it out. An id kept in something that outlives that names nothing after it; check it here.
+---@param body BodyId An id from physics.box and the others, or nil
+---@return boolean valid true while the body exists
+function physics.valid(body) end
+
 --- The linear velocity of any body.
 ---@param body BodyId Any body
 ---@return Vec v Metres per second

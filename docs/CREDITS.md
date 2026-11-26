@@ -968,6 +968,15 @@ Built on the principles from PointDown's controller and parkour series
  - Hang vault: hanging from a wall too thin to stand on, "go up" pulls
    up and vaults over it, down to the floor on the far side (a Vault;
    hangVaulting() tells the animation).
+ - Slide: crouching while running at sprint speed (Settings::slideMinSpeed)
+   slides along the ground: a small push at the start, then friction
+   slows it (slideFriction) until it is down to slideEndSpeed, the
+   crouch is let go, it runs into something or slideMaxTime passes. The
+   capsule goes down to slideHeight while it lasts (back up where there
+   is room) and steering only bends the line a little (slideTurnRate).
+   "Go up" during a slide jumps with the slide's speed (a slide jump).
+   sliding(), slideStarted() and slideProgress() tell the animation; a
+   Ground state, so games that switch on State need nothing new.
  - ALS mantling (Settings::traversal = TraversalStyle::Als,
    kke/Mantle.h, docs/LOCOMOTION_ALS.md): climbs onto a top follow the
    mantle clip's curve (low, high, or a falling catch from the air)

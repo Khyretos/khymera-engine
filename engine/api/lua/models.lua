@@ -231,6 +231,11 @@ function models.texture(inst, file) end
 ---@param color? Color Default Vec(1, 1, 1): no tint
 function models.tint(inst, color) end
 
+--- A reload of the script that spawned a model takes it back. An id kept in something that outlives the reload names nothing after it; check it here.
+---@param inst InstanceId An id from models.spawn, or nil
+---@return boolean valid true while the instance exists
+function models.valid(inst) end
+
 --- A hidden instance isn't drawn and casts no shadow; it keeps its place and animation.
 ---@param inst InstanceId An instance this script spawned
 ---@param on boolean true shows it

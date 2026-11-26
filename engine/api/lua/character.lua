@@ -12,11 +12,11 @@
 --- at most 64 per script (ScriptModule::maxCharactersPerScript). Needs Jolt physics.
 character = {}
 
---- How many characters all scripts have now.
+--- Every script's characters together, to watch the limit of 64 per script.
 ---@return integer n Characters
 function character.count() end
 
---- Whether it stands on something.
+--- False while it falls or jumps; read it a few frames after spawn or teleport, once it has settled.
 ---@param id integer From character.spawn
 ---@return boolean onGround True on the ground
 function character.grounded(id) end
@@ -27,12 +27,12 @@ function character.grounded(id) end
 ---@param jump? boolean Jump on the next physics step
 function character.move(id, velocity, jump) end
 
---- Where its feet are.
+--- The capsule's feet after the last physics step; nil when id is not a character of this script.
 ---@param id integer From character.spawn
 ---@return Vec pos Feet
 function character.position(id) end
 
---- Takes the character out of the world.
+--- Its id is no longer valid afterwards. A script's characters are also removed when the script reloads.
 ---@param id integer From character.spawn
 function character.remove(id) end
 
@@ -41,17 +41,17 @@ function character.remove(id) end
 ---@return integer id For the other character functions
 function character.spawn(opts) end
 
---- Puts its feet at pos.
+--- The move is at once, with no walking in between; its speed is kept, so a falling character keeps falling.
 ---@param id integer From character.spawn
 ---@param pos Vec Where the feet go
 function character.teleport(id, pos) end
 
---- Whether id is a character of this script that is still in the world.
+--- False after character.remove, after the script reloaded, and for an id another script made.
 ---@param id integer A character id
 ---@return boolean ok True while it exists
 function character.valid(id) end
 
---- How fast it moves now.
+--- Its speed and direction after the last physics step, the fall included; nil when id is not a character of this script.
 ---@param id integer From character.spawn
 ---@return Vec v Metres per second
 function character.velocity(id) end

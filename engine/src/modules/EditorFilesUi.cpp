@@ -242,7 +242,7 @@ void EditorModule::deleteFileToTrash(const std::string& path) {
     const fs::path project = fileProjectRoot();
     std::string why;
     char stamp[32];
-    const std::time_t now = std::time(nullptr);
+    const std::time_t now = std::time(nullptr); // determinism: ok (the trashed file's name stamp, not game time)
     std::strftime(stamp, sizeof stamp, "%Y%m%d-%H%M%S", std::localtime(&now));
     const fs::path trashed = editor::moveToTrash(project, path, stamp, &why);
     std::error_code ec;

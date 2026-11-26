@@ -140,7 +140,10 @@ private:
     // The node form (nodeSpace): y = K x with K = J^T P J over the free, supported nodes (x, y: move and turn,
     // 2 vec3 per node); returns x . y.
     double applyNodes(const std::vector<glm::vec3>& x, std::vector<glm::vec3>& y);
+    // The node-form solve (the displacement method): a preconditioned iterative solve for the pieces' moves, stopping
+    // at maxIterations or when the worst bond's residual is under tolerance as a share of g.
     Result solveNodes(int maxIterations, float tolerance);
+    // Builds what solveNodes needs from the prepared bonds (the free and supported nodes and the bonds' stiffness).
     void prepareNodes();
     std::vector<Prepared> m_prep;
     std::vector<uint8_t> m_free;                     // node form: a node that moves (not an anchor, reaches one)

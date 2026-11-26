@@ -4,9 +4,9 @@
  "counts": {
   "examples": 73,
   "functions_shown": 266,
-  "functions": 961,
+  "functions": 974,
   "tables_shown": 60,
-  "tables": 88
+  "tables": 89
  },
  "chapters": [
   {
@@ -2618,6 +2618,7 @@
   ],
   "carry": [],
   "cb": [],
+  "character": [],
   "city": [],
   "clock": [
    "example:cookbook/recipes/instant_bounce",
@@ -4282,6 +4283,7 @@
   "button",
   "carry",
   "cb",
+  "character",
   "city",
   "codeedit",
   "combat",

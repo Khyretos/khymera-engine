@@ -56,7 +56,7 @@
   },
   "performance": {
    "about": "frame budget, profiling, making things cheaper",
-   "count": 35
+   "count": 36
   },
   "physics": {
    "about": "rigid bodies, fluids, sleeping, determinism",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 398,
+ "count": 399,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -875,6 +875,7 @@
    "effects/crack-decal-shows-on-dark-walls",
    "effects/hits-crack-charges-flash",
    "feel/first-person-head-only-in-your-own-view",
+   "performance/weight-solve-in-node-space",
    "performance/weight-solve-stops-at-one-percent",
    "performance/weight-solves-share-one-budget-a-frame",
    "physics/walk-tests-must-cross-the-pile"
@@ -10678,6 +10679,54 @@
    "source": "thread lesson file lessons/virtual-texturing-terrain.md",
    "path": "performance/virtual-texturing-terrain.md",
    "words": 554
+  },
+  {
+   "id": "performance/weight-solve-in-node-space",
+   "title": "Solve the weight for the pieces' moves, not the bonds' forces: 312 slow steps become 17",
+   "area": "performance",
+   "kind": "technique",
+   "status": "queued",
+   "date": "2026-11-26",
+   "tasks": [
+    "225"
+   ],
+   "tags": [
+    "stress",
+    "weight",
+    "solver",
+    "conjugate gradients",
+    "displacement method",
+    "stiffness",
+    "warm start",
+    "frame time",
+    "breakables"
+   ],
+   "what": "CB c4throw in the cloud, weight solve at 1% of g: 312 breakables steps over 6 ms, 16 003 iterations. The bond form solves every bond's force; a house carries its weight many ways, so a solve cannot start from the last one and every re-check after a crack starts from nothing.",
+   "why": "60+ fps (Kees). Coordinator 2026-11-26: take the better solver, prove it with the same run and the same bonds breaking.",
+   "how": "StressSolver::nodeSpace (default on): solve K u = weight for each free piece's small move and turn u, K = J^T P J (each bond a spring as stiff as its joint), preconditioned by each piece's own 6x6 block, and read the forces back as f = -P J u. Those are the same forces (test StressSolver.TheNodeFormFindsTheSameForcesAsTheBondForm, within 0.2%), but u is unique, so each solve starts from the last one's moves. RigidBreakables::stressTolerance went to 0.03% of g, which this form can afford. Same CB run: 17 steps over 6 ms (was 312), 1 948 iterations (was 16 003), and the same breaks as an exact solve: house 461, 462, 464, 465; outer wall 7, 20, 22, 49, 50, 73, 85, 89, 94.",
+   "purpose": "Every structural breakable (CB houses, KD buildings, the destruction demo).",
+   "kees": "60+ fps",
+   "source": "The displacement (direct stiffness) method of structural analysis, Przemieniecki 1968, Theory of Matrix Structural Analysis; block-Jacobi preconditioned conjugate gradients, Shewchuk 1994.",
+   "settings": [
+    {
+     "name": "StressSolver::nodeSpace",
+     "default": "true",
+     "range": "true / false (the bond form)",
+     "does": "solve for the pieces' moves (unique, warm start always right) instead of the bonds' forces"
+    },
+    {
+     "name": "RigidBreakables::stressTolerance",
+     "default": "0.0003",
+     "range": "0.0001-0.01 of g",
+     "does": "when a weight solve counts as done"
+    }
+   ],
+   "related": [
+    "performance/weight-solve-stops-at-one-percent",
+    "destruction/stress-solver-makes-things-fall"
+   ],
+   "path": "performance/weight-solve-in-node-space.md",
+   "words": 159
   },
   {
    "id": "performance/weight-solve-stops-at-one-percent",

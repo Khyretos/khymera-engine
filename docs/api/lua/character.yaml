@@ -35,36 +35,36 @@ functions:
   - {name: jump, type: boolean, optional: true, doc: "Jump on the next physics step"}
 - name: position
   tip: Where its feet are.
-  doc: ""
+  doc: "The capsule's feet after the last physics step; nil when id is not a character of this script."
   params: [{name: id, type: integer, doc: "From character.spawn"}]
   returns: [{name: pos, type: Vec, doc: "Feet"}]
 - name: velocity
   tip: How fast it moves now.
-  doc: ""
+  doc: "Its speed and direction after the last physics step, the fall included; nil when id is not a character of this script."
   params: [{name: id, type: integer, doc: "From character.spawn"}]
   returns: [{name: v, type: Vec, doc: "Metres per second"}]
 - name: grounded
   tip: Whether it stands on something.
-  doc: ""
+  doc: "False while it falls or jumps; read it a few frames after spawn or teleport, once it has settled."
   params: [{name: id, type: integer, doc: "From character.spawn"}]
   returns: [{name: onGround, type: boolean, doc: "True on the ground"}]
 - name: teleport
   tip: Puts its feet at pos.
-  doc: ""
+  doc: "The move is at once, with no walking in between; its speed is kept, so a falling character keeps falling."
   params:
   - {name: id, type: integer, doc: "From character.spawn"}
   - {name: pos, type: Vec, doc: "Where the feet go"}
 - name: remove
   tip: Takes the character out of the world.
-  doc: ""
+  doc: "Its id is no longer valid afterwards. A script's characters are also removed when the script reloads."
   params: [{name: id, type: integer, doc: "From character.spawn"}]
 - name: valid
   tip: Whether id is a character of this script that is still in the world.
-  doc: ""
+  doc: "False after character.remove, after the script reloaded, and for an id another script made."
   params: [{name: id, type: integer, doc: "A character id"}]
   returns: [{name: ok, type: boolean, doc: "True while it exists"}]
 - name: count
   tip: How many characters all scripts have now.
-  doc: ""
+  doc: "Every script's characters together, to watch the limit of 64 per script."
   params: []
   returns: [{name: n, type: integer, doc: "Characters"}]
