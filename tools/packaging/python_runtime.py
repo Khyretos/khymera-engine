@@ -3,7 +3,7 @@
 
     python3 tools/packaging/python_runtime.py fetch linux|windows [--cache DIR]   # download into the build cache, once
     python3 tools/packaging/python_runtime.py unpack linux|windows STAGE [--cache DIR]
-                                                        # STAGE/python/ from the cache (package.sh --python does this)
+                                                        # STAGE/python/ from the cache (package.sh does this)
 
 The files are pinned: a name, an address and a SHA-256. They are kept in a build cache ($KKE_PYTHON_CACHE, else
 ~/.cache/kk-engine/python), never in the repository, and refused when their sum differs.

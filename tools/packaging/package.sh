@@ -3,10 +3,12 @@
 #
 #   tools/packaging/package.sh --bin build/bin --platform linux|windows|macos \
 #       --version v0.1.0-alpha --out dist [--deps build/_deps] [--strip <strip tool>] [--cooked DIR] \
-#       [--arch x86_64|arm64] [--moltenvk /path/to/libMoltenVK.dylib] [--editor-only] [--python]
+#       [--arch x86_64|arm64] [--moltenvk /path/to/libMoltenVK.dylib] [--editor-only] [--no-python]
 #
-# --python: the download carries its own Python (tools/packaging/python_runtime.py: pinned, from the build cache; fetch
-# it first), so export, the AI assistant and ./kke need none on the user's PC. Linux and Windows.
+# Python: every Linux and Windows download carries its own Python (tools/packaging/python_runtime.py: pinned by SHA-256,
+# from the build cache, fetched into it the first time), so export, the AI assistant and ./kke need nothing installed
+# on the user's PC (Kees: embedded Python, nothing to install). --no-python leaves it out (a quick local test package);
+# --python is still accepted and changes nothing. macOS packages have none.
 #
 # --editor-only: the editor's download without the example games, demos and the benchmark (each game and demo is a
 # download of its own: tools/packaging/export_game.py --game all). It keeps the editor, the starter kits' program
@@ -36,7 +38,7 @@ die() {
 	exit 1
 }
 
-bin="" platform="" version="" out="" deps="" strip_tool="" cooked="" arch="x86_64" moltenvk="" editor_only="" python=""
+bin="" platform="" version="" out="" deps="" strip_tool="" cooked="" arch="x86_64" moltenvk="" editor_only="" python=1
 while [ $# -gt 0 ]; do
 	case "$1" in
 	--bin)
@@ -79,6 +81,10 @@ while [ $# -gt 0 ]; do
 		python=1
 		shift
 		;;
+	--no-python)
+		python=""
+		shift
+		;;
 	--editor-only)
 		editor_only=1
 		shift
@@ -97,7 +103,7 @@ esac
 [[ "$version" =~ ^[A-Za-z0-9._-]+$ ]] || die "version '$version' may only hold letters, digits, '.', '_' and '-'"
 case "$arch" in x86_64 | arm64) ;; *) die "arch must be x86_64 or arm64, got '$arch'" ;; esac
 
-[ -z "$python" ] || [ "$platform" != macos ] || die "--python is for Linux and Windows"
+[ "$platform" != macos ] || python="" # the macOS app carries no Python
 [ -z "$editor_only" ] || [ "$platform" != macos ] || die "--editor-only is for Linux and Windows (the macOS app opens kke_demo)"
 repo="$(cd "$(dirname "$0")/../.." && pwd)"
 name="kk-engine-$version-$platform-$arch"
@@ -232,8 +238,10 @@ if [ "$platform" = linux ] && command -v ldd >/dev/null; then
 	done
 fi
 
-# --- The download's own Python (--python). ------------------------------
+# --- The download's own Python (the default; --no-python leaves it out). -
 if [ -n "$python" ]; then
+	# Into the build cache first when it is not there yet (a fresh CI worker); a no-op when it is. SHA-256 checked.
+	python3 "$repo/tools/packaging/python_runtime.py" fetch "$platform" >/dev/null || die "the carried Python could not be fetched"
 	python3 "$repo/tools/packaging/python_runtime.py" unpack "$platform" "$stage" || die "the carried Python could not be added"
 fi
 
@@ -271,10 +279,10 @@ leak="$("$repo/tools/packaging/art_guard.sh" "$stage")" || [ -n "$leak" ] || die
 [ -z "$leak" ] || die "refusing to package paid/third-party art found in $bin:
 $leak"
 
-# The editor's own download must hold what a first hour needs: the starter game, the kits and
+# The editor's own download must hold what a first hour needs: the starter game, its own Python, the kits and
 # template, the mannequin, and every manual page the editor or a lesson names.
 if [ -n "$editor_only" ]; then
-	python3 "$repo/tools/packaging/check_editor_package.py" "$stage" ||
+	python3 "$repo/tools/packaging/check_editor_package.py" "$stage" $([ -n "$python" ] || echo --no-python) ||
 		die "the editor download is not complete (the lines above say what is missing)"
 fi
 

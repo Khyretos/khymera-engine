@@ -26,7 +26,7 @@ class EditorPackage(unittest.TestCase):
               "[the editor](editor.md) [export](../EXPORT.md#targets) [web](https://example.org/a.md) [demo](../../demos/x/README.md)\n")
         write(self.root / "docs" / "manual" / "editor.md")
         write(self.root / "docs" / "EXPORT.md")
-        for rel in ("games/starter_game", "install/kits/3d_base/kit.json", "install/games/template/game.json",
+        for rel in ("games/starter_game", "python/bin/python3", "install/kits/3d_base/kit.json", "install/games/template/game.json",
                     check_package.MANNEQUIN, "runtime/manual/manual/lesson-1.html", "runtime/manual/manual/editor.html",
                     "runtime/manual/EXPORT.html"):
             write(self.stage / rel)
@@ -41,7 +41,7 @@ class EditorPackage(unittest.TestCase):
         self.assertEqual(self.check(), [])
 
     def test_each_missing_thing_is_named(self):
-        for rel in ("games/starter_game", "install/kits/3d_base/kit.json", "install/games/template/game.json",
+        for rel in ("games/starter_game", "python/bin/python3", "install/kits/3d_base/kit.json", "install/games/template/game.json",
                     check_package.MANNEQUIN, "runtime/manual/manual/lesson-1.html", "runtime/manual/manual/editor.html",
                     "runtime/manual/EXPORT.html"):
             with self.subTest(rel=rel):
@@ -51,8 +51,17 @@ class EditorPackage(unittest.TestCase):
                 self.assertIn(rel.rsplit("/", 1)[-1].split(".")[0], problems[0])
                 write(self.stage / rel)
 
+    def test_no_python_is_named_unless_asked_for(self):
+        (self.stage / "python" / "bin" / "python3").unlink()
+        problems = self.check()
+        self.assertEqual(len(problems), 1, problems)
+        self.assertIn("own Python", problems[0])
+        self.assertEqual(check_package.check(self.stage, self.root, python=False), [])
+
     def test_windows_name_and_folder_front_pages(self):
         (self.stage / "games" / "starter_game").rename(self.stage / "games" / "starter_game.exe")
+        (self.stage / "python" / "bin" / "python3").unlink()
+        write(self.stage / "python" / "python.exe")
         self.assertEqual(self.check(), [])
         self.assertEqual(check_package.html_for("tasks/README.md", self.root), "tasks/index.html")
 
