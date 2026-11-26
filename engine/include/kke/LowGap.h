@@ -1,0 +1,68 @@
+#pragma once
+// Low gaps (task G120, Kees 2026-11-26): how a character gets through an opening lower than itself.
+//
+// Kees's design: forward rays from the front of the head, the middle of the torso, the hips and the knees
+// (a few a frame, cheap). Only the head ray hits: duck, the back and neck arched forward (to about 70 % of
+// the height). The torso ray hits too: crouch (to about 50 %). The hips or knees hit: on the floor.
+// It is only a bug when the gap is big enough for one of these and the character still cannot pass.
+//
+// probeLowGap casts those four rays where the body is going, and up rays over the feet, just ahead and
+// under the front edge of whatever a forward ray met, so `room` is the free height of the way in.
+// choosePosture turns the room into a posture with the thresholds below, and duckHead bends a pose's
+// spine and neck forward until its head fits under the room (the procedural duck, after the clip and IK).
+//
+// Credit: original (Kees's ray design); the room-to-posture ladder is task 122d's, moved here from the games.
+
+#include "kke/AnimRig.h"
+#include "kke/ModelAsset.h"
+#include "kke/RigidWorld.h"
+
+#include <glm/glm.hpp>
+
+#include <functional>
+#include <vector>
+
+namespace kke {
+
+enum class LowGapPosture { Stand = 0, Duck = 1, Crouch = 2, Crawl = 3 };
+
+struct LowGapSettings {
+    float height = 1.8f;      // m: the standing body (capsule) height
+    float margin = 0.05f;     // m: kept between the head and the roof
+    float reach = 0.85f;      // m: how far ahead the forward rays look (it ducks before its head gets there)
+    // The forward rays, as shares of `height`: the front of the head, the torso, the hips, the knees.
+    float rayAt[4] = { 0.93f, 0.65f, 0.5f, 0.28f };
+    // Room each posture needs, m over the floor. Under standRoom it ducks (the capsule shortened to the
+    // room, never below duckRoom); under duckRoom it crouches (the crouch walk, ducking further down to
+    // crouchRoom); under crouchRoom it crawls on hands and knees (crawlCapsule + margin is the least).
+    float standRoom = 1.85f, duckRoom = 1.3f, crouchRoom = 0.95f;
+    float crouchCapsule = 1.2f, crawlCapsule = 0.75f;
+    float capsuleStep = 0.05f; // m: the ducked capsule's height is rounded to this, so it is not rebuilt every frame
+};
+
+struct LowGapProbe {
+    float room = 99.0f;                 // m: free height over the floor along the way in (99 = open)
+    bool hit[4] = { false, false, false, false };           // head, torso, hips, knees forward rays
+    float hitDistance[4] = { 0.0f, 0.0f, 0.0f, 0.0f };      // m, when hit
+};
+
+// The rays. `feet` is the capsule's bottom, `ahead` the level direction it is going. `accept` filters
+// what counts (pass the level only: a sparring partner leaning over you is not a roof, task 196b).
+LowGapProbe probeLowGap(const RigidWorld& world, const glm::vec3& feet, const glm::vec3& ahead, const LowGapSettings& s,
+                        const std::function<bool(RigidWorld::BodyId, RigidWorld::Motion)>& accept = {});
+
+// The posture for that room (`crouchToggle`: the player's own crouch button keeps at least a crouch).
+LowGapPosture choosePosture(float room, const LowGapSettings& s, bool crouchToggle = false);
+
+// The capsule height the posture wants in that room.
+float postureCapsule(LowGapPosture p, float room, const LowGapSettings& s);
+
+// The procedural duck: bends the spine forward and arches the neck (the head turned back up to look
+// ahead) until the head bone is no higher than `maxHeadShare` of its height in the rest pose, over the
+// floor (the rest pose's lowest foot). 1 or more leaves the pose alone. The legs and hips are not
+// touched, so foot IK done before stays. Returns the forward bend used (degrees, at most maxBend).
+// The caller's share: (room - margin - head top above the head bone) / (rest head bone height in m).
+float duckHead(const ModelData& rig, Pose& pose, float maxHeadShare, float weight = 1.0f, float maxBend = 70.0f);
+float duckHead(const ModelData& rig, std::vector<glm::mat4>& modelBones, float maxHeadShare, float weight = 1.0f, float maxBend = 70.0f);
+
+} // namespace kke

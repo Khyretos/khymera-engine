@@ -1,4 +1,5 @@
 #include "PlayerBody.h"
+#include "kke/LowGap.h"
 #include "kke/JumpArms.h"
 #include "kke/AssetWarnings.h"
 #include "kke/Text.h"
@@ -2385,6 +2386,9 @@ void PlayerBody::pose(const kke::Locomotion& loco, kke::RigidWorld& world, kke::
     const bool groundOn = st == State::Ground || stairBriefAir || (st == State::Climb && progress > (realMantle ? 0.9f : 0.75f));
     const bool clipFeet = (st == State::Climb && realMantle) || (st == State::Hang && m_hang[m_hangKind].idle) || (st == State::Vault && m_vault);
     m_ik.feetOnGround(groundOn, !groundOn && clipFeet);
+    // G120: the duck under a low roof (kke/LowGap.h): the back and neck bend forward until the head fits; the hips and
+    // legs stay where the IK put them.
+    kke::duckHead(m_rig, pose, m_headRoom);
     // G108: the mannequin's jump clips (Jump_Start, Jump_Loop) hold both arms straight out at the shoulders, a T-pose in
     // the air: turned down while off the ground (kke/JumpArms.h); a hang, climb or vault keeps its clip's arms.
     m_airArms += ((st == State::Air && !stairBriefAir ? 1.0f : 0.0f) - m_airArms) * (1.0f - std::exp(-12.0f * dt));

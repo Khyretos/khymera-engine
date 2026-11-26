@@ -8,7 +8,7 @@
   },
   "animation": {
    "about": "bodies, weight, IK, hands and feet, clips",
-   "count": 52
+   "count": 53
   },
   "camera": {
    "about": "framing, follow cameras, close-ups",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 415,
+ "count": 416,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -998,6 +998,9 @@
   "G119": [
    "animation/a-fast-spin-steps-round-after-the-hips"
   ],
+  "G120": [
+   "animation/duck-under-a-low-gap"
+  ],
   "M2": [
    "feel/game-vision"
   ],
@@ -1874,6 +1877,41 @@
    ],
    "path": "animation/crawl-through-low-spaces.md",
    "words": 333
+  },
+  {
+   "id": "animation/duck-under-a-low-gap",
+   "title": "A gap lower than the body: duck, then crouch, then crawl, read from four rays",
+   "area": "animation",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-11-26",
+   "tasks": [
+    "G120"
+   ],
+   "tags": [
+    "crouch",
+    "crawl",
+    "duck",
+    "low-roof",
+    "capsule",
+    "rays",
+    "c4-hole"
+   ],
+   "what": "Kees (Chaos Buddies C4 hole): the character could not get through a hole lower than itself. The only step down from standing was the crouch, at 1.85 m of room, with a 1.2 m capsule that needed 1.3 m; a hole between 1.3 and 1.85 m had no posture of its own, and the room was read only straight up over the feet and two points ahead.",
+   "why": "Only a gap too small for every posture may stop the body; anything bigger is a bug the player sees as a wall that is not there.",
+   "how": "kke/LowGap.h: forward rays from the head, torso, hips and knees (shares 0.93, 0.65, 0.5, 0.28 of the height, 0.85 m ahead) plus up rays over the feet, ahead and under the front edge each forward ray met give the room. Under 1.85 m: a duck, the capsule cut to the room (down to 1.25 m) and duckHead bends the spine (75 %) and neck (25 %) forward, the head turned back up, until the head is under the roof; hips and legs keep the IK's pose. Under 1.3 m: the crouch walk, ducking further, capsule down to 0.9 m. Under 0.95 m: hands and knees. All three players. [theory] until a PC film.",
+   "purpose": "Any character and any opening: measure where the body is going, pick the tallest posture that fits, and fit the drawn pose under the roof with a small procedural bend instead of a clip per height.",
+   "source": "TASKS G120 (Kees 2026-11-26 19:54 and 19:57 NL)",
+   "proof": [
+    "tests/test_low_gap.cpp",
+    "engine/src/animation/procedural/LowGap.cpp"
+   ],
+   "related": [
+    "animation/crawl-through-low-spaces",
+    "animation/a-body-over-you-is-not-a-ceiling"
+   ],
+   "path": "animation/duck-under-a-low-gap.md",
+   "words": 129
   },
   {
    "id": "animation/feet-touch-the-ground",

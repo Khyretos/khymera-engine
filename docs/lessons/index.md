@@ -121,7 +121,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Doors are held and pushed; locked doors budge and say why](feel/doors-you-open-on-purpose.md) | technique | 210 | Opening a door is a deliberate act - the hand reaches the handle, the stick pushes or pulls - and a locked door tells you it is locked by not moving. |
 | [Hold a button for a tool wheel; a tap of the same button keeps its old job](feel/hold-for-a-tool-wheel.md) | technique | 220 | Tools were picked from a menu in a corner the player could not always reach, or by stepping through them one by one. |
 
-### animation (52)
+### animation (53)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -145,6 +145,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [A two-handed carry keeps the chest square; an overhead blow slides the top hand down](animation/carry-in-both-hands-keeps-the-chest-square.md) | fix | 224, B14, B15 | Running with the sledgehammer: 84 of 140 frames with an arm fault. Overhead onto the ground: 41 of 230 frames bad (the lower hand pushed into the face, the tool 4 cm through the head, the handle's end in the belly). |
 | [Getting up from a crawl: the still frame stays until the crawl has faded out](animation/crawl-keeps-its-still-frame-until-up.md) | fix | 122h | Standing up out of the crawl the pelvis, thighs and arms turned 31-49 degrees in one frame, and the crawl meter showed a limb at 10.3 m/s (limit 6). |
 | [Too low to crouch: crawl on hands and knees, fitted under the roof](animation/crawl-through-low-spaces.md) | fix | 122d, 122e | Kees's walking simulator needed a low cave the character crawls through, but the starter player could not even crouch on the ground, and no crawl clip ships with the engine (UAL1 has a crouch walk only). |
+| [A gap lower than the body: duck, then crouch, then crawl, read from four rays](animation/duck-under-a-low-gap.md) | fix | G120 | Kees (Chaos Buddies C4 hole): the character could not get through a hole lower than itself. The only step down from standing was the crouch, at 1.85 m of room, with a 1.2 m capsule that needed 1.3 m; a hole between 1.3 and 1.85 m had no posture of its own, and the room was read only straight up over the feet and two points ahead. |
 | [Feet touch the ground, never float above it](animation/feet-touch-the-ground.md) | fix | 122c, 133h, 122d | The walking character looked like it floated above the surface instead of standing on it. |
 | [Fingers on the ledge lip: knuckles on the corner, fingers solved against the block](animation/fingers-on-the-ledge-lip.md) | fix | 121c | In the braced hang the fingers curled in the air above the ledge top or dipped into it, and a burst of right-arm pops came at the start of the hang. |
 | [Hands stop at the surface and grip real edges](animation/hands-stop-at-surfaces.md) | fix | 122b, 132e, 121c | The hand went inside the lantern while picking it up. A hand must stop at the object's surface with only a small squeeze and hold a real grip point or edge from the object's geometry or collider. |

@@ -10,6 +10,7 @@
 #include "kke/GameManifest.h"
 #include "kke/modules/AudioModule.h"
 #include "kke/Log.h"
+#include "kke/LowGap.h"
 #include "kke/ModelShape.h"
 #include "kke/SphereImpostors.h"
 #include "kke/modules/InputModule.h"
@@ -670,34 +671,33 @@ void PlayerModule::update(const kke::UpdateContext& ctx) {
 // stands up again only where the taller capsule fits (RigidWorld::setCharacterHeight says).
 void PlayerModule::updatePosture(kke::Locomotion::Input& li, float dt) {
     kke::RigidWorld& world = m_rigid->world();
-    constexpr float kStand = 1.8f, kCrouch = 1.2f, kCrawl = 0.75f;   // capsule heights (m)
-    constexpr float kStandRoom = 1.85f, kCrouchRoom = 1.3f;          // ceilings these need over the floor
+    // Task G120 (Kees 2026-11-26): the room over the way in, from his four forward rays (head, torso,
+    // hips, knees) and up rays (kke/LowGap.h), picks standing, a duck (back and neck bent, the capsule
+    // cut to the room), a crouch (ducking further for a lower roof) or a crawl on hands and knees.
+    kke::LowGapSettings gap;
     const glm::vec3 feet = world.characterPosition(m_player);
     glm::vec3 ahead = glm::length(li.move) > 0.1f ? glm::normalize(glm::vec3(li.move.x, 0.0f, li.move.z)) : m_loco->facing();
     ahead.y = 0.0f;
-    float ceiling = 99.0f;
     // Task 196b (the 196 PC run: the player ended on hands and knees in the spar): a ceiling is the
     // level's (static or kinematic), never a moving body over you, such as a sparring partner's
     // ragdoll leaning in, a thrown crate or a swinging lamp.
     const auto level = [](kke::RigidWorld::BodyId, kke::RigidWorld::Motion m) { return m != kke::RigidWorld::Motion::Dynamic; };
-    for (const float d : { 0.0f, 0.45f, 0.85f }) {
-        const glm::vec3 from = feet + ahead * d + glm::vec3(0.0f, 0.3f, 0.0f);
-        // Only where the body could go: a point ahead inside a wall or a block (a plinth's inside,
-        // whose top a ray from within reads as a roof) is not a ceiling over the way.
-        if (d > 0.0f && world.raycast(feet + glm::vec3(0.0f, 0.3f, 0.0f), ahead, d + 0.3f).hit) continue;
-        const kke::RigidWorld::RayHit h = world.raycast(from, glm::vec3(0, 1, 0), 2.0f, level);
-        if (h.hit && h.normal.y < -0.3f) ceiling = std::min(ceiling, h.distance + 0.3f);
-    }
+    const kke::LowGapProbe probe = kke::probeLowGap(world, feet, ahead, gap, level);
+    const float ceiling = probe.room;
     m_ceiling = ceiling;
     const bool onGround = m_loco->state() == kke::Locomotion::State::Ground;
-    int want = 0;
-    if (onGround) {
-        if (ceiling < kCrouchRoom) want = 2;
-        else if (ceiling < kStandRoom || m_crouchToggle) want = 1;
-    }
+    const kke::LowGapPosture p = onGround ? kke::choosePosture(ceiling, gap, m_crouchToggle) : kke::LowGapPosture::Stand;
+    const int want = p == kke::LowGapPosture::Crawl ? 2 : p == kke::LowGapPosture::Crouch ? 1 : 0;
     // Lower at once; up only where the taller capsule fits.
-    const float heights[3] = { kStand, kCrouch, kCrawl };
-    if (want != m_posture && world.setCharacterHeight(m_player, heights[want])) m_posture = want;
+    const float height = kke::postureCapsule(p, ceiling, gap);
+    if (want != m_posture || std::abs(height - world.characterHeight(m_player)) > 0.01f) {
+        const bool fits = world.setCharacterHeight(m_player, height);
+        static const bool postureLog = std::getenv("KKE_POSTURE_LOG") != nullptr;
+        if (postureLog && want != m_posture)
+            kke::log::get("Player")->info("posture {} -> {} (ceiling {:.2f} m, capsule {:.2f} m, rays head {} torso {} hips {} knees {}, crouch toggle {}): {}", m_posture, want,
+                                          ceiling, height, probe.hit[0], probe.hit[1], probe.hit[2], probe.hit[3], m_crouchToggle, fits ? "done" : "no room");
+        if (fits) m_posture = want;
+    }
     // Task 122e: crawling at 0.42 m/s (was 0.6). With three limbs down at a time a swinging hand
     // covers its step in a quarter of the time the body does: at 0.6 m/s it swung at 3.4 m/s,
     // past a person's limits (2.5); at 0.42 it peaks near 2.3. Adults crawl at about 0.4-0.7 m/s.
@@ -710,7 +710,15 @@ void PlayerModule::updatePosture(kke::Locomotion::Input& li, float dt) {
     const float k = 1.0f - std::exp(-8.0f * std::max(0.0f, dt));
     m_crouchW += ((m_posture == 1 ? 1.0f : 0.0f) - m_crouchW) * k;
     m_crawlW += ((m_posture == 2 ? 1.0f : 0.0f) - m_crawlW) * k;
-    if (m_mannequin) m_mannequin->setPosture(m_posture == 1 ? 1.0f : m_crouchW, m_posture == 2 ? 1.0f : 0.0f);
+    // The duck: how high the head bone may be, as a share of its standing height (the head's top is
+    // about 0.2 m over the bone). Down at once with the room, back up eased.
+    constexpr float kHeadTop = 0.2f;
+    const float headShare = m_posture == 2 ? 1.0f : std::min(1.0f, (ceiling - gap.margin - kHeadTop) / (gap.height - kHeadTop));
+    m_headShare = headShare < m_headShare ? headShare : m_headShare + (headShare - m_headShare) * k;
+    if (m_mannequin) {
+        m_mannequin->setPosture(m_posture == 1 ? 1.0f : m_crouchW, m_posture == 2 ? 1.0f : 0.0f);
+        m_mannequin->setHeadRoom(m_headShare);
+    }
 }
 
 void PlayerModule::render(const kke::RenderContext& ctx) {

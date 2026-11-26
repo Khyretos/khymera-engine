@@ -1051,6 +1051,25 @@ Defaults from a person's jump: a skip's push about 0.15 s, a counter-movement sq
 squat jump height?", Med Sci Sports Exerc 1996), a long jumper's last stride about a fifth of a second.
 ```
 
+## `engine/include/kke/LowGap.h`
+
+```text
+pragma once
+Low gaps (task G120, Kees 2026-11-26): how a character gets through an opening lower than itself.
+
+Kees's design: forward rays from the front of the head, the middle of the torso, the hips and the knees
+(a few a frame, cheap). Only the head ray hits: duck, the back and neck arched forward (to about 70 % of
+the height). The torso ray hits too: crouch (to about 50 %). The hips or knees hit: on the floor.
+It is only a bug when the gap is big enough for one of these and the character still cannot pass.
+
+probeLowGap casts those four rays where the body is going, and up rays over the feet, just ahead and
+under the front edge of whatever a forward ray met, so `room` is the free height of the way in.
+choosePosture turns the room into a posture with the thresholds below, and duckHead bends a pose's
+spine and neck forward until its head fits under the room (the procedural duck, after the clip and IK).
+
+Credit: original (Kees's ray design); the room-to-posture ladder is task 122d's, moved here from the games.
+```
+
 ## `engine/include/kke/LuaCheck.h`
 
 ```text
