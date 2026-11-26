@@ -5,6 +5,7 @@
 #include "kke/LiveWatch.h"
 #include "kke/AnimRig.h"
 #include "kke/Application.h"
+#include "kke/CameraCutout.h"
 #include "kke/Footsteps.h"
 #include "kke/modules/AudioModule.h"
 #include "kke/Log.h"
@@ -967,10 +968,11 @@ void PlayerModule::update(const kke::UpdateContext& ctx) {
     const glm::vec3 feet = world.characterPosition(m_player);
     if (feet.y < -20.0f) m_loco->teleport(spawn); // fell off the world
 
-    // The camera never goes through walls: it asks Jolt what's in the way.
-    // It follows the feet where they're drawn (between the last two
-    // physics steps): the raw position moves in 60 Hz jumps, which shakes
-    // the view on a faster screen, most of all while it turns.
+    // The camera follows the feet where they're drawn (between the last two physics steps): the raw position
+    // moves in 60 Hz jumps, which shakes the view on a faster screen, most of all while it turns. It never moves
+    // on its own (Kees 2026-11-25 23:21; CameraRig::Settings::avoidWalls is off): what is in the way is cut away
+    // round you (showThroughWalls below), the same camera as Chaos Buddies and the starter game (TASKS 1.41).
+    // The ray is only used if avoidWalls is turned on.
     const glm::vec3 drawFeet = world.characterDrawPosition(m_player, m_app->fixedAlpha());
     firstPersonEyes(drawFeet, dt);
     m_rig.update(dt, drawFeet, [&world](const glm::vec3& from, const glm::vec3& dir, float maxDist) {
@@ -978,10 +980,7 @@ void PlayerModule::update(const kke::UpdateContext& ctx) {
         return hit.hit ? hit.distance : maxDist;
     }, inputPlayer == 0 ? m_app->camera() : m_ownCamera);
     // The camera never moves on its own (Kees 2026-11-25 23:21): what is between it and you is cut away round you.
-    {
-        const kke::CameraRig::Cutout c = m_rig.cutout();
-        m_app->lighting().cutouts[size_t(std::clamp(inputPlayer, 0, int(m_app->lighting().cutouts.size()) - 1))] = { c.point, c.radius };
-    }
+    kke::showThroughWalls(m_app->lighting(), inputPlayer, m_rig);
     // Drawn in first person too: you see your own body when you look down (the head folds away, firstPersonEyes).
     if (m_mannequin) m_mannequin->update(*m_loco, world, m_player, drawFeet, true, dt);
     updateSkin();
