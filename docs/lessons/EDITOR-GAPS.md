@@ -551,8 +551,15 @@ Written from the code (`engine/src/modules/ScriptModule.cpp` physics.box, `engin
 - **Read in `EditorFilesUi.cpp`:** a file's right-click menu has **Open Script**, **Copy Path**, **New Script...** and others, but no **Delete** (or move to trash); the file has to be removed in the computer's file manager.
 - **Needed:** **Delete** (to the trash, with an undo or a question first) in the file's menu.
 
-## G9x (provisional): a model a script hid stays hidden in the editor after F2 [proven 2026-11-26, batch 59 lesson run pictures]
+## G101: a model a script hid stays hidden in the editor after F2 [proven 2026-11-26, batch 59 lesson run pictures]
 - **Step:** lessons 0e and 0f: play, collect coins (the coin's script calls `models.visible(copy, false)`), press **F2**.
 - **Expected:** **F2** puts the scene back as it was, so every coin shows again.
 - **Actual:** the collected coins stay hidden in the editor: their eye in the **Scene** list is crossed and **Shown** is unticked. Whether **Ctrl+S** then saves them hidden was not tried.
 - **Needed:** **F2** restores what a script changed about what is shown, or the Scene tree says a script hid it and Save leaves it out.
+
+## G102: the Follow camera does not follow a player cube that replaced a scripted one [proven 2026-11-26, batch 59 lesson run pictures; the cause is [theory]]
+- **Step:** lesson 0f without code: after lesson 0e, delete the scripted **Cube**, add a new cube with **Player control** and **Follow camera**, save, **Play**.
+- **Expected:** the camera follows the new cube.
+- **Actual:** the camera stayed where the old cube's script had put it while the new cube walked and was pushed.
+- **Likely cause [theory]:** the old script's `camera.hold` stays in force for the running game although its cube is gone. Closing the editor and opening the project again should clear it **[theory]**.
+- **Needed:** a **Follow camera** takes the camera when no script is holding it for an existing thing.

@@ -110,6 +110,8 @@ end)
 15. **[proven]** Save with **Ctrl+S**, then press **Play** (**F5**). If the game's title menu shows, choose **Play** on it (or press **Enter**). (On build 47 and older, click the **Scene** view, the game-pad icon at the left edge, before **Play**: from the **Code** view the words on screen do not show there, gap G71, fixed in build 48.) **Coins 0/5** stands in the top left. Hold **Right** through the first two coins, then **Up** through the next two, then **Left**: through the last coin and on to the green goal. Each coin disappears and the counter goes up; at the goal you read **You win!**
 16. **[proven]** Press **R** for a new round: the coins come back and the counter starts again. If the cube rolls off the floor, press **F2** and then **F5**: the cube starts from its place again **[theory]**.
 
+Back in the editor (**F2**), coins you collected may still look hidden: a crossed eye in the **Scene** list (gap G101). A new round (**R**) in Play shows them again.
+
 ![The five coins, the goal and the cube in the editor](lessons-media/lesson0e-b59-scene.jpg)
 *In the editor, build 59: the five coins placed (the test left the colours as they come)*
 

@@ -36,7 +36,7 @@ If your cube already has **Player control** (the "Without code" part of [Lesson 
 6. **[proven]** Click **Add component** and choose **Chase**. **Target** says **The player**. Type `1.6` into **Speed** (your cube walks at 4, so you can get away) and `0` into **Stop distance** (it rolls right into you). The part gives the ball a **Rigid body** and a **Collider** by itself.
 7. **[proven]** Save with **Ctrl+S**, then press **Play** (**F5**). If the game's title menu shows, choose **Play** on it (or press **Enter**). The red ball rolls towards you; the arrows or **W A S D** walk you away, **Space** jumps (**W A S D** and **Space** **[theory]** here). Only you collect coins. **F2** brings the editor back.
 
-If the counter still shows an old number, press **R**. If the camera does not follow your new cube (in the test it stayed where the old cube's script had left it), close the editor and open the project again **[theory]**.
+If the counter still shows an old number, press **R**. If the camera does not follow your new cube (in the test it stayed where the old cube's script had left it, gap G102), close the editor and open the project again **[theory]**. Back in the editor, coins you collected may still look hidden (a crossed eye in the **Scene** list, gap G101); a new round (**R**) in Play shows them again.
 
 ![The Chase part on the ball: Target The player, Speed 1.6](lessons-media/lesson0f-b59-chase-part.jpg)
 *Build 59: the ball's **Chase** part*
