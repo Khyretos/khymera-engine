@@ -654,7 +654,20 @@ std::unique_ptr<Process> Process::start(const ProcessSpec& spec, std::string* er
         SDL_SetNumberProperty(props, SDL_PROP_PROCESS_CREATE_STDOUT_NUMBER, SDL_PROCESS_STDIO_APP);
         SDL_SetBooleanProperty(props, SDL_PROP_PROCESS_CREATE_STDERR_TO_STDOUT_BOOLEAN, true);
     }
+    // A file for its output: it then survives the program, so an error at its end can be read afterwards.
+    SDL_IOStream* log = nullptr;
+    if (!spec.captureOutput && !spec.outputFile.empty()) {
+        log = SDL_IOFromFile(spec.outputFile.c_str(), "wb");
+        if (log) {
+            SDL_SetNumberProperty(props, SDL_PROP_PROCESS_CREATE_STDOUT_NUMBER, SDL_PROCESS_STDIO_REDIRECT);
+            SDL_SetPointerProperty(props, SDL_PROP_PROCESS_CREATE_STDOUT_POINTER, log);
+            SDL_SetBooleanProperty(props, SDL_PROP_PROCESS_CREATE_STDERR_TO_STDOUT_BOOLEAN, true);
+        } else {
+            log::get("Platform")->warn("could not open {} for the program's output: {}", spec.outputFile, SDL_GetError());
+        }
+    }
     SDL_Process* process = SDL_CreateProcessWithProperties(props);
+    if (log) SDL_CloseIO(log); // the program has its own handle now
     SDL_DestroyProperties(props);
     if (env) SDL_DestroyEnvironment(env);
     if (!process) {

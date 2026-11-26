@@ -142,6 +142,7 @@ struct ProcessSpec {
     std::vector<std::string> unsetEnvironment;                       // removed from that copy
     bool detached = false;              // it keeps running on its own, however soon the Process object is gone
     bool captureOutput = false;         // read what it prints (error output joined to it) with Process::readOutput
+    std::string outputFile;             // "" = none; else what it prints (error output joined to it) is written to this file, replacing it
 };
 
 // A program the engine started (the export tool, a language server), with its output.

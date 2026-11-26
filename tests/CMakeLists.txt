@@ -261,6 +261,7 @@ add_executable(kke_tests
     test_reverb_zones.cpp
     test_cooked_file.cpp
     test_isolation.cpp
+    test_platform_process.cpp
     test_node_walk.cpp
     test_viewports.cpp
     test_xr.cpp

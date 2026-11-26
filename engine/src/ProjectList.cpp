@@ -469,6 +469,14 @@ bool open(const Project& project, std::string* error) {
     if (const char* asked = std::getenv("KKE_LIVE"); asked && std::atoi(asked) > 1) live = asked;
     spec.setEnvironment = { { "KKE_EDITOR", "1" }, { "KKE_LIVE", live }, { "KKE_PROJECT_DIR", project.dir.string() } };
     if (const fs::path scripts = scriptsToRun(project); !scripts.empty()) spec.setEnvironment.emplace_back("KKE_SCRIPTS_DIR", scripts.string());
+    // What the project prints (the log library, a crash at the end) goes to <project>/logs/editor-run.log, replaced at each start: the
+    // launcher used to throw it away, so an error at shutdown was never seen.
+    {
+        const fs::path logs = project.dir / "logs";
+        std::error_code ec;
+        fs::create_directories(logs, ec); // R7 allowed: the logs folder of the project being opened, not the open one
+        if (!ec) spec.outputFile = (logs / "editor-run.log").string();
+    }
     // The project opens on its scene, not on the start screen; a picture run's or a test's settings stay with the launcher
     // (else the game would take the launcher's pictures, replay its recorded input or quit at its frame).
     spec.unsetEnvironment = { "KKE_EDITOR_PAGE", "KKE_OPEN" };
