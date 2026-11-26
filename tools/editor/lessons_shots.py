@@ -650,7 +650,19 @@ class Lab:
         ok, why = self.ed.click(items[0], double=double)
         if not ok:
             self.r.gap(step, what, why)
+        elif items[0].tip.startswith("Play the game on its own"):
+            self.past_title()
         return ok
+
+    def past_title(self):
+        """Batch 58 on: the game's title menu waits for the first Play, and a player chooses Play on it (Enter). Older builds
+        do not log the menu, and nothing is pressed."""
+        self.ed.settle(60)
+        said = [str(l.get("text")) for l in self.ed.log_lines(2000) if str(l.get("text")) in ("menu shown", "menu hidden")]
+        if said and said[-1] == "menu shown":
+            self.r.shot("play-title")
+            self.ed.input([{"keydown": "Return"}, {"wait": 2}, {"keyup": "Return"}, {"wait": 30}])
+            self.say("the title menu showed on Play: chose Play with Enter")
 
     def add(self, word, step):
         plus = [i for i in self.vis() if not i.popup and i.tip.startswith("+ Add")]
