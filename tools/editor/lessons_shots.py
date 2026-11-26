@@ -19,6 +19,7 @@ import argparse
 import json
 import os
 import pathlib
+import re
 import shutil
 import subprocess
 import signal
@@ -3199,6 +3200,40 @@ def pick_port(low=7600, high=7899):
     sys.exit(f"no free port between {low} and {high}")
 
 
+class PrivateDisplay:
+    """LESSONS_PRIVATE=1: a hidden screen of this run's own (Xvfb on a fixed number from :90 up, software Vulkan). The editor's input comes over the live
+    link, so no desktop, pointer or mouse queue is shared. Never :0, and never Xvfb -displayfd (it can take the desktop's number)."""
+
+    def __init__(self):
+        import subprocess
+        import time
+        taken = pathlib.Path("/proc/net/unix").read_text()
+        for n in range(90, 160):
+            sock = f"/tmp/.X11-unix/X{n}"
+            if os.path.exists(sock) or os.path.exists(f"/tmp/.X{n}-lock") or re.search(re.escape(sock) + r"$", taken, re.M):
+                continue
+            self.name = f":{n}"
+            self.proc = subprocess.Popen(["Xvfb", self.name, "-screen", "0", "1920x1080x24", "-nolisten", "tcp"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            deadline = time.time() + 10
+            while time.time() < deadline and self.proc.poll() is None:
+                if os.path.exists(sock):
+                    return
+                time.sleep(0.2)
+            self.stop()
+        raise SystemExit("lessons_shots: no hidden screen could be started (Xvfb :90 to :159)")
+
+    def env(self):
+        icd = next((p for p in ("/usr/share/vulkan/icd.d/lvp_icd.x86_64.json", "/usr/share/vulkan/icd.d/lvp_icd.json") if os.path.exists(p)), None)
+        if not icd:
+            raise SystemExit("lessons_shots: the software Vulkan driver (lavapipe) is not installed; a hidden screen can not use the graphics card")
+        return {"DISPLAY": self.name, "WAYLAND_DISPLAY": "", "HYPRLAND_INSTANCE_SIGNATURE": "", "SDL_VIDEODRIVER": "x11", "SDL_VIDEO_DRIVER": "x11",
+                "VK_DRIVER_FILES": icd, "VK_ICD_FILENAMES": icd, "KKE_FULL_SPEED_IN_BACKGROUND": "1"}
+
+    def stop(self):
+        self.proc.terminate()
+        self.proc.wait()
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("lesson", choices=sorted(LESSONS))
@@ -3213,7 +3248,8 @@ def main():
     print("live-link port for this run:", a.port, flush=True)
     sys.path.insert(0, os.path.abspath(a.uitest))
     import driver  # noqa: E402
-    if os.environ.get("UITEST_DISPLAY") != "DP-3":
+    private = os.environ.get("LESSONS_PRIVATE") == "1"
+    if not private and os.environ.get("UITEST_DISPLAY") != "DP-3":
         sys.exit("refusing to start: windows belong on DP-3 only (launch through ws7.sh, UITEST_DISPLAY=DP-3)")
     out = pathlib.Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
@@ -3222,11 +3258,17 @@ def main():
         sys.exit("refusing to run from the shared builds folder: the programs write into it. Copy the build to a throwaway folder first.")
     a.__dict__["out"] = str(out)
     shared = getattr(driver.kkui, "acquire", None)  # the shared mouse protocol (queue, owner file, 30 s pause): kkui.acquire / release
-    if shared:
+    if private:
+        shared = None
+    elif shared:
         if not shared("lessons_shots", timeout=4800, log=lambda m: print(m, flush=True)):
             sys.exit("the mouse stayed busy")
     else:
         driver.take_lock()
+    screen = PrivateDisplay() if private else None
+    if screen:
+        os.environ.update(screen.env())   # everything this run starts is on the hidden screen
+        print(f"hidden screen {screen.name} (software Vulkan)", flush=True)
     signal.signal(signal.SIGALRM, lambda *_: sys.exit('lessons_shots: timed out, stopping and freeing the lock'))
     signal.alarm(int(os.environ.get('LESSONS_TIMEOUT', '420')))
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))
@@ -3272,7 +3314,9 @@ def main():
                 except OSError:
                     pass
         sess.stop()
-        if shared:
+        if screen:
+            screen.stop()
+        elif shared:
             driver.kkui.release("lessons_shots")
         else:
             driver.drop_lock()
