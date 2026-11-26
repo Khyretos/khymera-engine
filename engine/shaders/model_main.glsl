@@ -12,6 +12,7 @@ layout(location = 7) in vec3 fragOverlayNormal;
 layout(location = 8) flat in vec2 fragKeep; // a LOD cross-fade's dither range (model.vert)
 layout(location = 0) out vec4 outColor;
 #ifndef KKE_GL_TIER
+layout(constant_id = 254) const int kDebug = 0; // KKE_MODEL_DEBUG bits (a speckle bisect): 1 no normal maps, 2 no specular, 4 leaf alpha fully kept
 layout(constant_id = 255) const int kSamples = 1; // the pipeline's sample count (VulkanGpuDevice::createGraphicsPipeline)
 #endif
 
@@ -116,8 +117,10 @@ void main() {
     // Derivatives in uniform control flow: perturb always, then choose.
     vec4 nTexel = texture(normalTexture, fragUV);
     vec3 mapped = perturbNormal(N, fragPosWorld, fragUV, nTexel.rgb * 2.0 - 1.0);
-    if (nTexel.a > 0.5) N = mapped;
+    if (nTexel.a > 0.5 && (kDebug & 1) == 0) N = mapped;
     vec2 metallicRoughness = fragMetallicRoughness * vec2(texture(metallicTexture, fragUV).r, texture(roughnessTexture, fragUV).r);
+    if ((kDebug & 2) != 0) metallicRoughness = vec2(0.0, 1.0);
+    if ((kDebug & 4) != 0) texel.a = 1.0;
     // Cutout cards (leaves, ferns): transparent texels aren't there. An opaque
     // material (emissive.w = 1, ModelMaterial::opaque) keeps something else in
     // its alpha (Unity's smoothness): nothing is cut.

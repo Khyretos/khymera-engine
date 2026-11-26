@@ -1,4 +1,5 @@
 #include <algorithm>
+#include <cstdlib>
 #include "VulkanGpuDevice.h"
 #include "QueueWait.h"
 #include "VulkanPipelineState.h"
@@ -77,6 +78,10 @@ std::unique_ptr<GraphicsPipeline> VulkanGpuDevice::createGraphicsPipeline(const 
     for (uint32_t i = 0; i < desc.fragmentConstants.size(); ++i) specEntries.push_back({ i, static_cast<uint32_t>(i * sizeof(uint32_t)), sizeof(uint32_t) });
     specEntries.push_back({ 255u, static_cast<uint32_t>(specData.size() * sizeof(uint32_t)), sizeof(uint32_t) });
     specData.push_back(std::max<uint32_t>(1u, static_cast<uint32_t>(desc.samples)));
+    // Constant id 254: KKE_MODEL_DEBUG (bits for the model shader's speckle bisect; 0 unset).
+    static const uint32_t debugBits = [] { const char* e = std::getenv("KKE_MODEL_DEBUG"); return e && *e ? static_cast<uint32_t>(std::atoi(e)) : 0u; }();
+    specEntries.push_back({ 254u, static_cast<uint32_t>(specData.size() * sizeof(uint32_t)), sizeof(uint32_t) });
+    specData.push_back(debugBits);
     VkSpecializationInfo specInfo{};
     specInfo.mapEntryCount = static_cast<uint32_t>(specEntries.size());
     specInfo.pMapEntries = specEntries.data();
