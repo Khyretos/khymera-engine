@@ -1397,6 +1397,8 @@ void NetModule::renderUi() {
     } else {
         if (ui::button(tb::Logout, m_role == Role::Host ? "Stop hosting" : "Leave", m_role == Role::Host ? "Stop the game for everyone." : "Leave the game.")) leave();
         gui::text("Up %.1f kbit/s, down %.1f kbit/s", static_cast<double>(m_upKbps), static_cast<double>(m_downKbps));
+        gui::sameLine();
+        ui::info("Network traffic: kilobits per second sent (up) and received (down). A home connection carries thousands; a game under 100 is light.");
         for (const auto& [slot, g] : m_localGuests) {
             const uint8_t id = localPlayerId(slot);
             if (id) gui::text("On this screen: %u %s", id, g.name.c_str());
@@ -1405,6 +1407,8 @@ void NetModule::renderUi() {
         if (m_client) {
             const auto st = m_client->stats();
             gui::text("Host: RTT %.0f ms, loss %.1f%%", static_cast<double>(st.rttMs), static_cast<double>(st.lossPercent));
+            gui::sameLine();
+            ui::info("RTT (round-trip time): how long a message takes to the host and back, in milliseconds. Loss: the share of messages that never arrived.", "Under 100 ms and under 1% play well. A wired connection or a nearer host lowers both.");
             if (m_client->inputReplay()) gui::text("Input replay: %zu corrections", predictionCorrections());
         }
         if (gui::beginTable("peers", 3, gui::TableFlags::SizingStretchProp)) {
@@ -1433,11 +1437,19 @@ void NetModule::renderUi() {
         }
         if (m_server) {
             gui::text("Corrections sent: %zu, bad packets: %zu", m_server->corrections(), m_server->badPackets());
+            gui::sameLine();
+            ui::info("Corrections: times the host told a player where they really are (their own guess was off). Bad packets: messages that could not be read and were thrown away.");
             if (m_hostingReplay) gui::text("Input replay: %zu players moved here", m_replayed.size());
             gui::checkbox("Check moves (walls, flying)", &checkMoves);
             ui::tip("The host turns down moves through walls and flying (against cheating).");
-            if (m_moveCheck) gui::text("Refused: %zu through walls, %zu flying", m_moveCheck->throughWalls, m_moveCheck->flying);
+            if (m_moveCheck) {
+                gui::text("Refused: %zu through walls, %zu flying", m_moveCheck->throughWalls, m_moveCheck->flying);
+                gui::sameLine();
+                ui::info("Moves the host refused because a player would have gone through a wall or flown: a cheat, or a bad connection.");
+            }
             gui::text("Spawned objects: %zu, breakables: %zu", m_spawned.size(), m_breakables.size());
+            gui::sameLine();
+            ui::info("Things the host made during play that every player sees, and the breakable ones among them.");
         }
     }
     const bool badOpen = gui::collapsingHeader("Simulate a bad connection");

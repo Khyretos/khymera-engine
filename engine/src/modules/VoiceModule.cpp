@@ -605,6 +605,8 @@ void VoiceModule::renderUi() {
     }
     gui::text("sent %llu, played %llu, concealed %llu", static_cast<unsigned long long>(m_framesSent), static_cast<unsigned long long>(m_framesPlayed),
                 static_cast<unsigned long long>(m_framesConcealed));
+    gui::sameLine();
+    ui::info("Voice chat pieces (20 ms each): sent from this microphone, played from others, and concealed (lost on the way and filled in so it doesn't crackle).");
     gui::end();
 }
 

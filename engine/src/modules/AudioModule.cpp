@@ -903,9 +903,15 @@ void AudioModule::renderUi() {
     gui::textWrapped("Output: %s", m_deviceName.c_str());
     gui::text("Voices: %zu / %d  (dropped %llu, stolen %llu)", m_mixer->voiceCount(), m_mixer->maxVoices(),
                 static_cast<unsigned long long>(m_mixer->droppedCount()), static_cast<unsigned long long>(m_mixer->stolenCount()));
+    gui::sameLine();
+    ui::info("Voices: sounds playing at once, and the most that may. Dropped: sounds that never started because all voices were busy. Stolen: quiet sounds stopped early for louder ones.", "Raise the limit in the game's audio settings, or play fewer sounds at once.");
     gui::text("Impacts: %llu played, %llu skipped; breaks: %llu", static_cast<unsigned long long>(m_impactsPlayed),
                 static_cast<unsigned long long>(m_impactsSkipped), static_cast<unsigned long long>(m_breaksPlayed));
+    gui::sameLine();
+    ui::info("Impacts: hit sounds played since the start; skipped ones were too soft or too many in one moment. Breaks: sounds of things breaking.");
     gui::text("Impact cache: %zu sounds, %.1f KB", m_bank->cachedCount(), double(m_bank->cachedBytes()) / 1024.0);
+    gui::sameLine();
+    ui::info("Hit sounds kept in memory so they start without a delay, and how much memory (KB, kilobytes) they take.");
     if (m_library.empty())
         gui::textWrapped("Sound library: none (assets/sounds/sound_events.yaml). Impacts, steps and menus are %s.",
                            settings.generatedSounds ? "generated" : "silent");
@@ -936,7 +942,11 @@ void AudioModule::renderUi() {
     ui::tip("Far sounds lose their high notes, as in real air.");
     gui::text("Room: %.0f%% enclosed, RT60 %.2f s, wet %.2f, %zu openings", double(m_room.enclosure * 100.0f), double(m_room.rt60),
                 double(m_room.wet), m_room.openings.size());
+    gui::sameLine();
+    ui::info("The room around the listener as the sound hears it: how closed in it is, RT60 (seconds an echo takes to fade away), wet (how much echo is mixed in, 0 to 1) and how many openings lead out.", "Walls and roofs change it; it is measured with rays, so it follows the level by itself.");
     gui::text("Rays last frame: %d (budget %d)", m_raysLastFrame, settings.maxRaysPerFrame);
+    gui::sameLine();
+    ui::info("Rays: lines sent out last frame to measure the room and what blocks sounds, and the most allowed per frame.", "A higher budget measures rooms more exactly and costs more time.");
     int mode = int(settings.spatial);
     const char* modes[] = {spatialModeName(SpatialMode::Stereo), spatialModeName(SpatialMode::Binaural), spatialModeName(SpatialMode::Hrtf)};
     if (gui::combo("Spatial", &mode, modes, hrtfAvailable() ? 3 : 2)) setSpatialMode(SpatialMode(mode));
@@ -946,6 +956,8 @@ void AudioModule::renderUi() {
     gui::sameLine();
     if (ui::button(tb::Broadcast, "Ping surroundings", "Play a ping that echoes off what is around you, to hear the space.")) ping();
     gui::text("Footsteps: %llu", static_cast<unsigned long long>(m_footsteps));
+    gui::sameLine();
+    ui::info("Footstep sounds played since the start.");
     gui::checkbox("Sound tour (materials around you)", &tour);
     ui::tip("Sounds what each nearby surface is made of, one after another.");
     if (auto* vis = m_app->getModule<SoundVisualizerModule>()) {

@@ -237,7 +237,11 @@ void PhysicsBridgeModule::renderUi() {
     gui::checkbox("Bridge on", &enabled);
     ui::tip("Let FEMFX soft and breakable bodies and Jolt rigid bodies push each other.");
     gui::text("Jolt boxes in FEMFX: %zu", m_boxes.size());
+    gui::sameLine();
+    ui::info("Solid bodies the bending-and-breaking physics (FEMFX) knows about, so soft and breaking things bump into them.");
     gui::text("Pushes into Jolt: %zu", m_pushes);
+    gui::sameLine();
+    ui::info("Pushes the breaking physics gave to solid bodies this run (a falling chunk shoving a crate).");
     gui::sliderFloat("Push scale", &pushScale, 0.0f, 3.0f, "%.2f");
     ui::tip("How strongly FEMFX bodies push Jolt bodies.");
     gui::separator();
@@ -246,6 +250,8 @@ void PhysicsBridgeModule::renderUi() {
     gui::sliderFloat("Rubble max size (m)", &rubbleMaxSize, 0.05f, 1.0f, "%.2f");
     ui::tip("Pieces up to this size become Jolt rubble.");
     gui::text("Rubble bodies: %zu (%zu handed off)", m_rubble.size(), m_rubbleTotal);
+    gui::sameLine();
+    ui::info("Broken pieces that are rigid bodies now, and how many were handed from the breaking physics to the rigid body physics in all.", "Rubble costs physics time until it rests; the game may clear old pieces.");
     gui::end();
 }
 

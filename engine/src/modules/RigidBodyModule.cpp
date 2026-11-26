@@ -93,8 +93,16 @@ void RigidBodyModule::renderUi() {
     gui::setNextWindowSize(glm::vec2(260 * s, 0), gui::Cond::FirstUseEver);
     if (!gui::begin(ui::title(tb::BoxMultiple, "Rigid bodies (Jolt)").c_str())) { gui::end(); return; }
     gui::text("Bodies: %zu (%zu awake)", m_world->bodyCount(), m_world->activeBodyCount());
+    gui::sameLine();
+    ui::info("Rigid bodies are the things physics moves or collides with (crates, walls, rubble). Awake ones are moving and cost time each step; resting ones sleep and cost almost nothing.", "Fewer bodies, or bodies that come to rest sooner, make physics cheaper.");
     gui::text("Step: %.2f ms avg, %.2f ms peak", m_msAvg, m_msMax);
-    if (m_world->ragdollCount()) gui::text("Ragdolls: %zu", m_world->ragdollCount());
+    gui::sameLine();
+    ui::info("How long one physics step takes in milliseconds (ms): the average and the slowest lately. At 60 fps a whole frame has 16.7 ms.", "Over about 4 ms leaves little room for drawing: fewer awake bodies or simpler collision shapes bring it down.");
+    if (m_world->ragdollCount()) {
+        gui::text("Ragdolls: %zu", m_world->ragdollCount());
+        gui::sameLine();
+        ui::info("Ragdolls: characters gone limp, each a chain of bodies and joints, so each costs as much as several crates.");
+    }
     gui::checkbox("Paused", &paused);
     ui::tip("Stop the rigid body simulation; everything else keeps running.");
     gui::end();

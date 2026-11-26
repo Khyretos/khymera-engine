@@ -63,6 +63,8 @@ void StatsModule::shadingRateUi() {
     gui::separator();
     const ShadingRateParams p = r.shadingRate();
     gui::text("Variable-rate shading: %s, strength %.2f", shadingRateModeName(p.mode), static_cast<double>(p.strength));
+    gui::sameLine();
+    ui::info("Variable-rate shading: parts of the picture where little changes (flat walls, fast motion) are shaded once for several pixels to save GPU time. Strength 0 to 1: how much it is allowed to save.", "Change it in the game's graphics settings; Off shades every pixel.");
     bool tiles = r.shadingRateTiles();
     if (gui::checkbox("Show shading tiles", &tiles)) r.setShadingRateTiles(tiles);
     ui::tip("Over the picture: yellow tiles shade once per 2 pixels, orange per 2x2, red per 4x4 or more. Two frames late.");
@@ -71,6 +73,8 @@ void StatsModule::shadingRateUi() {
     if (p.mode == ShadingRateMode::Off || !st.valid) return;
     gui::text("Shading work left: %.0f%%  (tiles: %.0f%% full, %.0f%% 2x, %.0f%% 4x)", static_cast<double>(st.shaded * 100.0f), static_cast<double>(st.full * 100.0f), static_cast<double>(st.half * 100.0f),
                 static_cast<double>(st.quarter * 100.0f));
+    gui::sameLine();
+    ui::info("Shading work left: how much of the full shading the GPU still does (100% is every pixel). The tiles show how the screen is split: shaded per pixel, per 2 pixels or per 4.");
 }
 
 // Drawn with the panel hidden too, so a picture can show them alone (KKE_VRS_TILES=1, shading.rate{tiles=true}).
@@ -117,6 +121,8 @@ void StatsModule::renderUi() {
 
     float fps = m_lastDt > 0.0f ? 1.0f / m_lastDt : 0.0f;
     gui::text("FPS: %.1f", static_cast<double>(fps));
+    gui::sameLine();
+    ui::info("Frames drawn per second (fps), measured over the last second: 60 or more is smooth.", "The tables below show which module (CPU) and which drawing pass (GPU) takes the most time.");
     gui::separator();
 
     plotWithStats("CPU frame time", m_cpuFrameTimesMs, "ms",
@@ -162,6 +168,8 @@ void StatsModule::renderUi() {
         gui::separator();
         gui::text("Allocations: %.0f a frame (%.1f KB), worst %llu", frame.avgCount, frame.avgBytes / 1024.0,
                     static_cast<unsigned long long>(frame.maxCount));
+        gui::sameLine();
+        ui::info("Allocations: how often a frame asks the system for new memory, and how much (KB, kilobytes). Each ask costs a little time; a steady game asks for almost none.", "The list below names who asks most: keep their memory between frames instead.");
         for (const Profiler::AllocationStat& a : profiler.moduleAllocations(5)) {
             if (a.avgCount < 0.5) break;
             gui::text("  %6.0f  %8.1f KB  %s", a.avgCount, a.avgBytes / 1024.0, a.name.c_str());
@@ -170,6 +178,8 @@ void StatsModule::renderUi() {
     const Profiler::CaptureState capture = profiler.captureState();
     if (capture.active) {
         gui::text("Capturing: %.1f s, %d frames, %zu events", capture.elapsedSeconds, capture.frames, capture.events);
+        gui::sameLine();
+        ui::info("A timing capture is running: seconds so far, frames recorded and events (timed pieces of work) caught. Stop and save writes it to a file for a timeline viewer.");
         if (ui::button(tb::PlayerStop, "Stop and save", "End the capture now and save it (open it in Perfetto or chrome://tracing).")) {
             std::string error;
             if (profiler.stopCapture(&error)) log::get("Profiler")->info("capture saved to {}\n{}", profiler.lastCapturePath(), profiler.lastCaptureSummary());
@@ -214,7 +224,11 @@ void StatsModule::renderUi() {
             gui::separator();
             gui::textColored(glm::vec4(0.6f, 0.9f, 1.0f, 1.0f), "VulkanProfiler (VK_LAYER_PROFILER_unified)");
             gui::text("Frame GPU time: %.2f ms", profilerSummary.frameDurationMs);
+            gui::sameLine();
+            ui::info("How long the graphics card (GPU) worked on the last frame, in milliseconds. At 60 fps a frame has 16.7 ms in all.");
             gui::text("Draw/dispatch/copy commands this frame: %u", profilerSummary.commandCount);
+            gui::sameLine();
+            ui::info("Commands the frame sent the GPU: draw something, run a compute job, copy memory. Fewer, bigger commands are faster than many small ones.");
 
             ++m_framesSinceProfilerLog;
             if (m_framesSinceProfilerLog >= kProfilerLogIntervalFrames) {
