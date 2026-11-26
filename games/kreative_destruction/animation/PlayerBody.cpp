@@ -250,7 +250,8 @@ void PlayerBody::verifyFrame(const kke::Locomotion& loco, kke::RigidWorld& world
         if (drawnLog && m_handBone[0] >= 0 && m_handBone[1] >= 0) {
             const std::vector<glm::mat4> drawnM = kke::poseToModel(m_rig, pose);
             const glm::vec3 wl(toWorld * drawnM[static_cast<size_t>(m_handBone[0])][3]), wr(toWorld * drawnM[static_cast<size_t>(m_handBone[1])][3]);
-            kke::log::get("Player")->info("drawn t {:.3f} wristL ({:.3f},{:.3f},{:.3f}) wristR ({:.3f},{:.3f},{:.3f})", m_twoHand.t, wl.x, wl.y, wl.z, wr.x, wr.y, wr.z);
+            const glm::vec3 el(toWorld * drawnM[static_cast<size_t>(m_rig.bones[static_cast<size_t>(m_handBone[0])].parent)][3]), er(toWorld * drawnM[static_cast<size_t>(m_rig.bones[static_cast<size_t>(m_handBone[1])].parent)][3]);
+            kke::log::get("Player")->info("drawn t {:.3f} wristL ({:.3f},{:.3f},{:.3f}) wristR ({:.3f},{:.3f},{:.3f}) elbowL ({:.3f},{:.3f},{:.3f}) elbowR ({:.3f},{:.3f},{:.3f})", m_twoHand.t, wl.x, wl.y, wl.z, wr.x, wr.y, wr.z, el.x, el.y, el.z, er.x, er.y, er.z);
         }
     } else if (m_heldCapsule && m_held->model && m_handBone[m_holdSide == 0 ? 0 : 1] >= 0) {
         const glm::mat4 hand = toWorld * kke::poseToModel(m_rig, pose)[static_cast<size_t>(m_handBone[m_holdSide == 0 ? 0 : 1])];
