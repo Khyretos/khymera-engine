@@ -4,7 +4,7 @@
 
 Every header under `engine/include/kke/`, what it is for, and how many of its public types and functions have a comment. Games include these headers and nothing else (`tools/ci/check_layer.py` enforces it). The full list of declarations, with signatures and comments, is in the manual's C++ reference (one page per header) and in `manual.py cpp --json`.
 
-**534 headers, 11568 public declarations, 11563 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
+**535 headers, 11586 public declarations, 11581 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
 
 
 ## Core (kke/)
@@ -95,6 +95,7 @@ Every header under `engine/include/kke/`, what it is for, and how many of its pu
 | `DrawOrder.h` | Opaque geometry drawn nearest first lets the depth test reject hidden pixels before they're shaded (early-Z), instead of shading a far wall… | 1 | 1 |
 | `DroneCamera.h` | Learned from, written anew (nothing copied): Fiedler 2004, "Fix Your Timestep!" (https://gafferongames.com/post/fix_your_timestep/). | 15 | 15 |
 | `DungeonRules.h` | The dungeon rule book, round 2 (task 210, docs/DUNGEON_RULES.md): a generated dungeon is made in layers and kept only when every layer pass… | 20 | 20 |
+| `DungeonTheme.h` | Credit: the idea of five corridor cell types (dead end, hallway, corner, junction, all-way) that a theme maps to pieces is catprisbrey/timc… | 18 | 18 |
 | `DynamicResolution.h` | Dynamic resolution (task 148b): keeps the frame inside its time budget by drawing the 3D view with fewer pixels when the GPU runs long, and… | 9 | 9 |
 | `EdgeFingers.h` | Fingers on an edge (task 121c): a hand that holds a ledge, a wall top or a crate's rim puts each finger's pads on the top and over the lip,… | 12 | 12 |
 | `EditorAnim.h` | EditorAnim: the editor's Animation panel without the drawing (docs/EDITOR.md "The Animation panel"). | 20 | 20 |

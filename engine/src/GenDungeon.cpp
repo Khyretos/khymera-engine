@@ -22,6 +22,7 @@
 
 #include "kke/MissionSpace.h"
 #include "kke/DungeonRules.h"
+#include "kke/DungeonTheme.h"
 #include "kke/Gen.h"
 #include "kke/Kit.h"
 #include "kke/Wfc.h"
@@ -126,6 +127,7 @@ void addThemeParams(Generator& g) {
     g.params.push_back(Param::real("cell", 0.0, 0.0, 10.0, "metres a grid cell; 0: the kit's module (POLYGON_Dungeon's walls are 5 m), 4 without a kit"));
     g.params.push_back(Param::real("wallHeight", 0.0, 0.0, 10.0, "metres, for the walls' colliders; 0: the kit's wall height"));
     g.params.push_back(Param::choice("theme", { "polygon-dungeon", "none" }, "polygon-dungeon", "which pieces dress it (none: markers and colliders only)"));
+    g.params.push_back(Param::text("dressing", "", "marker themes (task 173, assets/themes/<name>.theme.json), comma separated: one dresses every room, several make a theme graph (the entrance the first, the boss room the last, the rest by depth); empty: none"));
     g.params.push_back(Param::text("kit", "POLYGON_Dungeon", "the pack whose kit tags pick the pieces (assets/kits/<pack>.kit.json; none: built-in names)"));
 }
 
@@ -327,6 +329,22 @@ void dress(Context& ctx, const Theme& theme) {
     l.stats["colliders"] = static_cast<double>(l.colliders.size());
     l.stats["torches"] = static_cast<double>(l.count("torch"));
     l.stats["placements"] = static_cast<double>(l.placements.size());
+}
+
+// Task 173: the marker themes named by the "dressing" parameter, laid over the dressed layout.
+void applyThemes(Context& ctx) {
+    std::vector<std::string> names;
+    std::string cur;
+    for (char c : ctx.params().text("dressing") + ",") {
+        if (c == ',') {
+            while (!cur.empty() && cur.back() == ' ') cur.pop_back();
+            if (!cur.empty()) names.push_back(cur);
+            cur.clear();
+        } else if (!(c == ' ' && cur.empty())) {
+            cur += c;
+        }
+    }
+    if (!names.empty()) theme::dress(ctx, names);
 }
 
 // ---------------------------------------------------------------- "dungeon"
@@ -711,6 +729,7 @@ void dressDungeon(Context& ctx) {
                 if (l.at(x, y) == ',' && ++run % every == 0) torchAt(l, x, y, -1);
     }
     dress(ctx, theme);
+    applyThemes(ctx);
 }
 
 void spawnDungeon(Context& ctx) {
@@ -907,6 +926,7 @@ void wfcDress(Context& ctx) {
             }
         }
     dress(ctx, theme);
+    applyThemes(ctx);
 }
 
 } // namespace

@@ -20,6 +20,7 @@
 
 #include "kke/DepGraph.h"
 #include "kke/DungeonRules.h"
+#include "kke/DungeonTheme.h"
 #include "kke/Gen.h"
 #include "kke/SceneFile.h"
 
@@ -46,6 +47,7 @@ int usage() {
                 "  options:\n"
                 "    --out FILE      write the layout as JSON (kke.layout)\n"
                 "    --scene FILE    write a level the editor and games open (kke.scene)\n"
+                "    --still FILE    write a top-down picture (PNG): rooms tinted by theme, corridor types coloured (task 173)\n"
                 "    --json          print the layout JSON instead of the summary\n"
                 "    --stage NAME    stop after this stage\n"
                 "    --check         make it 3 times (one on another thread): fail unless identical\n"
@@ -119,7 +121,7 @@ void summary(const gen::Generator& g, const gen::Params& params, const gen::Resu
 
 int runOne(const gen::Generator& g, int argc, char** argv) {
     std::map<std::string, std::string> given;
-    std::string out, scene, stage, dot;
+    std::string out, scene, stage, dot, still;
     bool json = false, check = false, map = true, depFull = false;
     int repeat = 1, seeds = 0;
     auto value = [&](int& i, const std::string& flag) -> std::string {
@@ -145,6 +147,7 @@ int runOne(const gen::Generator& g, int argc, char** argv) {
         }
         if (a == "out") out = hasValue ? v : value(i, "--out");
         else if (a == "scene") scene = hasValue ? v : value(i, "--scene");
+        else if (a == "still") still = hasValue ? v : value(i, "--still");
         else if (a == "stage") stage = hasValue ? v : value(i, "--stage");
         else if (a == "repeat") repeat = std::max(1, kke::toInt((hasValue ? v : value(i, "--repeat")).c_str()));
         else if (a == "json") json = true;
@@ -250,6 +253,15 @@ int runOne(const gen::Generator& g, int argc, char** argv) {
             }
             std::printf("wrote %s\n", dot.c_str());
         }
+    }
+    if (!still.empty()) {
+        size_t themes = 1;
+        if (given.count("dressing")) themes = static_cast<size_t>(std::count(given["dressing"].begin(), given["dressing"].end(), ',') + 1);
+        if (!gen::theme::writeStill(gen::theme::renderStill(r.layout, 10, themes), still)) {
+            std::fprintf(stderr, "kke gen: could not write %s\n", still.c_str());
+            return 1;
+        }
+        std::printf("wrote %s\n", still.c_str());
     }
     if (!out.empty()) {
         if (!writeFile(out, gen::toJson(r.layout, true))) {

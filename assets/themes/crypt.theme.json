@@ -1,0 +1,27 @@
+{
+  "name": "crypt",
+  "title": "Crypt: coffins, bones and candles",
+  "kit": "POLYGON_Dungeon",
+  "notes": "Learned from the marker-to-piece theme graph of a Godot dungeon plugin (research/souls-dungeon-tools.md); every piece is picked by kit role and tag, never by name.",
+  "clutter": { "empty": 6, "small": 1.4, "tall": 0.5 },
+  "entries": [
+    { "marker": "room-centre", "chance": 0.7, "randomYaw": true,
+      "pick": [ { "role": "container", "tags": ["coffin"] }, { "role": "prop", "tags": ["bonepile"] } ] },
+    { "marker": "decor-away-from-wall", "count": [1, 3], "randomYaw": true,
+      "pick": [ { "role": "prop", "tags": ["skeleton"] }, { "role": "prop", "tags": ["bonepile"] }, { "role": "container", "tags": ["vase"] } ] },
+    { "marker": "decor-along-wall", "count": [2, 4],
+      "pick": [ { "role": "pillar", "tags": ["round"], "not": ["broken", "texture-variant"] }, { "role": "prop", "tags": ["banner"] } ] },
+    { "marker": "ground-clutter", "chance": 0.8, "randomYaw": true,
+      "pick": [ { "role": "prop", "tags": ["skull"] }, { "role": "prop", "tags": ["bone"] } ] },
+    { "marker": "ground-clutter", "tall": true, "chance": 0.7, "randomYaw": true,
+      "pick": [ { "role": "pillar", "tags": ["broken"] } ] },
+    { "marker": "corridor-light", "every": 3, "height": 2.0, "offset": [0, 0, 2.2],
+      "pick": [ { "role": "light", "tags": ["torch"], "not": ["handheld"] } ] },
+    { "marker": "corridor-corner", "chance": 0.8,
+      "pick": [ { "role": "prop", "tags": ["bonepile"] } ] },
+    { "marker": "corridor-tee", "chance": 1.0, "collide": true,
+      "pick": [ { "role": "pillar", "tags": ["round"], "not": ["broken", "texture-variant"] } ] },
+    { "marker": "corridor-dead-end", "chance": 1.0,
+      "pick": [ { "role": "prop", "tags": ["skeleton"] } ] }
+  ]
+}

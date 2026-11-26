@@ -1,0 +1,27 @@
+{
+  "name": "mine",
+  "title": "Mine: crates, rubble and stalagmites",
+  "kit": "POLYGON_Dungeon",
+  "notes": "Learned from the marker-to-piece theme graph of a Godot dungeon plugin (research/souls-dungeon-tools.md); every piece is picked by kit role and tag, never by name.",
+  "clutter": { "empty": 5, "small": 1.6, "tall": 0.6 },
+  "entries": [
+    { "marker": "room-centre", "chance": 0.6, "randomYaw": true,
+      "pick": [ { "role": "container", "tags": ["crate"] }, { "role": "rock", "tags": ["rockpile"] } ] },
+    { "marker": "decor-away-from-wall", "count": [1, 3], "randomYaw": true,
+      "pick": [ { "role": "container", "tags": ["barrel"] }, { "role": "container", "tags": ["crate"] }, { "role": "rock", "tags": ["rubble"] } ] },
+    { "marker": "decor-along-wall", "count": [2, 4],
+      "pick": [ { "role": "pillar", "tags": ["wood"], "not": ["broken"] }, { "role": "prop", "tags": ["log"] } ] },
+    { "marker": "ground-clutter", "chance": 0.9, "randomYaw": true,
+      "pick": [ { "role": "rock", "tags": ["rubble"] }, { "role": "container", "tags": ["crate"] } ] },
+    { "marker": "ground-clutter", "tall": true, "chance": 0.8, "randomYaw": true,
+      "pick": [ { "role": "rock", "tags": ["stalagmite"] } ] },
+    { "marker": "corridor-light", "every": 3, "height": 2.0, "offset": [0, 0, 2.2],
+      "pick": [ { "role": "light", "tags": ["lantern"] } ] },
+    { "marker": "corridor-straight", "every": 4, "chance": 0.9,
+      "pick": [ { "role": "road", "tags": ["minetrack"], "not": ["broken"] } ] },
+    { "marker": "corridor-cross", "chance": 1.0, "collide": true,
+      "pick": [ { "role": "pillar", "tags": ["wood"], "not": ["broken"] } ] },
+    { "marker": "corridor-dead-end", "chance": 1.0,
+      "pick": [ { "role": "rock", "tags": ["rockpile"] } ] }
+  ]
+}

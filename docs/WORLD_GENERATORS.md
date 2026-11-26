@@ -107,6 +107,42 @@ See [RULE_BOOKS.md](RULE_BOOKS.md). The dungeon's second round (task 210) adds t
 sections (key, slay, torches, button, lure, boss), forks that meet again, fortress floors, players, doors you
 push and noise that travels: [DUNGEON_RULES.md](DUNGEON_RULES.md). The puzzle side (keys, locks, fights, buttons, what needs what) is checked by dependency graphs: [DEPENDENCY_GRAPHS.md](DEPENDENCY_GRAPHS.md).
 
+## Marker themes: the same layout, many looks
+
+A generator never names a mesh. It lays the rooms out from the mission graph (`--mission grammar`) and
+a **theme** says what the markers become (task 173). Pick one theme or several:
+
+```
+./kke gen dungeon --seed 7 --mission grammar --dressing crypt            every room in the crypt look
+./kke gen dungeon --seed 7 --mission grammar --dressing crypt,mine,overgrown --still map.png
+```
+
+Several themes make a **theme graph**: the entrance room takes the first theme, the boss room the last,
+the rooms between take the others by how deep they lie (their `intensity`), and a corridor cell takes the
+theme of the nearest room. `--still FILE` writes a top-down picture: rooms tinted by theme, corridor types
+coloured (dead end orange, hallway grey, corner yellow, T green, crossing pink), the pieces as dark dots.
+
+**Corridor cell types.** Every corridor cell is a dead end, a hallway, a corner, a T or a crossing,
+by how many of its four sides are open (`theme::classify`), with the turn that fits it (the `yaw` of the
+marker `corridor-dead-end`, `-straight`, `-corner`, `-tee`, `-cross`).
+
+**Theme files** are `assets/themes/<name>.theme.json` (a project's own folder first): a list of entries,
+each a marker, the kit pieces it may become (by kit role and tags, never by name), and rules.
+
+| marker | where | knobs |
+|---|---|---|
+| `room-centre` | the middle of a room | `chance`, `rooms` (entrance, boss, dead-end) |
+| `decor-away-from-wall` | floor cells with no wall in reach | `count` `[min, max]` per room |
+| `decor-along-wall` | floor cells beside a wall, facing away | `count` |
+| `ground-clutter` | filled by Wave Function Collapse | `tall`, `chance`, theme `clutter` weights |
+| `corridor-<type>` | every corridor cell of that type | `every`, `chance` |
+| `corridor-light` | along hallways, alternating sides | `every`, `offset`, `height` |
+
+Any entry may also set `offset` (metres, turned with the marker), `yaw`, `randomYaw`, `collide`, and
+several `pick` choices (one is chosen by the seed). Doorways, gates, keys and torches keep their space:
+no prop stands beside one, and clutter that would cut a room's free floor in two is taken away until the
+floor is one piece again. The same seed and themes give the same layout (`--check`).
+
 ## Adding a generator: the brick
 
 ```cpp
@@ -162,6 +198,9 @@ are kept for it (`ScriptModule::gen().recent()`).
 
 ## Sources
 
+- Marker themes (task 173, `kke/DungeonTheme.h`): the five corridor types after catprisbrey's
+  timchi_maze_generation (MIT); the marker-to-piece theme graph after a Godot blueprint-dungeon plugin shown
+  in a video (`research/souls-dungeon-tools.md`); learned from, written anew.
 - Rooms and corridors: the roguelike recipe as RogueBasin's "Grid based dungeon generation" and Bob
   Nystrom's "Rooms and Mazes" (2014) describe it; Prim's minimum spanning tree; learned from, written
   anew.

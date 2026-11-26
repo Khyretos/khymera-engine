@@ -1,0 +1,27 @@
+{
+  "name": "overgrown",
+  "title": "Overgrown: mushrooms, roots and glowing orbs",
+  "kit": "POLYGON_Dungeon",
+  "notes": "Learned from the marker-to-piece theme graph of a Godot dungeon plugin (research/souls-dungeon-tools.md); every piece is picked by kit role and tag, never by name.",
+  "clutter": { "empty": 5, "small": 1.8, "tall": 0.6 },
+  "entries": [
+    { "marker": "room-centre", "chance": 0.8, "randomYaw": true,
+      "pick": [ { "role": "plant", "tags": ["tree"] }, { "role": "light", "tags": ["brazier"] } ] },
+    { "marker": "decor-away-from-wall", "count": [1, 3], "randomYaw": true,
+      "pick": [ { "role": "plant", "tags": ["mushroom"] }, { "role": "plant", "tags": ["flowers"] } ] },
+    { "marker": "decor-along-wall", "count": [2, 4],
+      "pick": [ { "role": "plant", "tags": ["roots"] }, { "role": "plant", "tags": ["vine"] } ] },
+    { "marker": "ground-clutter", "chance": 0.9, "randomYaw": true,
+      "pick": [ { "role": "plant", "tags": ["shrooms"] }, { "role": "plant", "tags": ["grass"] }, { "role": "rock", "tags": ["rubble"] } ] },
+    { "marker": "ground-clutter", "tall": true, "chance": 0.8, "randomYaw": true,
+      "pick": [ { "role": "plant", "tags": ["mushroom", "giant"] } ] },
+    { "marker": "corridor-light", "every": 3, "height": 1.5, "offset": [0, 0, 2.2],
+      "pick": [ { "role": "light", "tags": ["glowingorb"] } ] },
+    { "marker": "corridor-corner", "chance": 0.8,
+      "pick": [ { "role": "plant", "tags": ["moss"] }, { "role": "plant", "tags": ["grass"] } ] },
+    { "marker": "corridor-tee", "chance": 1.0,
+      "pick": [ { "role": "plant", "tags": ["mushroom"] } ] },
+    { "marker": "corridor-dead-end", "chance": 1.0,
+      "pick": [ { "role": "plant", "tags": ["roots"] } ] }
+  ]
+}
