@@ -1255,6 +1255,9 @@ if(KKE_ENABLE_OPUS_FILES)
     )
     kke_quiet_old_cmake(ogg) # libogg 1.3.5 still asks for CMake 2.8
     set_target_properties(ogg PROPERTIES POSITION_INDEPENDENT_CODE ON)
+    if(WIN32) # libogg's win32/ogg.def names the DLL "ogg": programs ask Windows for ogg.dll, so the file must be called that
+        set_target_properties(ogg PROPERTIES PREFIX "")
+    endif()
     FetchContent_Declare(
         opusfile
         GIT_REPOSITORY https://github.com/xiph/opusfile.git
