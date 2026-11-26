@@ -111,6 +111,15 @@ public:
     // rendered frame), instead of at once: for an image view or image dropped while a frame may still draw with it
     // (G51 hardening, [theory] until the PC run shows the validation errors gone). Safe from any thread.
     void deferDestroy(std::function<void()> destroy);
+    // The same for a whole object (a buffer that is being replaced by a bigger one): it is kept alive until the frames
+    // that may still use it, including the one being recorded now, have finished. Waiting for the device to be idle does
+    // not cover the command buffer still being recorded: the validation layer reported "vkDestroyBuffer ... in use by
+    // VkCommandBuffer" ten times at the first screenshots of a Chaos Buddies film (b62).
+    template <class T>
+    void retire(std::unique_ptr<T> object) {
+        if (!object) return;
+        deferDestroy([keep = std::shared_ptr<T>(std::move(object))]() mutable { keep.reset(); });
+    }
     // Called once per frame after its fence wait: runs what has waited long enough.
     void sweepDeferred();
     // How many objects wait on the deferred list (tests).

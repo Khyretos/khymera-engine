@@ -143,11 +143,19 @@ void GpuCuller::ensureCapacity(uint32_t slots, uint32_t passes) {
     m_groupCapacity = grow(groups, m_groupCapacity, 64);
     const VkBufferUsageFlags storage = VK_BUFFER_USAGE_STORAGE_BUFFER_BIT;
     const VkBufferUsageFlags dst = VK_BUFFER_USAGE_TRANSFER_DST_BIT;
+    // The old buffers may still be named by commands already recorded into this frame's command buffer (record() runs more
+    // than once a frame): they go to the device's deferred list, not out at once.
     if (newPool) {
+        m_device.retire(std::move(m_slotBuffer));
+        m_device.retire(std::move(m_lods));
         m_slotBuffer = std::make_unique<Buffer>(m_device, VkDeviceSize(m_slotCapacity) * sizeof(GpuCullSlot), storage | dst, BufferMemory::Device);
         m_lods = std::make_unique<Buffer>(m_device, VkDeviceSize(m_slotCapacity) * kLodStateBytes, storage | dst | VK_BUFFER_USAGE_TRANSFER_SRC_BIT, // KKE_LOD_DUMP reads it back
                                          BufferMemory::Device);
     }
+    m_device.retire(std::move(m_counts));
+    m_device.retire(std::move(m_cursors));
+    m_device.retire(std::move(m_out));
+    m_device.retire(std::move(m_commands));
     m_counts = std::make_unique<Buffer>(m_device, VkDeviceSize(m_countCapacity) * 4, storage | dst, BufferMemory::Device);
     m_cursors = std::make_unique<Buffer>(m_device, VkDeviceSize(m_countCapacity) * 4, storage | dst, BufferMemory::Device);
     m_out = std::make_unique<Buffer>(m_device, VkDeviceSize(m_instanceCapacity) * kInstanceStride, storage | VK_BUFFER_USAGE_VERTEX_BUFFER_BIT,
@@ -155,6 +163,9 @@ void GpuCuller::ensureCapacity(uint32_t slots, uint32_t passes) {
     m_commands = std::make_unique<Buffer>(m_device, VkDeviceSize(m_drawCapacity) * kCommandStride, storage | VK_BUFFER_USAGE_INDIRECT_BUFFER_BIT,
                                           BufferMemory::Device);
     for (Frame& f : m_frames) {
+        m_device.retire(std::move(f.views));
+        m_device.retire(std::move(f.groups));
+        m_device.retire(std::move(f.draws));
         f.views = std::make_unique<Buffer>(m_device, VkDeviceSize(m_passCapacity) * sizeof(GpuView), storage, BufferMemory::Upload);
         f.groups = std::make_unique<Buffer>(m_device, VkDeviceSize(m_groupCapacity) * sizeof(glm::uvec2), storage, BufferMemory::Upload);
         f.draws = std::make_unique<Buffer>(m_device, VkDeviceSize(m_drawCapacity) * sizeof(glm::uvec4), storage, BufferMemory::Upload);
@@ -241,6 +252,7 @@ void GpuCuller::record(VkCommandBuffer cmd, uint32_t frame, GpuCullSlots& slots,
         const uint32_t n = static_cast<uint32_t>(dirty.size());
         if (!f.staging || f.stagingCapacity < n) {
             f.stagingCapacity = grow(n, f.stagingCapacity, 256);
+            m_device.retire(std::move(f.staging));
             f.staging = std::make_unique<Buffer>(m_device, VkDeviceSize(f.stagingCapacity) * sizeof(GpuCullSlot), VK_BUFFER_USAGE_TRANSFER_SRC_BIT,
                                                  BufferMemory::Upload);
         }

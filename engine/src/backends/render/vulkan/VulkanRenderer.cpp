@@ -239,6 +239,7 @@ void VulkanRenderer::recordCapture(VkCommandBuffer cmd) {
     const VkExtent2D e = m_swapChain->extent();
     const VkDeviceSize size = VkDeviceSize(e.width) * e.height * 4;
     if (!slot.buffer || slot.size < size) {
+        m_device->retire(std::move(slot.buffer)); // a window that grew: the smaller one may still be in a frame in flight
         slot.buffer = std::make_unique<Buffer>(*m_device, size, VK_BUFFER_USAGE_TRANSFER_DST_BIT, BufferMemory::Readback);
         slot.size = size;
     }

@@ -5,6 +5,7 @@
 
 #include "kke/Log.h"
 #include "VulkanDevice.h"
+#include "Buffer.h"
 #include "VulkanGpuDevice.h"
 #include "kke/Window.h"
 
@@ -180,6 +181,29 @@ TEST(VulkanPipelines, ADroppedPipelineWaitsOnTheDeferredListUntilTheFramesAreDon
     EXPECT_EQ(device->deferredCount(), before + 2);
     for (uint64_t i = 0; i + 1 < kke::VulkanDevice::deferFrames(); ++i) device->sweepDeferred();
     EXPECT_EQ(device->deferredCount(), before + 2) << "still waiting while a frame in flight may use them";
+    device->sweepDeferred();
+    EXPECT_EQ(device->deferredCount(), before) << "gone once the frames in flight are done";
+}
+
+// b62's Chaos Buddies films: "vkDestroyBuffer(): can't be called on VkBuffer ... currently in use by VkCommandBuffer" ten times at the
+// first shots. A buffer that is replaced by a bigger one (the screenshot readback, the GPU culling pools) may be named by commands already
+// recorded into the frame's command buffer, so it waits on the deferred list like a dropped pipeline.
+TEST(VulkanBuffers, AReplacedBufferWaitsOnTheDeferredListUntilTheFramesAreDone) {
+    std::unique_ptr<kke::Window> window;
+    std::unique_ptr<kke::VulkanDevice> device;
+    try {
+        window = std::make_unique<kke::Window>("kke buffer retire test", 64, 64);
+        device = std::make_unique<kke::VulkanDevice>(*window, false);
+    } catch (const std::exception& e) {
+        GTEST_SKIP() << "no Vulkan device: " << e.what();
+    }
+    const size_t before = device->deferredCount();
+    auto buffer = std::make_unique<kke::Buffer>(*device, 256, VK_BUFFER_USAGE_TRANSFER_DST_BIT, kke::BufferMemory::Readback);
+    device->retire(std::move(buffer));
+    device->retire(std::unique_ptr<kke::Buffer>()); // nothing to keep: nothing waits
+    EXPECT_EQ(device->deferredCount(), before + 1) << "kept, not destroyed on the spot";
+    for (uint64_t i = 0; i + 1 < kke::VulkanDevice::deferFrames(); ++i) device->sweepDeferred();
+    EXPECT_EQ(device->deferredCount(), before + 1) << "still waiting while a frame in flight may use it";
     device->sweepDeferred();
     EXPECT_EQ(device->deferredCount(), before) << "gone once the frames in flight are done";
 }
