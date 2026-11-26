@@ -1,0 +1,174 @@
+#!/usr/bin/env bash
+# Friends packages: one download per game or demo, with the art it uses cooked inside (README "Friends packages").
+#
+#   tools/friends build [linux windows android]   # Release builds in Docker (default: all three)
+#   tools/friends list                            # every name you can bake
+#   tools/friends bake NAME... | all              # one .zip per name and platform, and an .apk for Android
+#   tools/friends verify NAME... | all            # unpack each download into an empty folder and check it
+#
+#   PLATFORMS="linux windows android"   which downloads bake and verify make (default: all three)
+#   OUT=DIR                             where they go (default: dist/friends/<today>)
+#   JOBS=6                              compile jobs for build
+#
+# bake takes your latest editor changes (levels, scripts, data) straight from the game's folder. C++ changes need
+# `tools/friends build` first. These downloads hold paid art: for friends only, never upload them publicly.
+set -euo pipefail
+repo="$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)"
+cd "$repo"
+PLATFORMS="${PLATFORMS:-linux windows android}"
+VERSION="${VERSION:-friends-$(date +%Y-%m-%d)}"
+OUT="${OUT:-$repo/dist/friends/$VERSION}"
+JOBS="${JOBS:-6}"
+bin="$repo/build-docker/linux/bin"
+projects="${KKE_PROJECTS:-$HOME/Kreative Kompas Projects}"
+
+die() { echo "friends: $*" >&2; exit 1; }
+
+# build-docker/ or dist/ may be a link to another disk: the containers get the real folder at the same path.
+mounts=()
+for d in build-docker dist; do
+    if [ -L "$d" ] && [ -d "$d" ]; then mounts+=(-v "$(readlink -f "$d"):$(readlink -f "$d")"); fi
+done
+compose() { docker compose -f "$repo/build-setup/docker-compose.yml" run --rm "${mounts[@]}" "$@"; }
+
+build() {
+    local p rc
+    [ -f .kke-art.key ] || { head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \n' > .kke-art.key; echo >> .kke-art.key; }
+    [ -f .kke-art.build ] || { head -c 16 /dev/urandom | od -An -tx1 | tr -d ' \n' > .kke-art.build; echo >> .kke-art.build; }
+    for p in "${@:-linux windows android}"; do
+        for p in $p; do
+            echo "=== $(date +%T) build $p"
+            rc=0
+            nice -n 15 docker compose -f "$repo/build-setup/docker-compose.yml" run --rm "${mounts[@]}" \
+                -e JOBS="$JOBS" -e KKE_BUILD_TYPE=Release -e KKE_VERSION_NAME="$VERSION" -e RUN_TESTS=0 \
+                -e "KKE_CMAKE_ARGS=-DCMAKE_JOB_POOLS=link=2 -DCMAKE_JOB_POOL_LINK=link" "$p" || rc=$?
+            compose --entrypoint chown "$p" -R "$(id -u):$(id -g)" /src/dist /src/build-docker > /dev/null || true
+            [ "$rc" = 0 ] || die "the $p build failed (exit $rc)"
+        done
+    done
+}
+
+# Every program in the Linux build's games/ and demos/, every Lua-only game in games/ and demos/, and your own projects.
+names() {
+    [ -d "$bin/games" ] || die "no Linux build yet: tools/friends build linux"
+    {
+        find "$bin/games" "$bin/demos" -maxdepth 1 -type f -executable -printf '%f\n'
+        for j in games/*/game.json demos/*/game.json; do
+            if grep -q '"host"' "$j"; then basename "$(dirname "$j")"; fi
+        done
+        if [ -d "$projects" ]; then find "$projects" -mindepth 2 -maxdepth 2 -name game.json -printf '%h\n' | sed 's|.*/||'; fi
+    } | sort -u
+}
+
+export_one() { # NAME PLATFORM
+    local name="$1" plat="$2" extra=()
+    if [ -f "$projects/$name/game.json" ]; then extra=(--project-folder "$projects/$name"); fi
+    if [ "$plat" = linux ]; then extra+=(--verify); fi
+    python3 -I tools/packaging/export_game.py --game "$name" "${extra[@]}" --platform "$plat" --build "$repo/build-docker/$plat" \
+        --trace-build "$repo/build-docker/linux" --assets --assets-dir "$repo/assets/synty" --version "$VERSION" --out "$OUT"
+}
+
+# The editor's saved files, into the Linux build the art recording runs (the download itself reads the game's folder).
+sync_project() {
+    local name="$1" src
+    for src in "games/$name" "demos/$name"; do
+        if [ -d "$src" ] && [ -d "$bin/runtime/games/$name" ]; then
+            rsync -a --exclude src --exclude animation --exclude docs --exclude tools --exclude assets --exclude CMakeLists.txt \
+                --exclude '*.cpp' --exclude '*.h' --exclude '*.md' "$src/" "$bin/runtime/games/$name/"
+        fi
+    done
+}
+
+export -f export_one
+
+zip_folder() { # PLATFORM NAME: <OUT>/zips/<platform>/<name>-<platform>.zip, the folder inside it
+    local plat="$1" name="$2"
+    mkdir -p "$OUT/zips/$plat"
+    rm -f "$OUT/zips/$plat/$name-$plat.zip"
+    (cd "$OUT/$plat" && zip -q -r -y "$OUT/zips/$plat/$name-$plat.zip" "$name")
+}
+
+bake() {
+    mkdir -p "$OUT/logs"
+    local name plat log failed=0
+    for name in "$@"; do
+        sync_project "$name"
+        rm -f "$OUT/_traces/$name.json" "$OUT/_traces/$name.log" # record again: you may have changed the game
+        for plat in $PLATFORMS; do
+            log="$OUT/logs/$name-$plat.log"
+            if [ "$plat" = android ] && [ ! -f "$repo/build-docker/android/android-libs/arm64-v8a/lib$name.so" ]; then
+                echo "$(date +%T) $name android: SKIP (no Android build of it)"; continue
+            fi
+            if repo="$repo" OUT="$OUT" VERSION="$VERSION" projects="$projects" timeout 3600 nice -n 10 bash -c 'export_one "$1" "$2"' _ "$name" "$plat" > "$log" 2>&1; then
+                case "$plat" in
+                linux | windows) zip_folder "$plat" "$name"; rm -rf "${OUT:?}/$plat/${name:?}" "$OUT/$plat/$name-$plat.tar.gz" "$OUT/$plat/$name-$plat.zip"
+                    echo "$(date +%T) $name $plat: OK $OUT/zips/$plat/$name-$plat.zip" ;;
+                android) echo "$(date +%T) $name $plat: OK $(ls "$OUT/android/$name-$VERSION"-*.apk)" ;;
+                esac
+            else
+                failed=$((failed + 1))
+                echo "$(date +%T) $name $plat: FAIL ($(grep -E 'failed:|Error' "$log" | tail -1 | cut -c1-200)) log: $log"
+            fi
+        done
+    done
+    echo "bake done, $failed failed"
+    [ "$failed" = 0 ]
+}
+
+verify_linux() { # NAME
+    local name="$1" zip="$OUT/zips/linux/$1-linux.zip" d="$OUT/verify/$1" icd rc=0 log="$OUT/logs/$1-linux-verify.log"
+    [ -f "$zip" ] || { echo "$name linux: no download"; return 1; }
+    rm -rf "$d"; mkdir -p "$d/unzipped" "$d/home"
+    unzip -q "$zip" -d "$d/unzipped"
+    icd="$(ls /usr/share/vulkan/icd.d/lvp_icd*.json 2> /dev/null | head -1 || true)" # software Vulkan: nothing opens on your screen
+    (cd "$d/unzipped/$name" && env -i PATH="$PATH" HOME="$d/home" XDG_DATA_HOME="$d/home/data" XDG_CACHE_HOME="$d/home/cache" XDG_CONFIG_HOME="$d/home/config" \
+        SDL_VIDEO_DRIVER=x11 SDL_AUDIODRIVER=dummy KKE_MAIN_MENU=0 KKE_SKIP_INTRO=1 KKE_FIXED_DT=60 KKE_QUIT_AT_FRAME=120 KKE_WINDOW=640x360 \
+        KKE_FULL_SPEED_IN_BACKGROUND=1 ${icd:+VK_DRIVER_FILES="$icd" VK_ICD_FILENAMES="$icd"} \
+        timeout 900 xvfb-run -a -s "-screen 0 640x360x24" ./play.sh) > "$log" 2>&1 || rc=$?
+    echo "$name linux: exit $rc, $(grep -c '\]\[error\]' "$log" || true) error lines"
+    rm -rf "$d"
+    [ "$rc" = 0 ]
+}
+
+verify_windows() { # NAME: the zip is whole and holds the program; running it needs a Windows PC.
+    local zip="$OUT/zips/windows/$1-windows.zip" list
+    [ -f "$zip" ] || { echo "$1 windows: no download"; return 1; }
+    unzip -tqq "$zip" > /dev/null || { echo "$1 windows: broken zip"; return 1; }
+    list="$(unzip -Z1 "$zip")"
+    grep -qxF "$1/$1.exe" <<< "$list" || { echo "$1 windows: no $1.exe"; return 1; }
+    echo "$1 windows: zip whole, $1.exe and $(grep -ci "^$1/[^/]*\.dll$" <<< "$list" || true) DLLs beside it"
+}
+
+verify_android() { # NAME: the APK is whole, signed and holds the library.
+    local apk
+    apk="$(ls "$OUT/android/$1-"*.apk 2> /dev/null | head -1 || true)"
+    [ -n "$apk" ] || { echo "$1 android: no download"; return 1; }
+    unzip -tqq "$apk" > /dev/null || { echo "$1 android: broken apk"; return 1; }
+    compose --entrypoint sh android -c 'a=$(ls $ANDROID_HOME/build-tools/*/apksigner | tail -1); "$a" verify "$1"' sh "/src/${apk#"$repo"/}" > /dev/null 2>&1 ||
+        { echo "$1 android: signature check failed"; return 1; }
+    echo "$1 android: apk whole and signed, $(unzip -Z1 "$apk" | grep -c '^lib/arm64-v8a/.*\.so$') native libraries"
+}
+
+verify() {
+    local name plat failed=0
+    for name in "$@"; do
+        for plat in $PLATFORMS; do
+            if [ "$plat" = android ] && ! ls "$OUT/android/$name-"*.apk > /dev/null 2>&1; then continue; fi
+            "verify_$plat" "$name" || failed=$((failed + 1))
+        done
+    done
+    echo "verify done, $failed failed"
+    [ "$failed" = 0 ]
+}
+
+cmd="${1:-}"
+[ $# -gt 0 ] && shift
+case "$cmd" in
+build) build "$@" ;;
+list) names ;;
+bake | verify)
+    [ $# -gt 0 ] || die "name a game (tools/friends list), or: all"
+    if [ "$1" = all ]; then mapfile -t picked < <(names); else picked=("$@"); fi
+    "$cmd" "${picked[@]}" ;;
+*) sed -n '2,/^set -euo/p' "$0" | sed '$d; s/^# \{0,1\}//' ;;
+esac

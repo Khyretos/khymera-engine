@@ -923,6 +923,17 @@ def readme(folder, game, plat, version, with_assets, sealed=False):
 CROSS = ("windows", "android")  # built in a container from any PC
 
 
+def disk_mounts():
+    """`docker compose run` arguments for a checkout whose build-docker/ or dist/ is a link to another disk: each real folder
+    is mounted at the same path in the container, so the link works there too."""
+    out = []
+    for name in ("build-docker", "dist"):
+        link = ROOT / name
+        if link.is_symlink() and link.resolve().is_dir():
+            out += ["-v", f"{link.resolve()}:{link.resolve()}"]
+    return out
+
+
 def run_lines(cmd, say, what):
     """Runs cmd, says every line it prints as it comes (a cross build takes minutes), raises with the tail on failure."""
     try:
@@ -943,7 +954,7 @@ def cross_build(plat, game, say):
     if not shutil.which("docker"):
         raise ExportError(f"a {plat} export builds in Docker, and docker is not installed: docs/BAKING.md \"Once: Docker\" says how")
     say(f"building {game} for {plat} in its container (the first time makes the container: 10-30 minutes)")
-    run_lines(["docker", "compose", "-f", str(ROOT / "build-setup" / "docker-compose.yml"), "run", "--rm",
+    run_lines(["docker", "compose", "-f", str(ROOT / "build-setup" / "docker-compose.yml"), "run", "--rm", *disk_mounts(),
                "-e", f"KKE_TARGET={game}", "-e", "RUN_TESTS=0", plat], say, f"the {plat} build")
     return ROOT / "build-docker" / plat
 
@@ -954,7 +965,7 @@ def export_apk(build, game, out, version, say, cooked=None, manual=False):
     apk.parent.mkdir(parents=True, exist_ok=True)
     # KKE_ANDROID_BUILD_DIR: the Android build tree lives on another disk (65 GB): the containers get it mounted where they expect it.
     abuild = os.environ.get("KKE_ANDROID_BUILD_DIR")
-    mount = ["-v", f"{abuild}:/src/build-docker/android"] if abuild else []
+    mount = disk_mounts() + (["-v", f"{abuild}:/src/build-docker/android"] if abuild else [])
     try:
         if not abuild:
             build.resolve().relative_to(ROOT.resolve())
