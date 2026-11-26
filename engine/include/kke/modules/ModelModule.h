@@ -278,6 +278,8 @@ public:
     using PoseModifier = std::function<void(std::vector<glm::mat4>& modelSpaceBones, float dt)>;
     // Sets a function that changes the pose of a copy every frame, after the clip.
     void setPoseModifier(InstanceId instance, PoseModifier modifier);
+    // True when the copy has a pose modifier (setPoseModifier), so another one would replace it.
+    bool hasPoseModifier(InstanceId instance) const;
     // Split screen: the pose modifier shows only in these views (bit i = view i of Application::views()); every other
     // view draws the copy as its clip poses it, without the modifier. A first-person body folds its head away in its
     // owner's view only (kke::FirstPersonBody), and the other players see the whole body, head and all (Chaos Buddies

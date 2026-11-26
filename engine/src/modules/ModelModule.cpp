@@ -1060,6 +1060,11 @@ void ModelModule::setPoseModifier(InstanceId id, PoseModifier modifier) {
     reassignPose(id, it->second);
 }
 
+bool ModelModule::hasPoseModifier(InstanceId id) const {
+    auto it = m_instances.find(id);
+    return it != m_instances.end() && static_cast<bool>(it->second.modifier);
+}
+
 std::vector<glm::mat4> ModelModule::currentBoneWorld(const Instance& inst) const {
     const ModelData& data = m_models.at(inst.model)->data;
     if (inst.worldOverride.size() == data.bones.size()) return inst.worldOverride;

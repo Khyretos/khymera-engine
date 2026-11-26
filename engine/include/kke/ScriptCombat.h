@@ -14,6 +14,7 @@
 #include "kke/EnemyBrain.h"
 #include "kke/Hitboxes.h"
 #include "kke/Moveset.h"
+#include "kke/SwordForm.h"
 
 #include <cstdint>
 #include <filesystem>
@@ -160,6 +161,11 @@ private:
         int lifted = 0; // frames the floor guard lifted the item (combat.info's weaponLifted)
         bool started = false;
         MoveStart start;
+        // Weapon::form "sword": the arm follows the sword form (kke/SwordForm.h) through a pose modifier on the body.
+        SwordForm form;
+        bool formOn = false;                 // this fighter put the form's pose modifier on its body
+        TwoBoneChain formArm;                // the holding upper arm, forearm and hand
+        glm::vec3 formAlong{0.0f, 1.0f, 0.0f}, formEdge{1.0f, 0.0f, 0.0f}; // the blade's length and its edge in the hand bone
         float shot = 0.0f;
         // Task 184, free-flow targeting: the enemy chosen (the soft lock), the hard lock, and the numbers for both.
         targeting::Lock lock;
@@ -172,6 +178,7 @@ private:
     std::vector<targeting::Candidate> enemiesOf(const Fighter& f) const;
     Fighter* fighter(lua_State* L, int index, const char* fn);
     void follow(Fighter& f, float dt);
+    void formOff(Fighter& f); // takes the sword form's pose modifier off the body
     void aim(Fighter& f, const glm::mat4& base, float dt);
     void placeHurtBoxes(Fighter& f);
 

@@ -131,6 +131,7 @@ add_executable(kke_tests
     test_enemy_brain.cpp
     test_moveset.cpp
     test_weapon_grip.cpp
+    test_sword_form.cpp
     test_powered_ragdoll.cpp
     test_hitboxes.cpp
     test_hitbox_history.cpp

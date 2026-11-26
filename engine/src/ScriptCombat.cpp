@@ -380,6 +380,12 @@ glm::vec3 strikeWideAxis(const ModelData& item, const WeaponGrip& grip, float fr
     return glm::normalize(w);
 }
 
+void ScriptCombat::formOff(Fighter& f) {
+    if (!f.formOn) return;
+    f.formOn = false;
+    if (ModelModule* models = m_models ? m_models() : nullptr; models && f.body) models->setPoseModifier(f.body, nullptr);
+}
+
 void ScriptCombat::aim(Fighter& f, const glm::mat4& base, float dt) {
     const StrikeSurface& st = f.combo->weapon().strike;
     const Combatant& c = m_world.get(f.id);
@@ -691,6 +697,7 @@ void ScriptCombat::bind(ScriptVM& vm, std::function<ModelModule*()> models) {
     vm.registerFunction("combat", "remove", [this](lua_State* L) {
         Fighter* f = fighter(L, 1, "combat.remove");
         const CombatantId id = f->id;
+        formOff(*f);
         if (f->item && !f->placed && m_models)
             if (ModelModule* models = m_models()) models->detach(f->item);
         m_world.remove(id);
@@ -802,6 +809,7 @@ void ScriptCombat::bind(ScriptVM& vm, std::function<ModelModule*()> models) {
     vm.registerFunction("combat", "wield", [this](lua_State* L) {
         Fighter* f = fighter(L, 1, "combat.wield");
         if (lua_isnoneornil(L, 2)) {
+            formOff(*f);
             if (f->item && m_models)
                 if (ModelModule* models = m_models()) models->detach(f->item);
             f->body = f->item = 0;
@@ -895,6 +903,23 @@ void ScriptCombat::bind(ScriptVM& vm, std::function<ModelModule*()> models) {
         f->rest = 0.0f;
         f->length = std::max(0.0f, length);
         f->radius = std::clamp(radius, 0.005f, 0.5f);
+        // The sword form (Weapon::form "sword"): the hand, its forearm and upper arm follow the form's keys, the
+        // clip keeps the rest of the body. Only on a body without a pose modifier of its own (a player's).
+        formOff(*f);
+        if (w.form == "sword" && !placed && f->armChain.size() == 3 && !models->hasPoseModifier(body)) {
+            f->formArm = TwoBoneChain{ f->armChain[2], f->armChain[1], f->armChain[0] };
+            f->formAlong = glm::mat3(g) * f->held.along;
+            f->formEdge = glm::mat3(g) * f->wide;
+            f->form = SwordForm{};
+            f->formOn = true;
+            const CombatantId fid = f->id;
+            models->setPoseModifier(body, [this, fid, rig](std::vector<glm::mat4>& bones, float) {
+                auto it = m_fighters.find(fid);
+                if (it == m_fighters.end() || !it->second.formOn) return;
+                const Fighter& ff = it->second;
+                applySwordForm(*rig, bones, ff.formArm, ff.form.now(), ff.formAlong, ff.formEdge, ff.left, 1.0f - ff.down);
+            });
+        }
         lua_pushstring(L, manual ? "placed" : (grabbed ? "grab point" : "shape")); // how the hand found the handle
         return 1;
     });
@@ -1251,6 +1276,14 @@ void ScriptCombat::bind(ScriptVM& vm, std::function<ModelModule*()> models) {
             f.combo->update(c, dt);
             f.started = f.combo->started() != nullptr;
             if (f.started) f.start = *f.combo->started();
+            if (f.formOn) {
+                // A cut starts from wherever the blade is; hit, rolling or guarding, it goes back to the guard.
+                using S = Combatant::State;
+                if (f.started) f.form.start(f.left ? mirrored(f.start.from) : f.start.from, f.start.attack.windup, f.start.attack.active, f.start.attack.recovery);
+                else if (f.form.cutting() && (c.state() == S::Stunned || c.state() == S::Dodging || c.state() == S::Knockdown || c.blocking()))
+                    f.form.toGuard(0.2f);
+                if (!c.held()) f.form.update(dt); // hit stop holds the blade where it is
+            }
             f.shot = f.combo->shot();
             placeHurtBoxes(f);
             follow(f, dt);

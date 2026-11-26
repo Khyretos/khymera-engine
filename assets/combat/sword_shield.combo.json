@@ -5,6 +5,7 @@
   "name": "sword_shield",
   "title": "Sword and shield",
   "grip": "one_hand",
+  "form": "sword",
   "shield": true,
   "length": 0.85,
   "strike": { "kind": "edge", "from": 0.25, "to": 1.0, "sides": 2, "wrongScale": 0.4 },

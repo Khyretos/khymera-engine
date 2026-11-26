@@ -117,6 +117,15 @@ next move. Movement stays free outside the active part.
   the direction too: a move lists the sides it allows, so `L3` of the
   sword is an overhead or a sweep, never a thrust.
 - **Handedness**: `Hand::Left` mirrors every side and every clip.
+- **Sword form** (`"form": "sword"`, on `sword_shield`): the clips keep the
+  legs and the body, and the sword arm follows `kke/SwordForm.h` instead
+  (Kees 2026-11-26: the clips' guard held the blade inward and every cut
+  wound back behind the body first). The guard holds the blade out in
+  front, tip at the other's throat; a cut goes chamber, strike (the arm
+  out), end on the far side, and winds up from wherever the blade is, so
+  `L1` from the right ends where `L2` from the left is cocked. It is a pose
+  modifier on the fighter's body (`combat.wield`), so a body that has its
+  own (a game's player) keeps its clips.
 - **Feints**: `Combatant::feint()` (or `ComboRunner::feint`) takes back a
   swing during the first `feintUntil` of its wind-up for `feintCost`
   stamina; once active it is committed.

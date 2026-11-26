@@ -6,7 +6,7 @@ top of each file; edit the file, not this page. Libraries are in
 [DEPENDENCIES.md](DEPENDENCIES.md). We learn and write anew; where code was taken, the
 block names the licence.
 
-**213 files cited, 0 still to trace** (the list is in
+**215 files cited, 0 still to trace** (the list is in
 `tools/ci/credits_pending.json` and may only shrink; releases need it empty).
 
 ## `engine/include/kke/Accessibility.h`
@@ -2046,6 +2046,37 @@ Give solve() a budget per frame and keep calling until converged.
   if (s.solve(64).converged) for (uint32_t b : s.overloaded(8)) { /* break bond b */ }
 ```
 
+## `engine/include/kke/SwordForm.h`
+
+```text
+pragma once
+The sword form: a one-handed sword's guard and cuts as hand paths, for a body whose clips swing a
+sword badly (Kees 2026-11-26, the dungeon spar: the guard held the sword inward, "if somebody kicks the
+person, he could cut himself"; the cuts made "some weird backhand swing" and "a very strange double
+movement"; "you hold the sword in front of you, and if you swing, you kind of extend your arm out, and
+then you swing inwards"; a combo goes on from where the last cut left the arm).
+
+Measured on the clips the spar played (UAL 2 Sword_Regular_A/B): each light cut first took the blade back
+behind the body (its tip pointing backward) and only then cut, and the next cut wound up again the same
+way. Here a cut is three keys around the sword shoulder: the chamber (where the blade is cocked), the
+strike (the arm out, the blade through the target's line) and the end (where it stops, on the other
+side). The wind-up goes from wherever the blade is to the chamber, so a cut that follows another
+starts where that one ended: a cut from the right ends low on the left, which is where the cut from the
+left is cocked; that ends on the right, under the overhead's chamber. Between cuts, and when the fight is
+idle, the blade is in the middle guard: the hand in front of the belly, the tip toward the other's throat.
+
+The keys are in the body's frame (x to its right, y up, z ahead) from the sword shoulder, in arm lengths,
+for a right hand; a left hand mirrors x. applySwordForm puts the arm there (two-bone IK, the elbow down and
+out) and turns the hand so the blade points along the key and its edge leads the cut.
+
+Credit: original. The guard and the cut lines follow the common names of the longsword's and the
+one-handed sword's basic guards and cuts (middle guard; the forehand diagonal, the reverse cut, the
+vertical cut and the thrust); no source's numbers are copied.
+include "kke/AnimRig.h"
+include "kke/Combat.h"
+include "kke/ModelAsset.h"
+```
+
 ## `engine/include/kke/Taa.h`
 
 ```text
@@ -3556,6 +3587,14 @@ the base of support; walking is a controlled fall, so moving bodies get the both
 D. A. Winter, "Biomechanics and Motor Control of Human Movement" (segment masses for the centre
 of mass, here by capsule volume).
 include "kke/MotionVerifier.h"
+```
+
+## `engine/src/animation/procedural/SwordForm.cpp`
+
+```text
+The sword form (kke/SwordForm.h): a one-handed sword's middle guard and cuts as hand paths about the
+shoulder, each cut starting where the blade is. Credit: original (see the header).
+include "kke/SwordForm.h"
 ```
 
 ## `engine/src/backends/femfx/PhysicsModuleRubble.cpp`

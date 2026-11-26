@@ -121,11 +121,12 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Doors are held and pushed; locked doors budge and say why](feel/doors-you-open-on-purpose.md) | technique | 210 | Opening a door is a deliberate act - the hand reaches the handle, the stick pushes or pulls - and a locked door tells you it is locked by not moving. |
 | [Hold a button for a tool wheel; a tap of the same button keeps its old job](feel/hold-for-a-tool-wheel.md) | technique | 220 | Tools were picked from a menu in a corner the player could not always reach, or by stepping through them one by one. |
 
-### animation (49)
+### animation (50)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
 | [A jump winds up: a tap skips, a standing hold squats, a running hold braces](animation/a-jump-winds-up-first.md) | direction | 241 | The jump left the ground the frame the button went down; the jump clip's own crouch was skipped (122e) because it would have played in the air. |
+| [A sword is held out in front, and each cut starts where the last one left the blade](animation/a-sword-cut-starts-where-the-blade-is.md) | direction | rule | Kees (dungeon spar): the guard held the sword inward (a kick and he cuts himself), the cuts made a backhand swing and a double movement. Measured on the clips the spar played (UAL 2 Sword_Regular_A/B): each light cut first took the blade back behind the body (tip pointing backward) and only then cut, and the next cut wound up again. |
 | [Combat is reactive: hits push bodies, shields take the blow, a parry throws the force back](animation/hits-push-bodies-and-parries-push-back.md) | direction | 175, 176, 177, 179, 182 | Kees wants fights that feel weighty: bodies react to each other, the shield side takes the hit, a hit pushes the target back, a blade slows in what it cuts, and a parry sends the swing's force back. |
 | [Body parts move with human speed and acceleration limits](animation/human-joint-limits.md) | direction | 122b | Every joint and limb has human speed and acceleration limits, so nothing twitches or jumps (for example 5 cm in one frame) while the body settles or balances. Superpower moves are an explicit exception. |
 | [Weight in combat means intention, not slowness](animation/weight-means-intention-not-slowness.md) | direction | 175, 184, 185, 186, 187, 179 | Kees wants combat that feels weighty like a souls game but is fast, flexible and engaging: committed actions, free target switching, directional attacks, vital points. |

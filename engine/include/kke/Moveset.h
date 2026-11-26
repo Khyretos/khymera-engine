@@ -122,6 +122,9 @@ struct Weapon {
     // 171, knows their files). Packs stay on the machine, never in git.
     std::string model;
     std::string shieldModel; // the shield in the other hand (shield = true)
+    // How the arm swings it: "" the move's clips as they are; "sword" the sword form (kke/SwordForm.h: the middle
+    // guard, cuts about the shoulder that start where the blade is), over the clips' legs and body.
+    std::string form;
     StrikeSurface strike;    // what of it hits (task 196); a blunt weapon defaults to a face
     std::vector<ComboMove> moves;
 

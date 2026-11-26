@@ -228,6 +228,7 @@ bool loadWeapon(const std::string& textIn, Weapon& out, std::string* error) {
     w.moveSpeed = num(j, "moveSpeed", w.moveSpeed);
     w.model = text(j, "model", "");
     w.shieldModel = text(j, "shieldModel", "");
+    w.form = text(j, "form", "");
     if (w.blunt) w.strike.kind = StrikeKind::Face;
     if (auto st = j.find("strike"); st != j.end()) {
         if (!st->is_object()) return fail(w.name + ": strike is an object {kind = edge|face|point, from, to, sides}");
