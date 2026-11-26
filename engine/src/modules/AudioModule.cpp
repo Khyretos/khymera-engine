@@ -351,7 +351,9 @@ void AudioModule::loadLibrary() {
     }
     const std::string file = !settings.soundLibrary.empty() ? settings.soundLibrary : SoundLibrary::findMappingFile(platform::programFolder());
     if (file.empty()) {
-        log->warn("No sound library (assets/sounds/sound_events.yaml or KKE_SOUNDS_DIR): impacts, footsteps and menus are {}. "
+        // Info, not a warning: a fresh project has no sounds and nothing is wrong yet (158-40m: Problems (1) on a new
+        // project). The first sound the game asks for and can't get warns ("No sound for ... (there is none)").
+        log->info("No sound library (assets/sounds/sound_events.yaml or KKE_SOUNDS_DIR): impacts, footsteps and menus are {}. "
                   "docs/AUDIO.md \"Sound library\" says how to set it up.",
                   settings.generatedSounds ? "the generated ones" : "silent");
         return;
