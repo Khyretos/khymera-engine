@@ -1083,6 +1083,21 @@ void GameShellModule::closeMenu() {
     setPage(Page::None);
 }
 
+bool GameShellModule::play() {
+    if (m_page == Page::None) return false;
+    if (m_page == Page::Title && !m_modes.empty()) { // the player picks a mode: the modes page, as the title's Play button
+        m_stack.push_back(m_page);
+        m_page = Page::Modes;
+        m_dirty = true;
+        m_focus = 0;
+        return true;
+    }
+    const bool title = m_page == Page::Title;
+    closeMenu();
+    if (title && onPlay) onPlay("");
+    return true;
+}
+
 void GameShellModule::showTitle() {
     m_stack.clear();
     if (m_page != Page::None) setPage(Page::None);

@@ -656,8 +656,10 @@ void EditorModule::sceneToolbar() {
                    m_gameInput ? "Game input: the game has the mouse and keys" : "Edit: the editor has the mouse over the scene",
                    "Edit: clicks in the scene view pick, the handles move things, the right mouse button flies. Game input: the game gets the mouse and the "
                    "keys, to play it; the tools wait.",
-                   "Ctrl+G"))
+                   "Ctrl+G")) {
         setGameInput(game);
+        if (game) startPlaying();
+    }
     ui::popIconTint();
     // While the game runs and the editor has the keys, say how to hand them over (lessons thread: game keys did nothing
     // and nothing said why).

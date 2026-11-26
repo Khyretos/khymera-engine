@@ -8,6 +8,7 @@
 
 #include "kke/Isolation.h"
 #include "kke/modules/EditorModule.h"
+#include "kke/modules/GameShellModule.h"
 #include "kke/RuleBook.h"
 #include "kke/ListStep.h"
 #include "kke/Parse.h"
@@ -1136,7 +1137,10 @@ void EditorModule::registerCommands() {
         "Make the picked piece's generated world again (else the last one placed): its script runs the generator anew and the blueprint's hand edits are laid over it.",
         [this] { regenerateWorld(); });
     add("scene.gameInput", "Scene", "Toggle Game Input", "Ctrl+G", tb::Keyboard,
-        "Hand the mouse and keys over the scene view to the game (to play), or take them back for the editor's tools.", [this] { setGameInput(!m_gameInput); });
+        "Hand the mouse and keys over the scene view to the game and start it (past its title menu, unpaused), or take them back for the editor's tools.", [this] {
+            setGameInput(!m_gameInput);
+            if (m_gameInput) startPlaying();
+        });
     add("file.export", "File", "Export Game...", "", tb::Package,
         "Make a folder and an archive of one game that a player downloads and runs: its program, its files, the libraries, a start script "
         "(tools/packaging/export_game.py). Paid art never goes out.",
@@ -1685,9 +1689,17 @@ void EditorModule::outputPanel() {
 
 // ---------------------------------------------------------------- menu bar, activity bar, status bar
 
+void EditorModule::startPlaying() {
+    if (!m_app) return;
+    // The title menu freezes the game: Play it as a player would, then lift any pause that is left (the editor's own, or
+    // "pause on error"). The b62 download run: "Ctrl+G play" handed over the keys, but the game stayed on its paused title.
+    if (auto* shell = m_app->getModule<GameShellModule>()) shell->play();
+    if (auto* shell = m_app->getModule<GameShellModule>(); !shell || !shell->menuOpen()) m_app->setPaused(false);
+}
+
 void EditorModule::playGame() {
     if (!m_app) return;
-    m_app->setPaused(false);
+    startPlaying();
     setOpen(false);
     m_playHintUntil = platform::ticksMs() + 5000; // determinism: ok (how long the editor's on-screen hint stays; nothing in the game reads it)
 }

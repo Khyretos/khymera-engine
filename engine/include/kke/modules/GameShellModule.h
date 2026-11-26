@@ -232,6 +232,9 @@ public:
     void closeMenu();
     // Goes back to the title page (forgetting the pages that led here).
     void showTitle();
+    // Into the game, as a player's "Play" would: from the title, Play (straight in, or the modes page when the game has
+    // modes); from any other page, back to the game. False when no menu was open. The editor's Ctrl+G and F5 use it.
+    bool play();
     // True when connected or hosting (or what the game's `online` says).
     bool isOnline() const;
 
