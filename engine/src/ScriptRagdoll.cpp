@@ -560,7 +560,9 @@ void ScriptRagdoll::bind(ScriptVM& vm, std::function<ModelModule*()> models, std
         return 0;
     });
 
-    // ragdoll.hit(body, point, push [, {brace = 0..1, fall = false, from = pos}]) -> {reaction, part, push}
+    // ragdoll.hit(body, point, push [, {brace = 0..1, fall = false, from = pos, guard = dir, wall = metres}]) -> {reaction, part, push, wall, damage}
+    // `guard`: the way the shield or guard faces (a blow from its side meets it, one from behind it does not); `wall`: how far a wall is behind the
+    // body along the push (a ray from the game), so it stops short, takes the rest as stagger and damage, and falls when it is hard.
     vm.registerFunction("ragdoll", "hit", [this](lua_State* L) {
         Body* b = body(L, 1, "ragdoll.hit");
         const glm::vec3 point = ScriptVM::toVec3(L, 2);
@@ -568,8 +570,14 @@ void ScriptRagdoll::bind(ScriptVM& vm, std::function<ModelModule*()> models, std
         float brace = 0.0f;
         bool fall = false;
         glm::vec3 from(0.0f);
+        glm::vec3 guard(0.0f);
+        float wall = -1.0f;
         bool haveFrom = false;
         if (lua_istable(L, 4)) {
+            lua_getfield(L, 4, "guard");
+            if (!lua_isnil(L, -1)) guard = ScriptVM::fieldVec3(L, 4, "guard", guard);
+            lua_pop(L, 1);
+            wall = static_cast<float>(ScriptVM::fieldNumber(L, 4, "wall", -1.0));
             brace = std::clamp(ScriptVM::fieldNumber(L, 4, "brace", 0.0f), 0.0f, 1.0f);
             fall = ScriptVM::fieldBool(L, 4, "fall", false);
             lua_getfield(L, 4, "from");
@@ -608,7 +616,9 @@ void ScriptRagdoll::bind(ScriptVM& vm, std::function<ModelModule*()> models, std
             }
         }
         const glm::vec3 toward = haveFrom ? from - b->powered.root() : glm::vec3(0.0f);
-        const HitReaction r = b->powered.hit(nearest, push, brace, fall, toward);
+        if (wall >= 0.0f) b->powered.setWallQuery([wall](const glm::vec3&, const glm::vec3&) { return wall; });
+        else b->powered.setWallQuery(nullptr);
+        const HitReaction r = b->powered.hit(nearest, push, brace, fall, toward, guard);
         const std::vector<glm::vec3>& pushes = b->powered.pushes();
         for (size_t i = 0; i < pushes.size(); ++i)
             if (glm::length(pushes[i]) > 1e-4f) physics->pushRagdollBody(b->handle, static_cast<int>(i), pushes[i]);
@@ -619,6 +629,10 @@ void ScriptRagdoll::bind(ScriptVM& vm, std::function<ModelModule*()> models, std
         lua_setfield(L, -2, "part");
         lua_pushnumber(L, static_cast<lua_Number>(speed));
         lua_setfield(L, -2, "push");
+        lua_pushnumber(L, static_cast<lua_Number>(b->powered.wallImpact()));
+        lua_setfield(L, -2, "wall");
+        lua_pushnumber(L, static_cast<lua_Number>(b->powered.wallDamage()));
+        lua_setfield(L, -2, "damage");
         return 1;
     });
 

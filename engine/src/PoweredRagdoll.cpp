@@ -72,6 +72,7 @@ const char* toString(FallCause c) {
     case FallCause::Drop: return "legs gave";
     case FallCause::Balance: return "lost its balance";
     case FallCause::Limp: return "went limp";
+    case FallCause::Wall: return "hit a wall";
     }
     return "none";
 }
@@ -188,8 +189,10 @@ void PoweredRagdoll::weaken(int body, float speed) {
         if (depth[j] >= 0) m_strength[j] = std::max(std::min(m_strength[j], m_s.minStrength), m_strength[j] - drop / float(1 << depth[j]));
 }
 
-HitReaction PoweredRagdoll::hit(int body, const glm::vec3& push, float brace, bool forceFall, const glm::vec3& towardAttacker) {
+HitReaction PoweredRagdoll::hit(int body, const glm::vec3& push, float brace, bool forceFall, const glm::vec3& towardAttacker,
+                                const glm::vec3& guardFacing) {
     std::fill(m_pushes.begin(), m_pushes.end(), glm::vec3(0.0f));
+    m_wallImpact = 0.0f;
     if (!valid() || body < 0 || static_cast<size_t>(body) >= m_desc.bodies.size()) return HitReaction::None;
     const float speed = glm::length(push);
     if (!std::isfinite(speed)) return HitReaction::None;
@@ -199,6 +202,17 @@ HitReaction PoweredRagdoll::hit(int body, const glm::vec3& push, float brace, bo
         fall(forceFall ? FallCause::Forced : FallCause::Hit);
         m_pushes[b] = push;
         return HitReaction::Fall;
+    }
+    // The shield side: the guard counts for the share of the blow that comes at it (the angle between where the blow comes from and the way
+    // the guard faces), whole within braceArc, fading to nothing over braceFade.
+    if (brace > 0.0f && glm::length(flat(guardFacing)) > 1e-4f) {
+        glm::vec3 from = flat(towardAttacker);
+        if (glm::length(from) < 1e-4f) from = -flat(push);
+        if (glm::length(from) > 1e-4f) {
+            const float c = std::clamp(glm::dot(glm::normalize(from), glm::normalize(flat(guardFacing))), -1.0f, 1.0f);
+            const float angle = glm::degrees(std::acos(c));
+            brace *= 1.0f - smooth((angle - m_s.braceArc) / std::max(1.0f, m_s.braceFade));
+        }
     }
     // A second blow while still reeling counts the first one's leftover too.
     const float chained = m_state == State::Reacting ? m_s.chainShare * m_load : 0.0f;
@@ -222,12 +236,19 @@ HitReaction PoweredRagdoll::hit(int body, const glm::vec3& push, float brace, bo
     m_budget = r == HitReaction::Stagger ? m_s.staggerSeconds : m_s.reactSeconds;
     if (glm::length(flat(towardAttacker)) > 1e-4f) m_toward = glm::normalize(flat(towardAttacker));
     else if (glm::length(flat(dir)) > 1e-4f) m_toward = -glm::normalize(flat(dir));
+    // A wall behind it (the way the blow pushes): the step or slide stops short of it, and what is left of the push hits it.
+    float wallD = -1.0f;
+    if (m_wallAt && glm::length(flat(dir)) > 1e-4f) {
+        const float d = m_wallAt(m_root + glm::vec3(0.0f, 0.9f, 0.0f), glm::normalize(flat(dir)));
+        if (d >= 0.0f && d < m_s.wallReach) wallD = d;
+    }
     // A blow on the body (not a limb) steps back once, the other foot planted.
     auto stepBack = [&](float scale) {
         if (m_stepLeg >= 0 || isLimb(body) || m_steps >= m_s.maxSteps) return;
         glm::vec3 away = flat(dir);
         if (glm::length(away) < 1e-4f) return;
-        const float len = std::min(m_s.maxStep, scale * (m_s.stepBack + m_s.stepPerPush * speed));
+        float len = std::min(m_s.maxStep, scale * (m_s.stepBack + m_s.stepPerPush * speed));
+        if (wallD >= 0.0f) len = std::min(len, std::max(0.0f, wallD - 0.1f));
         planStep((m_foot[0] + m_foot[1]) * 0.5f + glm::normalize(away) * len);
     };
     switch (r) {
@@ -250,6 +271,7 @@ HitReaction PoweredRagdoll::hit(int body, const glm::vec3& push, float brace, bo
         m_balance = std::max(0.2f, m_balance - m_s.balanceLoss * speed * 0.3f);
         m_pushes[b] = push * 0.3f;
         m_slide += flat(push) * m_s.braceSlide;
+        if (wallD >= 0.0f && glm::length(m_slide) > std::max(0.0f, wallD - 0.1f)) m_slide = glm::normalize(m_slide) * std::max(0.0f, wallD - 0.1f);
         glm::vec3 toward = flat(towardAttacker);
         if (glm::length(toward) < 1e-4f) toward = -flat(dir);
         if (glm::length(toward) > 1e-4f) {
@@ -272,6 +294,19 @@ HitReaction PoweredRagdoll::hit(int body, const glm::vec3& push, float brace, bo
         break;
     }
     case HitReaction::None: break;
+    }
+    if (wallD >= 0.0f) {
+        m_wallImpact = speed * (1.0f - wallD / std::max(0.05f, m_s.wallReach));
+        if (m_wallImpact > 0.0f && r != HitReaction::Fall) {
+            weaken(m_pelvis, m_wallImpact);
+            m_balance = std::max(0.05f, m_balance - m_s.balanceLoss * m_s.wallStagger * m_wallImpact);
+            m_budget = std::max(m_budget, m_s.staggerSeconds);
+            if (m_wallImpact >= m_s.wallFallSpeed) {
+                fall(FallCause::Wall);
+                m_calm = 0.0f;
+                return HitReaction::Fall;
+            }
+        }
     }
     m_calm = 0.0f;
     return r;

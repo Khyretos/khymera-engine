@@ -153,6 +153,73 @@ TEST(PoweredRagdoll, ABracedBlockLeansInAndSlidesBack) {
     EXPECT_EQ(r.stepsTaken(), 0);
 }
 
+// Task 176 (Kees: "if you hit somebody from the side, but they have the shield on that side, it should react to that shield"): a guard
+// meets the blows that come at it and nothing from behind it.
+TEST(PoweredRagdoll, TheShieldSideTakesTheBlowAndTheOtherSideDoesNot) {
+    const kke::RagdollDesc d = smallBody();
+    const glm::vec3 guard(1, 0, 0); // the shield on the +x side
+    {
+        PoweredRagdoll r = standing(d);
+        EXPECT_EQ(r.hit(1, glm::vec3(-4.0f, 0, 0), 1.0f, false, glm::vec3(1, 0, 0), guard), HitReaction::Braced) << "from the shield side";
+    }
+    {
+        PoweredRagdoll r = standing(d);
+        EXPECT_EQ(r.hit(1, glm::vec3(4.0f, 0, 0), 1.0f, false, glm::vec3(-1, 0, 0), guard), HitReaction::Stagger) << "from the other side: no guard, a stagger";
+    }
+    {
+        // Harder than the body takes alone (4.5) but within what the guard adds (7.1): the shield side holds, the other side falls.
+        PoweredRagdoll r = standing(d);
+        EXPECT_EQ(r.hit(1, glm::vec3(-6.0f, 0, 0), 1.0f, false, glm::vec3(1, 0, 0), guard), HitReaction::Braced);
+        PoweredRagdoll q = standing(d);
+        EXPECT_EQ(q.hit(1, glm::vec3(6.0f, 0, 0), 1.0f, false, glm::vec3(-1, 0, 0), guard), HitReaction::Fall);
+    }
+    {
+        // Without a guard facing the guard covers every side, as before.
+        PoweredRagdoll r = standing(d);
+        EXPECT_EQ(r.hit(1, glm::vec3(4.0f, 0, 0), 1.0f, false, glm::vec3(-1, 0, 0)), HitReaction::Braced);
+    }
+    {
+        // Between: 90 degrees off the facing is inside braceArc (70) + fade (40), a part of the guard.
+        PoweredRagdoll r = standing(d);
+        const HitReaction h = r.hit(1, glm::vec3(0, 0, -4.0f), 1.0f, false, glm::vec3(0, 0, 1), guard);
+        EXPECT_TRUE(h == HitReaction::Braced || h == HitReaction::Stagger);
+    }
+}
+
+// Task 176: knocked into a wall: the step or slide stops short, the wall takes the rest as extra stagger and damage, and a hard enough hit
+// falls.
+TEST(PoweredRagdoll, ABodyKnockedIntoAWallStopsShortHurtsAndFallsWhenHard) {
+    const kke::RagdollDesc d = smallBody();
+    const auto bodies = transforms(d);
+    const auto wallAt = [](float dist) { return [dist](const glm::vec3&, const glm::vec3& dir) { return dir.z < -0.5f ? dist : -1.0f; }; };
+    // The same blow with no wall, and with one 0.3 m behind.
+    PoweredRagdoll free = standing(d);
+    free.hit(1, glm::vec3(0, 0, -4.0f), 0.0f, false, glm::vec3(0, 0, 1));
+    PoweredRagdoll walled = standing(d);
+    walled.setWallQuery(wallAt(0.3f));
+    walled.hit(1, glm::vec3(0, 0, -4.0f), 0.0f, false, glm::vec3(0, 0, 1));
+    EXPECT_EQ(free.wallImpact(), 0.0f);
+    EXPECT_GT(walled.wallImpact(), 2.0f);
+    EXPECT_GT(walled.wallDamage(), 5.0f);
+    EXPECT_LT(walled.balance(), free.balance()) << "the wall costs balance";
+    for (int f = 0; f < 90; ++f) {
+        free.update(1.0f / 60.0f, bodies, bodies);
+        walled.update(1.0f / 60.0f, bodies, bodies);
+    }
+    EXPECT_GT(walled.root().z, free.root().z - 1e-3f) << "it did not go as far back";
+    EXPECT_GT(walled.root().z, -0.3f) << "and not into the wall";
+    // A wall right behind and a blow just under what the body takes: the wall drops it.
+    PoweredRagdoll hard = standing(d);
+    hard.setWallQuery(wallAt(0.05f));
+    EXPECT_EQ(hard.hit(1, glm::vec3(0, 0, -4.4f), 0.0f, false, glm::vec3(0, 0, 1)), HitReaction::Fall);
+    EXPECT_EQ(hard.fallCause(), kke::FallCause::Wall);
+    // A wall out of reach, or behind the other way, changes nothing.
+    PoweredRagdoll far = standing(d);
+    far.setWallQuery(wallAt(2.0f));
+    far.hit(1, glm::vec3(0, 0, -4.0f), 0.0f, false, glm::vec3(0, 0, 1));
+    EXPECT_EQ(far.wallImpact(), 0.0f);
+}
+
 TEST(PoweredRagdoll, LimpKeepsMuscleToneTowardItsRest) {
     const kke::RagdollDesc d = smallBody();
     PoweredRagdoll r = standing(d);

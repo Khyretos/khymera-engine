@@ -50,8 +50,8 @@ LoadedScene loadScene(const SceneFile& scene, const AssetCatalog& catalog, Model
 void unloadScene(LoadedScene& scene, ModelModule& models, RigidWorld* world);
 
 // Loading in the background (ENG-F64, docs/SCENES.md "Streaming"): the slow half of loadScene (reading the scene file
-// and parsing every model file it needs) on a worker thread, the rest (GPU upload, spawning, collision) on the main
-// thread, so a streamed world loads its cells while the game runs.
+// and parsing every model file it needs, and building the triangle trees of its mesh collisions) on a worker thread, the rest
+// (GPU upload, spawning, adding the bodies to the world) on the main thread, so a streamed world loads its cells while the game runs.
 struct PreparedScene {
     struct Model {
         std::string path;

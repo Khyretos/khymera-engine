@@ -483,7 +483,7 @@ From C++: subclass `StreamBackend` (`begin`, `poll`, `activate`, `unload`) and g
 **Loading in the background.** `scene.loadAsync(name, origin, fn)` is `scene.load` off the
 main thread (ENG-F64): a worker reads the scene file and parses every model it needs that is
 not loaded yet; between frames the scene then goes into the world (the GPU upload, the
-placements, the collision) and `fn(id, missing)` is called, or `fn(nil, why)`. It returns a
+placements, the collision bodies; their shapes were built on the worker) and `fn(id, missing)` is called, or `fn(nil, why)`. It returns a
 ticket at once (or nil and why when there is no such scene, or the script already has 64
 scenes loaded or loading: `maxScenesPerScript`, for `scene.load` too); `scene.cancel(ticket)` drops a
 load that has not landed (its `fn` is not called) and `scene.loading()` counts this script's

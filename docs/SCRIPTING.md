@@ -578,6 +578,9 @@ puts a health bar over it.
 ```lua
 ragdoll.add(foe, {mass = 80})
 local r = ragdoll.hit(foe, hitPoint, push, {brace = blocking and 1 or 0, from = myPos})
+-- A shield on one side (guard = the way it faces: a blow from behind it meets no guard) and a wall behind the foe
+-- (wall = metres along the push, from physics.raycast: it stops short, takes the rest as stagger and r.damage, and falls when hard):
+local r2 = ragdoll.hit(foe, hitPoint, push, {brace = 1, from = myPos, guard = shieldSideDir, wall = metresToWall})
 local s = ragdoll.info(foe)                   -- s.state, s.physical, s.feet, s.facing
 local x, y = camera.toScreen(Vec(s.feet.x, 2.1, s.feet.z))  -- 0..1, nil behind the camera
 ```

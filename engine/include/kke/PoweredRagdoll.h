@@ -74,6 +74,14 @@ struct PoweredRagdollSettings {
     float braceSlide = 0.10f;     // s of the push a braced body slides back (m = push x this)
     float braceLean = 8.0f;       // degrees the braced torso leans into the hit
     float fallFling = 0.35f;       // share of the push past the absorb the falling body flies with
+    // ---- the shield side (task 176, Kees: "if you hit somebody from the side, but they have the shield on that side, it should react to that shield")
+    float braceArc = 70.0f;       // degrees either side of the guard's facing a blow still meets the guard whole
+    float braceFade = 40.0f;      // degrees past that over which the guard's share fades to nothing (a blow from behind it meets no guard)
+    // ---- walls (task 176: "knocked into the wall")
+    float wallReach = 0.7f;       // m: a wall this close behind a body being pushed back is hit, the harder the closer
+    float wallStagger = 1.5f;     // x balanceLoss per m/s the wall is hit with
+    float wallDamage = 3.0f;      // health per m/s (the game reads PoweredRagdoll::wallDamage)
+    float wallFallSpeed = 3.0f;   // m/s into a wall at or over which the body falls (FallCause::Wall)
     // ---- muscles
     float hitWeakening = 0.14f;   // strength lost per m/s at the struck part (spread to neighbours, halving)
     int hitSpread = 1;            // joints away from the struck one that weaken too
@@ -118,7 +126,7 @@ enum class HitReaction : uint8_t { None, Flinch, Stagger, Fall, Braced };
 const char* toString(HitReaction r);
 // Why a body went limp: a hit past what it takes, the combat said so (knocked down, killed), or
 // while reacting it leaned past fallTilt, sank past fallDrop, or ran out of balance.
-enum class FallCause : uint8_t { None, Hit, Forced, Tilt, Drop, Balance, Limp };
+enum class FallCause : uint8_t { None, Hit, Forced, Tilt, Drop, Balance, Limp, Wall };
 const char* toString(FallCause c);
 
 // The rule above, alone: what a push of `speed` m/s does to a body at `balance` 0..1 with a
@@ -152,7 +160,18 @@ public:
     // What a hit does (the rule above) and the muscles it weakens. `body`: the struck body
     // (nearest to the hit point), `push` m/s. The caller gives the bodies the push itself:
     // pushFor() says how much each gets. `attacker`: where the blow came from (the braced lean).
-    HitReaction hit(int body, const glm::vec3& push, float brace, bool forceFall, const glm::vec3& towardAttacker = glm::vec3(0.0f));
+    // `guardFacing` (world, flat; zero = the guard covers every side): the way the shield or guard faces. A blow from outside braceArc (+ braceFade)
+    // of it meets no guard (`brace` counts for nothing), one from the shield side meets it whole.
+    HitReaction hit(int body, const glm::vec3& push, float brace, bool forceFall, const glm::vec3& towardAttacker = glm::vec3(0.0f),
+                    const glm::vec3& guardFacing = glm::vec3(0.0f));
+    // The distance to a wall from a point along a direction (m; negative: none within reach): with it a blow that pushes the body back toward
+    // a wall closer than wallReach cuts the step or slide short and hits the wall with what is left (wallImpact: extra stagger, damage, a fall
+    // when hard enough).
+    void setWallQuery(std::function<float(const glm::vec3&, const glm::vec3&)> distanceTo) { m_wallAt = std::move(distanceTo); }
+    // The speed the last hit hit a wall with (m/s, 0: none).
+    float wallImpact() const { return m_wallImpact; }
+    // The damage the last hit's wall impact asks the game to take (wallImpact x Settings::wallDamage).
+    float wallDamage() const { return m_wallImpact * m_s.wallDamage; }
     // The velocity change for each body from the last hit (empty if none): the struck body
     // takes it all, a stagger moves the pelvis a little, a fall sends the whole body.
     const std::vector<glm::vec3>& pushes() const { return m_pushes; }
@@ -229,6 +248,8 @@ private:
     std::vector<glm::vec3> m_pushes;
     int m_pelvis = 0, m_torso = -1;
     std::function<float(const glm::vec3&)> m_floorAt;
+    std::function<float(const glm::vec3&, const glm::vec3&)> m_wallAt;
+    float m_wallImpact = 0.0f;
     int m_upperArm[2] = { -1, -1 }; // upperarm_l/_r (the face-down get-up hangs the arms straight down to the floor)
     int m_forearm[2] = { -1, -1 }; // lowerarm_l/_r: held on the floor by the assist in the face-down get-up
     int m_thigh[2] = { -1, -1 }, m_calf[2] = { -1, -1 }; // left, right (the sit-up of the rise)
