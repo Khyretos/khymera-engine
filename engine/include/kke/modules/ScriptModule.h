@@ -1018,6 +1018,11 @@ private:
     int m_netRole = 0; // NetModule::Role as last seen (0 = offline)
     std::unique_ptr<DynamicMeshRenderer> m_batch, m_glass; // solid bodies; glass ones (and hidden ones while shown)
     size_t m_batchIndices = 0, m_glassIndices = 0;
+    // The breakables' pieces, one renderer per list (ScriptBreakables::meshLists: held, loose, glass, resting), each sent
+    // to the GPU only when its list changed: a base of standing walls and settled rubble is not copied and uploaded
+    // again every frame because a crate or a loose stone moved (CB on heavy rubble, PC profile 2026-11-25).
+    std::unique_ptr<DynamicMeshRenderer> m_pieces[4];
+    size_t m_pieceIndices[4] = {};
     bool m_showHidden = false; // physics.showHidden / the panel: draw invisible bodies, faintly
     double m_time = 0.0, m_scanTimer = 0.0;
     float m_dt = 0.0f;

@@ -1484,7 +1484,7 @@ include(build-setup/cmake/ios.cmake) # kke_add_ios_game
 
 # Shared GLSL included by several shaders (#include "pbr_common.glsl");
 # every shader rebuilds when one changes.
-file(GLOB KKE_SHADER_INCLUDES ${CMAKE_SOURCE_DIR}/engine/shaders/*.glsl)
+file(GLOB KKE_SHADER_INCLUDES CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/engine/shaders/*.glsl)
 
 function(engine_add_shader TARGET SHADER_SOURCE)
     get_filename_component(SHADER_NAME ${SHADER_SOURCE} NAME)

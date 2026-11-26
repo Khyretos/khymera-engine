@@ -54,19 +54,9 @@ shared.cb.knockOut = function(who, from, push, why, lift)
   person.down(true)
   ragdoll.hit(body, me + Vec(0, 1.3, 0), dir * math.max((push or 6) * 0.6, 4) + Vec(0, lift or 1, 0), { fall = true, from = from })
   downs[who] = { at = kke.time(), body = body, why = why }
-  if who == "p1" then
-    -- player 1's camera swings out to the side of the fall and watches the
-    -- body fly, land and get up (the walk camera sat low behind a body that
-    -- fell toward it, or under it: frames 2026-11-24 showed only a red blob)
-    local land = me + dir * 1.8
-    local side = Vec(-dir.z, 0, dir.x)
-    if (camera.position() - land):dot(side) < 0 then side = side * -1 end -- the side it already looks from
-    local eye = land + side * 5.5 + Vec(0, 2.6, 0)
-    local clear = camera.clear -- not inside a wall or its pieces
-    if clear then eye = clear(land + Vec(0, 1.0, 0), eye, { radius = 0.2, rays = 6 }) or eye end
-    downs[who].eye, downs[who].look = eye, land + Vec(0, 0.4, 0)
-    camera.hold(eye, downs[who].look, { blend = 0.35 })
-  end
+  -- The camera stays yours (Kees 2026-11-25 23:21: it never moves on its own): it follows the body, which
+  -- Think keeps the feet on, and what is in the way is cut away round you. The old side camera held still
+  -- while the body flew out of its view (cloud frame 2026-11-26, PROOF=c4throw: no player on screen).
   if camera.shake then camera.shake(0.8, 0.5) end
   print(string.format("knockout: %s knocked out by %s", who, tostring(why)))
   hook.Run("CbKnockedOut", who, why)
@@ -79,7 +69,6 @@ local function getUp(who, d)
   guard[who] = kke.time() + K.protect_s
   if person then person.down(false) end
   if d and d.forced then ragdoll.remove(d.body); bodies[who] = nil end
-  if d and d.eye then camera.release() end
   print(string.format("knockout: %s got up after %.1f s", who, kke.time() - (d and d.at or kke.time())))
   hook.Run("CbGotUp", who)
 end

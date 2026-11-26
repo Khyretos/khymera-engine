@@ -38,6 +38,10 @@
 #include "kke/Hearing.h"
 #include "kke/ScriptBreakables.h"
 #include <stb_image.h>
+#include <chrono>
+#include <cstdlib>
+#include <map>
+#include <numeric>
 #include "kke/ScriptLevel.h"
 #include "kke/ScriptTerrain.h"
 #include "kke/ScriptVoxels.h"
@@ -366,6 +370,7 @@ void ScriptModule::init(Application& app) {
     };
     m_batch = std::make_unique<DynamicMeshRenderer>(app);
     m_glass = std::make_unique<DynamicMeshRenderer>(app);
+    for (auto& r : m_pieces) r = std::make_unique<DynamicMeshRenderer>(app);
     RigidWorld* world = nullptr;
 #if KKE_ENABLE_JOLT
     if (auto* rbm = app.getModule<RigidBodyModule>()) world = &rbm->world();
@@ -1843,7 +1848,67 @@ void ScriptModule::updateFlashes(float dt) {
     }
 }
 
+namespace {
+
+// KKE_LUA_SLOW_MS=2 (dev builds): every update whose scripts took longer than that logs which scripts the time went to,
+// so a one-frame Lua spike in a profile (Scripts.update) can be traced to its script (CB fps on heavy rubble).
+struct SlowScriptFrame {
+    const ScriptVM* vm = nullptr;
+    double limitMs = 0.0;
+    std::map<std::string, double> before;
+    size_t memBefore = 0;
+    std::chrono::steady_clock::time_point start;
+    std::vector<std::pair<const char*, std::chrono::steady_clock::time_point>> marks;
+    // The end of a part of the update: the log gives each part's time.
+    void mark(const char* what) const {
+        if (vm) const_cast<SlowScriptFrame*>(this)->marks.emplace_back(what, std::chrono::steady_clock::now());
+    }
+    explicit SlowScriptFrame(const ScriptVM* v) {
+        static const double limit = [] {
+            const char* e = dev::env("KKE_LUA_SLOW_MS");
+            return e && *e ? std::atof(e) : 0.0;
+        }();
+        if (!v || limit <= 0.0) return;
+        vm = v;
+        limitMs = limit;
+        before = v->cpuTimes();
+        memBefore = v->memoryUsed();
+        start = std::chrono::steady_clock::now();
+    }
+    ~SlowScriptFrame() {
+        if (!vm) return;
+        const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count();
+        if (ms < limitMs) return;
+        std::vector<std::pair<double, std::string>> per;
+        for (const auto& [src, sec] : vm->cpuTimes()) {
+            const auto b = before.find(src);
+            const double d = (sec - (b == before.end() ? 0.0 : b->second)) * 1000.0;
+            if (d >= 0.1) per.emplace_back(d, src);
+        }
+        std::sort(per.begin(), per.end(), std::greater<>());
+        std::string list = " parts:";
+        auto from = start;
+        for (const auto& [what, at] : marks) {
+            const double partMs = std::chrono::duration<double, std::milli>(at - from).count();
+            if (partMs >= 0.5) list += " " + std::string(what) + " " + std::to_string(int(partMs * 10.0 + 0.5) / 10.0).substr(0, 4) + " ms;";
+            from = at;
+        }
+        if (!marks.empty()) {
+            const double restMs = ms - std::chrono::duration<double, std::milli>(from - start).count();
+            if (restMs >= 0.5) list += " body+breakable meshes " + std::to_string(int(restMs * 10.0 + 0.5) / 10.0).substr(0, 4) + " ms;";
+        }
+        list += " scripts:";
+        for (size_t k = 0; k < per.size() && k < 5; ++k) list += " " + per[k].second + " " + std::to_string(int(per[k].first * 100.0 + 0.5) / 100.0).substr(0, 5) + " ms;";
+        // The heap shrinking means a garbage collection step freed a lot this frame (counted in whatever script ran).
+        const double kb = (double(vm->memoryUsed()) - double(memBefore)) / 1024.0;
+        log::get("Scripts")->info("slow script frame: {:.2f} ms:{} Lua heap {:+.0f} KB (now {} KB)", ms, list, kb, vm->memoryUsed() / 1024);
+    }
+};
+
+} // namespace
+
 void ScriptModule::update(const UpdateContext& ctx) {
+    const SlowScriptFrame slowFrame(m_vm.get());
     updateFlashes(ctx.dt);
     m_dt = ctx.dt;
     m_time = static_cast<double>(ctx.totalTime);
@@ -1902,9 +1967,11 @@ void ScriptModule::update(const UpdateContext& ctx) {
     dispatchNet();
     dispatchClicks();
     checkBreaks();
+    slowFrame.mark("checks");
 #if KKE_ENABLE_JOLT
     if (auto* rbm = m_app->getModule<RigidBodyModule>(); rbm && m_rigidBreakables)
         for (uint32_t id : m_rigidBreakables->update(ctx.dt, rbm->frameContacts())) m_vm->callHook("Break", int(id));
+    slowFrame.mark("breakables.update");
     // Fast broken pieces meeting a character (RigidBreakables::DebrisHit): hook "DebrisHit" (hit) with
     // hit.character, hit.pos, hit.velocity, hit.speed, hit.mass, hit.energy (J), hit.breakable; and hook
     // "BreakableHit" (pos, velocity, hit) with the same hit, for a game that only wants where and how fast.
@@ -1966,6 +2033,7 @@ void ScriptModule::update(const UpdateContext& ctx) {
         }
     }
 #endif
+    slowFrame.mark("debris+contact hooks");
     fireAnimHooks(); // anim.* players' events
     // Animation events (models.event) of the models scripts spawned.
     if (auto* models = m_app->getModule<ModelModule>(); models && !m_models.empty() && m_vm->hookCount("AnimEvent") > 0) {
@@ -1996,16 +2064,20 @@ void ScriptModule::update(const UpdateContext& ctx) {
     }
     updateButtons();
     updateThings();
+    slowFrame.mark("updates before Think");
     m_vm->callHook("Think", ctx.dt);
+    slowFrame.mark("Think");
     m_ragdolls.update(ctx.dt); // after Think: the scripts' hits and clips this frame drive the bodies
     pumpSceneLoads(); // scene.loadAsync's finished loads into the world, their functions called
     if (m_twod) m_twod->update(ctx.dt);
     m_water->update(ctx.dt);
     m_terrain->update(ctx.dt, shownCamera().position); // chunks for the camera shown (a cutscene's shot); collision after sculpting
     m_voxels->update(ctx.dt);                          // voxel chunks made on the workers: drawn and collided
+    slowFrame.mark("ragdolls..voxels");
     if (m_nav && m_nav->dynamic()) m_nav->update(); // obstacles nav.obstacle added or removed
     stepCreatures(ctx.dt);
     stepCrowd(ctx.dt);
+    slowFrame.mark("nav.update+creatures+crowd");
     // The clouds drawn now (last frame's weather) dim the moonlit sky's glow (task 133b).
     m_clock->clock().cloudCover = m_app ? m_app->lighting().weather.clouds : 0.0f;
     m_clock->update(ctx.dt, *m_vm);                         // time of day: the sun, the sky, Dawn/Dusk/Hour hooks
@@ -2039,6 +2111,7 @@ void ScriptModule::update(const UpdateContext& ctx) {
     syncPartWires();
     m_wires.update(ctx.dt, *m_vm, m_zones);                // wires: delayed sends, zones as things
     m_fsm.update(ctx.dt);                                   // state machines (fsm.*) that step by themselves
+    slowFrame.mark("clock..fsm");
     // Per-script CPU time this frame, smoothed for the panel.
     for (const auto& [source, total] : m_vm->cpuTimes()) {
         const double ms = (total - m_cpuLast[source]) * 1000.0;
@@ -2078,7 +2151,26 @@ void ScriptModule::update(const UpdateContext& ctx) {
                     vv[i].uv = b.look == script_net::BodySpawn::Hidden ? glm::vec2(0.6f, 0.25f) : glm::vec2(0.4f, b.cloudy);
         }
     }
-    if (m_rigidBreakables) m_rigidBreakables->appendMeshes(v, idx, gv, gidx);
+    if (m_rigidBreakables) {
+        // Each list only when it changed (see m_pieces): the triangles are a soup, the indices just count up.
+        const std::vector<Vertex>* lists[4] = {};
+        const unsigned dirty = m_rigidBreakables->meshLists(lists[0], lists[1], lists[3], lists[2]); // held, loose, rest, glass
+        static std::vector<uint32_t> count;
+        static_assert(ScriptBreakables::kHeldBit == 1u && ScriptBreakables::kLooseBit == 2u && ScriptBreakables::kGlassBit == 4u &&
+                      ScriptBreakables::kRestBit == 8u);
+        for (unsigned l = 0; l < 4; ++l) {
+            if (!(dirty & (1u << l)) || !lists[l]) continue;
+            const std::vector<Vertex>& list = *lists[l];
+            if (count.size() < list.size()) {
+                const size_t was = count.size();
+                count.resize(list.size());
+                std::iota(count.begin() + std::ptrdiff_t(was), count.end(), uint32_t(was));
+            }
+            const std::vector<uint32_t> idxs(count.begin(), count.begin() + std::ptrdiff_t(list.size()));
+            m_pieceIndices[l] = idxs.size();
+            if (!idxs.empty()) m_pieces[l]->upload(list, idxs);
+        }
+    }
 #endif
     m_batchIndices = idx.size();
     if (!idx.empty()) m_batch->upload(v, idx);
@@ -2090,6 +2182,8 @@ void ScriptModule::update(const UpdateContext& ctx) {
 
 void ScriptModule::render(const RenderContext& ctx) {
     if (m_batchIndices) m_batch->draw(ctx, glm::mat4(1.0f), 0.0f, 0.6f);
+    for (unsigned l : { 0u, 1u, 3u })
+        if (m_pieceIndices[l]) m_pieces[l]->draw(ctx, glm::mat4(1.0f), 0.0f, 0.6f);
     m_terrain->render(ctx);
     m_voxels->render(ctx);
     m_water->render(ctx);
@@ -2097,6 +2191,7 @@ void ScriptModule::render(const RenderContext& ctx) {
 
 void ScriptModule::renderTranslucent(const RenderContext& ctx) {
     if (m_glassIndices) m_glass->drawTranslucent(ctx, glm::mat4(1.0f), 0.05f);
+    if (m_pieceIndices[2]) m_pieces[2]->drawTranslucent(ctx, glm::mat4(1.0f), 0.05f);
     if (m_fxEffects) m_fxEffects->draw(ctx);
 }
 
@@ -2133,6 +2228,8 @@ void ScriptModule::renderOverDisplay(const RenderContext& ctx) {
 
 void ScriptModule::renderShadow(const ShadowRenderContext& ctx) {
     if (m_batchIndices) m_batch->drawShadow(ctx, glm::mat4(1.0f));
+    for (unsigned l : { 0u, 1u, 3u })
+        if (m_pieceIndices[l]) m_pieces[l]->drawShadow(ctx, glm::mat4(1.0f));
     m_terrain->renderShadow(ctx);
     m_voxels->renderShadow(ctx);
 }
@@ -2405,6 +2502,7 @@ void ScriptModule::shutdown() {
     m_terrain.reset(); // before the physics world goes
     m_twod.reset();
     m_batch.reset();
+    for (auto& r : m_pieces) r.reset();
     m_glass.reset();
 }
 
