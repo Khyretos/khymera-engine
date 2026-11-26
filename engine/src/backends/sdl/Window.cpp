@@ -705,6 +705,7 @@ void Window::injectFileDrop(const std::string& path) {
     e.type = SDL_EVENT_DROP_FILE;
     e.drop.timestamp = SDL_GetTicksNS();
     e.drop.windowID = m_window ? SDL_GetWindowID(m_window) : 0;
+    SDL_GetMouseState(&e.drop.x, &e.drop.y); // let go where the pointer is, as a real drop
     m_injectedText.push_back(path); // SDL queues the pointer: kept here as the injected text is
     if (m_injectedText.size() > 32) m_injectedText.pop_front();
     e.drop.data = m_injectedText.back().c_str();

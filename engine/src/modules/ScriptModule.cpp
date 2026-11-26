@@ -259,7 +259,7 @@ void ScriptModule::init(Application& app) {
         const GameManifest manifest = currentProjectManifest(gameFolder());
         // Its own name on the window, not the program's ("Starter Game").
         if (!manifest.title.empty()) app.window().setTitle(manifest.title);
-        // "none" (the Blank kit, Kees 2026-11-25): no mood and no lights it did not add, only a plain even light.
+        // "none" (the Blank kit, Kees 2026-11-25): no mood and no lights it did not add, only a plain sun and an even light that shade it.
         if (manifest.mood == "none") app.clearMood();
         else if (!manifest.mood.empty()) {
             std::string why;

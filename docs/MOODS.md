@@ -26,8 +26,10 @@ dusk ([EDITOR.md](EDITOR.md)).
 
 A Lua game run from the launcher names its mood in `game.json` (`"mood": "studio"`).
 `"mood": "none"` (what the **Blank** starter kit writes) means no mood at all: no
-sky, sun, fill light, fog or colour look, only a plain even light so what you
-place still shows, and no Mood or Sun rows in the editor's scene tree. Add one
+sky, fill light, fog or colour look. A plain white sun and a soft even light
+still shade what you place, so it looks the same in Play as in the editor and
+never flat. The scene tree shows no Mood or Sun row for them, because they are
+not things of the scene (like Godot's preview sun). Add one
 later with `mood.set` or the editor's Look view. Such a game's window and title
 screen also show its own `title` and `description`, not those of the program
 that runs it.

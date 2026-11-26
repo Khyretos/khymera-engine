@@ -698,13 +698,25 @@ orange cube, a blue sphere, a green capsule, a yellow cylinder, a red triangle, 
 
 A game that never sets its camera (a new Blank project) looks through a **+ Add > Camera** when there is one, or else
 frames everything in the scene, so **Play** shows what you made. A game with no light at all (mood "none", no lamps)
-that has shapes gets a stand-in sun with shadows; it goes away as soon as the game has a light or a mood of its own.
+that has shapes gets a stand-in sun with shadows; it goes away as soon as the game has a light or a mood of its own. A
+game on mood "none" (the Blank kit) gets a plain white sun and an even light, so a shape's sides are shaded in Play too;
+it is not listed in the scene tree, and setting a mood replaces it (docs/MOODS.md).
 
 ### Dropping files on the editor
 
 Drag files from the file manager onto the editor window: each is copied into `assets/` (models, textures, sounds in
 their folders), gets its id (`.meta` beside it), and the status bar says where it went. A file whose name is already
-taken waits in the **Import** window, where you rename it or tick **Replace**.
+taken waits in the **Import** window, where you rename it or tick **Replace**. The Project panel opens to the new file
+and picks it. A model let go over the scene view is placed there too, on the ground (or the surface) under the pointer,
+as one dragged from the Project panel.
+
+### Right-click menus
+
+Everything has one, and every entry has its icon: the scene tree's rows and its empty space, the Project panel's files,
+folders (New Folder, New Script, Import Files, Show as Tiles, Open in File Manager, Copy Path) and its empty space (the
+same, for the game's folder), the Code view's text and line numbers (Cut, Copy, Paste, Select All) and its file tabs
+(Save, Close, Close Others, Show in Project Panel, Copy Path), and the Output lines. A greyed entry's tooltip says why
+it is greyed (Frame in View on the camera you look through, a sun or a mood: they have no place to fly to).
 
 ## Components (+ Add component)
 

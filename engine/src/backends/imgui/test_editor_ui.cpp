@@ -195,6 +195,7 @@ TEST(EditorUi, ThemesApplyLiveAndComeBackTheSame) {
         EXPECT_EQ(ui::colour(ui::Colour::Mist), ImGui::ColorConvertFloat4ToU32(s.Colors[ImGuiCol_Text])); // tokens follow the theme
         EXPECT_GE(contrast(text, window), 7.0);
         EXPECT_GE(contrast(hexOf(s.Colors[ImGuiCol_TextDisabled]), window), 4.5);
+        EXPECT_EQ(s.Colors[ImGuiCol_PopupBg].w, 1.0f) << "menus are solid: nothing shows through them";
         // Text on everything ImGui fills behind it (see-through fills are laid over the panel).
         for (ImGuiCol fill : { ImGuiCol_PopupBg, ImGuiCol_FrameBg, ImGuiCol_FrameBgHovered, ImGuiCol_FrameBgActive, ImGuiCol_TitleBg, ImGuiCol_TitleBgActive,
                                ImGuiCol_MenuBarBg, ImGuiCol_Button, ImGuiCol_ButtonHovered, ImGuiCol_ButtonActive, ImGuiCol_Header, ImGuiCol_HeaderHovered,

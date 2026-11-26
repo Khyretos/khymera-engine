@@ -277,7 +277,9 @@ void applyTheme() {
     c[ImGuiCol_TextDisabled] = rgba(muted);
     c[ImGuiCol_WindowBg] = rgba(plum, 0.97f);
     c[ImGuiCol_ChildBg] = rgba(plum, 0.0f);
-    c[ImGuiCol_PopupBg] = rgba(l.popup, 0.98f);
+    // Solid (b55 sweep: the log showed through the right-click menus). The UI blends in linear light, where 2% of white
+    // text under a dark menu comes out as a readable grey, so a menu's fill is never see-through at all.
+    c[ImGuiCol_PopupBg] = rgba(l.popup);
     // R6 (Kees 2026-11-25: "screens look bland"): panel edges and lines that read as edges, not as a faint tint.
     c[ImGuiCol_Border] = l.bevel ? rgba(0x808080) : rgba(violet, 0.9f);
     c[ImGuiCol_BorderShadow] = l.bevel ? rgba(0xffffff) : rgba(night, 0.0f); // drawn one pixel down and right of the border

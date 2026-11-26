@@ -695,11 +695,16 @@ void Application::clearMood() {
     m_lighting.grade = plain.grade;
     m_lighting.lut = nullptr;
     m_lighting.exposure = 1.0f;
-    m_lighting.lights[0].enabled = false;
+    // A plain white sun from above and to the side, and a soft even light under it: shapes show their sides in Play as
+    // they do in the editor (Kees 2026-11-25: "Play is flat grey"), with no sky, fog or colour look.
+    m_lighting.lights[0] = plain.lights[0];
+    m_lighting.lights[0].color = glm::vec3(1.0f);
+    m_lighting.lights[0].intensity = 0.85f;
+    m_lighting.plainSun = true;
     m_lighting.lights[1].enabled = false;
-    m_lighting.ambientColor = glm::vec3(0.55f);
+    m_lighting.ambientColor = glm::vec3(0.35f);
     *m_mood = Mood{};
-    log::get("Application")->info("no mood: a plain even light (game.json \"mood\": \"none\")");
+    log::get("Application")->info("no mood: a plain white sun and an even light (game.json \"mood\": \"none\")");
 }
 
 bool Application::pickMood(const std::string& nameOrPath, std::string* error) {
@@ -717,6 +722,7 @@ bool Application::loadMoodFor(const std::string& nameOrPath, MoodAsker from, std
         return false;
     }
     mood->applyTo(m_lighting);
+    m_lighting.plainSun = false; // the mood's own sun from now on
     *m_mood = std::move(*mood);
     log::get("Application")->info("mood '{}' ({})", m_mood->name, m_mood->file.generic_string());
     return true;
@@ -725,6 +731,7 @@ bool Application::loadMoodFor(const std::string& nameOrPath, MoodAsker from, std
 void Application::setMoodValues(const Mood& mood) {
     *m_mood = mood;
     m_mood->applyTo(m_lighting);
+    m_lighting.plainSun = false;
 }
 
 

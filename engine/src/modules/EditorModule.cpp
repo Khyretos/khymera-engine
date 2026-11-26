@@ -941,7 +941,7 @@ void EditorModule::onInput(const InputEvent& e) {
         else setOpen(!m_open);
     }
     // A file dropped on the window while the editor is open: imported into the game (task 66, EditorImportUi.cpp).
-    if (m_open && e.type == EventType::FileDropped) queueImport(e.text, true);
+    if (m_open && e.type == EventType::FileDropped) queueImport(e.text, true, glm::vec2(e.x, e.y));
 }
 
 std::string EditorModule::rowTitle(const Item& item, const Mood& mood) {
@@ -992,7 +992,7 @@ void EditorModule::buildOutline(std::vector<Item>& out, size_t* modelsAt) const 
     if (!app.mood().name.empty()) out.push_back({ Item::Kind::Look, 0, rowTitle({ Item::Kind::Look, 0, {} }, app.mood()) });
     const Lighting& l = app.lighting();
     for (int i = 0; i < Lighting::kMaxLights; ++i)
-        if (l.lights[size_t(i)].enabled)
+        if (l.lights[size_t(i)].enabled && !(i == 0 && l.plainSun)) // the Blank kit's plain sun is no thing of the scene
             out.push_back({ Item::Kind::Light, uint32_t(i), (i == 0 && l.lights[0].isDirectional ? std::string("Sun") : "Light " + std::to_string(i)) });
     for (size_t i = 0; i < l.manyLights.size(); ++i)
         if (l.manyLights[i].enabled) out.push_back({ Item::Kind::Light, uint32_t(Lighting::kMaxLights + i), "Lamp " + std::to_string(i) });

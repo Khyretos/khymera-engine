@@ -318,6 +318,22 @@ bool EditorModule::selectionBounds(const Item& item, glm::vec3& lo, glm::vec3& h
     }
 }
 
+// Said on the greyed Frame in View (b55 sweep: greyed for the camera, the mood and the sun with no reason given).
+std::string EditorModule::whyNotFramed(const Item& item) const {
+    glm::vec3 lo, hi;
+    if (selectionBounds(item, lo, hi)) return std::string();
+    if (item.kind == Kind::Camera)
+        return "The scene view looks through this camera now, so there is nothing to fly to. Turn on Scene > Toggle Free Camera to see it "
+               "from outside, then frame it.";
+    if (item.kind == Kind::Light) {
+        Light* l = m_app ? lightOf(*m_app, item.id) : nullptr;
+        if (l && l->isDirectional)
+            return "A sun (directional light) has a direction but no place: it lights the whole scene from far away, so there is nothing to fly to.";
+    }
+    if (item.kind == Kind::Look) return "A mood (sky, sun, fog, colour) covers the whole scene and has no place in it, so there is nothing to fly to.";
+    return "It has no size or place in the scene to fly to (nothing is drawn for it yet).";
+}
+
 bool EditorModule::pickAt(float x, float y) {
     glm::mat4 view, proj;
     if (!viewMatrices(view, proj)) return false;

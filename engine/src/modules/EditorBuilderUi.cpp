@@ -798,15 +798,13 @@ void EditorModule::assetsView() {
 
 // ---- in the scene view: dropping an asset, and where it would land
 
-void EditorModule::builderOverlay(gui::DrawList dl, const glm::mat4& viewProj, const glm::vec4& rect) {
-    gui::Payload payload;
-    if (!gui::dragDropPayload(kAssetPayload, &payload)) return;
-    if (gui::mousePos().x < rect.x || gui::mousePos().y < rect.y || gui::mousePos().x >= rect.x + rect.z || gui::mousePos().y >= rect.y + rect.w) return;
+// Where something let go at `mouse` lands: on the surface under it (or the ground plane), snapped as the grid says.
+bool EditorModule::groundUnder(const glm::vec4& rect, glm::vec2 mouse, glm::vec3& at) {
+    if (rect.z < 1.0f || rect.w < 1.0f || mouse.x < rect.x || mouse.y < rect.y || mouse.x >= rect.x + rect.z || mouse.y >= rect.y + rect.w) return false;
     glm::mat4 view, proj;
-    if (!viewMatrices(view, proj)) return;
-    const glm::vec2 local((gui::mousePos().x - rect.x) / std::max(rect.z, 1.0f), (gui::mousePos().y - rect.y) / std::max(rect.w, 1.0f));
+    if (!viewMatrices(view, proj)) return false;
+    const glm::vec2 local((mouse.x - rect.x) / rect.z, (mouse.y - rect.y) / rect.w);
     const Ray ray = screenToRay(local, glm::vec2(1.0f), view, proj);
-    glm::vec3 at;
     if (!(m_prefs.surfaceSnap && surfaceHit(ray.origin, ray.direction, 0, at))) {
         const float t = rayPlaneY(ray, 0.0f);
         at = ray.at(t > 0.0f ? t : 8.0f);
@@ -815,6 +813,15 @@ void EditorModule::builderOverlay(gui::DrawList dl, const glm::mat4& viewProj, c
         at.x = snapTo(at.x, m_prefs.snapMove);
         at.z = snapTo(at.z, m_prefs.snapMove);
     }
+    return true;
+}
+
+void EditorModule::builderOverlay(gui::DrawList dl, const glm::mat4& viewProj, const glm::vec4& rect) {
+    m_overlayRect = rect; // a file dropped from the file manager lands by it too (EditorImportUi.cpp)
+    gui::Payload payload;
+    if (!gui::dragDropPayload(kAssetPayload, &payload)) return;
+    glm::vec3 at;
+    if (!groundUnder(rect, gui::mousePos(), at)) return;
     // Where it will land: a ring on the spot and its grid cell.
     glm::vec2 s;
     if (editor::projectPoint(viewProj, rect, at, s)) {

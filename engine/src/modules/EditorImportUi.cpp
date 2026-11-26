@@ -43,12 +43,18 @@ std::string EditorModule::importFolder() {
     return scripts ? scripts->projectFolder() : std::string();
 }
 
-void EditorModule::queueImport(const std::string& path, bool dropped) {
+void EditorModule::queueImport(const std::string& path, bool dropped, glm::vec2 at) {
     std::lock_guard<std::mutex> lock(m_importMutex);
-    (dropped ? m_dropInbox : m_importInbox).push_back(path);
+    if (!dropped) {
+        m_importInbox.push_back(path);
+        return;
+    }
+    m_dropInbox.push_back(path);
+    m_dropAt.push_back(at);
 }
 
-bool EditorModule::importNow(const std::string& path, const std::string& name, bool overwrite, std::string* message) {
+bool EditorModule::importNow(const std::string& path, const std::string& name, bool overwrite, std::string* message, std::string* whereOut,
+                             bool* model) {
     auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
     const std::string game = importFolder();
     assetimport::Options o;
@@ -75,6 +81,8 @@ bool EditorModule::importNow(const std::string& path, const std::string& name, b
                   p.copies.size() > 1 ? (" with " + std::to_string(p.copies.size() - 1) + " file(s) it needs").c_str() : "", p.replaces ? " (replaced)" : "",
                   idText.c_str());
     if (message) *message = text;
+    if (whereOut) *whereOut = where;
+    if (model) *model = p.kind == assetimport::Kind::Model;
     ++m_projectFilesSerial;
     log::get(this->name())->info("{}", text);
     if (p.kind == assetimport::Kind::Model && scripts) {
@@ -104,16 +112,26 @@ void EditorModule::importWindow() {
         if (!m_dropInbox.empty()) {
             int done = 0;
             std::string last;
-            for (const std::string& path : m_dropInbox) {
-                std::string msg;
-                if (importNow(path, fs::path(path).stem().string(), false, &msg)) {
+            for (size_t i = 0; i < m_dropInbox.size(); ++i) {
+                const std::string& path = m_dropInbox[i];
+                const glm::vec2 at = i < m_dropAt.size() ? m_dropAt[i] : glm::vec2(-1.0f);
+                std::string msg, where;
+                bool model = false;
+                if (importNow(path, fs::path(path).stem().string(), false, &msg, &where, &model)) {
                     ++done;
                     last = msg;
+                    // Seen at once (Kees 2026-11-25: drop a file, it is in the project): the Project panel opens to it and the
+                    // Inspector shows it. A model let go over the scene view lands there, as one dragged from the Project panel.
+                    revealFile((fs::path(importFolder()) / where).string());
+                    glm::vec3 spot;
+                    if (model && at.x >= 0.0f && groundUnder(m_overlayRect, at, spot) && placeAsset(where, spot))
+                        last += ", and placed it where you let go";
                 } else {
                     m_importInbox.push_back(path);
                 }
             }
             m_dropInbox.clear();
+            m_dropAt.clear();
             if (done) {
                 m_status = done > 1 ? "Imported " + std::to_string(done) + " files into assets/ (the Project panel shows them). Last: " + last : last;
                 m_statusUntil = float(gui::time()) + 8.0f;
@@ -210,6 +228,21 @@ void EditorModule::importWindow() {
     gui::end();
     if (!m_importOpen) m_importRows.clear(); // closed with its x
     if (m_importRows.empty()) m_importRowsSized = 0;
+}
+
+} // namespace kke
+
+namespace kke {
+
+void EditorModule::revealFile(const std::string& path) {
+    fs::path dir = fs::path(path).parent_path();
+    const fs::path root = fileProjectRoot();
+    for (int guard = 0; guard < 16 && !dir.empty() && dir != root && dir != dir.parent_path(); ++guard, dir = dir.parent_path())
+        m_openFileFolders.insert(dir.string());
+    m_fileSelected = path;
+    m_fileFolder = fs::path(path).parent_path().string();
+    m_fileScrollDir = 1; // brought into view
+    inspectFile(path);
 }
 
 } // namespace kke

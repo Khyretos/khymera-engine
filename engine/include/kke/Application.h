@@ -283,6 +283,10 @@ struct Lighting {
     LightPortals portals;
     Fog fog;
     ColorGrade grade;
+    // "mood": "none" (the Blank kit, Application::clearMood): lights[0] is a plain white sun that only gives shapes their
+    // shading, so Play does not look flat (Kees 2026-11-25). It is no thing of the scene: the editor's tree shows no Sun
+    // row for it (like Godot's preview sun, which stands in until a scene has a light of its own). A mood clears it.
+    bool plainSun = false;
 
     Lighting() {
         // A sensible default so a demo that never touches lighting at
@@ -523,8 +527,8 @@ public:
     // on any game without editing it: setMood then keeps KKE_MOOD's mood
     // (true, nothing changes).
     bool setMood(const std::string& nameOrPath, std::string* error = nullptr);
-    // No mood at all (game.json "mood": "none", the Blank kit): no sky, sun, fill, fog or colour look, only a plain even
-    // light (Lighting::ambientColor) so what is placed still shows. KKE_MOOD, when set, still wins.
+    // No mood at all (game.json "mood": "none", the Blank kit): no sky, fill, fog or colour look; a plain white sun
+    // (Lighting::plainSun, no scene item) and a soft even light shade what is placed. KKE_MOOD, when set, still wins.
     void clearMood();
     // A tool's pick (the editor: its Lighting panel, KKE_EDITOR_LOOK, undo):
     // like setMood, but it switches even with KKE_MOOD set, since it is the

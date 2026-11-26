@@ -20,6 +20,9 @@
 #include "kke/EditorUi.h"
 #include "kke/Gui.h"
 #include "kke/ModelAsset.h"
+#include "kke/Platform.h"
+#include "kke/Window.h"
+#include "kke/Application.h"
 #include "kke/UiProbe.h"
 #include "kke/modules/ScriptModule.h"
 #include "kke/modules/ThumbnailModule.h"
@@ -222,6 +225,44 @@ void EditorModule::fileMenuItems(const std::string& path) {
         const fs::path rel = fs::relative(path, fileProjectRoot(), ec);
         gui::setClipboardText((ec || rel.empty() ? fs::path(path) : rel).generic_string().c_str());
     }
+}
+
+// A folder's right-click menu (b55 sweep: folders and the empty space had none). Every entry has its icon.
+void EditorModule::folderMenuItems(const std::string& dir) {
+    std::error_code ec;
+    const fs::path rel = fs::relative(dir, fileProjectRoot(), ec);
+    const std::string shown = ec || rel.empty() || rel == "." ? std::string("the game's folder") : rel.generic_string() + "/";
+    if (ui::menuItem(tb::FolderPlus, "New Folder...", nullptr, false, ("Make a folder inside " + shown + ".").c_str())) {
+        m_newFolder[0] = 0;
+        m_newFolderIn = dir;
+        m_newScriptProblem.clear();
+        m_filePopup = "newFolder";
+    }
+    if (ui::menuItem(tb::FilePlus, "New Script...", nullptr, false, "Make a Lua script in the game's scripts/ folder (every script there runs when the game starts) and open it.")) {
+        m_newScript[0] = 0;
+        m_newScriptProblem.clear();
+        m_filePopup = "newScript";
+    }
+    if (ui::menuItem(tb::Download, "Import Files...", nullptr, false,
+                     "Copy models, textures or sounds from this computer into the game: models go to assets/models, pictures to "
+                     "assets/textures, sounds to assets/sounds. Dropping files on the window does the same."))
+        m_app->window().openFileDialog({}, true, [this](const std::vector<std::string>& files) {
+            for (const std::string& f : files) queueImport(f);
+        });
+    gui::separator();
+    if (ui::menuItem(tb::LayoutGrid, "Show as Tiles", nullptr, false, "Show this folder's files as tiles, with pictures and models as themselves.")) {
+        m_fileTilesView = true;
+        m_fileFolder = dir;
+    }
+    if (ui::menuItem(tb::ExternalLink, "Open in File Manager", nullptr, false, "Open this folder in the computer's own file manager.")) {
+        std::string why;
+        if (!platform::openUrl(dir, &why)) {
+            m_status = "Couldn't open the folder: " + why;
+            m_statusUntil = float(gui::time()) + 6.0f;
+        }
+    }
+    if (ui::menuItem(tb::Copy, "Copy Path", nullptr, false, "Copies the folder's path inside the game (assets/models, ...), as scripts name it."))
+        gui::setClipboardText((ec || rel.empty() ? fs::path(dir) : rel).generic_string().c_str());
 }
 
 void EditorModule::inspectFile(const std::string& path) {

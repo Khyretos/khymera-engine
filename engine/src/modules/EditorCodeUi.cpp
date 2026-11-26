@@ -26,6 +26,7 @@
 #include "kke/EditorIcons.h"
 #include "kke/EditorUi.h"
 #include "kke/Log.h"
+#include "kke/Platform.h"
 #include "kke/RuntimeFolder.h"
 #include "kke/UiProbe.h"
 
@@ -69,6 +70,7 @@ struct CodeFile {
     int cursor = 0;      // where the typing cursor is (byte offset), as of the last frame
     int selFrom = 0, selTo = 0; // the selection (byte offsets, from <= to), as of the last frame: Ctrl+I and Ctrl+J use it
     int setCursor = -1;  // put it here next frame (after a completion)
+    int setSelFrom = -1; // ... with this much picked before it (the right-click menu's Select All), -1 = nothing
     bool refocus = false;// give the text box the keyboard next frame
     bool changedOnDisk = false;
     std::string error;
@@ -245,7 +247,8 @@ int editCallback(gui::TextEdit& data) {
     } else if (data.event == gui::InputTextFlags::CallbackAlways) {
         if (f->setCursor >= 0) {
             data.cursorPos = data.selectionStart = data.selectionEnd = std::min(f->setCursor, data.bufTextLen);
-            f->setCursor = -1;
+            if (f->setSelFrom >= 0) data.selectionStart = std::min(f->setSelFrom, data.bufTextLen);
+            f->setCursor = f->setSelFrom = -1;
         }
         if (gui::keyCtrl() && gui::isKeyPressed(kke::Key::Space, false)) {
             size_t start = 0;
@@ -1002,6 +1005,51 @@ uint32_t codeBackground() {
     return gui::toU32(glm::vec4(n.x * 0.55f, n.y * 0.55f, n.z * 0.55f, 1.0f));
 }
 
+namespace {
+
+// Cut, Copy, Paste and Select All by right-click, as in other code editors. The text box keeps its own copy of the text
+// while it has the keyboard, so it lets go first and takes the changed text when it gets the keyboard back (code.type).
+void codeTextMenu(CodeFile& f) {
+    if (!gui::beginPopup("codeMenu")) return;
+    ui::pushFont(ui::font(ui::Font::Ui));
+    const size_t from = std::min(size_t(std::max(f.selFrom, 0)), f.text.size());
+    const size_t to = std::clamp(size_t(std::max(f.selTo, 0)), from, f.text.size());
+    const bool picked = to > from;
+    auto replace = [&](const std::string& with) {
+        gui::releaseTextBox();
+        f.text.replace(from, to - from, with);
+        f.cursor = f.setCursor = int(from + with.size());
+        f.refocus = true;
+        f.touched();
+    };
+    gui::beginDisabled(!picked || f.readOnly);
+    if (ui::menuItem(tb::Cut, "Cut", "Ctrl+X", false, "Copies the picked text and takes it out.")) {
+        gui::setClipboardText(f.text.substr(from, to - from).c_str());
+        replace(std::string());
+    }
+    gui::endDisabled();
+    gui::beginDisabled(!picked);
+    if (ui::menuItem(tb::Copy, "Copy", "Ctrl+C", false, "Copies the picked text.")) gui::setClipboardText(f.text.substr(from, to - from).c_str());
+    gui::endDisabled();
+    const std::string clip = platform::clipboardText();
+    gui::beginDisabled(clip.empty() || f.readOnly);
+    if (ui::menuItem(tb::Clipboard, "Paste", "Ctrl+V", false, f.readOnly ? "This file is the engine's own code: read here, not changed."
+                                                                         : "Puts the copied text at the cursor (over the picked text, if any)."))
+        replace(clip);
+    gui::endDisabled();
+    gui::separator();
+    if (ui::menuItem(tb::SelectAll, "Select All", "Ctrl+A", false, "Picks the whole file's text.")) {
+        gui::releaseTextBox();
+        f.setSelFrom = 0;
+        f.cursor = f.setCursor = int(f.text.size());
+        f.refocus = true;
+    }
+    gui::popFont();
+    gui::endPopup();
+}
+
+} // namespace
+
 void EditorModule::codeTabs() {
     CodeState& c = code();
     if (c.files.empty()) return; // the page under the strip says how to open one
@@ -1019,6 +1067,41 @@ void EditorModule::codeTabs() {
         }
         ui::hasTip(); // the file's path, just below
         if (gui::isItemHovered()) gui::setTooltip("%s%s", f.path.c_str(), f.dirty() ? "\nNot saved: Ctrl+S saves it." : "");
+        // The tab's right-click menu (b55 sweep: the code editor had none), with an icon on every entry.
+        if (gui::beginPopupContextItem("tabMenu")) {
+            gui::beginDisabled(f.readOnly);
+            if (ui::menuItem(tb::DeviceFloppy, "Save", "Ctrl+S", false, "Write this file's text to the game's folder.")) {
+                c.current = i;
+                saveCode();
+            }
+            gui::endDisabled();
+            if (ui::menuItem(tb::X, "Close", nullptr, false, "Close this tab. Asks first when it has unsaved changes.")) open = false;
+            gui::beginDisabled(c.files.size() < 2);
+            if (ui::menuItem(tb::Copy, "Close Others", nullptr, false, "Close every other tab that has no unsaved changes; those with changes stay open.")) {
+                const std::string keep = f.path;
+                for (size_t k = c.files.size(); k-- > 0;)
+                    if (c.files[k].path != keep && !c.files[k].dirty()) {
+                        if (c.files[k].server >= 0) c.servers[c.files[k].server].close(c.files[k].path);
+                        c.files.erase(c.files.begin() + std::ptrdiff_t(k));
+                    }
+                c.current = 0;
+                for (size_t k = 0; k < c.files.size(); ++k)
+                    if (c.files[k].path == keep) c.current = int(k);
+                c.pendingFocus = c.current;
+                gui::endDisabled();
+                gui::endPopup();
+                break; // the tabs changed under the loop
+            }
+            gui::endDisabled();
+            gui::separator();
+            if (ui::menuItem(tb::Files, "Show in Project Panel", nullptr, false, "Pick this file in the Project panel, its folders opened.")) revealFile(f.path);
+            if (ui::menuItem(tb::Clipboard, "Copy Path", nullptr, false, "Copies the file's path inside the game (scripts/...), as scripts name it.")) {
+                std::error_code ec;
+                const fs::path rel = fs::relative(f.path, fileProjectRoot(), ec);
+                gui::setClipboardText((ec || rel.empty() || rel.native()[0] == '.' ? fs::path(f.path) : rel).generic_string().c_str());
+            }
+            gui::endPopup();
+        }
         if (!open) {
             if (f.dirty()) c.askClose = i;
             else {
@@ -1181,6 +1264,11 @@ void EditorModule::codePage() {
     gui::popStyleColor(3);
     const bool textHovered = gui::isItemHovered(gui::HoveredFlags::ForTooltip);
     const bool textActive = gui::isItemActive();
+    // The text's and the line numbers' right-click menu (b55 sweep: no Cut, Copy or Paste by right-click).
+    const bool overGutter = gui::isMouseHoveringRect(glm::vec2(top.x, top.y), glm::vec2(top.x + gutter, top.y + avail.y)) &&
+                            gui::isWindowHovered(gui::HoveredFlags::ChildWindows);
+    if ((textHovered || overGutter) && gui::isMouseClicked(kke::MouseButton::Right)) gui::openPopup("codeMenu");
+    codeTextMenu(f);
     ensureLines(f); // the frame's typing changed the lines
     // G49 (lessons click-through): Ctrl+A then Delete left `count` at the old line count, and drawing line 2 of an empty
     // text threw out of renderUi, so the editor page and the panels went and the text stayed unsaved.

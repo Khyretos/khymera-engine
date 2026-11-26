@@ -204,7 +204,9 @@ public:
     bool setCodeText(const std::string& path, const std::string& text);
     // Import a file into the game's assets/ (task 66): it joins the Import window's list (EditorImportUi.cpp). Any thread.
     // dropped: a file dropped on the window from the file manager is copied at once (the Import window only when it can't).
-    void queueImport(const std::string& path, bool dropped = false);
+    // A file to import: from the Import button's dialog, or `dropped` on the window from the file manager at `at` (window
+    // points; a model dropped on the scene view is placed there).
+    void queueImport(const std::string& path, bool dropped = false, glm::vec2 at = glm::vec2(-1.0f));
     // The shell's commands (palette, menus, shortcuts, editor.command in Lua).
     const editor::Commands& commands() const { return m_commands; }
     // Runs a shell command by its id (as the palette does); false for an unknown id.
@@ -259,6 +261,7 @@ public:
     bool topView();
     // The selection's box in the world (lights: a metre around them); false for things with no place.
     bool selectionBounds(const Item& item, glm::vec3& lo, glm::vec3& hi) const;
+    std::string whyNotFramed(const Item& item) const; // why Frame in View is greyed for it, in plain words ("" = it can be)
 
     // The node graph view (phase 3, docs/EDITOR.md "The node graph view").
     // Opens every graph of a file (the first one shows; the picker has the
@@ -493,6 +496,7 @@ private:
     void fileMenuItems(const std::string& path);      // the right-click menu for the file's kind
     void fileTiles(const std::string& root, const std::vector<std::pair<std::string, bool>>& entries); // a folder as tiles
     void inspectFile(const std::string& path);        // the Inspector shows this file
+    void folderMenuItems(const std::string& dir);     // a right-click on a folder, or on the Project panel's empty space (the game's folder)
     bool fileInspector();                             // the Inspector on a file; false when none is picked
     std::string fileProjectRoot() const; // the open project's folder (KKE_PROJECT_DIR, else the game's)
     // The scenes (EditorScenesUi.cpp): File > New / Open / Save Scene, the scene's name in the menu bar and title.
@@ -832,6 +836,9 @@ private:
     bool m_openAtStart = false; // KKE_EDITOR=1: open on the first frame, after every init (a demo panel hides the developer UI in its own init)
     char m_layoutName[48] = {};
     char m_newScript[64] = {};       // the Project panel's New script: its name
+    char m_newFolder[64] = {};       // the Project panel's New Folder: its name
+    std::string m_newFolderIn;       // ... and the folder it goes in
+    std::string m_filePopup;         // a popup a right-click menu asked for, opened by the panel next frame ("newScript", "newFolder")
     std::string m_newScriptProblem;  // why it could not be made
     char m_kitTitle[64] = {};        // File > Export as Starter Kit: its name
     char m_kitDescription[256] = {}; // and what it starts a game with
@@ -1120,6 +1127,10 @@ private:
     std::vector<std::string> m_importInbox;
     uint32_t m_projectFilesSerial = 0;    // + 1 when the editor writes files into the project: the Project panel reads them again
     std::vector<std::string> m_dropInbox; // files dropped from the file manager: imported straight away
+    std::vector<glm::vec2> m_dropAt;      // where each was let go (window points; -1 = not known)
+    glm::vec4 m_overlayRect{0.0f};        // the scene view's rectangle in the last frame (x, y, w, h), for a drop from outside
+    bool groundUnder(const glm::vec4& rect, glm::vec2 mouse, glm::vec3& at); // where a drop at `mouse` lands in the scene
+    void revealFile(const std::string& path); // the Project panel opens its folders and picks it; the Inspector shows it
     std::mutex m_importMutex;
     bool m_importOpen = false;
     // Export (task 66, EditorExportUi.cpp): File > Export Game runs tools/packaging/export_game.py for one project and
@@ -1147,7 +1158,9 @@ private:
     void mediaWindows();
     MediaState& media() const;                     // the files waiting to be imported, with their options
     std::string importFolder();              // the game folder files are imported into (KKE_PROJECT_DIR, else the scripts' game)
-    bool importNow(const std::string& path, const std::string& name, bool overwrite, std::string* message);
+    // Copies a file into the game's assets/; `where` gets its path in the game's folder, `model` whether it is a model.
+    bool importNow(const std::string& path, const std::string& name, bool overwrite, std::string* message, std::string* where = nullptr,
+                   bool* model = nullptr);
     std::vector<int> m_assetGridItems;  // the pictures' catalog indices (m_assetRows without the pack rows)
     std::string m_assetGridFor;         // the filter they were made for
     std::vector<int> m_assetRows;       // catalog indices passing the filter

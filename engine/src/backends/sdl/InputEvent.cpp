@@ -102,6 +102,8 @@ bool toInputEvent(const SDL_Event& e, InputEvent& o) {
         if (!e.drop.data) return false;
         o.type = EventType::FileDropped;
         o.text = e.drop.data;
+        o.x = e.drop.x; // where it was let go, in the window (the editor places a model dropped on the scene there)
+        o.y = e.drop.y;
         return true;
     default: return false;
     }

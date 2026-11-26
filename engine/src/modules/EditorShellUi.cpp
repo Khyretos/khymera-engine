@@ -2895,9 +2895,10 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
                     setModelGroup(item->id, "");
             }
             if (item) {
-                glm::vec3 lo, hi;
-                gui::beginDisabled(!selectionBounds(*item, lo, hi));
-                if (ui::menuItem(tb::Target, "Frame in View", "F", false, "Pick it and fly the free camera to it so it fills the scene view.")) {
+                const std::string why = whyNotFramed(*item);
+                gui::beginDisabled(!why.empty());
+                if (ui::menuItem(tb::Target, "Frame in View", "F", false,
+                                 why.empty() ? "Pick it and fly the free camera to it so it fills the scene view." : ("Greyed: " + why).c_str())) {
                     m_selected = *item;
                     m_hasSelection = true;
                     m_tab = Tab::Scene;
@@ -3064,6 +3065,35 @@ void EditorModule::filesView() {
             ui::explain("Tile size", "How big each tile's picture is (in text lines, 3 to 12). Bigger shows more of a picture; smaller fits more files.");
         }
     }
+    if (!m_filePopup.empty()) { // asked for by a right-click menu: opened here, where its window is
+        gui::openPopup(m_filePopup.c_str());
+        m_filePopup.clear();
+    }
+    if (gui::beginPopup("newFolder")) {
+        gui::text("Folder name");
+        if (gui::isWindowAppearing()) gui::setKeyboardFocusHere();
+        gui::setNextItemWidth(gui::fontSize() * 14.0f);
+        const bool enter = gui::inputTextWithHint("##newFolderName", "levels", m_newFolder, sizeof m_newFolder, gui::InputTextFlags::EnterReturnsTrue);
+        ui::tip("Letters, digits, _ and -. Spaces become _.");
+        const std::string slug = projects::folderNameOf(m_newFolder);
+        const std::filesystem::path made = std::filesystem::path(m_newFolderIn.empty() ? root : m_newFolderIn) / slug;
+        if (!m_newScriptProblem.empty()) ui::message(ui::Colour::Bad, m_newScriptProblem.c_str());
+        gui::beginDisabled(slug.empty());
+        if ((ui::button(tb::Check, "Make", "Make the folder.") || enter) && !slug.empty()) {
+            std::error_code ec;
+            if (std::filesystem::exists(made, ec)) m_newScriptProblem = slug + " is already there. Pick another name.";
+            else if (!kke::isolation::makeFolders(made, ec)) m_newScriptProblem = "Couldn't make " + made.string() + ": " + ec.message();
+            else {
+                ++m_projectFilesSerial;
+                m_openFileFolders.insert(made.parent_path().string());
+                m_fileSelected = made.string();
+                log::get(name())->info("new folder: {}", made.string());
+                gui::closeCurrentPopup();
+            }
+        }
+        gui::endDisabled();
+        gui::endPopup();
+    }
     if (gui::beginPopup("newScript")) {
         gui::text("Script name");
         if (gui::isWindowAppearing()) gui::setKeyboardFocusHere();
@@ -3107,6 +3137,10 @@ void EditorModule::filesView() {
     }
     gui::separator();
     gui::beginChild("files");
+    if (gui::beginPopupContextWindow("filesBlank", gui::PopupFlags::MouseButtonRight | gui::PopupFlags::NoOpenOverItems)) {
+        folderMenuItems(root); // the empty space below the files: the game's folder
+        gui::endPopup();
+    }
     // The rows are drawn like the Scene tree's (Kees 2026-11-25: the arrows did not line up and the text and icons looked
     // smaller than the scene tree's): one height, the same slots for arrow, icon and name, the same font, one indent per
     // level. .meta files (the editor's own notes next to a file) are left out unless asked for.
@@ -3199,8 +3233,9 @@ void EditorModule::filesView() {
             dl.addText(iconFont, fs, glm::vec2(std::round(x + fs * kIconL + std::max(0.0f, (fs * kIconW - glyphW) * 0.5f)), midY - fs * 0.5f),
                        ui::iconColour(ui::colour(fileHue(f))), glyph.s);
             dl.addText(glm::vec2(x + fs * kTextL, midY - gui::textLineHeight() * 0.5f), gui::colorU32(gui::StyleColor::Text), f.name.c_str());
-            if (!f.folder && gui::beginPopupContextItem("file")) {
-                fileMenuItems(f.path);
+            if (gui::beginPopupContextItem("file")) {
+                if (f.folder) folderMenuItems(f.path);
+                else fileMenuItems(f.path);
                 gui::endPopup();
             }
             if (open) {
