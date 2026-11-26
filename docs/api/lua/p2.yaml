@@ -201,6 +201,17 @@ functions:
     doc: true on the frame it went down
   source: games/chaos_buddies/src/Versus.cpp:150
   stability: experimental
+- name: slide
+  tip: '"slide" while sliding, "slidejump" in the air after jumping out of a slide, else nil.'
+  doc: |
+    For player 2. A slide is a crouch pressed at sprint speed (the engine's Locomotion slide). Chaos Buddies' slide slaps read it (slap.lua).
+  params: []
+  returns:
+  - name: state
+    type: string
+    doc: '"slide", "slidejump" or nil'
+  source: games/chaos_buddies/src/Versus.cpp
+  stability: experimental
 - name: speedScale
   tip: How fast the second player moves (0.1 to 1 of normal); no argument just reads it.
   doc: |

@@ -2084,7 +2084,8 @@ void PlayerBody::animate(const kke::Locomotion& loco, kke::RigidWorld& world, fl
         const bool landing = cur == m_land && m_land && !m_land->isFinished() && loco.groundSpeed() < 1.0f;
         const bool jumping = cur == m_jump && m_jump && m_jump->time() < 0.2f;
         // Task 122d: under something low, the crouch walk (the crawl is made from it).
-        kke::AnimState* walk = m_crouchMove && std::max(m_wantCrouch, m_wantCrawl) > 0.5f ? m_crouchMove : m_move;
+        // CB 1.33: a slide poses on the crouch idle (slidePose).
+        kke::AnimState* walk = m_crouchMove && (std::max(m_wantCrouch, m_wantCrawl) > 0.5f || loco.sliding()) ? m_crouchMove : m_move;
         if (!landing && !jumping && cur != walk) play(walk, loco.landed() ? 0.12f : 0.3f);
         break;
     }
@@ -2094,7 +2095,7 @@ void PlayerBody::animate(const kke::Locomotion& loco, kke::RigidWorld& world, fl
     // threw the arms and legs into the sprint pose for a frame: the pose
     // pop detector's "arm flips" on stairs), and followed on a critically
     // damped spring (Holden's half-life form), so a stall on a step eases.
-    float speed = loco.groundSpeed();
+    float speed = loco.sliding() ? 0.0f : loco.groundSpeed(); // a slide doesn't step
     if (m_weight.fixes) {
         speed = std::min(speed, loco.commandedSpeed() * 1.1f + 0.05f);
         if (m_weight.speedHalfLife > 1e-4f && dt > 0.0f) {
@@ -2188,6 +2189,62 @@ void PlayerBody::lowerJumpArms(kke::Pose& pose, bool jumping, float dt) {
     }
 }
 
+void PlayerBody::aimBone(kke::Pose& pose, int bone, int child, const glm::vec3& dir, float w) const {
+    if (bone < 0 || child < 0 || w <= 0.0f || glm::length(dir) < 1e-4f) return;
+    const std::vector<glm::mat4> world = kke::poseToModel(m_rig, pose);
+    const glm::vec3 a(world[size_t(bone)][3]), b(world[size_t(child)][3]);
+    if (glm::length(b - a) < 1e-4f) return;
+    const glm::vec3 from = glm::normalize(b - a), to = glm::normalize(dir);
+    const float c = std::clamp(glm::dot(from, to), -1.0f, 1.0f);
+    glm::vec3 axis = glm::cross(from, to);
+    if (glm::length(axis) < 1e-5f) return; // already there (or straight opposite: leave it)
+    const glm::quat swing = glm::angleAxis(std::acos(c) * std::clamp(w, 0.0f, 1.0f), glm::normalize(axis));
+    const int parent = m_rig.bones[size_t(bone)].parent;
+    glm::quat pr(1.0f, 0.0f, 0.0f, 0.0f);
+    if (parent >= 0) {
+        const glm::mat3 m(world[size_t(parent)]);
+        pr = glm::quat_cast(glm::mat3(glm::normalize(m[0]), glm::normalize(m[1]), glm::normalize(m[2])));
+    }
+    pose[size_t(bone)].r = glm::normalize(glm::inverse(pr) * swing * pr * pose[size_t(bone)].r);
+}
+
+void PlayerBody::slidePose(kke::Pose& pose, bool sliding, const glm::vec3& facing, float dt) {
+    constexpr float kEase = 12.0f; // 1/s: in about 0.2 s
+    m_slideW += ((sliding ? 1.0f : 0.0f) - m_slideW) * std::min(1.0f, kEase * dt);
+    if (m_slideW < 0.01f || pose.size() != m_rig.bones.size()) return;
+    const float w = m_slideW;
+    // The body's forward, up and left in model space (the model's file may face either way).
+    const glm::mat3 toModel = glm::inverse(glm::mat3(m_models->transform(m_instance)));
+    const glm::vec3 up = glm::normalize(toModel * glm::vec3(0.0f, 1.0f, 0.0f));
+    const glm::vec3 fwd = glm::normalize(toModel * glm::vec3(facing.x, 0.0f, facing.z));
+    const glm::vec3 left = glm::normalize(glm::cross(up, fwd));
+    const int pelvis = boneNamed(m_rig, "pelvis");
+    // The hips down near the ground (the capsule is 0.9 m): about 0.45 of standing.
+    if (pelvis >= 0 && m_restPelvisY > 0.1f) {
+        const std::vector<glm::mat4> world = kke::poseToModel(m_rig, pose);
+        const float y = glm::dot(glm::vec3(world[size_t(pelvis)][3]), up);
+        const float drop = std::max(0.0f, y - m_restPelvisY * 0.45f) * w;
+        const int parent = m_rig.bones[size_t(pelvis)].parent;
+        glm::vec3 d = -up * drop;
+        if (parent >= 0) d = glm::inverse(glm::mat3(world[size_t(parent)])) * d;
+        pose[size_t(pelvis)].t += d;
+    }
+    // Leaning back 25 degrees, a little toward the left hip it slides on.
+    const int spine = boneNamed(m_rig, "spine_01"), neck = boneNamed(m_rig, "neck_01");
+    aimBone(pose, spine, neck, glm::normalize(up - fwd * 0.47f + left * 0.12f), w);
+    // The right leg out in front, nearly straight, the heel just off the ground.
+    aimBone(pose, boneNamed(m_rig, "thigh_r"), boneNamed(m_rig, "calf_r"), glm::normalize(fwd - up * 0.35f - left * 0.08f), w);
+    aimBone(pose, boneNamed(m_rig, "calf_r"), boneNamed(m_rig, "foot_r"), glm::normalize(fwd - up * 0.45f), w);
+    // The left leg folded under: knee forward and out to the side, the shin back along the ground.
+    aimBone(pose, boneNamed(m_rig, "thigh_l"), boneNamed(m_rig, "calf_l"), glm::normalize(fwd * 0.55f - up * 0.6f + left * 0.45f), w);
+    aimBone(pose, boneNamed(m_rig, "calf_l"), boneNamed(m_rig, "foot_l"), glm::normalize(-fwd * 0.8f - up * 0.35f + left * 0.2f), w);
+    // The left hand trails low beside the hip, the right arm reaches forward for balance.
+    aimBone(pose, boneNamed(m_rig, "upperarm_l"), boneNamed(m_rig, "lowerarm_l"), glm::normalize(-up * 0.8f + left * 0.45f - fwd * 0.3f), w);
+    aimBone(pose, boneNamed(m_rig, "lowerarm_l"), boneNamed(m_rig, "hand_l"), glm::normalize(-up * 0.7f + left * 0.2f + fwd * 0.2f), w);
+    aimBone(pose, boneNamed(m_rig, "upperarm_r"), boneNamed(m_rig, "lowerarm_r"), glm::normalize(fwd * 0.75f - up * 0.25f - left * 0.35f), w);
+    aimBone(pose, boneNamed(m_rig, "lowerarm_r"), boneNamed(m_rig, "hand_r"), glm::normalize(fwd * 0.9f + up * 0.1f - left * 0.1f), w);
+}
+
 void PlayerBody::pose(const kke::Locomotion& loco, kke::RigidWorld& world, kke::RigidWorld::CharacterId id, float dt) {
     std::vector<glm::mat4>* locals = m_models->boneLocals(m_instance);
     if (!locals) return;
@@ -2198,6 +2255,7 @@ void PlayerBody::pose(const kke::Locomotion& loco, kke::RigidWorld& world, kke::
     {
         const kke::AnimState* cur = m_player->layer(0).current();
         lowerJumpArms(pose, st == State::Air && cur && (cur == m_jump || cur == m_fall), dt);
+        slidePose(pose, loco.sliding(), loco.facing(), dt);
     }
     auto ground = [&world](const glm::vec3& from, glm::vec3& hit, glm::vec3& normal) {
         const kke::RigidWorld::RayHit h = world.raycast(from, glm::vec3(0, -1, 0), 1.2f);
@@ -2215,7 +2273,8 @@ void PlayerBody::pose(const kke::Locomotion& loco, kke::RigidWorld& world, kke::
     // still a step down them: the feet stay on the ground and with the stair gait.
     m_stairAirTime = st == State::Air ? m_stairAirTime + dt : 0.0f;
     const bool stairBriefAir = st == State::Air && m_stairWalkPrev && m_stairAirTime < 0.35f && world.characterVelocity(id).y < 0.5f && world.characterVelocity(id).y > -4.0f;
-    const bool groundOn = st == State::Ground || stairBriefAir || (st == State::Climb && progress > (realMantle ? 0.9f : 0.75f));
+    // Sliding (CB 1.33): the feet ride along with the body, not planted.
+    const bool groundOn = (st == State::Ground && m_slideW < 0.5f) || stairBriefAir || (st == State::Climb && progress > (realMantle ? 0.9f : 0.75f));
     const bool clipFeet = (st == State::Climb && realMantle) || (st == State::Hang && m_hang[m_hangKind].idle) || (st == State::Vault && m_vault);
     m_ik.feetOnGround(groundOn, !groundOn && clipFeet);
     // Hands on the top edge while going over it, unless a real clip does it.

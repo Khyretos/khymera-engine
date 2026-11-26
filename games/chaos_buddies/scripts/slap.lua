@@ -18,7 +18,14 @@
 --   - a miss (nobody and no crate in reach) throws you off balance: slowed
 --     for miss_slow_s and a stumble to the side.
 --   - a slap beats a gun: a slapped person can't fire for gun_block_s.
--- hook "CbSlap" gets a 7th argument {sweet, air} so the others can react.
+--   - a slide slap (slapping while you slide: crouch while sprinting) knocks
+--     out and pushes slide_push times harder along the slide, reaching
+--     slide_reach_m further; a slide-jump slap (jump out of the slide, slap
+--     in the air) is an air slap that pushes slidejump_push times harder.
+-- hook "CbSlap" gets a 7th argument {sweet, air, slide} so the others can react
+-- (slide: "slide" or "slidejump").
+
+local function slideOf(person) return person.slide and person.slide() or nil end
 
 local items = assert(cb.data("items"))
 local S = items.slap
@@ -45,17 +52,17 @@ local function airborne(person)
 end
 
 -- Anyone or any crate in reach in front?
-local function anyoneThere(person, from, dir)
+local function anyoneThere(person, from, dir, reach)
   local found = false
   local function check(p)
     local off = p - from
     local flat = Vec(off.x, 0, off.z)
-    if flat:length() < S.reach_m + 0.5 and flat:length() > 0.01 and flat:normalized():dot(dir) > 0.3 then found = true end
+    if flat:length() < reach + 0.5 and flat:length() > 0.01 and flat:normalized():dot(dir) > 0.3 then found = true end
   end
   shared.cb.each(function(other) if other.id ~= person.id then check(other.pos() + Vec(0, 1.1, 0)) end end)
   local r = shared.cb.rival and shared.cb.rival()
   if r then check(r.pos + Vec(0, 1.1, 0)) end
-  for _, c in ipairs(shared.cb.cratesNear(from, S.reach_m + 0.8)) do check(c.pos) end
+  for _, c in ipairs(shared.cb.cratesNear(from, reach + 0.8)) do check(c.pos) end
   return found
 end
 
@@ -71,23 +78,31 @@ local function slap(person, charge)
     local flat = look and Vec(look.x, 0, look.z) or nil
     if flat and flat:length() > 0.05 then dir = flat:normalized() end
   end
-  local air = airborne(person)
+  local slide = slideOf(person)
+  local air = airborne(person) or slide == "slidejump"
   if air then damage = damage * 2 end
-  local hitSomeone = anyoneThere(person, from, dir)
-  print(string.format("slap: %s, charge %.2f%s%s%s", person.id, k, sweet and ", sweet spot" or "", air and ", in the air" or "",
-    hitSomeone and "" or ", a miss"))
+  local reach = S.reach_m
+  if slide then
+    -- the push follows the slide (the way the body travels), and the slide carries the hand further
+    dir = person.facing()
+    reach = reach + (S.slide_reach_m or 0.6)
+    push = push * (slide == "slide" and (S.slide_push or 1.5) or (S.slidejump_push or 2.0))
+  end
+  local hitSomeone = anyoneThere(person, from, dir, reach)
+  print(string.format("slap: %s, charge %.2f%s%s%s%s", person.id, k, sweet and ", sweet spot" or "", air and ", in the air" or "",
+    slide == "slide" and ", a slide slap" or slide == "slidejump" and ", a slide-jump slap" or "", hitSomeone and "" or ", a miss"))
   person.strike({ "Punch_Jab", "Melee_Hook", "Punch_Cross" }, { rate = 1.4, face = dir })
   -- loose crates in front fly (build crates take the hit instead, crates.lua)
-  for _, c in ipairs(shared.cb.cratesNear(from, S.reach_m + 0.8)) do
+  for _, c in ipairs(shared.cb.cratesNear(from, reach + 0.8)) do
     local off = c.pos - from
     local flat = Vec(off.x, 0, off.z)
     if c.state == "rest" and flat:length() > 0.01 and flat:normalized():dot(dir) > 0.4 then
       shared.cb.push(c, (dir + Vec(0, 0.45, 0)):normalized() * push)
     end
   end
-  hook.Run("CbSlap", from, dir, push, damage, S.reach_m, person.id, { sweet = sweet, air = air })
+  hook.Run("CbSlap", from, dir, push, damage, reach, person.id, { sweet = sweet, air = air, slide = slide })
   if shared.cb.attack then shared.cb.attack(person.id) end -- a slap ends your spawn protection too
-  if not hitSomeone then
+  if not hitSomeone and not slide then -- (a slide carries on: no stumble)
     -- a miss: off balance, slowed and a stumble to the side the swing went
     local st = state[person.id]
     st.missUntil = kke.time() + (S.miss_slow_s or 0.5)

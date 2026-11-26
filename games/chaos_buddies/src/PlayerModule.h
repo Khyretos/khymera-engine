@@ -119,6 +119,9 @@ public:
     // body down (ragdoll.*) and keeps the feet under it (teleport).
     void setDown(bool down) { m_down = down; }
     bool down() const { return m_down; }
+    // CB 1.33, slide slaps: "slide" while sliding (kke::Locomotion::sliding), "slidejump" in
+    // the air after jumping out of a slide (until the feet are down again), else nullptr.
+    const char* slideState() const;
     // How high (world y) the edge the hands hold is; 0 when gripState() is nullptr.
     float gripEdge() const;
     glm::vec3 position() const;
@@ -160,6 +163,7 @@ private:
     kke::Application* m_app = nullptr;
     float m_speedScale = 1.0f; // player.speedScale (Chaos Buddies: carrying crates)
     bool m_down = false;       // setDown (Chaos Buddies: knocked out)
+    bool m_slideJumpAir = false; // jumped out of a slide, not landed yet (slideState)
     std::optional<glm::vec3> m_baseSpeeds; // walk, run, sprint before the scale
     kke::RigidBodyModule* m_rigid = nullptr;
     kke::InputModule* m_input = nullptr;
@@ -221,6 +225,7 @@ private:
     std::unique_ptr<Steps> m_steps;   // footsteps (playSteps)
     std::vector<glm::mat4> m_stepBones;
     bool m_steerSlow = false;
+    bool m_steerFast = false; // player.steer(dir, {fast = true}): sprinting
     bool m_captured = false;
     bool m_mouseFreed = false;         // player.freeMouse: a menu has the pointer
     bool m_recaptureAfterMenu = false; // the camera had the mouse before the menu

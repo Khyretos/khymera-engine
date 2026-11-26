@@ -89,8 +89,18 @@ float Locomotion::targetSpeed(const Input& in) const {
 }
 
 void Locomotion::enter(State s) {
+    if (s != State::Ground && m_sliding) endSlide();
     m_state = s;
     m_stateTime = 0.0f;
+}
+
+// The slide is over: the capsule goes back to its height where there is
+// room (else it stays low and the game's posture takes it from there).
+void Locomotion::endSlide() {
+    m_sliding = false;
+    m_slideCooldownLeft = m_settings.slideCooldown;
+    if (m_slideStandHeight > 0.0f) m_world.setCharacterHeight(m_id, m_slideStandHeight);
+    m_slideStandHeight = 0.0f;
 }
 
 // ---------------------------------------------------------------------------
@@ -208,6 +218,10 @@ Locomotion::Obstacle Locomotion::probe(const glm::vec3& direction, const Sensor&
 void Locomotion::update(const Input& in, float dt) {
     if (dt <= 0.0f) return;
     m_jumped = m_landed = false;
+    m_slideStarted = m_slideJumped = false;
+    const bool crouchPressed = in.crouch && !m_prevCrouch;
+    m_prevCrouch = in.crouch;
+    m_slideCooldownLeft = std::max(0.0f, m_slideCooldownLeft - dt);
     m_stateTime += dt;
     // Speed from how far the feet really moved: running into a wall is
     // standing still (the controller's velocity still says "running").
@@ -250,6 +264,7 @@ void Locomotion::update(const Input& in, float dt) {
         return;
     }
     const bool grounded = m_world.characterOnGround(m_id);
+    if (m_state == State::Ground && updateSlide(in, dt, grounded, crouchPressed)) return;
     if (m_state == State::Ground) updateGround(in, dt, grounded);
     else updateAir(in, dt, grounded);
 }
@@ -283,6 +298,8 @@ void Locomotion::teleport(const glm::vec3& feet) {
     m_shimmy = 0.0f;
     m_mantle.stop();
     m_vaultWarp.stop();
+    if (m_sliding) endSlide();
+    m_slideCooldownLeft = 0.0f;
     enter(State::Ground);
 }
 
@@ -346,6 +363,54 @@ bool Locomotion::tryTraversal(const Input& in, const Sensor& sensor, bool inAir)
         if (!m_world.capsuleFits(feetThere + glm::vec3(0, 0.02f, 0), m_settings.height, m_settings.radius)) return false;
     }
     startTraversal(o.kind == Obstacle::Kind::Vault ? State::Vault : State::Climb, o);
+    return true;
+}
+
+// Slide: true when it handled this frame. Starts on the crouch press at
+// sprint speed on the ground, slows by friction, ends on letting go of the
+// crouch, too slow, too long, a wall in the way or leaving the ground.
+bool Locomotion::updateSlide(const Input& in, float dt, bool grounded, bool crouchPressed) {
+    const Settings& s = m_settings;
+    if (!m_sliding) {
+        if (!crouchPressed || s.slideMinSpeed <= 0.0f || m_slideCooldownLeft > 0.0f || !grounded || m_buffer > 0.0f) return false;
+        if (m_speed < s.slideMinSpeed || m_measuredSpeed < s.slideMinSpeed * 0.8f) return false;
+        m_sliding = true;
+        m_slideStarted = true;
+        m_slideTime = 0.0f;
+        m_speed += s.slideBoost;
+        m_slideStandHeight = m_world.characterHeight(m_id);
+        if (s.slideHeight > 0.0f && s.slideHeight < m_slideStandHeight) m_world.setCharacterHeight(m_id, s.slideHeight);
+        else m_slideStandHeight = 0.0f;
+    }
+    // A slide jump: the slide's speed carries into the air.
+    if (m_buffer > 0.0f) {
+        endSlide();
+        jump(in);
+        m_slideJumped = true;
+        return true;
+    }
+    m_slideTime += dt;
+    m_speed = std::max(0.0f, m_speed - s.slideFriction * dt);
+    const bool blocked = m_slideTime > 0.15f && m_measuredSpeed < s.slideEndSpeed * 0.5f;
+    // Off the ground: a kerb's few centimetres keep it going, a drop ends it.
+    bool offGround = false;
+    if (!grounded) {
+        const glm::vec3 feet = m_world.characterPosition(m_id);
+        const RigidWorld::RayHit below = m_world.raycast(feet + glm::vec3(0, 0.05f, 0), glm::vec3(0, -1, 0), s.groundSnap + 0.05f);
+        offGround = !below.hit || below.normal.y <= 0.7f;
+    }
+    if (!in.crouch || offGround || m_speed < s.slideEndSpeed || m_slideTime >= s.slideMaxTime || blocked) {
+        endSlide();
+        if (blocked) m_speed = m_measuredSpeed;
+        return false; // the ground state takes over this frame (a crouch walk, or the fall)
+    }
+    // Steering bends the line a little.
+    const glm::vec3 wish = flat(in.move);
+    if (glm::length(wish) > 0.3f) m_moveDir = turnToward(m_moveDir, glm::normalize(wish), s.slideTurnRate * dt);
+    RigidWorld::CharacterInput ci;
+    ci.move = m_moveDir * m_speed;
+    m_world.setCharacterInput(m_id, ci);
+    m_facing = turnToward(m_facing, m_moveDir, 900.0f * dt);
     return true;
 }
 

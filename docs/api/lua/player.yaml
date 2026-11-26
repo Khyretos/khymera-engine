@@ -394,6 +394,17 @@ functions:
     doc: true when changed
   source: games/chaos_buddies/src/PlayerModule.cpp:1149
   stability: experimental
+- name: slide
+  tip: '"slide" while sliding, "slidejump" in the air after jumping out of a slide, else nil.'
+  doc: |
+    For the player. A slide is a crouch pressed at sprint speed (the engine's Locomotion slide). Chaos Buddies' slide slaps read it (slap.lua).
+  params: []
+  returns:
+  - name: state
+    type: string
+    doc: '"slide", "slidejump" or nil'
+  source: games/chaos_buddies/src/PlayerModule.cpp
+  stability: experimental
 - name: speedScale
   tip: How fast the player moves, as a factor of normal.
   doc: |
@@ -421,7 +432,7 @@ functions:
     optional: true
   - name: opts
     type: table
-    doc: '{slow = true} to walk slowly'
+    doc: '{slow = true} to walk slowly, {fast = true} to sprint'
     optional: true
   returns: []
   errors_seen:

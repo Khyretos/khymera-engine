@@ -538,7 +538,7 @@ void PlayerModule::registerLua() {
         m_onHeldSource = scripts->vm().currentSource();
         return 0;
     });
-    // player.steer(dir [, {slow = true}]): walks him that way while the stick is idle; player.steer(nil) stops.
+    // player.steer(dir [, {slow = true} | {fast = true}]): walks (or sprints) that way while the stick is idle; player.steer(nil) stops.
     vm.registerFunction("player", "steer", [this](lua_State* L) {
         if (lua_isnoneornil(L, 1)) {
             steer(std::nullopt);
@@ -551,6 +551,9 @@ void PlayerModule::registerLua() {
             lua_getfield(L, 2, "slow");
             slow = lua_toboolean(L, -1);
             lua_pop(L, 1);
+            m_steerFast = kke::ScriptVM::fieldBool(L, 2, "fast", false);
+        } else {
+            m_steerFast = false;
         }
         steer(dir, slow);
         return 0;
@@ -610,6 +613,14 @@ void PlayerModule::registerLua() {
         lua_pushstring(L, g);
         lua_pushnumber(L, lua_Number(gripEdge()));
         return 2;
+    });
+    // player.slide() -> "slide" | "slidejump" | nil: sliding (crouch while sprinting), or in the air
+    // after jumping out of a slide (CB 1.33, slide slaps).
+    vm.registerFunction("player", "slide", [this](lua_State* L) {
+        const char* s = slideState();
+        if (s) lua_pushstring(L, s);
+        else lua_pushnil(L);
+        return 1;
     });
     // player.down([on]) -> on: knocked out (no move, jump or climb input) while true.
     vm.registerFunction("player", "down", [this](lua_State* L) {
@@ -692,6 +703,12 @@ float PlayerModule::gripEdge() const {
     case kke::Locomotion::State::WallRun: return position().y + m_loco->settings().hangReach;
     default: return 0.0f;
     }
+}
+
+const char* PlayerModule::slideState() const {
+    if (!m_loco) return nullptr;
+    if (m_loco->sliding()) return "slide";
+    return m_slideJumpAir ? "slidejump" : nullptr;
 }
 
 glm::vec3 PlayerModule::facing() const { return m_loco ? m_loco->facing() : glm::vec3(0.0f, 0.0f, -1.0f); }
@@ -851,6 +868,7 @@ void PlayerModule::update(const kke::UpdateContext& ctx) {
     if (m_steer && glm::length(move) < 0.1f && glm::length(*m_steer) > 1e-3f) {
         li.move = *m_steer;
         li.slow = li.slow || m_steerSlow;
+        li.fast = li.fast || m_steerFast;
         if (m_sinceLook > m_steerCameraWait) {
             const float want = glm::degrees(std::atan2(m_steer->x, -m_steer->z));
             const float diff = std::remainder(want - m_rig.yaw, 360.0f);
@@ -984,6 +1002,8 @@ void PlayerModule::update(const kke::UpdateContext& ctx) {
     }
     if (m_mannequin) m_mannequin->setHoldView(m_rig.mode == kke::CameraRig::Mode::FirstPerson, m_loco->settings().walkSpeed, m_loco->settings().runSpeed); // the two-handed hold for the pace
     m_loco->update(li, dt);
+    if (m_loco->slideJumped()) m_slideJumpAir = true;
+    else if (m_loco->state() != kke::Locomotion::State::Air) m_slideJumpAir = false;
     if (m_strikeFaceLeft > 0.0f && !m_stance) {
         // A strike at the crosshair: the body turns to it at 720 degrees a second from where this turn had got
         // to (the walk turns the body to where it moves at 900 a second: kept from undoing it while it lasts).

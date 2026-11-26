@@ -1185,3 +1185,135 @@ TEST(LocomotionAls, WarpModeMantleEndsOnTheTop) {
     EXPECT_NEAR(c.feet().y, 1.0f, 0.06f);
     EXPECT_LT(c.feet().z, -1.2f);
 }
+
+// ---------------------------------------------------------------------------
+// Slide (crouch while sprinting; CB 1.33)
+// ---------------------------------------------------------------------------
+
+namespace {
+// Sprints `seconds` forward, then presses crouch (held from then on).
+Locomotion::Input sprintThenCrouch(Course& c, Locomotion& loco, float seconds) {
+    c.run(loco, forward(true), seconds);
+    Locomotion::Input in = forward(false);
+    in.crouch = true;
+    return in;
+}
+} // namespace
+
+TEST(LocomotionSlide, CrouchAtSprintSpeedSlidesLowAndSlowsDown) {
+    Course c;
+    c.spawn({ 0, 0.01f, 20.0f });
+    Locomotion loco(c.world, c.player);
+    Locomotion::Input in = sprintThenCrouch(c, loco, 1.5f);
+    ASSERT_GT(loco.groundSpeed(), 5.0f);
+    const float z0 = c.feet().z;
+    loco.update(in, kDt);
+    c.world.step(kDt);
+    EXPECT_TRUE(loco.sliding());
+    EXPECT_TRUE(loco.slideStarted());
+    EXPECT_EQ(loco.state(), Locomotion::State::Ground);
+    EXPECT_NEAR(c.world.characterHeight(c.player), loco.settings().slideHeight, 0.01f);
+    const float startSpeed = loco.commandedSpeed();
+    EXPECT_GT(startSpeed, loco.settings().sprintSpeed); // the push at the start
+    c.run(loco, in, 0.5f);
+    EXPECT_TRUE(loco.sliding());
+    EXPECT_FALSE(loco.slideStarted());
+    EXPECT_LT(loco.commandedSpeed(), startSpeed - 1.5f); // friction
+    EXPECT_GT(loco.slideProgress(), 0.3f);
+    int frames = 0;
+    while (loco.sliding() && frames++ < 200) {
+        loco.update(in, kDt);
+        c.world.step(kDt);
+    }
+    EXPECT_FALSE(loco.sliding());
+    EXPECT_LT(z0 - c.feet().z, 9.0f);
+    EXPECT_GT(z0 - c.feet().z, 3.5f); // slid a good way
+    // Crouch still held: a crouch walk after it, the capsule back to its height (room here).
+    c.run(loco, in, 0.6f);
+    EXPECT_NEAR(loco.commandedSpeed(), loco.settings().crouchSpeed, 0.2f);
+    EXPECT_NEAR(c.world.characterHeight(c.player), 1.8f, 0.05f);
+}
+
+TEST(LocomotionSlide, CrouchAtRunSpeedJustCrouches) {
+    Course c;
+    c.spawn({ 0, 0.01f, 20.0f });
+    Locomotion loco(c.world, c.player);
+    c.run(loco, forward(false), 1.5f);
+    Locomotion::Input in = forward(false);
+    in.crouch = true;
+    c.run(loco, in, 0.3f);
+    EXPECT_FALSE(loco.sliding());
+}
+
+TEST(LocomotionSlide, OffWhenSlideMinSpeedIsZero) {
+    Course c;
+    c.spawn({ 0, 0.01f, 20.0f });
+    Locomotion loco(c.world, c.player);
+    loco.settings().slideMinSpeed = 0.0f;
+    Locomotion::Input in = sprintThenCrouch(c, loco, 1.5f);
+    c.run(loco, in, 0.1f);
+    EXPECT_FALSE(loco.sliding());
+}
+
+TEST(LocomotionSlide, LettingGoOfCrouchEndsIt) {
+    Course c;
+    c.spawn({ 0, 0.01f, 20.0f });
+    Locomotion loco(c.world, c.player);
+    Locomotion::Input in = sprintThenCrouch(c, loco, 1.5f);
+    c.run(loco, in, 0.3f);
+    ASSERT_TRUE(loco.sliding());
+    c.run(loco, forward(false), kDt);
+    EXPECT_FALSE(loco.sliding());
+    EXPECT_NEAR(c.world.characterHeight(c.player), 1.8f, 0.05f);
+}
+
+TEST(LocomotionSlide, SlidesUnderALowBarAndStandsUpPastIt) {
+    Course c;
+    // A bar 1.1 m over the floor, 1 m deep, 3 m ahead of where the slide starts: too low to run under.
+    c.spawn({ 0, 0.01f, 20.0f });
+    Locomotion loco(c.world, c.player);
+    Locomotion::Input in = sprintThenCrouch(c, loco, 1.5f);
+    const float z0 = c.feet().z;
+    c.box({ 0, 1.1f + 0.25f, z0 - 3.5f }, { 3.0f, 0.25f, 0.5f });
+    float minZ = z0;
+    for (int i = 0; i < 120; ++i) {
+        loco.update(in, kDt);
+        c.world.step(kDt);
+        minZ = std::min(minZ, c.feet().z);
+        if (!loco.sliding()) break;
+    }
+    EXPECT_LT(minZ, z0 - 4.2f); // under and past it
+    c.run(loco, in, 0.5f);
+    EXPECT_NEAR(c.world.characterHeight(c.player), 1.8f, 0.05f);
+}
+
+TEST(LocomotionSlide, AWallEndsIt) {
+    Course c;
+    c.spawn({ 0, 0.01f, 20.0f });
+    Locomotion loco(c.world, c.player);
+    Locomotion::Input in = sprintThenCrouch(c, loco, 1.5f);
+    c.box({ 0, 1.5f, c.feet().z - 1.5f }, { 3.0f, 1.5f, 0.2f });
+    c.run(loco, in, 0.8f);
+    EXPECT_FALSE(loco.sliding());
+}
+
+TEST(LocomotionSlide, SlideJumpKeepsTheSpeed) {
+    Course c;
+    c.spawn({ 0, 0.01f, 20.0f });
+    Locomotion loco(c.world, c.player);
+    Locomotion::Input in = sprintThenCrouch(c, loco, 1.5f);
+    c.run(loco, in, 0.25f);
+    ASSERT_TRUE(loco.sliding());
+    Locomotion::Input go = in;
+    go.goUp = true;
+    loco.update(go, kDt);
+    EXPECT_TRUE(loco.jumped());
+    EXPECT_TRUE(loco.slideJumped());
+    EXPECT_FALSE(loco.sliding());
+    EXPECT_EQ(loco.state(), Locomotion::State::Air);
+    c.world.step(kDt);
+    const float z0 = c.feet().z;
+    c.run(loco, in, 0.3f);
+    EXPECT_GT((z0 - c.feet().z) / 0.3f, loco.settings().runSpeed); // faster than a run
+    EXPECT_NEAR(c.world.characterHeight(c.player), 1.8f, 0.05f);
+}

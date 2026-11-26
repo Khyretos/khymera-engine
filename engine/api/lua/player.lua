@@ -143,6 +143,10 @@ function player.reach(pos, opts) end
 ---@return boolean ok true when changed
 function player.skin(model) end
 
+--- For the player. A slide is a crouch pressed at sprint speed (the engine's Locomotion slide). Chaos Buddies' slide slaps read it (slap.lua).
+---@return string state "slide", "slidejump" or nil
+function player.slide() end
+
 --- Chaos Buddies slows a player down while carrying a crate; no argument only reads it.
 ---@param scale? number The factor
 ---@return number scale The factor now
@@ -150,7 +154,7 @@ function player.speedScale(scale) end
 
 --- For scripted walks and bots. dir must be finite.
 ---@param dir? Vec The way to walk (flat); nil stops
----@param opts? table {slow = true} to walk slowly
+---@param opts? table {slow = true} to walk slowly, {fast = true} to sprint
 function player.steer(dir, opts) end
 
 --- The hands are free to carry meanwhile.

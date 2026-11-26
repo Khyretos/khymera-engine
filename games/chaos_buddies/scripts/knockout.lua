@@ -92,16 +92,19 @@ hook.Add("Think", "cb.knockout", function()
   end
 end)
 
--- A slap released on the sweet spot, or any slap from the air, knocks you
--- out (slap.lua passes {sweet, air}; Kees's voice notes, TASKS 1.33).
+-- A slap released on the sweet spot, any slap from the air, and a slide or
+-- slide-jump slap knock you out (slap.lua passes {sweet, air, slide}; Kees's
+-- voice notes, TASKS 1.33).
 hook.Add("CbSlap", "cb.knockout.slap", function(from, dir, push, _, reach, who, how)
-  if not (how and (how.sweet or how.air)) then return end
+  if not (how and (how.sweet or how.air or how.slide)) then return end
   shared.cb.each(function(person)
     if person.id == who then return end
     local off = person.pos() + Vec(0, 1.1, 0) - from
     local flat = Vec(off.x, 0, off.z)
     if flat:length() < reach + 0.5 and flat:length() > 0.01 and flat:normalized():dot(dir) > 0.3 then
-      shared.cb.knockOut(person.id, from, push, how.sweet and "a sweet-spot slap" or "an air slap")
+      local what = how.slide == "slide" and "a slide slap" or how.slide == "slidejump" and "a slide-jump slap"
+        or how.sweet and "a sweet-spot slap" or "an air slap"
+      shared.cb.knockOut(person.id, from, push, what)
     end
   end)
 end)

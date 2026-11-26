@@ -618,6 +618,58 @@ if mode == "slap" then
   print("zz_proof.lua: slap proof")
   return
 end
+-- KKE_OPTION_PROOF=slide (TASKS 1.33): on the open field, you sprint at the
+-- parked rival, crouch into a slide and slap it while sliding (a slide slap:
+-- it is stunned); then again, jumping out of the slide and slapping in the
+-- air (a slide-jump slap). Camera from the side. Run it with the rival.
+if mode == "slide" then
+  local me = shared.cb and shared.cb.people and shared.cb.people.p1
+  if not (me and shared.cb.slapAs and shared.cb.rivalPark and player.crouch) then
+    print("zz_proof.lua: slide proof needs slap.lua, player.crouch and the rival (run it WITHOUT KKE_OPTION_RIVAL=0)")
+    return
+  end
+  local at, face = Vec(-10, 0, 12), Vec(1, 0, 0)
+  local t0, phase, mark, nextLog = kke.time(), 0, 0, 0
+  local function rivalDist()
+    local r = shared.cb.rival()
+    local d = r.pos - player.position()
+    return Vec(d.x, 0, d.z):length()
+  end
+  local function start(jump)
+    player.crouch(false)
+    player.teleport(at, face)
+    shared.cb.rivalPark(at + face * 11, face * -1, 30)
+    camera.hold(at + face * 7 + Vec(0, 1.6, 8), at + face * 7 + Vec(0, 0.8, 0), { blend = 0.3 })
+    player.steer(face, { fast = true })
+    print("proof slide: run " .. (jump and "2, slide jump" or "1, slide"))
+  end
+  hook.Add("Tick", "cb.proof.slide", function()
+    local now = kke.time() - t0
+    local slide = player.slide and player.slide()
+    if phase == 0 and now >= 10.5 then phase = 1; start(false)
+    elseif phase == 1 and rivalDist() < 4.2 then phase = 2; player.crouch(true)
+    elseif phase == 2 and slide == "slide" and rivalDist() < 2.3 then
+      phase = 3; mark = now; shared.cb.slapAs("p1", 0.2)
+    elseif phase == 3 and now > mark + 3.5 then phase = 4; start(true)
+    elseif phase == 4 and rivalDist() < 5.0 then phase = 5; player.crouch(true)
+    elseif phase == 5 and slide == "slide" then phase = 6; mark = now
+    elseif phase == 6 and now > mark + 0.12 then phase = 7; player.jump()
+    elseif phase == 7 and slide == "slidejump" and rivalDist() < 2.6 then
+      phase = 8; mark = now; shared.cb.slapAs("p1", 0.2)
+    elseif phase == 8 and now > mark + 3 then
+      phase = 9; player.steer(nil); player.crouch(false); print("proof slide: done")
+    end
+    if phase >= 1 and phase < 9 and kke.time() >= nextLog then
+      nextLog = kke.time() + 0.1
+      local p = player.position()
+      local r = shared.cb.rival()
+      print(string.format("proof slide: t %.2f phase %d slide %s feet %.2f %.2f %.2f rival %s %.2f m", now, phase, tostring(slide),
+        p.x, p.y, p.z, r.state, rivalDist()))
+    end
+  end)
+  print("zz_proof.lua: slide proof")
+  return
+end
 if mode == "knockout" then
   local t0, done, moved = kke.time(), false, false
   hook.Add("Tick", "cb.proof.knockout", function()

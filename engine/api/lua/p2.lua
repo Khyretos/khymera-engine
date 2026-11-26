@@ -72,6 +72,10 @@ function p2.position() end
 ---@return boolean pressed true on the frame it went down
 function p2.pressed(action) end
 
+--- For player 2. A slide is a crouch pressed at sprint speed (the engine's Locomotion slide). Chaos Buddies' slide slaps read it (slap.lua).
+---@return string state "slide", "slidejump" or nil
+function p2.slide() end
+
 --- Chaos Buddies slows a player down while carrying a crate.
 ---@param scale? number 0.1 to 1
 ---@return number scale The scale now

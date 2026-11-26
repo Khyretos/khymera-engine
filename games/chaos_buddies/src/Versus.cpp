@@ -209,6 +209,13 @@ void VersusModule::registerLua() {
         lua_pushnumber(L, lua_Number(m_p2->gripEdge()));
         return 2;
     });
+    // p2.slide() -> "slide" | "slidejump" | nil (as player.slide)
+    vm.registerFunction("p2", "slide", [this](lua_State* L) {
+        const char* s = m_p2->slideState();
+        if (s) lua_pushstring(L, s);
+        else lua_pushnil(L);
+        return 1;
+    });
     vm.registerFunction("p2", "loseGrip", [this](lua_State* L) {
         lua_pushboolean(L, m_p2->loseGrip());
         return 1;

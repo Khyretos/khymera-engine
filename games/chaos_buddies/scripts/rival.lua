@@ -550,8 +550,8 @@ hook.Add("CbSlap", "cb.rival", function(from, dir, push, _, reach, who, how)
   local off = pos + Vec(0, 1.1, 0) - from
   local flat = Vec(off.x, 0, off.z)
   if flat:length() < reach + 0.5 and flat:length() > 0.01 and flat:normalized():dot(dir) > 0.4 then
-    -- a sweet-spot or air slap stuns it like a knock-out (Kees's slap rules)
-    hit(push, from, push >= 7 or (how and (how.sweet or how.air)))
+    -- a sweet-spot, air or slide slap stuns it like a knock-out (Kees's slap rules)
+    hit(push, from, push >= 7 or (how and (how.sweet or how.air or how.slide)))
   end
 end)
 hook.Add("CbMelee", "cb.rival", function(from, dir, reach, _, push)

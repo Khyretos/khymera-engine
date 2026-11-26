@@ -378,6 +378,13 @@ private:
     kke::AnimState *m_move = nullptr, *m_jump = nullptr, *m_fall = nullptr, *m_land = nullptr;
     float m_airArms = 0.0f; // 0..1: how far the jump's arms are lowered (lowerJumpArms)
     void lowerJumpArms(kke::Pose& pose, bool jumping, float dt);
+    // CB 1.33: the slide (Locomotion::sliding): leaning back on the left hip, the right leg
+    // out straight in front, the left folded under, the left hand trailing near the ground and
+    // the right arm forward. Procedural, on the crouch idle; m_slideW eases it in and out.
+    float m_slideW = 0.0f;
+    void slidePose(kke::Pose& pose, bool sliding, const glm::vec3& facing, float dt);
+    // Turns `bone` so the line to `child` points along `dir` (model space), by `w` of the way.
+    void aimBone(kke::Pose& pose, int bone, int child, const glm::vec3& dir, float w) const;
     kke::AnimState *m_vaultStandIn = nullptr, *m_climbStandIn = nullptr, *m_vault = nullptr;
     kke::AnimState* m_vaultMirror = nullptr; // the vault on the other lead foot
     kke::AnimState* m_strike = nullptr;      // task 175: the swing playing on the arms' layer

@@ -242,6 +242,26 @@ tennis, the duel, the goblin horde and the pet do this.
   wall under a beam for the leap up. `KKE_DEMO_TRICKS=1 ./games/kke_demo` plays
   through all of them.
 
+## Slide (crouch while sprinting)
+
+On the ground at `slideMinSpeed` (5 m/s, near the sprint), pressing crouch
+starts a slide: a push of `slideBoost` at the start, then the speed drops by
+`slideFriction` (4 m/s^2) every second. It ends when the crouch is let go,
+below `slideEndSpeed`, after `slideMaxTime`, when it runs into something (the
+measured speed falls away) or when the ground drops away (a kerb's few
+centimetres keep it going). Steering bends the line at `slideTurnRate`
+(50 degrees a second), not more. The capsule goes down to `slideHeight`
+(0.9 m) for the slide, so it fits under a low bar, and back to its height
+after it where there is room. "Go up" during a slide jumps with the slide's
+speed (a slide jump). `slideMinSpeed = 0` turns the slide off.
+
+It is a Ground state (`sliding()`), so games that switch on `State` need no
+new case. The animation hooks are `sliding()`, `slideStarted()` (one frame),
+`slideJumped()` (one frame, with `jumped()`) and `slideTime()` /
+`slideProgress()`. Chaos Buddies poses it on the crouch idle with a few bone
+aims (the lead leg out, the other folded under) and reads it for its slide
+slaps. Tests: `LocomotionSlide.*` in `tests/test_locomotion.cpp`.
+
 ## Vault and climb (*Parkour ep3*, rhzwhJPb-jQ; *Ledge actions*)
 
 - The capsule becomes **kinematic** for the move (`RigidWorld::

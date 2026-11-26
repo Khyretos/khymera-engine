@@ -5,6 +5,7 @@
 
 #include <glm/glm.hpp>
 
+#include <algorithm>
 #include <cstdint>
 
 namespace kke {
@@ -59,6 +60,15 @@ namespace kke {
 //  - Hang vault: hanging from a wall too thin to stand on, "go up" pulls
 //    up and vaults over it, down to the floor on the far side (a Vault;
 //    hangVaulting() tells the animation).
+//  - Slide: crouching while running at sprint speed (Settings::slideMinSpeed)
+//    slides along the ground: a small push at the start, then friction
+//    slows it (slideFriction) until it is down to slideEndSpeed, the
+//    crouch is let go, it runs into something or slideMaxTime passes. The
+//    capsule goes down to slideHeight while it lasts (back up where there
+//    is room) and steering only bends the line a little (slideTurnRate).
+//    "Go up" during a slide jumps with the slide's speed (a slide jump).
+//    sliding(), slideStarted() and slideProgress() tell the animation; a
+//    Ground state, so games that switch on State need nothing new.
 //  - ALS mantling (Settings::traversal = TraversalStyle::Als,
 //    kke/Mantle.h, docs/LOCOMOTION_ALS.md): climbs onto a top follow the
 //    mantle clip's curve (low, high, or a falling catch from the air)
@@ -158,6 +168,15 @@ public:
         float wallRunLift = 2.0f;     // m/s up as it starts
         float wallJumpSpeed = 4.5f;   // m/s away from the wall (up: jumpSpeed * 0.85)
         float wallRunCooldown = 0.35f; // before the same wall catches you again
+        // Slide (crouch while sprinting). slideMinSpeed 0 turns it off.
+        float slideMinSpeed = 5.0f;   // m/s on the ground to start one
+        float slideBoost = 0.6f;      // m/s added as it starts
+        float slideFriction = 4.0f;   // m/s^2 it slows by
+        float slideEndSpeed = 1.8f;   // m/s: slower than this it ends (crouched)
+        float slideMaxTime = 1.4f;    // s, longest slide
+        float slideTurnRate = 50.0f;  // degrees per second of steering
+        float slideHeight = 0.9f;     // the capsule while sliding (m)
+        float slideCooldown = 0.5f;   // s before the next one
         // ALS mantling (TraversalStyle::Als).
         TraversalStyle traversal = TraversalStyle::Classic;
         std::shared_ptr<const MantleSet> mantles; // null = MantleSet::defaults()
@@ -251,6 +270,16 @@ public:
     float vaultClipTime() const { return m_vaultWarp.startTime() + traversalProgress() * m_vaultWarpLength; }
     // The warp that fits the vault clip to this obstacle.
     const MotionWarp& vaultWarp() const { return m_vaultWarp; }
+    // Sliding along the ground (crouched at sprint speed; state() is Ground).
+    bool sliding() const { return m_sliding; }
+    // A slide began this frame (one-frame event for animation and sound).
+    bool slideStarted() const { return m_slideStarted; }
+    // This jump was taken out of a slide (one frame, with jumped()).
+    bool slideJumped() const { return m_slideJumped; }
+    // How long the slide has lasted (s).
+    float slideTime() const { return m_sliding ? m_slideTime : 0.0f; }
+    // How far through the longest slide it is: 0..1 of Settings::slideMaxTime.
+    float slideProgress() const { return m_sliding ? std::clamp(m_slideTime / std::max(1e-3f, m_settings.slideMaxTime), 0.0f, 1.0f) : 0.0f; }
     // A ledge leap (or wall climb) in flight: from where to where (feet).
     glm::vec3 leapFrom() const { return m_start; }
     // Where the feet will be at the end of the leap.
@@ -271,6 +300,8 @@ public:
     static float angleBetween(float fromYaw, float toYaw);
 
 private:
+    // The slide (crouch at sprint speed): true when it handled this frame.
+    bool updateSlide(const Input& in, float dt, bool grounded, bool crouchPressed);
     // On the ground: speed, turning, crouch, jump (with coyote time), a wall climb, and stepping into a traversal.
     void updateGround(const Input& in, float dt, bool grounded);
     // In the air: steering, landing, and grabs (a vault, climb, hang or wall run).
@@ -371,6 +402,13 @@ private:
     // Ledge leap in flight (m_start -> m_hangFeet, then hang from m_hangEdge).
     glm::vec3 m_leapNormal{0.0f};
     bool m_wallClimb = false; // this leap runs up a wall from the ground
+    // Slide.
+    bool m_sliding = false, m_slideStarted = false, m_slideJumped = false;
+    bool m_prevCrouch = false;      // crouch last frame (a slide starts on the press)
+    float m_slideTime = 0.0f, m_slideCooldownLeft = 0.0f;
+    float m_slideStandHeight = 0.0f; // the capsule's height before the slide
+    // Ends the slide: the capsule back to its height where there is room, the cooldown starts.
+    void endSlide();
     bool m_hangVault = false; // this vault starts from a hang
 
     // ALS mantle in progress: the target kept relative to the body it
