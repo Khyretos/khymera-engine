@@ -405,3 +405,31 @@ TEST(TouchControls, TakesAsManyFingersAsTheScreenReports) {
         for (size_t j = 0; j < buttons.size(); ++j) EXPECT_EQ(r.map.held(buttons[j].second), j < i) << buttons[j].second << " after lifting " << buttons[i].second;
     }
 }
+
+// Kees 2026-11-26 (b42 on his phone): small buttons along the top for the item and the scene before and after, the
+// camera view and the demo's menu. Upright and on its side they stay on the screen and clear of the pause button
+// and of each other.
+TEST(TouchControls, TheSmallRowSitsAlongTheTopClearOfPauseAndEachOther) {
+    kke::InputMap m = characterMap();
+    for (const char* a : { "item.prev", "item.next", "scene.prev", "scene.next", "camera.toggle", "panel.toggle" }) m.defineAction({ a, a, "Demo" });
+    kke::TouchLayoutOptions o;
+    o.small = { "item.prev", "item.next", "scene.prev", "scene.next", "camera.toggle", "panel.toggle" };
+    TouchControls t;
+    t.setDefaults(TouchControls::autoLayout(m, o));
+    for (glm::vec2 size : { glm::vec2(1080, 2400), glm::vec2(2400, 1080) }) {
+        t.setScreen(size, { 0.0f, 0.0f, size.x, size.y });
+        std::vector<std::pair<glm::vec2, float>> top;
+        for (const TouchControl& c : t.layout()) {
+            const glm::vec2 p = t.centre(c);
+            const float rad = t.radius(c);
+            if (c.kind == TouchControl::Kind::Pause || (c.kind == TouchControl::Kind::Button && c.anchor.y == 0.0f)) top.emplace_back(p, rad);
+            if (c.kind == TouchControl::Kind::Look) continue;
+            EXPECT_GE(p.x - rad, -0.01f) << c.action;
+            EXPECT_LE(p.x + rad, size.x + 0.01f) << c.action;
+        }
+        ASSERT_EQ(top.size(), 7u) << "the pause button and six small ones";
+        for (size_t i = 0; i < top.size(); ++i)
+            for (size_t j = i + 1; j < top.size(); ++j)
+                EXPECT_GT(glm::length(top[i].first - top[j].first), top[i].second + top[j].second) << i << " and " << j << " overlap";
+    }
+}

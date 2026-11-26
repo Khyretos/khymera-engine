@@ -244,6 +244,8 @@ private:
     void applyTouchButtons();
     bool m_touchOwn = false;                // touchButtons() gave the list
     std::vector<std::string> m_touchShown;  // the list given to InputModule last
+    std::vector<std::string> m_touchSmall;  // the small top-row buttons given last (smallTouchButtons)
+    std::vector<std::string> smallTouchButtons() const; // the item and scene before and after, the camera view, the demo menu
     std::vector<std::string> m_touchNow;    // this frame's (scratch, no allocation once grown)
     std::vector<std::pair<std::string, std::string>> m_promptsNow; // this frame's shown prompts (scratch)
     std::vector<std::string> m_uses;        // uses()

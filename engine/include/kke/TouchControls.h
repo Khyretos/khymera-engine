@@ -55,6 +55,9 @@ struct TouchLayoutOptions {
     int maxButtons = 6;
     // These actions, in this order, instead of the guess.
     std::vector<std::string> buttons;
+    // Small buttons in a row along the top edge, left of the pause button (Kees 2026-11-26: the item before and
+    // after, the scene before and after, the camera view and the demo's menu without opening the whole menu).
+    std::vector<std::string> small;
 };
 
 // The on-screen controls: a stick, buttons and a drag to look.

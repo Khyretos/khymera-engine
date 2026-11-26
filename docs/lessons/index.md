@@ -406,11 +406,12 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [World Blueprint - graph, grid and 3D of one generated world, picked and edited together](editor/world-blueprint-three-panes.md) | technique | 174 | A generated world could be seen only as pieces in the scene or as a printed map; its room graph, its walls and its colliders and navmesh were never seen together, and nothing showed it being built stage by stage. |
 | [A UI that copies a row must rebuild what can change behind it](editor/rebuild-what-can-change-behind-a-copy.md) | method | 128 | The Inspector title kept the mood name from when the row was picked. |
 
-### ui (8)
+### ui (9)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
 | [A node's words under its shape need room in the row pitch](ui/a-circles-words-need-their-own-row-height.md) | fix | 209f | In the Game process window the labels of circles one above the other overlapped (collect 5 coin, area exit). |
+| [A demo menu folds away with the button that opened it; a phone gets small buttons too](ui/a-demo-menu-folds-away-under-a-finger.md) | fix | rule | Kees (b42 on his phone): the demo menu could not be closed (the pause menu's Demo settings put it in the keyboard state, and only ui.back left that), its rows were too small to hit, and upright it covered almost the whole screen. |
 | [A HUD word is a key, and a unit belongs inside its sentence](ui/a-hud-word-is-a-key-and-a-unit-is-part-of-its-sentence.md) | fix | rule | The showcase HUD showed Standing m/s 0.0 in Hebrew: English literals, and the unit apart from the number. |
 | [The demos' help panel stays small: under half the screen width](ui/help-panel-stays-small.md) | fix | 196 | The shared demo help bar took about 90% of the screen width; now it is 46% (440 to 820 dp, 92% on phones) with 15/12/12 px text, and the health bars are RmlUi over the fighters and in the HUD corners. |
 | [Game prompts stay readable over developer panels, and panels start out of the middle](ui/prompts-stay-clear-of-dev-panels.md) | fix | 166c | On soucouyant the KKE Showcase panel sat across the middle of the screen in every kke_demo still, over 'E Start target practice', even after 166b drew the prompt again over covering panels. |

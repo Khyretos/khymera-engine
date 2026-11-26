@@ -333,6 +333,9 @@ void DemoPanelModule::setVisible(bool visible) {
 }
 
 void DemoPanelModule::setState(State s) {
+    // Under a finger the panel is opened, never Active (the arrow keys' and the d-pad's state): it took the game's
+    // controls and only ui.back gave them back, which a finger can't press (the pause menu's "Demo settings" on a phone).
+    if (s == State::Active && m_input && m_input->promptStyle() == PromptStyle::Touch) s = State::Open;
     m_stateChosen = true;
     if (s == m_state) return;
     const bool wasActive = m_state == State::Active;
@@ -482,6 +485,7 @@ void DemoPanelModule::build() {
 
 void DemoPanelModule::applyState() {
     if (!m_doc) return;
+    if (ui::Element fold = m_doc.find("fold")) fold.setMarkup(m_state == State::Collapsed ? "Show" : "Hide");
     ui::Element panel = m_doc.find("panel");
     if (panel) {
         panel.setClass("active", m_state == State::Active);
@@ -664,7 +668,9 @@ void DemoPanelModule::onClick(ui::Element target, float mouseX, bool down) {
     // here for settings" on a phone) opens it too.
     bool onHint = false;
     for (ui::Element e = target; e && !onHint; e = e.parent()) onHint = e.id() == "hint";
-    if (target.id() == "title" || (onHint && m_state == State::Collapsed)) {
+    bool onFold = false;
+    for (ui::Element e = target; e && !onFold; e = e.parent()) onFold = e.id() == "fold";
+    if (target.id() == "title" || onFold || (onHint && m_state == State::Collapsed)) {
         if (!down) setState(m_state == State::Collapsed ? State::Open : State::Collapsed);
         return;
     }
@@ -754,7 +760,10 @@ void DemoPanelModule::input(float dt) {
     if (!m_input || !m_visible || m_editorOpen || !uiVisible() || !m_hasContent) return;
     const InputMap& m = m_input->map(0);
     if (m.pressed("panel.toggle")) {
-        setState(m_state == State::Active ? State::Open : State::Active);
+        // A finger (the touch Menu button) folds and unfolds it: Active is the keyboard's and the pad's, and a finger
+        // has no way back from it (Kees 2026-11-26, b42 on his phone: "there's no way to close it again").
+        if (phone) setState(m_state == State::Collapsed ? State::Open : State::Collapsed);
+        else setState(m_state == State::Active ? State::Open : State::Active);
         return;
     }
     if (m_state != State::Active) return;
@@ -841,7 +850,7 @@ void DemoPanelModule::refresh() {
     else if (m_state == State::Collapsed)
         hint = touch ? "tap here for settings" : "{panel.toggle} open settings";
     else if (touch)
-        hint = "tap the title to fold it away";
+        hint = "Hide folds it away";
     else
         hint = keyboard ? "{panel.toggle} use with the keyboard, or click" : "{panel.toggle} change settings";
     hint = prompts(hint);

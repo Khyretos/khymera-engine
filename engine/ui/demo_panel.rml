@@ -9,7 +9,26 @@
         #panel.active { border-color: #7a9bff; }
         /* A phone (task 131c): open, it keeps the lower part of the screen
            (the game and the touch buttons) free and scrolls instead. */
-        #panel.phone { max-height: 55%; }
+        /* Kees 2026-11-26 (b42 on his phone): upright it covered almost the whole screen and the rows were too small
+           to hit. Now at most 42% of the height, and every row, button and step a finger's size (44dp and more). */
+        #panel.phone { max-height: 42%; }
+        #panel.phone #title { font-size: 18dp; padding: 10dp 6dp; }
+        #panel.phone #hint { font-size: 14dp; }
+        #panel.phone .row { font-size: 16dp; padding: 12dp 8dp 12dp 6dp; margin-top: 3dp; }
+        #panel.phone .row .label { font-size: 16dp; }
+        #panel.phone .step { width: 44dp; height: 44dp; border-radius: 8dp; }
+        #panel.phone .tri { margin: 14dp 0 0 15dp; border-top: 9dp #00000000; border-bottom: 9dp #00000000; }
+        #panel.phone .tri.prev { border-right: 12dp #dfe6ff; }
+        #panel.phone .tri.next { border-left: 12dp #dfe6ff; }
+        #panel.phone .box { width: 20dp; height: 20dp; }
+        #panel.phone .bar { height: 14dp; border-radius: 7dp; }
+        #panel.phone #fold { font-size: 16dp; padding: 10dp 14dp; }
+        /* The fold button beside the title: the same button opens and closes the panel, with a mouse or a finger. */
+        #head { display: flex; align-items: center; }
+        #title { flex: 1 1 auto; }
+        #fold { display: block; flex: 0 0 auto; font-size: 12dp; padding: 2dp 8dp; margin-left: 8dp; border-radius: 5dp; cursor: pointer;
+                background-color: #28314f; border: 1dp #4a5888; color: #ffffff; }
+        #fold:hover { background-color: #3a4a86; border-color: #9fb8ff; }
         #title { font-size: 14dp; font-weight: bold; letter-spacing: 1dp; color: #ffffff; padding: 2dp 4dp; cursor: pointer; }
         #hint { font-size: 12dp; color: #aab3cc; padding: 2dp 4dp 4dp 4dp; }
         #hint img { font-size: 12dp; }
@@ -72,7 +91,7 @@
 <body>
     <div id="crosshair"></div>
     <div id="panel">
-        <div id="title"></div>
+        <div id="head"><div id="title"></div><div id="fold">Hide</div></div>
         <div id="hint"></div>
         <div id="rows"></div>
     </div>

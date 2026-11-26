@@ -11806,6 +11806,7 @@ constexpr ApiEntry kEntries[] = {
     { "smaaWeights", "std::vector<glm::vec4> smaaWeights(int width, int height, const std::vector<glm::bvec2>& edges, const SmaaSettings& settings)", "Per pixel: how much of each neighbour it takes in (x = left, y = top, z = right, w = bottom).", "kke/Smaa.h" },
     { "Small", "kke::Bar::Small", "One of kke::Bar: The bar: shown (the default), small (only \"H controls\") or hidden (a cutscene, a capture).", "kke/modules/DemoControlsModule.h" },
     { "smallButton", "bool smallButton(const char* label)", "A button with no padding around its label: fits in a line of text.", "kke/Gui.h" },
+    { "smallTouchButtons", "std::vector<std::string> smallTouchButtons() const", "the item and scene before and after, the camera view, the demo menu", "kke/modules/DemoControlsModule.h" },
     { "smell", "void smell(const glm::vec3& nose, const Senses& s, std::vector<Smelled>& out) const", "Finds the smells a nose picks up.", "kke/ai/Perception.h" },
     { "Smelled", "struct kke::ai::Smelled", "The strongest mark per source that `nose` smells, as stimuli.", "kke/ai/Perception.h" },
     { "Smoke", "kke::Kind::Smoke", "One of kke::Kind: Smoke: soft lit puffs (alpha).", "kke/ParticleSim.h" },

@@ -185,6 +185,17 @@ std::vector<TouchControl> TouchControls::autoLayout(const InputMap& map, const T
     pause.offset = { -0.06f, 0.06f };
     pause.size = 0.09f;
     out.push_back(pause);
+    for (size_t i = 0; i < options.small.size(); ++i) {
+        const ActionDef* a = map.action(options.small[i]);
+        if (!a) continue;
+        TouchControl c;
+        c.kind = TouchControl::Kind::Button;
+        c.action = a->id;
+        c.anchor = { 1.0f, 0.0f };
+        c.offset = { -0.165f - 0.105f * static_cast<float>(i), 0.06f };
+        c.size = 0.09f;
+        out.push_back(c);
+    }
     return out;
 }
 

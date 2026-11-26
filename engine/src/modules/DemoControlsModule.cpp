@@ -5,6 +5,7 @@
 #include "kke/Log.h"
 #include "kke/RmlTextSafety.h"
 #include "kke/TouchControls.h"
+#include "kke/modules/DemoPanelModule.h"
 #include "kke/modules/InputModule.h"
 #include "kke/modules/OrbitCameraModule.h"
 #include "kke/modules/ScriptModule.h"
@@ -256,10 +257,38 @@ void DemoControlsModule::touchButtons(std::vector<std::string> actions) {
     applyTouchButtons(); // again in afterInit, in case InputModule was not there yet
 }
 
+std::vector<std::string> DemoControlsModule::smallTouchButtons() const {
+    // Kees 2026-11-26 (b42 on his phone): "next weapon or previous weapon ... next demo and previous demo ... another
+    // one to change the camera view", so the menu is not needed while playing; and the menu itself opens and closes
+    // from the same button.
+    std::vector<std::string> out;
+    if (!m_input) return out;
+    const InputMap& m = m_input->map(0);
+    auto add = [&](const char* a) {
+        if (m.action(a)) out.emplace_back(a);
+    };
+    if (m_items.used()) {
+        add(demo_controls::kItemPrev);
+        add(demo_controls::kItemNext);
+    }
+    if (m_scenes.used()) {
+        add(demo_controls::kScenePrev);
+        add(demo_controls::kSceneNext);
+    }
+    add("camera.toggle");
+    const DemoPanelModule* panel = m_app ? m_app->getModule<DemoPanelModule>() : nullptr;
+    if (panel && panel->hasContent()) add("panel.toggle");
+    return out;
+}
+
 void DemoControlsModule::applyTouchButtons() {
     if (!m_input) return;
     TouchLayoutOptions o;
-    o.buttons = m_touchShown;
+    o.small = smallTouchButtons();
+    m_touchSmall = o.small;
+    // What has a small button needs no big one: the big ones keep the thumb's actions.
+    for (const std::string& a : m_touchShown)
+        if (std::find(o.small.begin(), o.small.end(), a) == o.small.end()) o.buttons.push_back(a);
     o.maxButtons = m_touchShown.empty() ? 0 : o.maxButtons; // none, not the guess
     m_input->setTouchLayout(o);
 }
@@ -281,7 +310,7 @@ void DemoControlsModule::updateTouchButtons() {
         // What another module reads for the demo (a player's jump) goes after the prompts.
         m_touchNow.insert(m_touchNow.end(), m_uses.begin(), m_uses.end());
         const std::vector<std::string> buttons = demo_controls::touchButtons(m_input->map(0), m_touchNow, m_items.used(), m_scenes.used());
-        if (buttons != m_touchShown || m_frames == 0) {
+        if (buttons != m_touchShown || m_frames == 0 || smallTouchButtons() != m_touchSmall) {
             m_touchShown = buttons;
             applyTouchButtons();
         }
@@ -295,7 +324,22 @@ void DemoControlsModule::updateTouchButtons() {
         const int n = static_cast<int>(m_items.names.size());
         next = m_items.names[static_cast<size_t>(demo_controls::Cycle::step(m_items.get(), n, 1))];
     }
-    m_input->touch().setButtonLabels(demo_controls::touchLabels(m_touchShown, m_promptsNow, title, next));
+    std::vector<std::pair<std::string, std::string>> labels = demo_controls::touchLabels(m_touchShown, m_promptsNow, title, next);
+    // The small row's words: short, they are small buttons.
+    const std::string what = m_items.used() && !m_items.title.empty() ? m_items.title : std::string("Item");
+    for (const std::string& a : m_touchSmall) {
+        std::string word = a == demo_controls::kItemPrev ? "< " + what
+                           : a == demo_controls::kItemNext ? what + " >"
+                           : a == demo_controls::kScenePrev ? std::string("< Scene")
+                           : a == demo_controls::kSceneNext ? std::string("Scene >")
+                           : a == "camera.toggle" ? std::string("View")
+                           : a == "panel.toggle" ? std::string("Menu")
+                                                 : std::string();
+        if (word.empty()) continue;
+        labels.erase(std::remove_if(labels.begin(), labels.end(), [&](const auto& l) { return l.first == a; }), labels.end());
+        labels.emplace_back(a, std::move(word));
+    }
+    m_input->touch().setButtonLabels(std::move(labels));
 }
 
 std::vector<std::pair<std::string, std::string>> DemoControlsModule::touchLabels() const {
