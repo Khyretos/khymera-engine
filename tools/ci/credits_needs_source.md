@@ -46,3 +46,24 @@ Animation, then rendering, then AI and procedural (task 60).
   no source.
 - `engine/include/kke/PoseCheck.h`, `kke/MotionVerifier.h`: checks written from Kees's request
   (D-51); probably original.
+
+## Rendering (60e)
+
+Already credited elsewhere and left alone: FSR 2.2 and FSR 3.1 (vendored AMD libraries,
+docs/DEPENDENCIES.md); the GPU passes whose CPU mirror header holds the credit now say
+"Credit: see" (MPM water, screen GI, bloom, shadow map, fog, clustered lights, HiZ, ...).
+
+- `engine/include/kke/GpuCulling.h`, `engine/shaders/gpu_cull.comp`: GPU-driven culling in compute
+  (docs/OPTIMIZATION.md #58); no source named.
+- `engine/include/kke/Occlusion.h`: the CPU depth map occlusion test (ENG-F13); no source named.
+- `engine/shaders/contact_shadows.glsl`, `ContactShadowPass.cpp`: the comment names "interleaved
+  gradient noise" (Jimenez 2014 is the usual source) without citing it; not added without a check
+  of the code.
+- `engine/shaders/reflect.glsl`: screen-space reflection ray march; no technique source named.
+- `engine/shaders/shading_rate.comp`: variable-rate shading rules (foveated rings, contrast
+  tiles); the Vulkan extension is Khronos, the rules have no named source.
+- `engine/src/backends/render/vulkan/VirtualTexture.cpp`, `TerrainLook.cpp`: virtual texturing
+  page table and LRU; no source named.
+- `engine/src/backends/render/vulkan/CloudPass.cpp`, `SkyRenderer.cpp`: clouds and sky; the
+  header credits (if any) are not linked from these files.
+- `engine/include/kke/Upscale.h`: upscaler choice; the algorithms are the vendored AMD ones.

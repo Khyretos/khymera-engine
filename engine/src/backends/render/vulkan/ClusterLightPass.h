@@ -1,4 +1,5 @@
 #pragma once
+// Credit: see kke/ClusteredLights.h.
 
 #include "Buffer.h"
 #include "kke/ClusteredLights.h"

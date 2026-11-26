@@ -1,4 +1,5 @@
 #version 450
+// Credit: see kke/ClusteredLights.h.
 // Many lights (ENG-F08, kke::ClusterLightPass): one invocation per cell of
 // the view (kke::ClusterGrid: 24 x 14 x 32 by default; the first slice from the eye to
 // firstSlice metres, the rest even in log depth) lists the lights whose

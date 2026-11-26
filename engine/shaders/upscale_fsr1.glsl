@@ -1,3 +1,6 @@
+// Credit: AMD FidelityFX Super Resolution 1 (EASU and RCAS), https://github.com/GPUOpen-Effects/FidelityFX-FSR
+// (MIT). Written from the published algorithm, not copied from its source; we mirror the tap weight on the CPU
+// (kke::fsrEasuWeight) and sharpen from the source texels in one pass.
 // ENG-F14: FSR 1-style spatial upscaling inside the tone-map pass
 // (engine/shaders/tonemap_post.frag), used when the scene is drawn at a render
 // scale below 1. Written from AMD's published FSR 1 algorithm (EASU:

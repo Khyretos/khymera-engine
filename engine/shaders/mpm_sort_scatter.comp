@@ -1,4 +1,5 @@
 #version 450
+// Credit: see kke/MpmWater.h.
 #extension GL_GOOGLE_include_directive : require
 // kke::MpmWater on the GPU, sorting step 3 of 3: each particle takes the
 // next free place in its block's run of Order. The order inside a block

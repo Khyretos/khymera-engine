@@ -1,3 +1,4 @@
+// Credit: see kke/Bloom.h.
 // Bloom (ENG-F10, kke::BloomPass; kke/Bloom.h): halvings with a 13-tap
 // filter (the first weighting its boxes by 1 / (1 + brightness)), then the
 // build back up with a 3x3 tent. The CPU copy and the tests' reference is

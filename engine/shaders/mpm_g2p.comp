@@ -1,4 +1,5 @@
 #version 450
+// Credit: see kke/MpmWater.h.
 #extension GL_GOOGLE_include_directive : require
 // kke::MpmWater on the GPU, pass 4 of 4: grid -> particles (MpmWater::substep
 // step 6): velocity and its gradient, volume, move, then out of the bodies (which

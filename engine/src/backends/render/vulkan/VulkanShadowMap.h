@@ -1,4 +1,5 @@
 #pragma once
+// Credit: see kke/ShadowMap.h.
 
 #include <volk.h>
 #include <vk_mem_alloc.h>

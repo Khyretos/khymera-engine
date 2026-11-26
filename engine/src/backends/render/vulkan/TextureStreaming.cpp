@@ -1,3 +1,4 @@
+// Credit: see kke/TextureStreaming.h.
 #include "kke/TextureStreaming.h"
 #include "kke/Parse.h"
 

@@ -1,3 +1,4 @@
+// Credit: see kke/PathTrace.h.
 #include "PathTracePass.h"
 
 #include "PipelineCache.h"

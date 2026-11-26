@@ -1,4 +1,5 @@
 #pragma once
+// Credit: see kke/PathTrace.h.
 
 #include "Buffer.h"
 #include "ReflectionPass.h"

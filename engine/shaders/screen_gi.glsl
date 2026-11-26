@@ -1,3 +1,4 @@
+// Credit: see kke/ScreenGi.h.
 // Screen-space global illumination with a visibility bitmask (ENG-F01):
 // one invocation per pixel of the half-resolution GI image. The GPU copy of
 // kke::screenGi (engine/src/ScreenGi.cpp, tested there): change both

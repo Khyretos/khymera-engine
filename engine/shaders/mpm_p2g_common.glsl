@@ -1,3 +1,4 @@
+// Credit: see kke/MpmWater.h.
 // kke::MpmWater on the GPU: what one particle hands the grid, shared by
 // mpm_p2g.comp (straight to the grid) and mpm_p2g_tiled.comp (through a
 // tile in shared memory). Both add exactly these integers, so the two

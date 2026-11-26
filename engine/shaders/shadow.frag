@@ -1,4 +1,5 @@
 #version 450
+// Credit: see kke/ShadowMap.h.
 
 // Genuinely empty — this render pass has no color attachment at all
 // (see kke::ShadowMap), only depth, and depth gets written

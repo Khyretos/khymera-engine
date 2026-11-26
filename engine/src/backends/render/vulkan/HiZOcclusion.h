@@ -1,4 +1,5 @@
 #pragma once
+// Credit: see kke/HiZ.h.
 
 // PF7, GPU occlusion for GpuCuller (docs/OPTIMIZATION.md #58): the camera's depth of the copies that were seen
 // last frame, drawn again at this frame's places before anything else, and its pyramid (hiz_build.comp), each

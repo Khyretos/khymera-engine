@@ -1,3 +1,4 @@
+// Credit: see kke/HiZ.h.
 #include "HiZOcclusion.h"
 #include "QueueWait.h"
 

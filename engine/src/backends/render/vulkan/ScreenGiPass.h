@@ -1,4 +1,5 @@
 #pragma once
+// Credit: see kke/ScreenGi.h.
 
 #include "VulkanRenderer.h"
 #include "kke/ScreenGi.h"

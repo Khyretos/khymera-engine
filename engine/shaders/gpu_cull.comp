@@ -1,4 +1,5 @@
 #version 450
+// Credit: see kke/HiZ.h.
 // GPU culling (docs/OPTIMIZATION.md #58, kke::GpuCuller): which copies of
 // each rigid model every view and shadow cascade can see, written as the
 // instance list and draw counts that ModelModule's instanced draws read

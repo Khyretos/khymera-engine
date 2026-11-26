@@ -1,3 +1,4 @@
+// Credit: see kke/CloudNoise.h.
 #include "CloudNoiseTextures.h"
 
 #include "Buffer.h"

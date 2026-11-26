@@ -1,4 +1,5 @@
 #version 450
+// Credit: see kke/ParticleFluid.h.
 // The particle liquid's neighbour search on the GPU (kke::FluidGpu,
 // engine/src/FluidGpu.cpp): every slot's neighbours, exactly as
 // ParticleFluid::findNeighbours() finds them on the CPU

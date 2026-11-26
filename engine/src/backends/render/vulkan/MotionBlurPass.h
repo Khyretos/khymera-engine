@@ -1,4 +1,5 @@
 #pragma once
+// Credit: see kke/MotionBlur.h.
 
 #include "VulkanRenderer.h"
 #include "kke/MotionBlur.h"

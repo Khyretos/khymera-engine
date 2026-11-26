@@ -1,4 +1,5 @@
 #pragma once
+// Credit: see kke/VolumetricFog.h.
 
 #include "VulkanRenderer.h"
 #include "kke/VolumetricFog.h"

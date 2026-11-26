@@ -1,3 +1,4 @@
+// Credit: see kke/MpmWater.h.
 // kke::MpmWater on the GPU (kke::MpmWaterGpu, engine/src/MpmWaterGpu.cpp):
 // what the four passes share. The CPU's copy is engine/src/MpmWater.cpp;
 // keep the two the same.

@@ -1,4 +1,5 @@
 #version 450
+// Credit: see kke/GroundMist.h.
 // Ground mist (kke::GroundMist, task 96c): once a frame, the drawn mist for every drawn cell (the
 // resting pattern plus the change from it, and the ground), so the lit shaders' steps along each
 // view ray read four numbers (lighting_ubo.glsl groundMistAt) instead of working the pattern out

@@ -1,4 +1,5 @@
 #version 450
+// Credit: see kke/MpmWater.h.
 #extension GL_GOOGLE_include_directive : require
 // kke::MpmWater on the GPU, pass 2 of 4: grid velocities (MpmWater::substep
 // step 5). One thread a node: momentum / mass, gravity, bodies and walls.
