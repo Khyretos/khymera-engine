@@ -24,7 +24,7 @@
   },
   "destruction": {
    "about": "breaking, fracture, rubble, tools and guns",
-   "count": 23
+   "count": 25
   },
   "effects": {
    "about": "mist, water, spray, particles, sky effects",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 393,
+ "count": 395,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -787,12 +787,14 @@
    "destruction/bullets-break-glass",
    "destruction/c4-blast-reaches-round-it",
    "destruction/c4-bursts-its-whole-core",
+   "destruction/c4-cuts-its-core-to-rubble",
    "destruction/c4-hole-round-the-charge",
    "destruction/dust-rollback-popped-too-many",
    "destruction/hammer-cracks-for-real",
    "destruction/hammer-cracks-then-bursts",
    "destruction/piece-cap-per-breakable",
    "destruction/rubble-at-rest-is-solid",
+   "destruction/sledge-face-bursts-back-at-you",
    "destruction/sledge-hole-stays-crack-size",
    "destruction/whole-ground-breaks",
    "effects/crack-decal-shows-on-dark-walls",
@@ -861,9 +863,11 @@
    "camera/walls-are-cut-away-the-camera-stays",
    "destruction/blast-throws-pieces-out-not-along",
    "destruction/c4-bursts-its-whole-core",
+   "destruction/c4-cuts-its-core-to-rubble",
    "destruction/c4-hole-round-the-charge",
    "destruction/hammer-cracks-for-real",
    "destruction/hammer-cracks-then-bursts",
+   "destruction/sledge-face-bursts-back-at-you",
    "effects/crack-decal-shows-on-dark-walls",
    "effects/hits-crack-charges-flash",
    "feel/first-person-head-only-in-your-own-view",
@@ -5189,6 +5193,49 @@
    "words": 215
   },
   {
+   "id": "destruction/c4-cuts-its-core-to-rubble",
+   "title": "A C4 cuts its core to rubble before it throws it",
+   "area": "destruction",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-11-26",
+   "tasks": [
+    "218",
+    "225"
+   ],
+   "tags": [
+    "c4",
+    "charge",
+    "blast",
+    "rubble",
+    "fracture",
+    "feel",
+    "breakables",
+    "destruction",
+    "pin"
+   ],
+   "what": "Cloud CB film 2026-11-26 (b57, PROOF=c4throw): flash, sparks and the player knocked down, but the C4 on a brick panel (pieces 0.45 m) threw about ten big slabs that lay within a few metres. Kees's 'pieces everywhere' was not there.",
+   "why": "Kees: C4 is an explosion that throws pieces everywhere.",
+   "how": "RigidBreakables::chargeCut (0.15 m): a charge with a push within blastContact of an object first cuts the pieces of its core (chargeCore x radius) to about that size with the material's own pattern (as crackHit does), fracture on or not, then bursts them as before. Engine test on the CB wall: 22 pieces thrown over 0.6 m, furthest 13 m, without the cut; 69, furthest 21.8 m, with it, and more of the wall stands (58% vs 21%). A BreakablePin on a cut piece now goes on with the piece cut from it that holds its point (object space), not the nearest piece in the world, which was a rim piece once the cut pieces had flown.",
+   "purpose": "Every charge, grenade or rocket against a wall in any game.",
+   "kees": "C4 throws pieces everywhere",
+   "source": "Tests ScriptBreakables.AChargeCutsItsCoreToRubbleBeforeItThrowsIt and BreakablePin.LuaPinsFollowAndUnpin.",
+   "settings": [
+    {
+     "name": "RigidBreakables::chargeCut",
+     "default": "0.15",
+     "range": "0 (throw the pieces it has) or 0.05-0.5 m",
+     "does": "how small a charge cuts its core before throwing it; smaller is more rubble and more pieces to simulate"
+    }
+   ],
+   "related": [
+    "destruction/c4-bursts-its-whole-core",
+    "destruction/sledge-face-bursts-back-at-you"
+   ],
+   "path": "destruction/c4-cuts-its-core-to-rubble.md",
+   "words": 70
+  },
+  {
    "id": "destruction/c4-hole-round-the-charge",
    "title": "A charge on a wall breaks bonds round its core, not its whole radius",
    "area": "destruction",
@@ -5701,6 +5748,46 @@
    ],
    "path": "destruction/rubble-goes-quiet.md",
    "words": 129
+  },
+  {
+   "id": "destruction/sledge-face-bursts-back-at-you",
+   "title": "A sledge's last hit bursts the face back at you; the core goes through",
+   "area": "destruction",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-11-26",
+   "tasks": [
+    "218",
+    "225"
+   ],
+   "tags": [
+    "sledgehammer",
+    "crack",
+    "burst",
+    "spall",
+    "feel",
+    "breakables",
+    "destruction"
+   ],
+   "what": "Cloud CB film 2026-11-26 (b57, PROOF=hammer): hits 1-4 grew a visible crack ring, hit 5 threw 104 pieces, but all of them along the swing, through the wall. From the camera behind the hitter the last hit only opened a hole; Kees's 'bursts out' was not seen.",
+   "why": "Kees 2026-11-24: about 5 hits crack the wall, the last BURSTS the pieces outward, not a crumble.",
+   "how": "RigidBreakables::CrackSettings::spall (0.45, Lua breakable.crack{spall=...}): at the break-out, the pieces in the front third of the crack fly back out of the hit face at spall x burst, spread wide round the hit; the rest goes along the swing as before. CrackHit::spalled (Lua hit result .spalled) counts them. CB wall, CB settings: 119 thrown, 48 back out (47 land on the hitter's side, 3.9 m across, fastest 4.1 m/s), 71 through.",
+   "purpose": "Every melee tool that breaks a wall open: the player watches the face they hit, not the far side.",
+   "kees": "the last hit, it bursts out",
+   "source": "Spalling: a hard blow on brick or concrete breaks the struck face off as a cone of chips while the core is punched through (general masonry behaviour). Test ScriptBreakables.ASledgeBreakOutBurstsBackAtTheHitterToo.",
+   "settings": [
+    {
+     "name": "RigidBreakables::crack.spall",
+     "default": "0.45",
+     "range": "0 (all go through) to 1 (the front flies back as fast as the core goes through)",
+     "does": "share of the break-out speed the crack's front third flies back towards the hitter at; keep the fastest under a game's stone knock-out speed (CB 6 m/s)"
+    }
+   ],
+   "related": [
+    "destruction/hammer-cracks-then-bursts"
+   ],
+   "path": "destruction/sledge-face-bursts-back-at-you.md",
+   "words": 103
   },
   {
    "id": "destruction/sledge-hole-stays-crack-size",
