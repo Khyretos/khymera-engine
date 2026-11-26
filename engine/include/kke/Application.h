@@ -216,12 +216,12 @@ struct Lighting {
         // a wide circle round the player, this share of the screen, clears walls and roofs too (from the shins up;
         // characters are never cut). The rest of the wall, at the screen's edges, says the camera is in a wall. 0: only `radius`.
         float screenShare = 0.0f;
-        // Which layers it may cut (kke/Layers.h; ModelModule::layers of each copy): all by default. A game puts its walls
-        // on a "Walls" layer and sets this to physics.layer("Walls"), so floors and props in the way stay drawn.
-        uint32_t layers = ~0u;
         // Kees 2026-11-26 12:24: the rest of that wall, outside the circle, "50% transparent": how see-through it is
         // there (0 = solid, 1 = gone). Only what is on the see-through's layers and between the camera and the player.
         float outside = 0.0f;
+        // (Last, so a {point, radius, share, outside} brace list fills the fields above.) Which layers it may cut (kke/Layers.h; ModelModule::layers of each copy): all by default. A game puts its walls
+        // on a "Walls" layer and sets this to physics.layer("Walls"), so floors and props in the way stay drawn.
+        uint32_t layers = ~0u;
     };
     std::array<CameraCutout, 4> cutouts{}; // one per player
     // Which collision layers the see-through may hide (Kees 2026-11-26: "the wall is on layer 5, so everything that is in
