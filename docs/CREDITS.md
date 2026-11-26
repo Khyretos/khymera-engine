@@ -1029,6 +1029,13 @@ Built on the principles from PointDown's controller and parkour series
 Pure logic on RigidWorld (no GPU), unit-tested in tests/test_locomotion.cpp.
 ```
 
+```text
+Task 241: the wind-up before a jump (off: it takes off the frame "go up" is pressed, as before task 241).
+Defaults from a person's jump: a skip's push about 0.15 s, a counter-movement squat at most half a second
+(a deeper, longer squat adds little height: Bobbert et al., "Why is countermovement jump height greater than
+squat jump height?", Med Sci Sports Exerc 1996), a long jumper's last stride about a fifth of a second.
+```
+
 ## `engine/include/kke/LuaCheck.h`
 
 ```text

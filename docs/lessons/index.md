@@ -121,15 +121,18 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Doors are held and pushed; locked doors budge and say why](feel/doors-you-open-on-purpose.md) | technique | 210 | Opening a door is a deliberate act - the hand reaches the handle, the stick pushes or pulls - and a locked door tells you it is locked by not moving. |
 | [Hold a button for a tool wheel; a tap of the same button keeps its old job](feel/hold-for-a-tool-wheel.md) | technique | 220 | Tools were picked from a menu in a corner the player could not always reach, or by stepping through them one by one. |
 
-### animation (46)
+### animation (49)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
+| [A jump winds up: a tap skips, a standing hold squats, a running hold braces](animation/a-jump-winds-up-first.md) | direction | 241 | The jump left the ground the frame the button went down; the jump clip's own crouch was skipped (122e) because it would have played in the air. |
 | [Combat is reactive: hits push bodies, shields take the blow, a parry throws the force back](animation/hits-push-bodies-and-parries-push-back.md) | direction | 175, 176, 177, 179, 182 | Kees wants fights that feel weighty: bodies react to each other, the shield side takes the hit, a hit pushes the target back, a blade slows in what it cuts, and a parry sends the swing's force back. |
 | [Body parts move with human speed and acceleration limits](animation/human-joint-limits.md) | direction | 122b | Every joint and limb has human speed and acceleration limits, so nothing twitches or jumps (for example 5 cm in one frame) while the body settles or balances. Superpower moves are an explicit exception. |
 | [Weight in combat means intention, not slowness](animation/weight-means-intention-not-slowness.md) | direction | 175, 184, 185, 186, 187, 179 | Kees wants combat that feels weighty like a souls game but is fast, flexible and engaging: committed actions, free target switching, directional attacks, vital points. |
+| [A body on the floor or getting up keeps its toes straight and its feet along the floor](animation/a-body-getting-up-keeps-its-toes-straight.md) | fix | rule | Kees (b64 dungeon spar): on the enemy's get-up the toes were suddenly bent for no reason. The toes belong to no ragdoll body, so the skin gave them the clip's bend (a walk's toe-off) whatever the body did; the foot rode the shin at its standing angle, so a kneeling shin pointed it into the floor. |
 | [A moving body over you is not a ceiling: crawl only under the level](animation/a-body-over-you-is-not-a-ceiling.md) | fix | 196b | In the 196 PC spar the player ended on hands and knees: the starter player's low-space check (PlayerModule::updatePosture) cast its ceiling rays against every body, so the sparring partner's ragdoll leaning in over the player's way read as a roof under 1.3 m and the player crawled. In the spar the crouch button (the dodge) also toggled the crouch. |
 | [A held (locked) foot settles onto the ground under it, not at the height it was taken at](animation/a-held-foot-settles-onto-the-ground.md) | fix | 122h | On the dunes, the beam and stepping off a bank the standing soles floated 1.5-12 cm over the ground for whole stances, with the standing knee bent by as much (122g route: soles 8.9 mm off on average, p95 61 mm; standing knee 149 degrees). |
+| [A held weapon is placed from the pose that is drawn, never a frame behind the hand](animation/a-held-weapon-is-drawn-from-the-pose-that-is-drawn.md) | fix | rule, 202b | In the dungeon spar the partner's blade trailed its fist in fast swings: combat.step (Lua's update) put the sword at the hand bone before the clip moved the hand on, so the sword was drawn where the hand had been a frame before (the walk thread's probe: p99 21 cm at 60 fps, worse at 30). |
 | [A kerb is not a flight of stairs: one riser is walked over, the hips ease down](animation/a-kerb-is-not-a-flight-of-stairs.md) | fix | 218 | On a single low step (a 5 cm kerb between grass and pavement in the destruction games) the hips dropped at once and the legs reached out into impossible poses. |
 | [Stairs: a foot never goes up a riser in one frame, even with its sole still down](animation/a-riser-is-climbed-eased-never-in-one-frame.md) | fix | 122h | Going up the walk demo's stairs the character shook: once a step a knee turned 50-63 degrees in one frame (22 pose pops on the stairs, 10 of the route's 30). |
 | [A standing foot's small step starts where the foot is held, lift included](animation/a-standing-step-starts-where-the-foot-is.md) | fix | 122g | Stopping after a walk (and turning on the spot) the standing knee popped 33 degrees in one frame, the calf at 8 m/s. |
@@ -293,7 +296,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Music can start part way into a segment, every layer at the same point](sound/music-can-start-part-way-in.md) | technique | F39 | Adaptive music could only enter a segment at its start, so a loaded game or a boss that comes back began the song again. |
 | [Route every sound through a named event](sound/route-sounds-through-events.md) | technique | 145 | Swapping synthesized sounds for recordings needed almost no demo changes, because sound calls were already in a few central places. |
 
-### world (46)
+### world (47)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -310,6 +313,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [From above a town is its roofs, so each district gets its own roof colour](world/district-roofs-read-from-above.md) | fix | 156k | PC run 2026-11-15 21:20 (156j): the overview with and without the district kits (KKE_TOWN_DISTRICT_KITS=0) still barely differed. |
 | [Give each district its own paints, and put flats on the office towers](world/districts-read-from-above-and-house-people.md) | fix | 156j | PC batch 22 (156i): the overview with and without the district kits looked the same (the kits differ in detail, not at a distance), and the office row housed nobody: 942 households against 1262. |
 | [A mission dungeon's side rooms count as forks in its stats](world/dungeon-side-rooms-are-forks.md) | fix | 172 | Hard grammar dungeons (kke gen dungeon --tier hard --mission grammar) showed side rooms on the map but their stats said forks 0. |
+| [A far card is baked with the textures the game draws the model with](world/far-cards-are-baked-with-the-textures-the-game-uses.md) | fix | G109 | Kees 2026-11-26: the town demo's far trees look good in shape but are untextured. kke_impostor loaded each model with only its own folder (and --textures) to find pictures; the game finds a pack model's pictures through the asset catalog (the pack's atlas for Synty meshes that name none, the leaf and trunk pictures). A material without a picture baked in its plain colour, silently. |
 | [Plan furniture at its model's own size, measured before the plans are drawn](world/furniture-plans-take-the-models-own-size.md) | fix | 156j | PC batch 22: eight town furniture models were off their rules by more than 12 cm (POLYGON Office's Desk_02 is a 1.96 x 1.96 m corner desk against a 1.40 x 0.70 rule, Desk_01 1.96 x 0.88, the cabinets fit only turned, the plant, water cooler, drawers and Town's Plant_02). Rug_01, fitted by one even scale, left its 1.8 x 1.2 m spot short at 1.45 x 1.20. |
 | [A generated town dresses its kit in C++, from one shared dresser](world/generated-towns-dress-their-kit-in-cpp.md) | fix | 165b | The worlds demo's city scene drew its buildings as coloured boxes and hit the per-script limit (this script already has 2000 models) 814 times in the 4 x 4 block town. |
 | [Draw a pack's glass see-through instead of leaving it out](world/glass-is-drawn-see-through.md) | fix | 156j | The town's kit pieces dropped their glass parts (models draw no see-through glass), so the office lobbies and the top floors' glass sides read as empty air with frames floating in it (PC batch 22, 156i); every window was an open hole. |
@@ -550,7 +554,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Rollback netcode on a real connection](network/rollback-on-a-real-connection.md) | technique | F55 | Rollback netcode tested over a real connection. |
 | [Browser players in the same game over WebSocket](network/websocket-cross-play.md) | technique | F59 | A second transport (WebSocket) for browser players, same protocol. |
 
-### testing (28)
+### testing (29)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -580,6 +584,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Run Renovate's validator and a dry run; a bad key made it ignore the whole config](testing/run-the-bot-yourself-before-trusting-its-config.md) | method | 102i, 102h | .github/renovate.json had dependencyDashboard as an object; Renovate wants a boolean and reports the whole file invalid. Fixed, and CI runs renovate-config-validator. |
 | [Bugs hide in the configuration nobody ran](testing/run-the-other-configuration.md) | method | 102g | RNNoise broke on non-x86 targets and a hair warning only showed in the strict optimised build. |
 | [When a scripted action does nothing, test it alone in a tiny scene](testing/test-a-scripted-action-alone.md) | method | 133c | The tour's strike at the crates did nothing; the blast was fine, the character faced the wrong way. |
+| [The motion verifier fails a limb or a held item inside a wall](testing/the-verifier-sees-limbs-in-walls.md) | method | rule | The verifier checked limbs against the body and the ground under the feet, not against walls: an arm through a wall or a sword in a pillar passed. |
 | [Unit tests pass, the real game still finds the gaps](testing/unit-tests-pass-real-game-finds-gaps.md) | method | earlier | LOD cross-fades, impostors and streaming passed their tests and still had gaps in a real game. |
 | [Prove backtracking with a tile set that traps plain WFC](testing/wfc-prove-backtracking-with-a-trap.md) | method | 162 | A test must show that backtracking solves what plain Wave Function Collapse cannot, not only that it does no harm. |
 

@@ -8,7 +8,7 @@
   },
   "animation": {
    "about": "bodies, weight, IK, hands and feet, clips",
-   "count": 46
+   "count": 49
   },
   "camera": {
    "about": "framing, follow cameras, close-ups",
@@ -40,7 +40,7 @@
   },
   "world": {
    "about": "towns, crowds, wildlife, dungeons, procedural places",
-   "count": 46
+   "count": 47
   },
   "assets": {
    "about": "importing Synty, Unity and Mixamo assets",
@@ -76,7 +76,7 @@
   },
   "testing": {
    "about": "how to prove a fix: checks, videos, measurements",
-   "count": 28
+   "count": 29
   },
   "process": {
    "about": "how the work runs: threads, hand-offs, docs",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 404,
+ "count": 411,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -737,6 +737,7 @@
    "assets/find-pack-models-by-name-with-their-variant-letters"
   ],
   "202b": [
+   "animation/a-held-weapon-is-drawn-from-the-pose-that-is-drawn",
    "animation/hold-a-weapon-by-its-hilt-found-from-the-guard",
    "assets/bake-id-mask-materials-and-find-renamed-textures"
   ],
@@ -894,6 +895,9 @@
   "234": [
    "physics/one-id-space-for-2d"
   ],
+  "241": [
+   "animation/a-jump-winds-up-first"
+  ],
   "B14": [
    "animation/carry-in-both-hands-keeps-the-chest-square"
   ],
@@ -983,6 +987,9 @@
   ],
   "G105": [
    "physics/a-script-moved-kinematic-body-moves-its-model"
+  ],
+  "G109": [
+   "world/far-cards-are-baked-with-the-textures-the-game-uses"
   ],
   "M2": [
    "feel/game-vision"
@@ -1086,6 +1093,8 @@
    "world/wild-animals-that-read-as-alive"
   ],
   "rule": [
+   "animation/a-body-getting-up-keeps-its-toes-straight",
+   "animation/a-held-weapon-is-drawn-from-the-pose-that-is-drawn",
    "assets/one-lookup-for-asset-paths",
    "assets/one-variable-names-the-asset-root",
    "cloth/cloth-comes-to-rest",
@@ -1106,6 +1115,7 @@
    "process/modular-lego-bricks",
    "process/move-to-bottom-means-good-enough",
    "testing/speed-videos-show-fps",
+   "testing/the-verifier-sees-limbs-in-walls",
    "testing/visual-work-needs-kees-look",
    "ui/a-hud-word-is-a-key-and-a-unit-is-part-of-its-sentence"
   ],
@@ -1114,6 +1124,37 @@
   ]
  },
  "lessons": [
+  {
+   "id": "animation/a-body-getting-up-keeps-its-toes-straight",
+   "title": "A body on the floor or getting up keeps its toes straight and its feet along the floor",
+   "area": "animation",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-11-26",
+   "tasks": [
+    "rule"
+   ],
+   "tags": [
+    "ragdoll",
+    "get-up",
+    "feet",
+    "toes"
+   ],
+   "what": "Kees (b64 dungeon spar): on the enemy's get-up the toes were suddenly bent for no reason. The toes belong to no ragdoll body, so the skin gave them the clip's bend (a walk's toe-off) whatever the body did; the foot rode the shin at its standing angle, so a kneeling shin pointed it into the floor.",
+   "why": "Kees 2026-11-26 13:01 (dungeon spar film notes).",
+   "how": "ScriptRagdoll::skin, lying and getting up: the toe bone takes its rest pose (straight on the foot) and the foot turns at the ankle toward lying along the floor, at most 45 degrees toes-down and 15 toes-up; straight down (a kneeling shin) it turns the way the shin points. The rise test prints how far the centre of mass gets from a planted foot while the hips lift ('[ rise ] base').",
+   "purpose": "Every ragdoll get-up and lying pose: bones no body carries must not keep a clip's moment.",
+   "source": "Kees's dungeon spar notes 2026-11-26 13:01",
+   "proof": [
+    "engine/src/ScriptRagdoll.cpp",
+    "tests/test_jolt_ragdoll.cpp"
+   ],
+   "related": [
+    "animation/a-held-weapon-is-drawn-from-the-pose-that-is-drawn"
+   ],
+   "path": "animation/a-body-getting-up-keeps-its-toes-straight.md",
+   "words": 52
+  },
   {
    "id": "animation/a-body-over-you-is-not-a-ceiling",
    "title": "A moving body over you is not a ceiling: crawl only under the level",
@@ -1200,6 +1241,74 @@
    ],
    "path": "animation/a-held-foot-settles-onto-the-ground.md",
    "words": 156
+  },
+  {
+   "id": "animation/a-held-weapon-is-drawn-from-the-pose-that-is-drawn",
+   "title": "A held weapon is placed from the pose that is drawn, never a frame behind the hand",
+   "area": "animation",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-11-26",
+   "tasks": [
+    "rule",
+    "202b"
+   ],
+   "tags": [
+    "combat",
+    "sword",
+    "held-item",
+    "attach",
+    "lag",
+    "socket"
+   ],
+   "what": "In the dungeon spar the partner's blade trailed its fist in fast swings: combat.step (Lua's update) put the sword at the hand bone before the clip moved the hand on, so the sword was drawn where the hand had been a frame before (the walk thread's probe: p99 21 cm at 60 fps, worse at 30).",
+   "why": "Kees (b64 dungeon film, R11): a hand on a weapon never leaves it; a sword that slides off the hand reads as dropped.",
+   "how": "ModelModule::attach(item, body, bone, inBone): the item is held in a bone and placed again in computeEveryFrame, after every pose (clips, pose modifiers, ragdolls) and before culling and drawing. ScriptCombat::follow still works out the grip (wrist limit, out of bodies, off the floor) and hands the result over as the item in the hand's bone; a weapon that lies on the floor (the fighter is down) is detached. combat.info(id).gripGap measures the handle against the fist as drawn.",
+   "purpose": "Anything that rides a bone (a weapon, a torch, a hat, a shield): attach it, never place it by hand from the bones in a script's update.",
+   "source": "Walk thread hand-off 2026-11-26 (blade lag p99 21 cm); Kees's b64 dungeon film notes 2026-11-26 13:01",
+   "proof": [
+    "engine/src/modules/ModelModule.cpp",
+    "engine/src/ScriptCombat.cpp",
+    "demos/dungeon_demo/scripts/sparring.lua"
+   ],
+   "related": [
+    "animation/hold-a-weapon-by-its-hilt-found-from-the-guard"
+   ],
+   "path": "animation/a-held-weapon-is-drawn-from-the-pose-that-is-drawn.md",
+   "words": 158
+  },
+  {
+   "id": "animation/a-jump-winds-up-first",
+   "title": "A jump winds up: a tap skips, a standing hold squats, a running hold braces",
+   "area": "animation",
+   "kind": "direction",
+   "status": "queued",
+   "date": "2026-11-26",
+   "tasks": [
+    "241"
+   ],
+   "tags": [
+    "jump",
+    "locomotion",
+    "wind-up",
+    "squat",
+    "long-jump"
+   ],
+   "what": "The jump left the ground the frame the button went down; the jump clip's own crouch was skipped (122e) because it would have played in the air.",
+   "why": "Kees 2026-11-26: a skip jump on a tap (balance on the back foot, push off, land on both feet with the knees bent), a standing hold jump with a squat, a running long jump with a gymnast's brace; balance first, load the knees, then spring; realistic movement, the fun comes from slaps and ragdolls.",
+   "how": "Locomotion::Settings::windup (on in the starter, Chaos Buddies and Kreative Destruction). Locomotion::Input::upHeld says the button is down. A tap waits skipWindup (0.15 s) on the ground, then jumps as before. Held past holdAfter (0.12 s): slower than longJumpMinSpeed (4.5 m/s) it squats, loading over squatTime (0.45 s), and jumps on release up to (1 + squatBoost 0.3) times as fast (about 1.7x as high; by itself after squatHold 1.5 s); faster it is a long jump after braceTime (0.2 s), going up at longJumpUp (0.8) of the speed and on at longJumpForward (1.2) times the run. Walking off an edge mid wind-up still jumps. The body poses the jump clip's own crouch by the load (Locomotion::windup()) and carries on from it at take-off.",
+   "purpose": "Every character jump: the push-off happens on the ground, where the legs can show it.",
+   "source": "Kees 2026-11-26 15:11 NL (TASKS 241). Squat depth and time: Bobbert et al., 'Why is countermovement jump height greater than squat jump height?', Med Sci Sports Exerc 1996.",
+   "proof": [
+    "tests/test_locomotion.cpp",
+    "engine/src/Locomotion.cpp",
+    "games/template/animation/PlayerBody.cpp"
+   ],
+   "related": [
+    "animation/a-standing-step-starts-where-the-foot-is"
+   ],
+   "path": "animation/a-jump-winds-up-first.md",
+   "words": 172
   },
   {
    "id": "animation/a-kerb-is-not-a-flight-of-stairs",
@@ -13611,6 +13720,36 @@
    "words": 122
   },
   {
+   "id": "testing/the-verifier-sees-limbs-in-walls",
+   "title": "The motion verifier fails a limb or a held item inside a wall",
+   "area": "testing",
+   "kind": "method",
+   "status": "queued",
+   "date": "2026-11-26",
+   "tasks": [
+    "rule"
+   ],
+   "tags": [
+    "verifier",
+    "walls",
+    "held-item",
+    "clipping"
+   ],
+   "what": "The verifier checked limbs against the body and the ground under the feet, not against walls: an arm through a wall or a sword in a pillar passed.",
+   "why": "Kees R11 (2026-11-26): nothing passes through walls, everything reacts.",
+   "how": "MotionVerifier::Frame::solid (a segment query): each arm and leg bone and each held capsule's line, cut throughTrim (3 cm) short at both ends, is asked both ways; the share between the two hits is inside. More than Limits::through (2 cm) is a 'through' violation. The starter, Chaos Buddies and Kreative Destruction bodies feed it the level's static bodies (what is carried or knocked about is left out).",
+   "purpose": "Every motion run: clipping into the level is caught by the run, not by Kees.",
+   "source": "Walk thread hand-off 2026-11-26 (R11 verifier check)",
+   "proof": [
+    "tests/test_motion_verifier.cpp"
+   ],
+   "related": [
+    "animation/a-held-weapon-is-drawn-from-the-pose-that-is-drawn"
+   ],
+   "path": "testing/the-verifier-sees-limbs-in-walls.md",
+   "words": 50
+  },
+  {
    "id": "testing/unit-tests-pass-real-game-finds-gaps",
    "title": "Unit tests pass, the real game still finds the gaps",
    "area": "testing",
@@ -14825,6 +14964,38 @@
    ],
    "path": "world/every-dungeon-can-be-finished.md",
    "words": 395
+  },
+  {
+   "id": "world/far-cards-are-baked-with-the-textures-the-game-uses",
+   "title": "A far card is baked with the textures the game draws the model with",
+   "area": "world",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-11-26",
+   "tasks": [
+    "G109"
+   ],
+   "tags": [
+    "impostor",
+    "lod",
+    "trees",
+    "textures",
+    "synty",
+    "town"
+   ],
+   "what": "Kees 2026-11-26: the town demo's far trees look good in shape but are untextured. kke_impostor loaded each model with only its own folder (and --textures) to find pictures; the game finds a pack model's pictures through the asset catalog (the pack's atlas for Synty meshes that name none, the leaf and trunk pictures). A material without a picture baked in its plain colour, silently.",
+   "why": "A far tree that turns into a flat-coloured blob when it gets small is the first thing a fly-over shows.",
+   "how": "kke_impostor loads a model that is in a pack with packLoadOptions (as the game does): --catalog DIR, or the nearest folder above it named synty. The card records texturedMaterials / plainMaterials; the tool prints a note when a material baked plain. ModelModule leaves out a card that has fewer pictures than the model it stands for (and logs how to bake it again), keeping the mesh levels instead. [theory] that this is the town's cause: the PC bakes the town's cards again and looks.",
+   "purpose": "Any offline bake (cards, lightmaps, thumbnails): load the asset exactly as the game does, and record what the bake had.",
+   "source": "TASKS G109 (Kees 2026-11-26 15:11 NL)",
+   "proof": [
+    "tests/test_impostor.cpp",
+    "tools/impostor/main.cpp",
+    "engine/src/modules/ModelModule.cpp"
+   ],
+   "related": [],
+   "path": "world/far-cards-are-baked-with-the-textures-the-game-uses.md",
+   "words": 64
   },
   {
    "id": "world/floor-plans-grown-on-the-kit-grid",
