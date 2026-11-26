@@ -4,7 +4,7 @@
 
 Every header under `engine/include/kke/`, what it is for, and how many of its public types and functions have a comment. Games include these headers and nothing else (`tools/ci/check_layer.py` enforces it). The full list of declarations, with signatures and comments, is in the manual's C++ reference (one page per header) and in `manual.py cpp --json`.
 
-**545 headers, 11768 public declarations, 11763 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
+**546 headers, 11771 public declarations, 11766 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
 
 
 ## Core (kke/)
@@ -196,6 +196,7 @@ Every header under `engine/include/kke/`, what it is for, and how many of its pu
 | `Isosurface.h` | Isosurface: turns one chunk of a kke::voxel::Field into triangles (docs/VOXELS.md, docs/PROCEDURAL_WORLDS.md phase P1, task 164). | 12 | 12 |
 | `JigglePhysics.h` | Learned from, written anew (nothing copied): Jakobsen 2001, "Advanced Character Physics" (GDC 2001, IO Interactive): Verlet points kept by… | 55 | 55 |
 | `JsonForm.h` | A JSON file as a form (CB TASKS 1.32, rule R1: every number a game reads is editable in the editor). | 8 | 8 |
+| `JumpArms.h` | Arms in the air (G108, task 241): the free mannequin's jump clips (UAL 1 Jump_Start, Jump_Loop) hold both arms straight out to the side at… | 2 | 2 |
 | `KidsMenu.h` | The kids' build menu (task 209g, docs/PROCESS.md "The kids' menu"): pick a goal, change a few numbers and names, and the game's process dia… | 15 | 15 |
 | `KinematicDriver.h` | Moves kinematic bodies by the PHYSICS step, not by the caller's frame (task 218-15). | 6 | 6 |
 | `Kit.h` | Kit tags (task 171, docs/KITS.md; plan research/souls-dungeon-tools.md section 3 "Kit tagger"): every piece of an asset pack tagged once, s… | 39 | 39 |
@@ -487,7 +488,7 @@ Every header under `engine/include/kke/`, what it is for, and how many of its pu
 | `modules/LobbyModule.h` | The start menu and "press A to join" for local multiplayer games: a kke::Lobby fed from every connected controller and the keyboard, shown… | 16 | 16 |
 | `modules/MarketplaceUiModule.h` | Renders MarketplaceIndex's scanned game list as an actual RmlUi document — the first real proof that scanning game.json manifests and displ… | 1 | 1 |
 | `modules/MaterialGridModule.h` | This entire module only exists when KKE_ENABLE_FEMFX is on — same guard, same reasoning, as kke::PhysicsModule itself (see PhysicsModule.h). | 4 | 4 |
-| `modules/ModelModule.h` | Loads FBX/OBJ models (kke::loadModel — e.g. | 135 | 135 |
+| `modules/ModelModule.h` | Loads FBX/OBJ models (kke::loadModel — e.g. | 136 | 136 |
 | `modules/NetModule.h` | Multiplayer for a game (docs/NETWORKING.md): host a game (your game is the server, you play in it), join one by address or from the LAN lis… | 67 | 67 |
 | `modules/OrbitCameraModule.h` | A generic mouse-driven orbit camera: left-drag to orbit, right-drag to pan, scroll to zoom, plus an "auto-orbit" toggle. | 24 | 24 |
 | `modules/ParticleModule.h` | A GPU compute-driven particle system: particle state (position, velocity, life) lives entirely in a storage buffer on the GPU. | 1 | 1 |

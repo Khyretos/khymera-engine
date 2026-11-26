@@ -7798,7 +7798,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:655"
+      "engine/src/ScriptCombat.cpp:658"
      ],
      "stability": "stable",
      "example": "local hero = combat.add({ team = 0, weapon = \"sword_shield\", build = \"light\", pos = Vec(0, 0, 0) })\nlocal brute = combat.add({ team = 1, weapon = \"hammer\", build = \"heavy\", pos = Vec(0, 0, -2), facing = Vec(0, 0, 1) })\n",
@@ -7841,7 +7841,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:1021"
+      "engine/src/ScriptCombat.cpp:1024"
      ],
      "stability": "stable",
      "example": "local s = combat.approach(hero, dt)\nif s and not s.arrived then models.move(heroBody, heroPos + s.velocity * dt) end\n",
@@ -7878,7 +7878,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:743"
+      "engine/src/ScriptCombat.cpp:746"
      ],
      "stability": "stable",
      "example": "combat.block(hero, input.held(\"block\"), \"left\")\n",
@@ -7921,7 +7921,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:780"
+      "engine/src/ScriptCombat.cpp:783"
      ],
      "stability": "stable",
      "errors": [
@@ -7958,7 +7958,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:1050"
+      "engine/src/ScriptCombat.cpp:1053"
      ],
      "stability": "stable",
      "errors": [
@@ -7988,7 +7988,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:756"
+      "engine/src/ScriptCombat.cpp:759"
      ],
      "stability": "stable",
      "errors": [
@@ -8024,7 +8024,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:736"
+      "engine/src/ScriptCombat.cpp:739"
      ],
      "stability": "stable",
      "errors": [
@@ -8065,7 +8065,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:1010"
+      "engine/src/ScriptCombat.cpp:1013"
      ],
      "stability": "stable",
      "errors": [
@@ -8089,7 +8089,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:770"
+      "engine/src/ScriptCombat.cpp:773"
      ],
      "stability": "stable",
      "errors": [
@@ -8125,7 +8125,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:938"
+      "engine/src/ScriptCombat.cpp:941"
      ],
      "stability": "stable",
      "example": "player.holdAdjust(combat.heldAdjust(me))",
@@ -8162,7 +8162,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:1211"
+      "engine/src/ScriptCombat.cpp:1214"
      ],
      "stability": "stable",
      "errors": [
@@ -8210,7 +8210,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:999"
+      "engine/src/ScriptCombat.cpp:1002"
      ],
      "stability": "stable",
      "errors": [
@@ -8303,7 +8303,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:974"
+      "engine/src/ScriptCombat.cpp:977"
      ],
      "stability": "stable",
      "example": "local foe = combat.pickTarget(hero, Vec(stickX, 0, stickY))\n",
@@ -8338,7 +8338,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:715"
+      "engine/src/ScriptCombat.cpp:718"
      ],
      "stability": "stable",
      "errors": [
@@ -8380,7 +8380,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:724"
+      "engine/src/ScriptCombat.cpp:727"
      ],
      "stability": "stable",
      "example": "if input.pressed(\"attack\") then combat.press(hero, \"light\", \"left\") end\n",
@@ -8412,7 +8412,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:703"
+      "engine/src/ScriptCombat.cpp:706"
      ],
      "stability": "stable",
      "errors": [
@@ -8442,7 +8442,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:763"
+      "engine/src/ScriptCombat.cpp:766"
      ],
      "stability": "stable",
      "errors": [
@@ -8478,7 +8478,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:1271"
+      "engine/src/ScriptCombat.cpp:1274"
      ],
      "stability": "stable",
      "errors": [
@@ -8514,7 +8514,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:1260"
+      "engine/src/ScriptCombat.cpp:1263"
      ],
      "stability": "stable",
      "example": "local s = combat.started(hero)\nif s then anim.play(body, s.clips[1], { mode = \"fromStart\", loop = false, speed = s.rate }) end\n",
@@ -8551,7 +8551,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:1279"
+      "engine/src/ScriptCombat.cpp:1282"
      ],
      "stability": "stable",
      "example": "for _, e in ipairs(combat.step(dt)) do\n  if e.outcome == \"parried\" then audio.event(\"parry\", { pos = e.point }) end\nend\n",
@@ -8593,7 +8593,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:1192"
+      "engine/src/ScriptCombat.cpp:1195"
      ],
      "stability": "stable",
      "errors": [
@@ -8629,7 +8629,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:990"
+      "engine/src/ScriptCombat.cpp:993"
      ],
      "stability": "stable",
      "errors": [
@@ -8670,7 +8670,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:1110"
+      "engine/src/ScriptCombat.cpp:1113"
      ],
      "stability": "stable",
      "example": "combat.brain(orc, { aggression = 0.7, reaction = 0.3 })\nlocal s = combat.think(orc, dt)\nmodels.move(orcBody, orcPos + s.velocity * dt)\n",
@@ -8714,7 +8714,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:1098"
+      "engine/src/ScriptCombat.cpp:1101"
      ],
      "stability": "stable"
     },
@@ -8735,7 +8735,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:598"
+      "engine/src/ScriptCombat.cpp:601"
      ],
      "stability": "stable",
      "example": "for _, w in ipairs(combat.weapons()) do print(w.name, #w.moves) end\n",
@@ -8787,7 +8787,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:815"
+      "engine/src/ScriptCombat.cpp:818"
      ],
      "stability": "stable",
      "errors": [
@@ -22849,7 +22849,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptPrefabBodies.cpp:1138"
+      "engine/src/modules/ScriptPrefabBodies.cpp:1149"
      ],
      "stability": "stable"
     },
@@ -22870,7 +22870,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptPrefabBodies.cpp:1184"
+      "engine/src/modules/ScriptPrefabBodies.cpp:1195"
      ],
      "stability": "stable"
     },
@@ -22902,7 +22902,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptPrefabBodies.cpp:1174"
+      "engine/src/modules/ScriptPrefabBodies.cpp:1185"
      ],
      "stability": "stable",
      "example": "local on, with = physics.layersOf(b)\nif on & physics.layer(\"Player\") ~= 0 then print(\"a player's\") end\n",
@@ -23198,7 +23198,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptPrefabBodies.cpp:1144"
+      "engine/src/modules/ScriptPrefabBodies.cpp:1155"
      ],
      "stability": "stable",
      "example": "player.seeThrough(true, 0.8, physics.seeThroughLayers()) -- walls the editor ticked turn see-through, nothing else\n"
@@ -23258,7 +23258,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptPrefabBodies.cpp:1151"
+      "engine/src/modules/ScriptPrefabBodies.cpp:1162"
      ],
      "stability": "stable",
      "example": "physics.setLayer(gate, \"Door\", { \"Enemy\", \"Default\" }) -- players walk through the gate, enemies don't\n",
@@ -26437,7 +26437,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptPrefabBodies.cpp:1115"
+      "engine/src/modules/ScriptPrefabBodies.cpp:1126"
      ],
      "stability": "stable"
     },
@@ -26464,7 +26464,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptPrefabBodies.cpp:1005"
+      "engine/src/modules/ScriptPrefabBodies.cpp:1016"
      ],
      "stability": "stable",
      "errors": [
@@ -26499,7 +26499,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptPrefabBodies.cpp:1026"
+      "engine/src/modules/ScriptPrefabBodies.cpp:1037"
      ],
      "stability": "stable",
      "errors": [
@@ -26529,7 +26529,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptPrefabBodies.cpp:1012"
+      "engine/src/modules/ScriptPrefabBodies.cpp:1023"
      ],
      "stability": "stable",
      "errors": [
@@ -26685,7 +26685,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptPrefabBodies.cpp:1042"
+      "engine/src/modules/ScriptPrefabBodies.cpp:1053"
      ],
      "stability": "stable",
      "errors": [
@@ -30555,7 +30555,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptPrefabBodies.cpp:1058"
+      "engine/src/modules/ScriptPrefabBodies.cpp:1069"
      ],
      "stability": "stable",
      "example": "local m = models.load(\"assets/shapes/cube.obj\")\nlocal r = shapes.fit(m, { parts = 3 })\nprint(#r.parts, r.coverage)\n",
