@@ -5,48 +5,64 @@
 name: My assistant
 
 models:
-  # Ollama on this computer: no key, no address needed (it uses Ollama's own default).
+  # Four kinds of model; the panel's model list picks one. The first is the default.
+
+  # 1. This computer: Ollama, no key and no address needed (it uses Ollama's own default).
   - name: Qwen on this PC
     provider: ollama
     model: qwen3.5:9b-q8_0
     roles: [chat]
     requestBudgetKB: 60        # the most one request may hold; old turns are dropped first (a 16k context is about 60 KB)
 
-  # Any OpenAI-compatible server (llama.cpp, vLLM, LM Studio, LocalAI, Ollama on another machine...).
+  # 2. Your own server: any OpenAI-compatible one (OpenVINO Model Server, llama.cpp, vLLM, LM Studio, LocalAI, Ollama on
+  #    another machine). The address and key live in a note on this machine, never in a project or the repository:
+  #    apiBaseFile takes the first http address in the file, apiKeyFile the key (alone, or after "key:").
   - name: Qwen on my server
     provider: openai
     model: qwen3.5:9b-q8_0
-    apiBase: http://your-server/v1   # the server's OpenAI-compatible address, ending in /v1 (or /v3, whatever it serves)
-    apiKeyFile: ~/.config/kke/model.key   # the key, read from this file and never shown (or apiKeyEnv: NAME)
+    apiBaseFile: ~/.config/kke/model-endpoint.md
+    apiKeyFile: ~/.config/kke/model-endpoint.md
     roles: [chat]
     requestBudgetKB: 100
     temperature: 0.2
 
-  # A big model on a server whose address and key live in a note on this machine (never in the repository):
-  # apiBaseFile takes the first http address in the file, apiKeyFile the key (alone, or after "key:").
-  # - name: Coder on my server
-  #   provider: openai
-  #   model: Coder
-  #   apiBaseFile: ~/.config/kke/model-endpoint.md
-  #   apiKeyFile: ~/.config/kke/model-endpoint.md
-  #   roles: [chat]
-  #   contextTokens: 90000     # the model's context: the request budget follows it (about 3 bytes a token)
+  # 3. Claude, through Anthropic's API with your API key (console.anthropic.com > API keys). Set ANTHROPIC_API_KEY
+  #    before starting the editor, or put the key alone in ~/.config/kke/anthropic.key. It gets the same engine tools
+  #    as every model here: it reads the project and the manual, edits files and runs ./kke commands, fenced to the
+  #    project. effort: how hard it thinks (low, medium, high, xhigh, max): more is better and costs more tokens.
+  - name: Claude Opus (high effort)
+    provider: anthropic
+    model: claude-opus-5-5
+    apiKeyEnv: ANTHROPIC_API_KEY
+    apiKeyFile: ~/.config/kke/anthropic.key
+    effort: high
+    roles: [chat]
+    contextTokens: 200000      # how much of the conversation is sent each time (the model holds 1M; more costs more)
+  - name: Claude Opus (max effort)
+    provider: anthropic
+    model: claude-opus-5-5
+    apiKeyEnv: ANTHROPIC_API_KEY
+    apiKeyFile: ~/.config/kke/anthropic.key
+    effort: max
+    roles: [chat]
+    contextTokens: 200000
+  - name: Claude Opus (low effort, cheap)
+    provider: anthropic
+    model: claude-opus-5-5
+    apiKeyEnv: ANTHROPIC_API_KEY
+    apiKeyFile: ~/.config/kke/anthropic.key
+    effort: low
+    roles: [chat]
+    contextTokens: 200000
 
-  # Claude, with your Anthropic API key (Anthropic's own Messages API; no address needed).
-  # - name: Claude
-  #   provider: anthropic
-  #   model: claude-opus-5-5
-  #   apiKeyFile: ~/.config/kke/anthropic.key
-  #   roles: [chat]
-  #   contextTokens: 200000
-
-  # OpenAI, with your OpenAI API key.
-  # - name: OpenAI
-  #   provider: openai
-  #   model: <a model name from your OpenAI account>
-  #   apiBase: https://api.openai.com/v1
-  #   apiKeyEnv: OPENAI_API_KEY
-  #   roles: [chat]
+  # 4. OpenAI, with your OpenAI API key: set OPENAI_API_KEY, or put the key alone in ~/.config/kke/openai.key.
+  - name: OpenAI
+    provider: openai
+    model: <a model name from your OpenAI account>
+    apiBase: https://api.openai.com/v1
+    apiKeyEnv: OPENAI_API_KEY
+    apiKeyFile: ~/.config/kke/openai.key
+    roles: [chat]
 
 # Before a big change (replacing a whole file, deleting a key, making a new game) the assistant asks you first:
 # ask (the default), always (before every change), or never.

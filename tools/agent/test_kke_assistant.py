@@ -264,6 +264,15 @@ class Assistant(unittest.TestCase):
         self.assertEqual(seen["url"], "https://api.anthropic.com/v1/messages")
         self.assertEqual(seen["headers"]["x-api-key"], "k")
         self.assertNotIn("temperature", seen["body"])
+        self.assertNotIn("output_config", seen["body"])  # no effort set: the model's own default
+        kke_assistant.post = fake_post
+        try:
+            kke_assistant.ask_anthropic({"provider": "anthropic", "model": "claude-opus-5-5", "effort": "High"}, "k", history, [])
+            self.assertEqual(seen["body"]["output_config"], {"effort": "high"})
+            with self.assertRaises(kke_assistant.Fail):
+                kke_assistant.ask_anthropic({"provider": "anthropic", "effort": "turbo"}, "k", history, [])
+        finally:
+            kke_assistant.post = old
         self.assertEqual(msg["tool_calls"][0]["function"]["name"], "run")
         _, again = kke_assistant.to_anthropic([{"role": "user", "content": "x"}, msg])
         self.assertEqual(again[1]["content"][0]["type"], "thinking")  # Claude's blocks go back unchanged

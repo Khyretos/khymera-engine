@@ -162,9 +162,19 @@ def url_in(path, what):
 
 
 def secret(model):
-    """The API key: apiKeyFile (read, never printed), else apiKeyEnv, else apiKey, else none (Ollama needs none).
-    A key file holds the key alone, or a note with a line such as "key: ..." (the key is the word after it)."""
+    """The API key: apiKeyEnv when that variable is set, else apiKeyFile (read, never printed), else apiKey, else none
+    (Ollama needs none). A key file holds the key alone, or a note with a line such as "key: ..." (the key is the word
+    after it). Both may be given: the variable wins, the file is the fallback."""
+    env = str(model.get("apiKeyEnv") or "")
+    if env and os.environ.get(env):
+        return os.environ[env]
+    if env and not model.get("apiKeyFile") and not model.get("apiKey"):
+        raise Fail(f"{model.get('name', 'this model')} needs its API key: set the environment variable {env} before starting "
+                   f"the editor, or give apiKeyFile: a file holding the key (docs/ASSISTANT.md)")
     if model.get("apiKeyFile"):
+        if env and not pathlib.Path(os.path.expanduser(str(model["apiKeyFile"]))).is_file():
+            raise Fail(f"{model.get('name', 'this model')} needs its API key: set the environment variable {env} before starting "
+                       f"the editor, or put the key alone in {model['apiKeyFile']} (docs/ASSISTANT.md)")
         text = read_note(model["apiKeyFile"], "key").strip()
         if len(text.split()) <= 1:
             return text.strip("`'\"")
@@ -172,8 +182,6 @@ def secret(model):
         if not m:
             raise Fail(f"no key in {model['apiKeyFile']}: put the key alone in the file, or a line 'key: <the key>'")
         return m.group(1)
-    if model.get("apiKeyEnv"):
-        return os.environ.get(str(model["apiKeyEnv"]), "")
     return str(model.get("apiKey") or "")
 
 
@@ -919,6 +927,13 @@ def ask_anthropic(model, key, messages, specs):
                           "input_schema": s["function"]["parameters"]} for s in specs]
     if system:
         body["system"] = system
+    effort = str(model.get("effort") or "").lower()
+    if effort:
+        # How hard Claude thinks before it answers and how many tokens it spends (low, medium, high, xhigh, max); Claude
+        # Opus 5.5 thinks adaptively and uses medium when this is left out.
+        if effort not in ("low", "medium", "high", "xhigh", "max"):
+            raise Fail(f"effort: {effort!r} is not one of low, medium, high, xhigh, max (docs/ASSISTANT.md)")
+        body["output_config"] = {"effort": effort}
     headers = {"x-api-key": key, "anthropic-version": ANTHROPIC_VERSION}
     if model.get("fallbacks", "default") != "off":
         # When a safety check declines a request, the API answers it with another model in the same call.
