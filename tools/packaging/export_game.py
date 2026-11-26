@@ -978,10 +978,11 @@ def export_apk(build, game, out, version, say, cooked=None, manual=False):
     # KKE_ANDROID_BUILD_DIR: the Android build tree lives on another disk (65 GB): the containers get it mounted where they expect it.
     abuild = os.environ.get("KKE_ANDROID_BUILD_DIR")
     mount = disk_mounts() + (["-v", f"{abuild}:/src/build-docker/android"] if abuild else [])
-    try:
-        if not abuild:
-            build.resolve().relative_to(ROOT.resolve())
-    except ValueError:  # a build tree outside the checkout: the container cannot see it, so pack here (a PC that has the SDK)
+    inside = None  # the build tree's path in the checkout, which the container mounts as /src
+    for b, r in ((build.absolute(), ROOT.absolute()), (build.resolve(), ROOT.resolve())):  # first as named: build-docker/ may be a link
+        if inside is None and b.is_relative_to(r):
+            inside = b.relative_to(r).as_posix()
+    if not abuild and inside is None:  # a build tree outside the checkout: the container cannot see it, so pack here (a PC that has the SDK)
         cmd = [sys.executable, str(ROOT / "build-setup" / "android" / "build_apk.py"), "--build", str(build), "--game", game, "--version-name", version, "--out", str(apk)]
         if cooked is not None:
             cmd += ["--cooked", str(cooked)]
@@ -996,7 +997,7 @@ def export_apk(build, game, out, version, say, cooked=None, manual=False):
         shutil.rmtree(work)
     work.mkdir(parents=True)
     say(f"packing {apk.name} in the Android container (build-setup/android/build_apk.py)")
-    inner = ["python3", "/src/build-setup/android/build_apk.py", "--build", "/src/build-docker/android" if abuild else "/src/" + build.resolve().relative_to(ROOT.resolve()).as_posix(),
+    inner = ["python3", "/src/build-setup/android/build_apk.py", "--build", "/src/build-docker/android" if abuild else "/src/" + inside,
              "--game", game, "--version-name", version, "--out", f"/src/dist/_apk/{game}/{apk.name}"]
     if not manual:
         inner.append("--no-manual")
@@ -1011,7 +1012,9 @@ def export_apk(build, game, out, version, say, cooked=None, manual=False):
                     "-R", f"{os.getuid()}:{os.getgid()}", "/src/dist/_apk"], capture_output=True)
     # The packing leaves its working folder (the whole game again, root-owned) in the build tree: 1 GB a game. Gone now.
     subprocess.run(["docker", "compose", "-f", str(ROOT / "build-setup" / "docker-compose.yml"), "run", "--rm", *mount, "--entrypoint", "sh", "android",
-                    "-c", "rm -rf /src/build-docker/android/apk /src/dist/_apk/*/cooked"], capture_output=True)
+                    "-c",  # the local test key stays: a phone only installs an update signed with the same key
+                    "find /src/build-docker/android/apk/ -mindepth 1 -maxdepth 1 ! -name 'local-test.keystore*' -exec rm -rf {} + 2>/dev/null; "
+                    "rm -rf /src/dist/_apk/*/cooked"], capture_output=True)
     made = work / apk.name
     if not made.is_file():
         raise ExportError(f"build_apk.py finished but wrote no {made}")
