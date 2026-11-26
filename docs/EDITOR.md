@@ -794,6 +794,11 @@ model makes it a prefab first.
 - **Spin** (no code): while the game runs it turns round its own up axis at **Speed** degrees a second (360 is one
   turn a second; a negative speed turns the other way). F2 puts it back as you placed it. Saved as
   `"spin": {"speed": 90}` in its prefab. A falling rigid body turns by its own physics instead.
+- **Move between two points** (no code, a lift or a moving platform): while the game runs it goes from **Point A** to
+  **Point B** at **Speed** metres a second, stays **Wait** seconds at each end, and comes back, over and over. A and B
+  are metres from where you put it (0 0 0 and 0 3 0: a lift 3 metres up), so every copy moves from its own place. Add
+  component gives it a kinematic Rigid body and a Collider, so whoever stands on it rides along. F2 puts it back as you
+  placed it. Saved as `"mover": {"a": [0, 0, 0], "b": [0, 3, 0], "speed": 2, "wait": 1}` in its prefab.
 
 Ctrl+Z takes back an added component (and Ctrl+Y puts it on again), like any other edit.
 

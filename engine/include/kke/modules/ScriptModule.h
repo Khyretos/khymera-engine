@@ -785,6 +785,8 @@ private:
         bool playerReady = false;          // player control: Play started for it (its yaw read, where it was kept)
         bool playerSlid = false;           // player control without a body: it moved the model (put back for the editor)
         bool spinning = false;             // the Spin component turned it while the game ran (put back for the editor)
+        bool moving = false;               // Move between two points moved it while the game ran (put back for the editor)
+        float moverTime = 0.0f;            // seconds it has been moving since Play started
         bool cameraFollowing = false;      // follow camera: it has the camera (eased from the next frame on)
         bool layersSet = false;            // physics.setLayer gave its body layers of its own (kept when it is made again)
         uint32_t layers = 1u, collidesWith = ~0u;

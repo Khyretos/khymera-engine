@@ -313,7 +313,8 @@ namespace {
 bool hasComponent(const prefab::Prefab& p, const std::string& label) {
     return (label == "Rigid body" && p.body.motion != prefab::Motion::None) || (label == "Collider" && p.collider.on) ||
            (label == "Trigger area" && p.trigger.on) || (label == "Script" && !p.script.empty()) || (label == "Breakable" && p.breakable.on) ||
-           (label == "Player control" && p.player.on) || (label == "Follow camera" && p.followCamera.on) || (label == "Chase" && p.chase.on) || (label == "Spin" && p.spin.on);
+           (label == "Player control" && p.player.on) || (label == "Follow camera" && p.followCamera.on) || (label == "Chase" && p.chase.on) || (label == "Spin" && p.spin.on) ||
+           (label == "Move between two points" && p.mover.on);
 }
 } // namespace
 
@@ -330,13 +331,13 @@ void EditorModule::componentsInspector(const Item& item) {
     if (p) {
         // Every component the Add component menu offers (G70: Player control and Follow camera were left out of the count).
         int n = (p->body.motion != prefab::Motion::None) + p->collider.on + p->trigger.on + p->breakable.on + !p->script.empty() + p->player.on +
-                p->followCamera.on + p->chase.on + p->spin.on;
+                p->followCamera.on + p->chase.on + p->spin.on + p->mover.on;
         for (const prefab::Part& part : p->parts) n += part.kind == prefab::PartKind::Sound;
         std::snprintf(summary, sizeof summary, "%d %s, kind %s", n, n == 1 ? "component" : "components", prefab::roleName(p->role)); // R6: no bare numbers
     }
     ui::Section sec(tb::Atom, "Components", true,
                     "What it does in the game, beside how it looks: a rigid body, a collider, a trigger area, a script, breaking, a "
-                    "sound, player control, a follow camera, a chase, a spin. The number counts them. They belong to its prefab, so every copy has them; a change is saved to the prefab's file at once.",
+                    "sound, player control, a follow camera, a chase, a spin, moving between two points. The number counts them. They belong to its prefab, so every copy has them; a change is saved to the prefab's file at once.",
                     p ? summary : nullptr);
     if (!sec) return;
 
@@ -752,6 +753,34 @@ void EditorModule::componentsInspector(const Item& item) {
             mark(gui::dragFloat("##spinSpeed", &next.spin.speed, 1.0f, -3600.0f, 3600.0f, "%.0f deg/s"), "spin speed");
             ui::explain("Speed", "How fast it turns, in degrees a second: 360 is one whole turn a second, a negative number turns it the other way.");
         }
+        // Move between two points (no code, G106).
+        if (p->mover.on) {
+            if (header(tb::ArrowsVertical, "Move between two points",
+                       "A lift or a moving platform: while the game runs it goes from point A to point B and back, waiting at each end. "
+                       "A and B are counted from where you put it, so every copy moves from its own place. The editor shows it where you put "
+                       "it. Kept in the prefab file as \"mover\". No code needed.")) {
+                next.mover.on = false;
+                mark(true, "remove move between two points");
+            }
+            ui::fieldLabel("Point A");
+            gui::setNextItemWidth(fs * 14.0f);
+            mark(gui::dragFloat3("##moverA", &next.mover.a.x, 0.05f, -1000.0f, 1000.0f, "%.2f m"), "point A");
+            ui::explain("Point A", "Where it starts and comes back to: metres from where you put it, along the world's x (right), y (up) "
+                                   "and z. 0 0 0 is right where it stands now.");
+            ui::fieldLabel("Point B");
+            gui::setNextItemWidth(fs * 14.0f);
+            mark(gui::dragFloat3("##moverB", &next.mover.b.x, 0.05f, -1000.0f, 1000.0f, "%.2f m"), "point B");
+            ui::explain("Point B", "Where it goes to: metres from where you put it. 0 3 0 is 3 metres straight up (a lift); 5 0 0 is 5 metres "
+                                   "to the right (a platform across a gap).");
+            ui::fieldLabel("Speed");
+            gui::setNextItemWidth(fs * 8.0f);
+            mark(gui::dragFloat("##moverSpeed", &next.mover.speed, 0.05f, 0.01f, 1000.0f, "%.2f m/s"), "mover speed");
+            ui::explain("Speed", "How fast it travels between the points, in metres a second. 2 is a calm lift; 1.4 is a person's walk.");
+            ui::fieldLabel("Wait");
+            gui::setNextItemWidth(fs * 8.0f);
+            mark(gui::dragFloat("##moverWait", &next.mover.wait, 0.05f, 0.0f, 3600.0f, "%.1f s"), "mover wait");
+            ui::explain("Wait", "How long it stays still at each end, in seconds, so a player can step on or off. 0: it turns straight back.");
+        }
         // Script.
         if (!p->script.empty()) {
             if (header(tb::FileCode, "Script", "A Lua file that says what every copy does: start(copy) once, update(copy, dt) every frame, "
@@ -862,6 +891,8 @@ void EditorModule::componentsInspector(const Item& item) {
             { "Chase", tb::Run, "It walks towards the player (or another prefab) and stops a little short of it. No code." },
             { "Follow camera", tb::Video, "The camera follows it from behind and above while the game runs. No code." },
             { "Spin", tb::Rotate, "It turns round its own up axis while the game runs, at a speed you set. No code." },
+            { "Move between two points", tb::ArrowsVertical, "A lift or a moving platform: it goes from point A to point B and back while the game runs, "
+                                                             "waiting at each end, and carries whoever stands on it. No code." },
         };
         for (const C& c : kComponents) {
             const std::string label = c.label;
@@ -892,7 +923,7 @@ bool EditorModule::addComponent(const Item& item, const std::string& label, std:
     auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
     auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
     if (!scripts || !models || item.kind != Kind::Model) return fail("Pick a thing in the scene first: components go on a model.");
-    static const char* const kKnown[] = { "Rigid body", "Collider", "Trigger area", "Script", "Breakable", "Sound", "Player control", "Follow camera", "Chase", "Spin" };
+    static const char* const kKnown[] = { "Rigid body", "Collider", "Trigger area", "Script", "Breakable", "Sound", "Player control", "Follow camera", "Chase", "Spin", "Move between two points" };
     if (std::find_if(std::begin(kKnown), std::end(kKnown), [&](const char* k) { return label == k; }) == std::end(kKnown))
         return fail("There is no component called \"" + label + "\". The + Add component menu lists them.");
     prefab::Library& lib = scripts->prefabs();
@@ -961,6 +992,11 @@ bool EditorModule::addComponent(const Item& item, const std::string& label, std:
         next.followCamera.on = true;
     } else if (label == "Spin") {
         next.spin.on = true;
+    } else if (label == "Move between two points") {
+        next.mover.on = true;
+        // Physics carries what stands on it: a kinematic body with a shape, unless it has its own way of moving.
+        if (next.body.motion == prefab::Motion::None) next.body.motion = prefab::Motion::Kinematic;
+        next.collider.on = true;
     } else if (label == "Sound") {
         prefab::Part sound;
         sound.kind = prefab::PartKind::Sound;

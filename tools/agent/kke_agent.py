@@ -1348,7 +1348,7 @@ OPS = {
                          help="what to add to the scene"),
                      arg("--port", type=int, help="the live port (default 7357, or KKE_LIVE_PORT)")]),
     "component": (op_component, [arg("name", choices=["Rigid body", "Collider", "Trigger area", "Script", "Breakable", "Sound", "Player control",
-                                                     "Follow camera", "Chase", "Spin"], help="the component to put on the picked thing"),
+                                                     "Follow camera", "Chase", "Spin", "Move between two points"], help="the component to put on the picked thing"),
                                  arg("--port", type=int, help="the live port (default 7357, or KKE_LIVE_PORT)")]),
     "point": (op_point, [arg("control", help="the button, field or menu's name as the editor shows it, e.g. Play, Save, Filter nodes"),
                          arg("--note", help="a short line on what to do there, shown next to it"),

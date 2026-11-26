@@ -164,6 +164,19 @@ struct SpinInfo {
     float speed = 90.0f; // degrees a second, round its own up axis
 };
 
+// Move between two points, no code (G106: a lift or a moving platform without typing): while the game runs it goes from
+// point A to point B and back, waiting at each end. A and B are offsets from where the copy stands in the editor (metres,
+// along the world's axes), so every copy moves from its own place. The editor shows it where you put it.
+struct MoverInfo {
+    bool on = false;            // it has the Move between two points component
+    glm::vec3 a{ 0.0f };        // point A: where it starts, from where it was put (0 0 0: right there)
+    glm::vec3 b{ 0.0f, 3.0f, 0.0f }; // point B: where it goes, from where it was put (default: 3 m up, a lift)
+    float speed = 2.0f;         // metres a second while it travels
+    float wait = 1.0f;          // seconds it stays at each end
+};
+// Where a mover is `t` seconds after Play started: its offset from where it was put (A, wait, to B, wait, back to A ...).
+glm::vec3 moverOffset(const MoverInfo& mover, float t);
+
 // What the thing is to the game: a prop, a weapon, a tool, something to use, something to pick up. The editor's grip
 // and forward warnings are only for weapons and tools.
 enum class Role : uint8_t { Prop, Weapon, Tool, Interactable, Pickup, Count };
@@ -191,6 +204,7 @@ struct Prefab {
     FollowCameraInfo followCamera;
     ChaseInfo chase; // walks towards its target while the game runs (G96)
     SpinInfo spin;
+    MoverInfo mover; // goes between two points while the game runs (G106)
     std::string script; // a Lua file in scripts/ that runs for each copy (start(copy), update(copy, dt)); "" = none
     std::vector<Part> parts;
     // Wires inside the copy (docs/WIRES.md): "from" and "to" are part names or "self" (the copy); any other name is a

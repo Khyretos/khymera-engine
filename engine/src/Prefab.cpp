@@ -205,6 +205,13 @@ bool fromJson(const std::string& text, Prefab& out, std::string* error) {
         p.spin.on = true;
         p.spin.speed = std::clamp(sj->value("speed", p.spin.speed), -3600.0f, 3600.0f);
     }
+    if (const auto mj = j.find("mover"); mj != j.end() && mj->is_object()) {
+        p.mover.on = true;
+        p.mover.a = vec3Of(*mj, "a", p.mover.a);
+        p.mover.b = vec3Of(*mj, "b", p.mover.b);
+        p.mover.speed = std::clamp(mj->value("speed", p.mover.speed), 0.01f, 1000.0f);
+        p.mover.wait = std::clamp(mj->value("wait", p.mover.wait), 0.0f, 3600.0f);
+    }
     if (const auto uj = j.find("pickup"); uj != j.end() && uj->is_object()) p.pickup.points = uj->value("points", p.pickup.points);
     p.script = j.value("script", std::string());
     if (const auto parts = j.find("parts"); parts != j.end()) {
@@ -312,6 +319,10 @@ std::string toJson(const Prefab& prefab) {
     if (prefab.followCamera.on)
         j["followCamera"] = { { "distance", tidy(prefab.followCamera.distance) }, { "height", tidy(prefab.followCamera.height) } };
     if (prefab.spin.on) j["spin"] = { { "speed", tidy(prefab.spin.speed) } };
+    if (prefab.mover.on) {
+        j["mover"] = { { "a", arrayOf(tidy(prefab.mover.a)) }, { "b", arrayOf(tidy(prefab.mover.b)) }, { "speed", tidy(prefab.mover.speed) },
+                       { "wait", tidy(prefab.mover.wait) } };
+    }
     if (!prefab.script.empty()) j["script"] = prefab.script;
     nlohmann::ordered_json parts = nlohmann::ordered_json::array();
     const Part defaults;
@@ -425,6 +436,21 @@ bool Library::save(const Prefab& prefab, std::string* error) {
     m_prefabs[prefab.name] = prefab;
     m_times[prefab.name] = std::filesystem::last_write_time(file, ec);
     return true;
+}
+
+glm::vec3 moverOffset(const MoverInfo& mover, float t) {
+    const float wait = std::max(0.0f, mover.wait);
+    const float travel = glm::length(mover.b - mover.a) / std::max(0.01f, mover.speed);
+    const float cycle = 2.0f * (wait + travel);
+    if (travel <= 0.0f || cycle <= 0.0f) return mover.a;
+    float s = std::fmod(std::max(0.0f, t), cycle);
+    if (s < wait) return mover.a; // waits at A
+    s -= wait;
+    if (s < travel) return glm::mix(mover.a, mover.b, s / travel); // A to B
+    s -= travel;
+    if (s < wait) return mover.b; // waits at B
+    s -= wait;
+    return glm::mix(mover.b, mover.a, std::min(1.0f, s / travel)); // back to A
 }
 
 glm::vec3 chaseStep(const glm::vec3& from, const glm::vec3& to, const ChaseInfo& chase, float dt, float* turn) {

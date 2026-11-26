@@ -405,3 +405,29 @@ TEST(Prefab, PlayerAnimateIsOnByDefaultAndOffWhenSaid) {
     ASSERT_TRUE(prefab::fromJson(R"({"model":"a.glb","player":{"speed":3}})", plain, &why)) << why;
     EXPECT_TRUE(plain.player.animate);
 }
+
+// G106: Move between two points, no code: kept in the prefab file, and where it is at a time (A, wait, B, wait, back).
+TEST(Prefab, MoverRoundTripsAndGoesThereAndBack) {
+    kke::prefab::Prefab p;
+    p.name = "lift";
+    p.model = "assets/shapes/lift.obj";
+    p.mover.on = true;
+    p.mover.b = glm::vec3(0.0f, 4.0f, 0.0f);
+    p.mover.speed = 2.0f; // 2 s from A to B
+    p.mover.wait = 1.0f;
+    const std::string text = kke::prefab::toJson(p);
+    ASSERT_NE(text.find("\"mover\""), std::string::npos);
+    kke::prefab::Prefab back;
+    std::string why;
+    ASSERT_TRUE(kke::prefab::fromJson(text, back, &why)) << why;
+    ASSERT_TRUE(back.mover.on);
+    EXPECT_EQ(back.mover.b, glm::vec3(0.0f, 4.0f, 0.0f));
+    EXPECT_FLOAT_EQ(back.mover.wait, 1.0f);
+    const auto y = [&](float t) { return kke::prefab::moverOffset(back.mover, t).y; };
+    EXPECT_FLOAT_EQ(y(0.5f), 0.0f); // waits at A
+    EXPECT_NEAR(y(2.0f), 2.0f, 1e-4f); // halfway up
+    EXPECT_NEAR(y(3.5f), 4.0f, 1e-4f); // waits at B
+    EXPECT_NEAR(y(5.0f), 2.0f, 1e-4f); // halfway down
+    EXPECT_NEAR(y(6.5f), 0.0f, 1e-4f); // back at A, waiting
+    EXPECT_NEAR(y(6.0f + 2.0f), 2.0f, 1e-4f); // and again
+}

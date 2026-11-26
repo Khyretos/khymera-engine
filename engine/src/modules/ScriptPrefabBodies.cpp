@@ -410,6 +410,23 @@ void ScriptModule::updatePrefabBodies(float dt) {
             models->setTransform(live.instance, at);
             live.spinning = false;
         }
+        // Move between two points (no code, G106): A, wait, B, wait, back; the editor gets it back where it was put.
+        if (!m_editing && p->mover.on && !live.simulating) {
+            if (!live.moving) {
+                if (!live.spinning && !live.playerSlid) live.editAt = at; // a spinning one kept it this frame already
+                live.moverTime = 0.0f;
+            }
+            live.moving = true;
+            live.moverTime += dt;
+            glm::mat4 put = live.spinning ? at : live.editAt; // a spinning mover keeps its turn
+            put[3] = live.editAt[3] + glm::vec4(prefab::moverOffset(p->mover, live.moverTime), 0.0f);
+            at = put;
+            models->setTransform(live.instance, at);
+        } else if (m_editing && live.moving) {
+            at = live.editAt;
+            models->setTransform(live.instance, at);
+            live.moving = false;
+        }
         // Player control and the follow camera (no code, lessons G55 and G56): only while the game runs.
         if (!m_editing && p->chase.on) chaseTarget(live, *p, at, dt);
         if (!m_editing && (p->player.on || p->followCamera.on)) playerAndCamera(live, *p, at, dt);
