@@ -260,6 +260,12 @@ void PlayerBody::contactTargets(const kke::Locomotion& loco, kke::RigidWorld& wo
         const int trackLimb = loco.vaultWarping() && m_vaultMirror && m_vaultNow == m_vaultMirror ? (l ^ 1) : l;
         bool wanted = hang ? hand : (track && !loco.vaultWarping() && track->contactAt(static_cast<uint8_t>(trackLimb), clipTime) != nullptr);
         if (loco.vaultWarping() && hand && track && track->windows.size() >= 3) wanted = clipTime >= track->windows[0].end && clipTime <= track->windows[1].end; // (the planted one is picked below)
+        // A mantle's hand that touched the top is supporting the body until the arm is stretched (the latch in gripEdge): judged to the end
+        // of its push, not only through the clip's contact window (Kees: the hands pushed on thin air once the window ended).
+        if (!wanted && hand && track && !loco.vaultWarping() && m_mantleLatch[l] && m_upperArm[l] >= 0 && m_armLength[l] > 0.0f &&
+            glm::length(glm::vec3(toWorld * model[static_cast<size_t>(m_upperArm[l])][3]) - glm::vec3(toWorld * model[static_cast<size_t>(m_limb[l])][3])) < 0.82f * m_armLength[l] && haveTop &&
+            glm::vec3(toWorld * model[static_cast<size_t>(m_limb[l])][3]).y < topY + 0.07f)
+            wanted = true;
         if (!wanted && vaultWindows && !hand) wanted = clipTime >= track->windows[2].end;
         if (!wanted) {
             m_contactSince[l] = 0.0f;
@@ -2363,6 +2369,28 @@ void PlayerBody::gripEdge(int l, const glm::vec3& clipWrist, const std::vector<g
         m_moveW[l] = fixes ? m_moveW[l] + (want - m_moveW[l]) * (1.0f - std::exp(-12.0f * m_dt)) : want;
     }
     const kke::Locomotion::Obstacle& o = loco.lastObstacle();
+    // A mantle's hand that has touched the top stays on it through the push (Kees, the climb film: the hands pushed on thin air
+    // once the clip's contact window ended and the clip's wrist rose with the body): until the arm is stretched, below.
+    bool mantleHold = false;
+    if (!(loco.mantling() && !hanging && !loco.vaultWarping())) m_mantleLatch[l] = false;
+    else {
+        // (Only a touch on the top itself: a hand on the face under the ledge, early in the pull, is no support on the top.)
+        if (track && track->contactAt(static_cast<uint8_t>(l), clipTime) && haveFace && clipWrist.y > o.target.y - 0.08f) m_mantleLatch[l] = true;
+        // The other hand too: one the clip brings up to the top without a contact window (it swings by) is a support as well; it goes down
+        // onto the top while the body is still under it (Kees: both hands on the surface, never pushing on the air).
+        if (!m_mantleLatch[l] && haveFace && m_upperArm[l] >= 0 && m_mantleLatch[1 - l]) {
+            const float hy = clipWrist.y - o.target.y;
+            const float shoulderY = glm::vec3(toWorld * model[static_cast<size_t>(m_upperArm[l])][3]).y - o.target.y;
+            if (hy > -0.08f && hy < 0.13f && shoulderY < 0.5f && glm::dot(clipWrist - o.face, -out) > -0.25f) m_mantleLatch[l] = true;
+        }
+        // Done with the top once the arm is stretched or the shoulder has gone on over the hand.
+        if (m_mantleLatch[l] && m_upperArm[l] >= 0 && m_armLength[l] > 0.0f) {
+            const glm::vec3 shoulder(toWorld * model[static_cast<size_t>(m_upperArm[l])][3]);
+            if (glm::length(clipWrist - shoulder) > 0.95f * m_armLength[l]) m_mantleLatch[l] = false;
+            else if (clipWrist.y > o.target.y + 0.35f) m_mantleLatch[l] = false; // (the clip's hand is well off the top: done)
+        }
+        mantleHold = m_mantleLatch[l];
+    }
     float topY = 0.0f;
     glm::vec3 corner(0.0f);
     bool holds = false;
@@ -2372,7 +2400,7 @@ void PlayerBody::gripEdge(int l, const glm::vec3& clipWrist, const std::vector<g
             corner = loco.hangEdge();
             topY = corner.y;
             holds = true;
-        } else if (track && track->contactAt(static_cast<uint8_t>(loco.vaultWarping() && m_vaultMirror && m_vaultNow == m_vaultMirror ? (l ^ 1) : l), clipTime)) {
+        } else if (track && (mantleHold || track->contactAt(static_cast<uint8_t>(loco.vaultWarping() && m_vaultMirror && m_vaultNow == m_vaultMirror ? (l ^ 1) : l), clipTime))) {
             corner = o.face;
             topY = loco.mantling() ? o.target.y : (loco.vaultWarping() && m_obstacleTopOk ? m_obstacleTop : o.face.y);
             holds = true;
@@ -2407,7 +2435,7 @@ void PlayerBody::gripEdge(int l, const glm::vec3& clipWrist, const std::vector<g
     const bool near = height < lift && height > lowest && depth > -away;
     // (a vault's planted hand stays on the fence while its window lasts: the clip lifts it, the body is still going over)
     const bool vaultHold = holds && loco.vaultWarping() && m_obstacleTopOk && height > lowest;
-    if (holds && !moving && (near || vaultHold || (fixes && hanging && m_gripHave[l]))) {
+    if (holds && !moving && (near || vaultHold || (mantleHold && height > lowest) || (fixes && hanging && m_gripHave[l]))) {
         // The hand's turn. Hanging (the forearm comes up to the edge) it
         // hooks over the corner halfway between the forearm and flat: the
         // fingers over the top, the palm facing down into the corner, the
@@ -2500,13 +2528,27 @@ void PlayerBody::gripEdge(int l, const glm::vec3& clipWrist, const std::vector<g
             if (glm::dot(to - corner, in) > -kWristOut) to.y = std::max(to.y, corner.y + kWristUp - hookDown * tilt);
             if (turn) turn = m_gripRot[l];
         }
+        // A mantle's push after the clip's contact window: the hand goes where the clip has it along the top, but never off the surface
+        // (down onto it, the palm's wrist above it) while the arm is not stretched; the hand's place along the edge and in is the clip's.
+        if (mantleHold && !(track && track->contactAt(static_cast<uint8_t>(l), clipTime))) {
+            glm::vec3 proj = p;
+            const float dIn = std::clamp(glm::dot(p - corner, in), -kWristOut, loco.mantling() ? std::max(0.0f, std::min(0.4f, o.depth - 0.03f)) : 0.3f);
+            proj += in * (dIn - glm::dot(p - corner, in));
+            proj.y = topY + kWristUp;
+            // Eased off the surface as the clip's hand goes up (6 -> 31 cm over the top): no snap when it lets go.
+            const float x = std::clamp((p.y - topY - 0.06f) / 0.25f, 0.0f, 1.0f);
+            to = glm::mix(proj, p, x * x * (3.0f - 2.0f * x));
+            m_gripPos[l] = to;
+        }
         // A vault's planted hand lets go as the body goes over it: the arm cannot stay on the fence once it is stretched, so the target
         // eases back to the clip's own wrist between 80 and 97% of the arm's length (a hand held past that was dragged along the top, task 46b).
-        if (loco.vaultWarping() && m_upperArm[l] >= 0 && m_armLength[l] > 0.0f) {
+        if ((loco.vaultWarping() || mantleHold) && m_upperArm[l] >= 0 && m_armLength[l] > 0.0f) {
             const glm::vec3 shoulder(toWorld * model[static_cast<size_t>(m_upperArm[l])][3]);
             const float frac = glm::length(to - shoulder) / m_armLength[l];
             const float x = std::clamp((frac - 0.80f) / 0.17f, 0.0f, 1.0f);
             to = glm::mix(to, p, x * x * (3.0f - 2.0f * x));
+            // A mantle's hand that has pushed up to a stretched arm is done with the top (it does not take hold again as the arm hangs).
+            if (mantleHold && glm::length(p - shoulder) > 0.97f * m_armLength[l]) m_mantleLatch[l] = false;
         }
         place(to, turn);
         // Task 121c: the fingers go onto this corner after the arm IK (all

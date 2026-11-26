@@ -381,6 +381,7 @@ private:
     glm::vec3 m_gripPos[2]{};
     glm::quat m_gripRot[2]{ glm::quat(1, 0, 0, 0), glm::quat(1, 0, 0, 0) };
     bool m_gripHave[2] = { false, false }, m_gripRotHave[2] = { false, false };
+    bool m_mantleLatch[2] = { false, false }; // a mantle's hand has touched the top: it stays on it until the arm is stretched (gripEdge)
     float m_dt = 0.0f;
     int m_finger[2][3] = { { -1, -1, -1 }, { -1, -1, -1 } }; // middle_01, index_01, pinky_01 per hand
     int m_fingerTip[2] = { -1, -1 };          // middle_03 per hand
