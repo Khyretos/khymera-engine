@@ -122,6 +122,10 @@ the rooms between take the others by how deep they lie (their `intensity`), and 
 theme of the nearest room. `--still FILE` writes a top-down picture: rooms tinted by theme, corridor types
 coloured (dead end orange, hallway grey, corner yellow, T green, crossing pink), the pieces as dark dots.
 
+For a 3D look without the art, `tools/gen/standin_view.py layout.json out/scripts/main.lua` writes a script that
+draws every placed piece as a box of its measured size, coloured by kit role (walls cut to 1.6 m); run it
+with `tools/check_game starter_game --scripts out/scripts --shot look.jpg --headless` (works on lavapipe).
+
 **Corridor cell types.** Every corridor cell is a dead end, a hallway, a corner, a T or a crossing,
 by how many of its four sides are open (`theme::classify`), with the turn that fits it (the `yaw` of the
 marker `corridor-dead-end`, `-straight`, `-corner`, `-tee`, `-cross`).
