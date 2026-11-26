@@ -330,6 +330,61 @@ struct RealRun {
     }
 };
 
+// The rule book's rooms, played as a player would: a "bars:N" gate (a room's exit) opens only when the room is cleared, that is when the walker
+// can reach every enemy of a slay room (at least its quota), every puzzle torch, the crate and the plate of a plate room. A chest, a reward or
+// a prize has to be reachable once everything that can open has opened. Returns what is wrong, one line each (empty: all well).
+std::string playRooms(const gen::Layout& l) {
+    Walker w(l);
+    std::string wrong;
+    auto reachable = [&](const std::vector<uint8_t>& seen, const gen::Marker& m) { return w.near(seen, m.pos, 1.5f); };
+    for (int round = 0; round < 60; ++round) {
+        const std::vector<uint8_t> seen = w.reach(l.spawn);
+        bool changed = false;
+        for (const gen::Marker& m : l.markers) {
+            if (m.kind == "key" && !w.keys.count(m.level) && reachable(seen, m)) { w.keys.insert(m.level); changed = true; }
+            if (m.kind == "bombs" && !w.bombs && reachable(seen, m)) { w.bombs = true; changed = true; }
+        }
+        for (const auto& [gate, cells] : w.gateCells) {
+            (void)cells;
+            if (w.openGates.count(gate)) continue;
+            bool opens = false;
+            if (gate.rfind("door:", 0) == 0) opens = w.keys.count(std::stoi(gate.substr(5))) > 0;
+            else if (gate == "cracked") opens = w.bombs;
+            else if (gate.rfind("bars:", 0) == 0) {
+                const int node = std::stoi(gate.substr(5));
+                int quota = 0, foes = 0, foesReached = 0, torches = 0, torchesReached = 0, plates = 0, platesReached = 0, crates = 0, cratesReached = 0;
+                for (const gen::Marker& m : l.markers) {
+                    if (m.node != node) continue;
+                    const bool in = reachable(seen, m);
+                    if (m.kind == "slay-room") quota = std::max(quota, m.level);
+                    else if (m.kind == "enemy") { ++foes; foesReached += in; }
+                    else if (m.kind == "puzzle-torch") { ++torches; torchesReached += in; }
+                    else if (m.kind == "plate") { ++plates; platesReached += in; }
+                    else if (m.kind == "crate") { ++crates; cratesReached += in; }
+                }
+                // a room with no challenge of its own (a section's bars) opens when one of its section markers is reachable
+                bool any = false;
+                for (const gen::Marker& m : l.markers)
+                    if (m.node == node && m.kind == "section" && reachable(seen, m)) any = true;
+                const bool slain = quota > 0 && foesReached >= std::min(quota, std::max(foes, 1)) && foes >= quota;
+                opens = (quota > 0 && slain) || (torches > 0 && torchesReached == torches) || (plates > 0 && platesReached == plates && cratesReached == crates) || (quota == 0 && torches == 0 && plates == 0 && any);
+            }
+            if (opens) { w.openGates.insert(gate); changed = true; }
+        }
+        if (!changed) break;
+    }
+    const std::vector<uint8_t> seen = w.reach(l.spawn);
+    // every room with a challenge was cleared: its bars opened
+    for (const auto& [gate, cells] : w.gateCells) {
+        (void)cells;
+        if (gate.rfind("bars:", 0) == 0 && !w.openGates.count(gate)) wrong += gate + " never opened: the room's challenge cannot be done from where the walker can go\n";
+    }
+    for (const gen::Marker& m : l.markers)
+        if ((m.kind == "chest" || m.kind == "reward" || m.kind == "prize") && !reachable(seen, m))
+            wrong += m.kind + " at " + std::to_string(m.pos.x) + "," + std::to_string(m.pos.z) + " cannot be reached\n";
+    return wrong;
+}
+
 gen::Result make(const std::string& dressing, int seed, const std::string& tier = "") {
     useShipped();
     std::map<std::string, std::string> given = { { "seed", std::to_string(seed) }, { "mission", "grammar" }, { "rooms", "9" }, { "dressing", dressing } };
@@ -404,4 +459,24 @@ TEST(DungeonPlaythrough, ARealCharacterIsStoppedByAShutDoor) {
         EXPECT_GT(run.distTo(goal), 2.5f) << "seed " << seed << ": walked through a shut door";
     }
     EXPECT_EQ(stopped, 4);
+}
+
+TEST(DungeonPlaythrough, EveryRoomsChallengeCanBeDoneAndItsBarsOpen) {
+    int bars = 0;
+    std::map<std::string, int> challenges;
+    for (const char* tier : { "easy", "medium", "hard" }) {
+        for (int seed = 1; seed <= 6; ++seed) {
+            const gen::Result r = make("crypt", seed, tier);
+            ASSERT_TRUE(r.ok) << tier << " " << seed << ": " << r.error;
+            const std::string wrong = playRooms(r.layout);
+            EXPECT_TRUE(wrong.empty()) << tier << " seed " << seed << ":\n" << wrong;
+            Walker w(r.layout);
+            for (const auto& [gate, cells] : w.gateCells) { (void)cells; bars += gate.rfind("bars:", 0) == 0; }
+            for (const gen::Marker& m : r.layout.markers) ++challenges[m.kind];
+        }
+    }
+    EXPECT_GT(bars, 0) << "somewhere a room's bars really stood in the way";
+    EXPECT_GT(challenges["slay-room"], 0);
+    EXPECT_GT(challenges["puzzle-torch"], 0);
+    EXPECT_GT(challenges["plate"], 0);
 }
