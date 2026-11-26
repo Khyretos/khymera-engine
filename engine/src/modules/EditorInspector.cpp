@@ -679,7 +679,8 @@ std::vector<Prop> EditorModule::props(const Item& item) const {
                                [edit](const PropValue& v) { edit([&](PlacedOverride& p) { p.scale = asVec(v); }); }, kPlacedKept, "", 0.01f, 100.0f,
                                0.01f));
             out.back().reset = PropValue(glm::vec3(1.0f));
-            out.push_back(prop("Placement", "Tint", "A colour its own colours are multiplied by: white leaves them as they are.", PropKind::Colour,
+            out.push_back(prop("Placement", "Tint", ("A colour this one copy's own colours are multiplied by: white leaves them as they are, and yellow on a blue shape looks "
+                                "dark green. To change the colour itself, use Colour under Shape (a shape made with + Add)."), PropKind::Colour,
                                [now] { return PropValue(now().tint); },
                                [edit](const PropValue& v) { edit([&](PlacedOverride& p) { p.tint = asVec(v); }); }, kPlacedKept));
             out.back().reset = PropValue(glm::vec3(1.0f));
@@ -713,7 +714,8 @@ std::vector<Prop> EditorModule::props(const Item& item) const {
                                },
                                kLiveKept, "", 0.01f, 100.0f, 0.01f));
             out.back().reset = PropValue(glm::vec3(1.0f));
-            out.push_back(prop("Transform", "Tint", "A colour its own colours are multiplied by: white leaves them as they are.", PropKind::Colour,
+            out.push_back(prop("Transform", "Tint", ("A colour this one copy's own colours are multiplied by: white leaves them as they are, and yellow on a blue shape looks "
+                                "dark green. To change the colour itself, use Colour under Shape (a shape made with + Add)."), PropKind::Colour,
                                [models, id] { return PropValue(models->instanceTint(id)); },
                                [models, id](const PropValue& v) { models->setTint(id, asVec(v)); }, kLiveKept));
             out.back().reset = PropValue(glm::vec3(1.0f));

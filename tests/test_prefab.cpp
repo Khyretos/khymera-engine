@@ -19,6 +19,26 @@ const char* kTorch = R"({
     { "kind": "origin", "pos": [0, 0.62, 0] }
   ]
 })";
+// G103: a shape's own colour is kept in the prefab ("shape" "colour"), so picking yellow makes it yellow (Tint multiplies).
+TEST(Prefab, ShapeColourRoundTrips) {
+    kke::prefab::Prefab p;
+    p.name = "sphere";
+    p.model = "assets/shapes/sphere.obj";
+    p.shape.kind = "sphere";
+    EXPECT_EQ(kke::prefab::toJson(p).find("colour"), std::string::npos); // none set: the kind's own colour, and the .mtl may be edited by hand
+    p.shape.hasColour = true;
+    p.shape.colour = glm::vec3(1.0f, 0.9f, 0.1f);
+    const std::string text = kke::prefab::toJson(p);
+    ASSERT_NE(text.find("colour"), std::string::npos);
+    kke::prefab::Prefab back;
+    std::string why;
+    ASSERT_TRUE(kke::prefab::fromJson(text, back, &why)) << why;
+    EXPECT_TRUE(back.shape.hasColour);
+    EXPECT_NEAR(back.shape.colour.y, 0.9f, 1e-3f);
+    ASSERT_TRUE(kke::prefab::fromJson(R"({"name":"sphere","model":"assets/shapes/sphere.obj","shape":{"kind":"sphere","colour":[2,-1,0.5]}})", back, &why)) << why;
+    EXPECT_EQ(back.shape.colour, glm::vec3(1.0f, 0.0f, 0.5f)); // kept within 0 to 1
+}
+
 } // namespace
 
 TEST(Prefab, AFileReadsWithItsPartsAndWritesBackTheSame) {

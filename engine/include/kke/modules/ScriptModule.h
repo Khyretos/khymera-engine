@@ -339,6 +339,13 @@ public:
     // The collision layers' names (game.json "collisionLayers"; "Default" when it has none), and their bit masks.
     const std::vector<std::string>& collisionLayerNames();
     uint32_t collisionMask(const std::vector<std::string>& names, uint32_t fallback); // unknown names are left out
+    // What a body on `layers` collides with when it names nothing: every layer but the project's pairs that never touch
+    // (game.json "layerPairsOff", Game settings > Layers).
+    uint32_t defaultCollidesWith(uint32_t layers);
+    const std::vector<std::pair<std::string, std::string>>& layerPairsOff(); // the project's pairs of layers that never touch
+    // The layers the camera's see-through cuts open (game.json "seeThroughLayers", the editor's Camera page); empty: all.
+    const std::vector<std::string>& seeThroughLayers();
+    uint32_t seeThroughMask(); // their bits; every bit when none are named (Lighting::CameraCutout::layers)
     void collisionLayersChanged() { m_layerNamesRead = false; } // the editor wrote game.json
     // A built-in shape's model file (kke/ShapeMesh.h): writes <game>/<prefab.model> from prefab.shape. False and why.
     [[nodiscard]] bool writeShapeModel(const prefab::Prefab& prefab, std::string* why = nullptr);
@@ -824,6 +831,8 @@ private:
     bool m_editing = false;
     PlayRestore m_playRestore; // Shown of every model as Play began (G101)
     std::vector<std::string> m_layerNames;
+    std::vector<std::pair<std::string, std::string>> m_layerPairsOff;
+    std::vector<std::string> m_seeThroughLayers;
     bool m_layerNamesRead = false;
     // prefab.behaviour(name, {start, update, entered}): a prefab's script (its Script component), by prefab.
     struct PrefabBehaviour { std::string source; int start = 0, update = 0, entered = 0; bool fromComponent = false; }; // fromComponent: the file is the prefab's own Script component

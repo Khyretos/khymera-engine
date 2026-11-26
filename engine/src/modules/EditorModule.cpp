@@ -551,7 +551,7 @@ void EditorModule::bindLua() {
         lua_pushnumber(L, double(m_prefs.snapAngle));
         return 2;
     });
-    // editor.where(inst) -> pos: where any model stands now (tests and the console; models.position is for a script's own).
+    // editor.where(inst) -> pos, scale: where any model stands now and how big it is per axis (tests and the console; models.position is for a script's own).
     vm.registerFunction("editor", "where", [this](lua_State* L) {
         auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
         const auto inst = ModelModule::InstanceId(luaL_checkinteger(L, 1));
@@ -559,8 +559,10 @@ void EditorModule::bindLua() {
             lua_pushnil(L);
             return 1;
         }
-        ScriptVM::pushVec3(L, glm::vec3(models->transform(inst)[3]));
-        return 1;
+        const glm::mat4 m = models->transform(inst);
+        ScriptVM::pushVec3(L, glm::vec3(m[3]));
+        ScriptVM::pushVec3(L, glm::vec3(glm::length(glm::vec3(m[0])), glm::length(glm::vec3(m[1])), glm::length(glm::vec3(m[2]))));
+        return 2;
     });
     // editor.model([asset | step [, byPack]]) -> the asset Place and the controller's Y put down: sets it, or steps through the browser.
     vm.registerFunction("editor", "model", [this](lua_State* L) {
@@ -1311,6 +1313,7 @@ void EditorModule::inspectorPanel() {
             list = std::move(rest);
         }
         propertyGrid(list, title);
+        if (m_selected.kind == Item::Kind::Camera) seeThroughLayersSettings(); // which layers the see-through cuts (EditorAddUi.cpp)
         if (m_selected.kind == Item::Kind::Body) bodyInspectorExtras(m_selected); // Made by, View source, Save as prefab
         watchInspectorExtras(m_selected); // an effect's Play again and Stop, a script's Open and Reload
     }

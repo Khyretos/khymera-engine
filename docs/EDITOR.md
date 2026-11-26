@@ -751,6 +751,14 @@ model makes it a prefab first.
   `physics.box{ layers = "Player", collidesWith = {"Default", "Player"} }`, `physics.layer(name)`, `physics.layers()`.
   A copy follows its prefab's picker while the game runs; `physics.setLayer(body, ...)` gives one copy its own. The Level
   panel has the same picker for a brush (not a cut): `blockout.boxes` hands its `layers` and `collidesWith` to `physics.box`.
+- **Layers** (the game's own page): the names, and **Which layers touch**, a tick box per pair of layers. Unticked pairs
+  pass through each other (Debris and Player, say) and are kept in `game.json` as `"layerPairsOff"`. A collider or script
+  body that names no **Collides with** of its own follows this table (`physics.setLayer(body, layers)` too). Layers are not
+  only for physics: every copy in the scene carries its prefab's layers (`ModelModule::layers`, kke/Layers.h), so another
+  system tests one bit: the camera's see-through cuts only the layers in `Lighting::CameraCutout::layers` (all by
+  default; put walls on a "Walls" layer and set it to that layer so floors and props stay drawn). Which layers it cuts is
+  ticked on the **Camera** page under **See through** (`game.json` `"seeThroughLayers"`), and a game reads it with
+  `physics.seeThroughLayers()`, no Lua table to write.
 - **Trigger area**: a box that notices who walks or falls in (yellow wireframe). `prefab.inside(copy)` lists them. With **Only the player** on it ignores crates and enemies and notices only the game's character or a copy with Player control (`"onlyPlayer": true`).
 - **Script**: `scripts/<prefab>.lua`, made and opened for you: `prefab.behaviour(name, { start = fn(copy),
   update = fn(copy, dt), entered = fn(copy, who) })`. `prefab.body(copy)` is the copy's own body: `physics.impulse` and

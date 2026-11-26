@@ -953,6 +953,15 @@ void ModelModule::setTint(InstanceId id, const glm::vec3& tint) {
     }
 }
 
+void ModelModule::setLayers(InstanceId id, uint32_t layers) {
+    if (auto it = m_instances.find(id); it != m_instances.end()) it->second.layers = layers;
+}
+
+uint32_t ModelModule::layers(InstanceId id) const {
+    const auto it = m_instances.find(id);
+    return it != m_instances.end() ? it->second.layers : 1u;
+}
+
 int ModelModule::setGlow(ModelId model, const std::string& material, const glm::vec3& emissive, const std::string& texture) {
     auto found = m_models.find(model);
     if (found == m_models.end()) return 0;

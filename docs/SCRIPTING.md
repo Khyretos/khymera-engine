@@ -226,7 +226,7 @@ it), `prefab.point(inst, part)` gives that part's world position and forward (wh
 physics body (for `physics.velocity`, `physics.impulse`, `physics.setPosition` to send a copy somewhere) or nil, `prefab.inside(inst)` → `{ {character = id} or {body = id}, ... }` in its
 trigger area, `prefab.hit(inst [, n])` → hits left on a breakable one (it goes at 0), `prefab.role(name or inst)` → `"prop"`, `"weapon"`,
 `"tool"`, `"interactable"` or `"pickup"`, `prefab.behaviour(name, {start = fn(inst), update = fn(inst, dt), entered = fn(inst, who)})`: what
-every copy does (its Script component's file). `editor.where(inst)` → where any model stands (the console and tests).
+every copy does (its Script component's file). `editor.where(inst)` → where any model stands and its size per axis (the console and tests).
 
 Interactions (docs/EDITOR.md "Interactions"): tags and grab, sit and use shapes per asset in the game's `interactions.json`,
 made in the editor. `interact.points(inst [, kind])` gives each shape where it is now ({name, kind, pos, forward, up, half,

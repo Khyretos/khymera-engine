@@ -122,6 +122,10 @@ bool fromJson(const std::string& text, Prefab& out, std::string* error) {
         p.shape.kind = sj->value("kind", std::string());
         p.shape.size = vec3Of(*sj, "size", p.shape.size);
         p.shape.segments = sj->value("segments", p.shape.segments);
+        if (sj->contains("colour")) {
+            p.shape.hasColour = true;
+            p.shape.colour = glm::clamp(vec3Of(*sj, "colour", p.shape.colour), glm::vec3(0.0f), glm::vec3(1.0f));
+        }
     }
     if (const std::string role = j.value("role", std::string()); !role.empty() && !roleFromName(role, p.role))
         return fail("unknown \"role\" \"" + role + "\" (prop, weapon, tool, interactable, pickup)");
@@ -250,6 +254,7 @@ std::string toJson(const Prefab& prefab) {
         sj["kind"] = prefab.shape.kind;
         sj["size"] = arrayOf(tidy(prefab.shape.size));
         if (prefab.shape.segments != ShapeInfo{}.segments) sj["segments"] = prefab.shape.segments;
+        if (prefab.shape.hasColour) sj["colour"] = arrayOf(tidy(prefab.shape.colour));
         sj["madeBy"] = "engine/src/ShapeMesh.cpp"; // for people: the C++ that makes the mesh (read only)
         j["shape"] = std::move(sj);
     }

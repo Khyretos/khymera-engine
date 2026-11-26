@@ -31,6 +31,12 @@ struct GameManifest {
     // The names of the collision layers (RigidWorld::BodyDesc::layers): bit 0 is the first name. Not listed: one layer,
     // "Default". Set in the editor's Project settings; prefabs and physics.box{layers = ...} use the names.
     std::vector<std::string> collisionLayers;
+    // Pairs of layers that never touch (game.json "layerPairsOff": [["Debris", "Player"]]): the project's who-touches-whom table,
+    // edited in the editor's Game settings > Layers. A body that says nothing about "collidesWith" touches every layer but these.
+    std::vector<std::pair<std::string, std::string>> layerPairsOff;
+    // The layers the camera's see-through cuts open (game.json "seeThroughLayers": ["Walls"]), ticked in the editor's
+    // Camera page. Empty: every layer, as before.
+    std::vector<std::string> seeThroughLayers;
     // The game's own defaults for the player's settings (game.json "settings": {"graphics": {"msaa": 2}, ...}, the same shape as
     // settings.json), as JSON text; "" when it has none. They sit between the hardware target's defaults and what the player saved:
     // a saved setting and an environment variable (KKE_MSAA) win.

@@ -8,6 +8,7 @@
 // a script made are the game's own: they move whenever the game runs.
 #include "kke/Isolation.h"
 #include "kke/modules/ScriptModule.h"
+#include "kke/Layers.h"
 
 #include "kke/Application.h"
 #include "kke/GameManifest.h"
@@ -80,10 +81,32 @@ RigidWorld::Motion motionOf(prefab::Motion m) {
 const std::vector<std::string>& ScriptModule::collisionLayerNames() {
     if (!m_layerNamesRead) {
         m_layerNamesRead = true;
-        m_layerNames = currentProjectManifest(gameFolder()).collisionLayers;
+        const GameManifest manifest = currentProjectManifest(gameFolder());
+        m_layerNames = manifest.collisionLayers;
+        m_layerPairsOff = manifest.layerPairsOff;
+        m_seeThroughLayers = manifest.seeThroughLayers;
         if (m_layerNames.empty()) m_layerNames = { "Default" };
     }
     return m_layerNames;
+}
+
+const std::vector<std::pair<std::string, std::string>>& ScriptModule::layerPairsOff() {
+    collisionLayerNames(); // reads both
+    return m_layerPairsOff;
+}
+
+const std::vector<std::string>& ScriptModule::seeThroughLayers() {
+    collisionLayerNames(); // reads all three
+    return m_seeThroughLayers;
+}
+
+uint32_t ScriptModule::seeThroughMask() {
+    const std::vector<std::string>& names = seeThroughLayers();
+    return names.empty() ? ~0u : kke::layers::maskOf(names, collisionLayerNames());
+}
+
+uint32_t ScriptModule::defaultCollidesWith(uint32_t layers) {
+    return kke::layers::touchesByDefault(layers, collisionLayerNames(), layerPairsOff());
 }
 
 uint32_t ScriptModule::collisionMask(const std::vector<std::string>& names, uint32_t fallback) {
@@ -235,7 +258,7 @@ void ScriptModule::makePrefabBody(LivePrefab& live, const prefab::Prefab& p) {
     d.friction = p.body.friction;
     d.restitution = p.body.bounce;
     d.layers = live.layersSet ? live.layers : collisionMask(p.layers, 1u);
-    d.collidesWith = live.layersSet ? live.collidesWith : collisionMask(p.collidesWith, ~0u);
+    d.collidesWith = live.layersSet ? live.collidesWith : collisionMask(p.collidesWith, defaultCollidesWith(d.layers));
     live.body = rbm->world().add(d);
     live.bodyScale = pose.scale;
     live.bodyAt = at;
@@ -272,6 +295,9 @@ void ScriptModule::updatePrefabBodies(float dt) {
         }
         const bool held = m_editing && live.source == "editor"; // the editor holds what it placed still
         glm::mat4 at = models->transform(live.instance);
+        // Its layers on the model too, for what picks by layer besides physics (the camera's see-through, forces).
+        if (const uint32_t on = live.layersSet ? live.layers : collisionMask(p->layers, 1u); models->layers(live.instance) != on)
+            models->setLayers(live.instance, on);
         // The body.
         // A marker (an Empty, a Light, a Camera) shows in the editor only.
         if (p->shape.kind == "marker" && models->instanceVisible(live.instance) == !m_editing) models->setVisible(live.instance, m_editing);
@@ -288,7 +314,7 @@ void ScriptModule::updatePrefabBodies(float dt) {
             if (live.body != RigidWorld::kNoBody) {
                 // Its layers follow the prefab's (the editor's picker, G43) while the game runs, unless a script set its own.
                 const uint32_t wantOn = live.layersSet ? live.layers : collisionMask(p->layers, 1u);
-                const uint32_t wantWith = live.layersSet ? live.collidesWith : collisionMask(p->collidesWith, ~0u);
+                const uint32_t wantWith = live.layersSet ? live.collidesWith : collisionMask(p->collidesWith, defaultCollidesWith(wantOn));
                 RigidWorld::Surface surf = world.surface(live.body);
                 if (surf.layers != wantOn || surf.collidesWith != wantWith) {
                     surf.layers = wantOn;
@@ -650,11 +676,23 @@ bool ScriptModule::writeShapeModel(const prefab::Prefab& p, std::string* why) {
                   "Change its size in the editor's Inspector (Shape) and this file is made again.\n"
                   "To shape it by hand instead, set the prefab's \"shape\" aside first, or your change is written over.",
                   p.shape.kind.c_str(), double(p.shape.size.x), double(p.shape.size.y), double(p.shape.size.z), shapes::sourceFile(), p.name.c_str());
-    // Its colour in a .mtl beside it, written once (a colour changed there by hand stays when the size changes).
+    // Its colour in a .mtl beside it: from the prefab's "colour" when it has one (the Inspector's Colour field, G103), else
+    // written once with the kind's colour (a colour changed there by hand stays when the size changes). One written from the
+    // prefab's colour is made again when that colour is gone (undo back to the kind's own colour).
     const std::filesystem::path mtl = std::filesystem::path(file).replace_extension(".mtl");
-    if (!std::filesystem::exists(mtl, ec)) {
+    bool fromPrefab = false;
+    if (!p.shape.hasColour && std::filesystem::exists(mtl, ec)) {
+        kke::isolation::ifstream in(mtl, std::ios::binary);
+        std::string first;
+        std::getline(in, first);
+        fromPrefab = first.find("from the prefab's") != std::string::npos;
+    }
+    if (p.shape.hasColour || fromPrefab || !std::filesystem::exists(mtl, ec)) {
         kke::isolation::ofstream out(mtl, std::ios::binary | std::ios::trunc);
-        out << shapes::mtlText(shapes::defaultColour(kind), "The colour of " + file.filename().string() + " (Kd: red, green, blue, 0 to 1).");
+        out << shapes::mtlText(p.shape.hasColour ? p.shape.colour : shapes::defaultColour(kind),
+                               "The colour of " + file.filename().string() + (p.shape.hasColour ? " (from the prefab's \"shape\" \"colour\": change it there or in the "
+                                                                                                    "editor's Inspector)."
+                                                                                                  : " (Kd: red, green, blue, 0 to 1)."));
     }
     const std::string text = shapes::toObj(shapes::make(kind, p.shape.size, p.shape.segments), header, mtl.filename().string());
     const std::filesystem::path temp = file.string() + ".new";
@@ -987,14 +1025,21 @@ void ScriptModule::bindPrefabComponents() {
         lua_pushinteger(L, lua_Integer(collisionMask({ luaL_checkstring(L, 1) }, 0u)));
         return 1;
     });
+    // physics.seeThroughLayers() -> mask: the layers the camera's see-through cuts open (the editor's Camera page, game.json
+    // "seeThroughLayers"); every layer when none are ticked. For player.seeThrough(on, share, physics.seeThroughLayers()).
+    vm.registerFunction("physics", "seeThroughLayers", [this](lua_State* L) {
+        lua_pushinteger(L, lua_Integer(seeThroughMask()));
+        return 1;
+    });
     // physics.setLayer(body, layers [, collidesWith]): a body's collision layers while the game runs (G43): a name, a list
-    // of names or a mask each; collidesWith left out: every layer. A script's body or a prefab copy's (prefab.body).
+    // of names or a mask each; collidesWith left out: what the project's table says (every layer but the pairs that never
+    // touch, Game settings > Layers). A script's body or a prefab copy's (prefab.body).
     vm.registerFunction("physics", "setLayer", [this](lua_State* L) {
         auto* rbm = m_app ? m_app->getModule<RigidBodyModule>() : nullptr;
         if (!rbm) kke::luaError(L, "physics.setLayer: no physics in this game");
         const auto id = uint32_t(luaL_checkinteger(L, 1));
         const uint32_t on = layerMaskAt(L, 2, "physics.setLayer");
-        const uint32_t with = lua_isnoneornil(L, 3) ? ~0u : layerMaskAt(L, 3, "physics.setLayer");
+        const uint32_t with = lua_isnoneornil(L, 3) ? defaultCollidesWith(on) : layerMaskAt(L, 3, "physics.setLayer");
         if (on == 0) kke::luaError(L, "physics.setLayer: a body is on at least one layer");
         bool known = std::any_of(m_bodies.begin(), m_bodies.end(), [id](const Body& b) { return b.id == id; });
         for (LivePrefab& live : m_livePrefabs)

@@ -1046,6 +1046,7 @@ private:
     void changePrefab(const prefab::Prefab& before, const prefab::Prefab& after, const std::string& what); // one undo step for a prefab change
     void componentEdit(const prefab::Prefab& now, const prefab::Prefab& next, const std::string& what, bool changed); // applies a component edit (undo, save, live copies)
     void collisionLayersSettings(); // the game's page: the layers' names in game.json
+    void seeThroughLayersSettings(); // the Camera page: the layers its see-through cuts open (game.json "seeThroughLayers")
     void inspectorTitle(const std::string& title, const std::string& id); // the name (double-click or F2 renames), the ID and copy
     bool m_inspectorFocused = false, m_inspRenaming = false, m_inspRenameFocus = false;
     uint32_t m_inspRenameOf = 0;

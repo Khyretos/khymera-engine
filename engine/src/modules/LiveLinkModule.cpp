@@ -533,6 +533,9 @@ std::string LiveLinkModule::handle(uint64_t client, const std::string& line) {
         r["status"] = { { "text", status.text }, { "serial", status.serial }, { "showing", status.showing } };
         r["toast"] = { { "text", toast.text }, { "serial", toast.serial }, { "showing", toast.showing } };
         r["notes"] = editor->recentNotes();
+        // What Ctrl+Z and Ctrl+Y would do now, so an undo test can name the step it is on (U-FAIL 4).
+        r["undo"] = editor->undoStack().undoLabel();
+        r["redo"] = editor->undoStack().redoLabel();
     };
     if (what == "ping") {
         const char* project = dev::env("KKE_PROJECT_DIR");

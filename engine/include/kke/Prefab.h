@@ -69,6 +69,8 @@ struct ShapeInfo {
     std::string kind;          // "cube", "sphere", "capsule", "plane", "cylinder"; "" = the model is a file of its own
     glm::vec3 size{ 1.0f };    // metres (kke::shapes::sizeMeaning)
     int segments = 24;         // steps round a curve
+    bool hasColour = false;    // "colour" given: the shape's own colour (its .mtl is written from it); else the kind's default
+    glm::vec3 colour{ 1.0f };  // 0 to 1 red, green, blue (G103: a picked colour is the colour, not a tint over blue)
     bool empty() const { return kind.empty(); } // no component of this kind
 };
 

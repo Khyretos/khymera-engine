@@ -11,6 +11,7 @@
 // collision shape (box, sphere, capsule or the mesh; fitted to the model or set by hand; drawn as a wireframe), a
 // trigger area, a script, a breakable count or a sound. Components are the prefab's, so every copy has them; each
 // change is saved to the file at once and is one undo step.
+#include "kke/Layers.h"
 #include "kke/Isolation.h"
 #include "kke/modules/AudioModule.h"
 #include "kke/modules/EditorModule.h"
@@ -42,6 +43,7 @@
 #include <cstdio>
 #include <filesystem>
 #include <fstream>
+#include <functional>
 #include <sstream>
 #include <map>
 #include <string>
@@ -270,7 +272,8 @@ void EditorModule::changePrefab(const prefab::Prefab& beforeRef, const prefab::P
         g_saved.insert_or_assign(p.name, p);
         m_prefabsDirty.erase(p.name);
     };
-    const bool shapeChanged = before.shape.size != after.shape.size || before.shape.kind != after.shape.kind || before.shape.segments != after.shape.segments;
+    const bool shapeChanged = before.shape.size != after.shape.size || before.shape.kind != after.shape.kind || before.shape.segments != after.shape.segments ||
+                              before.shape.hasColour != after.shape.hasColour || before.shape.colour != after.shape.colour;
     apply(after, shapeChanged);
     m_undo.push({ prefabName + ": " + what, [apply, before, shapeChanged] { apply(before, shapeChanged); },
                   [apply, after, shapeChanged] { apply(after, shapeChanged); } });
@@ -469,6 +472,17 @@ void EditorModule::componentsInspector(const Item& item) {
             gui::setNextItemWidth(-1.0f);
             mark(gui::dragFloat3("##shapeSize", &next.shape.size.x, 0.01f, 0.01f, 1000.0f, "%.2f m"), "size");
             ui::explain("Size", shapes::sizeMeaning(k));
+            // Its own colour (G103: picking yellow as Tint on the blue sphere gave dull green, and there was no field for the blue).
+            ui::fieldLabel("Colour");
+            glm::vec3 colour = p->shape.hasColour ? p->shape.colour : shapes::defaultColour(k);
+            if (ui::colourEdit3("##shapeColour", &colour.x)) { // one undo step per pick: componentEdit waits for the picker to be let go
+                next.shape.hasColour = true;
+                next.shape.colour = colour;
+                mark(true, "colour");
+            }
+            ui::explain("Colour", "The shape's own colour, for every copy of it: pick yellow and it is yellow. Tint (under Placement) is "
+                                  "different: it multiplies this colour for one copy, so white leaves it as it is and yellow on blue looks green. "
+                                  "Kept in the prefab file (\"shape\" \"colour\") and the shape's .mtl file.");
         }
         // Rigid body.
         if (p->body.motion != prefab::Motion::None) {
@@ -1053,6 +1067,24 @@ void EditorModule::componentOverlay(gui::DrawList dl, const glm::mat4& viewProj,
 
 // ---------------------------------------------------------------- the game's collision layer names
 
+namespace {
+// Changes game.json in place, keeping everything else it says. False when it is not a JSON object (nothing written).
+bool editGameJson(const std::string& folder, const std::function<void(nlohmann::ordered_json&)>& change) {
+    const fs::path file = fs::path(folder) / "game.json";
+    nlohmann::ordered_json j = nlohmann::ordered_json::object();
+    if (std::ifstream in(file); in) {
+        std::stringstream ss;
+        ss << in.rdbuf();
+        j = nlohmann::ordered_json::parse(ss.str(), nullptr, false);
+        if (j.is_discarded() || !j.is_object()) return false;
+    }
+    change(j);
+    kke::isolation::ofstream out(file, std::ios::trunc);
+    out << j.dump(2) << "\n";
+    return true;
+}
+} // namespace
+
 void EditorModule::collisionLayersSettings() {
     auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
     const std::string folder = scripts ? scripts->projectFolder() : std::string();
@@ -1060,19 +1092,23 @@ void EditorModule::collisionLayersSettings() {
     const std::vector<std::string> names = scripts->collisionLayerNames();
     char summary[32];
     std::snprintf(summary, sizeof summary, "%zu %s", names.size(), names.size() == 1 ? "layer" : "layers");
-    if (!ui::section(tb::Stack2, "Collision layers", false,
-                     "The names of the game's collision layers (up to 32), kept in its game.json as \"collisionLayers\". A collider says which "
-                     "layers it is on and which it touches (Inspector > Components). The first one is where everything starts.",
+    if (!ui::section(tb::Stack2, "Layers", false,
+                     "The game's layers (up to 32), kept in its game.json as \"collisionLayers\". Each thing is on a layer (Inspector > "
+                     "Components > Collision layers); the table below says which layers touch. Physics uses them, and so can the rest of "
+                     "the game with one check: the camera's see-through can cut only a \"Walls\" layer, a force push only \"Debris\". "
+                     "The first one is where everything starts.",
                      summary))
         return;
     std::vector<std::string> edited = names;
+    std::vector<std::pair<std::string, std::string>> pairsOff = scripts->layerPairsOff();
     bool changed = false;
     int remove = -1;
     for (size_t i = 0; i < edited.size(); ++i) {
         gui::pushId(int(i));
         gui::alignTextToFramePadding();
+        const float numberX = gui::cursorPosX(); // the section indents its rows: the name starts after the number, not at a fixed x
         gui::text("%zu", i + 1);
-        gui::sameLine(gui::fontSize() * 2.0f);
+        gui::sameLine(numberX + gui::fontSize() * 1.6f);
         gui::setNextItemWidth(gui::fontSize() * 12.0f);
         std::string text = edited[i];
         if (gui::inputText("##name", text, gui::InputTextFlags::EnterReturnsTrue) && !text.empty() &&
@@ -1099,27 +1135,101 @@ void EditorModule::collisionLayersSettings() {
         changed = true;
     }
     gui::endDisabled();
-    ui::endSection();
-    if (!changed) return;
-    // Into game.json, keeping everything else it says.
-    const fs::path file = fs::path(folder) / "game.json";
-    nlohmann::ordered_json j = nlohmann::ordered_json::object();
-    if (std::ifstream in(file); in) {
-        std::stringstream ss;
-        ss << in.rdbuf();
-        j = nlohmann::ordered_json::parse(ss.str(), nullptr, false);
-        if (j.is_discarded() || !j.is_object()) {
-            m_status = "game.json is not a JSON object, so the layers were not written: fix it in the Code view first.";
-            m_statusUntil = float(gui::time()) + 6.0f;
-            return;
+    // Who touches whom: one tick box per pair of layers (the table is the same both ways, so only half of it is drawn).
+    if (edited.size() > 1) {
+        ui::gap();
+        gui::textUnformatted("Which layers touch");
+        ui::explain("Which layers touch", "Ticked: things on these two layers bump into each other. Unticked: they pass through each other "
+                                          "(say Debris and Player, so rubble never trips the player). Kept in game.json as \"layerPairsOff\" "
+                                          "(the unticked pairs). A thing whose collider names its own \"collides with\" list uses that instead.");
+        const int n = int(std::min<size_t>(edited.size(), 32));
+        if (gui::beginTable("##layerTable", n + 1, gui::TableFlags::SizingFixedFit | gui::TableFlags::BordersInnerV)) {
+            gui::tableNextRow();
+            gui::tableNextColumn();
+            for (int c = n - 1; c >= 0; --c) { // columns right to left, so the table is a staircase under the names
+                gui::tableNextColumn();
+                gui::textUnformatted(edited[size_t(c)].c_str());
+            }
+            for (int r = 0; r < n; ++r) {
+                gui::tableNextRow();
+                gui::tableNextColumn();
+                gui::textUnformatted(edited[size_t(r)].c_str());
+                for (int c = n - 1; c >= 0; --c) {
+                    gui::tableNextColumn();
+                    if (c < r) continue; // the other half: the same pair
+                    gui::pushId(r * 32 + c);
+                    const std::string& a = edited[size_t(r)];
+                    const std::string& b = edited[size_t(c)];
+                    bool touch = !kke::layers::pairedOff(a, b, pairsOff);
+                    if (gui::checkbox("##touch", &touch)) {
+                        pairsOff.erase(std::remove_if(pairsOff.begin(), pairsOff.end(),
+                                                      [&](const auto& pr) { return (pr.first == a && pr.second == b) || (pr.first == b && pr.second == a); }),
+                                       pairsOff.end());
+                        if (!touch) pairsOff.emplace_back(a, b);
+                        changed = true;
+                    }
+                    ui::explain((a + " and " + b).c_str(), touch ? ("Ticked: " + a + " and " + b + " bump into each other. Untick so they pass through.").c_str()
+                                                                 : ("Unticked: " + a + " and " + b + " pass through each other. Tick so they bump.").c_str());
+                    gui::popId();
+                }
+            }
+            gui::endTable();
         }
     }
-    j["collisionLayers"] = edited;
-    kke::isolation::ofstream out(file, std::ios::trunc);
-    out << j.dump(2) << "\n";
+    ui::endSection();
+    if (!changed) return;
+    const bool ok = editGameJson(folder, [&](nlohmann::ordered_json& j) {
+        j["collisionLayers"] = edited;
+        // The pairs that never touch, keeping only those whose layers are still in the list.
+        nlohmann::ordered_json off = nlohmann::ordered_json::array();
+        for (const auto& [a, b] : pairsOff)
+            if (std::find(edited.begin(), edited.end(), a) != edited.end() && std::find(edited.begin(), edited.end(), b) != edited.end())
+                off.push_back({ a, b });
+        if (off.empty()) j.erase("layerPairsOff");
+        else j["layerPairsOff"] = off;
+    });
     scripts->collisionLayersChanged();
-    m_status = "Collision layers saved in game.json.";
-    m_statusUntil = float(gui::time()) + 4.0f;
+    m_status = ok ? "Layers saved in game.json." : "game.json is not a JSON object, so the layers were not written: fix it in the Code view first.";
+    m_statusUntil = float(gui::time()) + (ok ? 4.0f : 6.0f);
+}
+
+// The Camera page: which layers its see-through cuts open (Kees 2026-11-26: walls on a "Walls" layer, the camera masks
+// that layer). Kept in game.json "seeThroughLayers"; a game reads it with physics.seeThroughLayers().
+void EditorModule::seeThroughLayersSettings() {
+    auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
+    const std::string folder = scripts ? scripts->projectFolder() : std::string();
+    if (folder.empty()) return;
+    const std::vector<std::string> names = scripts->collisionLayerNames();
+    std::vector<std::string> picked = scripts->seeThroughLayers();
+    if (!ui::section(tb::Eye, "See through", false,
+                     "When the player is behind something, the camera can cut a see-through circle round them. Tick the layers it "
+                     "may cut open (say \"Walls\"); nothing ticked: every layer. Layers are named under the game's own page "
+                     "(click the game's row) > Layers. Kept in game.json as \"seeThroughLayers\".",
+                     picked.empty() ? "every layer" : (std::to_string(picked.size()) + (picked.size() == 1 ? " layer" : " layers")).c_str()))
+        return;
+    bool changed = false;
+    for (size_t i = 0; i < names.size(); ++i) {
+        gui::pushId(int(i));
+        bool on = std::find(picked.begin(), picked.end(), names[i]) != picked.end();
+        if (gui::checkbox(names[i].c_str(), &on)) {
+            std::erase(picked, names[i]);
+            if (on) picked.push_back(names[i]);
+            changed = true;
+        }
+        ui::explain(names[i].c_str(), on ? ("Ticked: the see-through cuts open things on " + names[i] + ".").c_str()
+                                         : ("Unticked: things on " + names[i] + " stay solid in front of the player (unless nothing is ticked: then every layer is cut).").c_str());
+        gui::popId();
+    }
+    if (names.size() <= 1) gui::textDisabled("Only one layer so far: add a \"Walls\" layer on the game's page to choose.");
+    ui::endSection();
+    if (!changed) return;
+    const bool ok = editGameJson(folder, [&](nlohmann::ordered_json& j) {
+        if (picked.empty()) j.erase("seeThroughLayers");
+        else j["seeThroughLayers"] = picked;
+    });
+    scripts->collisionLayersChanged();
+    m_status = ok ? "See-through layers saved in game.json." : "game.json is not a JSON object, so nothing was written: fix it in the Code view first.";
+    m_statusUntil = float(gui::time()) + (ok ? 4.0f : 6.0f);
 }
 
 

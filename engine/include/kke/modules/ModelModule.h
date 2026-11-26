@@ -146,6 +146,11 @@ public:
     void setPointShadowCaster(InstanceId instance, bool casts);
     // Multiplies the material color (e.g. to tell identical dummies apart).
     void setTint(InstanceId instance, const glm::vec3& tint);
+    // The layers a copy is on (kke/Layers.h: bit 0 is the project's first layer; default: that one). Physics has its own
+    // copy on the body; this one is for everything else that picks by layer with one AND: the camera's see-through
+    // (Lighting::CameraCutout::layers), forces, triggers. A prefab's copies take the prefab's "layers".
+    void setLayers(InstanceId instance, uint32_t layers);
+    uint32_t layers(InstanceId instance) const; // 1 (the first layer) for one that isn't there
     // Glow (ModelMaterial::emissive): a model's material, by name ("" = every material of the
     // model), gives off `emissive` (linear colour times strength; 0 = none), times `texture` when
     // one is given (an emissive map, sRGB; "" keeps the material's own). Every copy of the model
@@ -625,6 +630,7 @@ private:
         glm::mat4 transform{1.0f};
         glm::mat4 prevTransform{1.0f}; // where it was last frame (frameStart), for motion vectors (ENG-F14)
         glm::vec3 tint{1.0f};
+        uint32_t layers = 1u; // ModelModule::setLayers
         float sway = 0.0f; // setSway
         bool visible = true;
         bool seeThrough = true; // setSeeThrough
