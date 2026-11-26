@@ -1,0 +1,135 @@
+# Procedural animation: a hands-on guide
+
+For Kees, and anyone who wants to change how the bodies move. This page covers the work we have done,
+where each piece lives, how to change it, and how to check what you changed. The full reference is
+[PROCEDURAL_ANIMATION.md](PROCEDURAL_ANIMATION.md), and the layer order and rules are in
+[engine/src/animation/procedural/README.md](../engine/src/animation/procedural/README.md).
+
+## 1. The idea in one paragraph
+
+A clip (Idle, Walk, Jog, a jump) plays first. Procedural layers then change that pose every frame,
+in a fixed order:
+- the feet go onto the real ground and stay put while they stand;
+- the hips turn before the legs, and stay over the standing foot;
+- the hands hold their grips, and the arms come down in the air;
+- the back bends under a low roof.
+
+Each layer is a small C++ function with a `Settings` struct of named numbers. The animation rules
+always hold:
+- the hips over the support foot;
+- the centre of mass over the feet;
+- no impossible joint angles;
+- a held item steady in the hand.
+
+The motion verifier checks those rules on every frame.
+
+## 2. Where each one lives
+
+| What you see | Code | The numbers to change |
+|---|---|---|
+| Walking, planted feet, stairs and kerbs | `engine/src/animation/procedural/CharacterIk.cpp`, `FootPlacer.cpp`, `StairGait.cpp` | `CharacterIk::Settings` (`engine/include/kke/CharacterIk.h`): `footLock`, `feet`, `tall`, `turn`. A game sets them in `games/<game>/animation/PlayerBody.cpp` (`setWeight`) |
+| Fast spin: hips first, then the feet step round (G119) | `CharacterIk.cpp` (`turnTo` and the foot lock) | `footLock.turnStep` (25 degrees before a foot steps round), `turn.overFeet` (40 degrees of hips over the feet at most), `turn.standingSpeed` (300 degrees per second) |
+| Arms in the air during a jump (G108) | `engine/src/animation/procedural/JumpArms.cpp` | `downDegrees` (52) in the `lowerArmsInAir` call in `PlayerBody.cpp` |
+| Jump wind-up and landing (task 241) | the game's `PlayerBody.cpp` and `kke::Locomotion` | The principles to follow (from GMB Fitness, gmb.io/jump): the jump-principles note in the project files |
+| Getting up after a ragdoll | `engine/include/kke/PoweredRagdoll.h` | `getUpLean`, `getUpStagger`, `getUpBaseWait` |
+| Holding things, a hand on a grip | `HeldArm.cpp`, `kke/TwoHandBody.h` | In the editor: the grab point's **Finger room** (see section 3) |
+| Sledgehammer swing (Kreative Destruction) | `games/kreative_destruction/animation/PlayerBody.cpp` | The swing's settings in that file |
+| Ducking and crouching under a low gap (G120, work in progress) | `engine/src/animation/procedural/LowGap.cpp` | `LowGapSettings` (`kke/LowGap.h`): the ray heights, `standRoom`, `duckRoom`, `crouchRoom` |
+| Crawling on hands and knees | `games/<game>/animation/PlayerCrawl.cpp` | `Crawl::Settings`: `stride`, `stance`, `minHipHeight` |
+
+Every fix also has a lesson that says why it was made and which numbers worked. Before you change
+how something moves, search the lessons:
+
+```fish
+python3 tools/lessons/lessons.py find spin feet
+```
+
+## 3. What you can change in the editor without code
+
+- **Finger room on a grab point.** Pick the model, open its grab points, and set **Finger room** to
+  between 0 and 20 mm. The ghost hand shows the change at once. It is saved in `interactions.json`.
+- **Clips.** In the Clip Viewer you can trim a clip, add notes, fix bones and set joint limits per
+  project. These are saved in `editor_animation.json` and play live.
+- **Watching the body.** In the Animation panel you see each layer, its states and their weights. A
+  layer's weight bar can be dragged.
+- **Check motion.** The beaker button in the Animation toolbar checks every frame while you play (see
+  section 5).
+
+The procedural numbers in section 2 are C++ settings. They do not have sliders yet.
+
+## 4. Changing or adding a layer in C++
+
+1. Open the game in the editor from the launcher. Open the game's
+   `animation/PlayerBody.cpp` in the Code view.
+2. Find the line for the layer you want. For example, search for `lowerArmsInAir` or for
+   `m_ik.settings()`. Change a number.
+3. Press **Build** in the launcher (C++ needs a build; Lua never does), then **Open** to play.
+4. To add your own layer, copy `JumpArms.cpp` as a model. It is a short file, and it is the pattern
+   every layer follows:
+   1. Take the pose.
+   2. Work out a turn for one bone in model space.
+   3. Apply that turn with `updateModelBelow`, so the bones below it follow.
+
+   On any model that a script animates, you can run a layer every frame with
+   `ModelModule::setPoseModifier` (example in PROCEDURAL_ANIMATION.md, *On any model*).
+5. Add a test next to the closest existing one, such as `AnimRig.TheJumpClipsArmsComeDownInTheAir`
+   in `tests/test_anim_rig.cpp`. Then run it:
+
+```fish
+./kke build kke_tests
+./kke test 'AnimRig.*'
+```
+
+From Lua, the starter player and every game copied from it have these calls:
+- `player.verifyMotion(true)` and `player.motionReport()`;
+- `player.crouch`, `player.jump` and `player.hold` (see the lua-scripting skill).
+
+## 5. Testing what you changed
+
+- **In the editor:** turn on the beaker (Check motion), then walk, spin, jump, carry and swing. The
+  box under the toolbar shows PASS or FAIL. For each body part it lists the worst amount and the
+  setting to tune.
+- **Headless, a whole game:**
+
+```fish
+./kke verify starter_game --frames 900 --keys 'w shift'
+./kke verify scenarios
+```
+
+  The second command runs the engine's own scenarios: a kerb, a run start, a carry and stairs.
+- **The movement tests** (about 280; they take a few minutes):
+
+```fish
+./kke test 'AnimationWeight.*:MotionVerifier.*:CharacterIk.*:PlayerCrawl.*'
+```
+
+- **A fast spin, frame by frame:** `env KKE_DBG_SPIN=1 ./kke test 'AnimationWeight.AFastSpin*'`
+  prints the hips, the feet and the twist on every frame.
+- **Logs while you play:** pass a switch with `--env`, for example
+  `./kke run kreative_destruction --env KKE_SWING_LOG=1`. The switches:
+
+  | Switch | What it logs |
+  |---|---|
+  | `KKE_SWING_LOG=1` | Each hand's drift on the sledgehammer handle, and the drawn wrists |
+  | `KKE_POSTURE_LOG=1` | Each switch between standing, ducking, crouching and crawling |
+  | `KKE_VERIFY_MOTION=1` | The verifier, for any run |
+  | `KKE_VERIFY_DUMP=1` or `2` | The verifier's frames: `1` every frame that broke a rule, `2` every frame |
+
+- **Scenario scripts:** Kreative Destruction's swing scenarios (11 of them: chest, head, waist and
+  knee height, close, far, overhead and others) run each swing through the verifier and a pose check.
+  They print `TEST scenario N ...: PASS` or `FAIL` in the log. This is the model for testing a new
+  move: 5 to 10 situations, each one checked by the verifier (KD's TASKS.md, B7).
+- **Look at it.** A number passing is not proof. Film it, or take pictures with `./kke run
+  <game> --shots 60,240`, and look at the frames before you call it done (rule R8).
+
+## 6. A first exercise
+
+Make the arms come down further in the air:
+
+1. Open `games/template/animation/PlayerBody.cpp`.
+2. Change `kke::lowerArmsInAir(m_rig, pose, m_airArms)` to
+   `kke::lowerArmsInAir(m_rig, pose, m_airArms, 70.0f)`.
+3. Build, play, jump, and watch the arms.
+4. Run `./kke test 'AnimRig.TheJumpClips*'`. The test still passes, because it only asks for at
+   least 45 degrees.
+5. Turn on the beaker and jump a few times. Check that nothing goes inside the body.
