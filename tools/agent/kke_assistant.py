@@ -104,7 +104,8 @@ Look things up briefly (a few calls), then do the work. If the job needs C++ (th
 for example, is a C++ value) do not try to change it: say so, name the file that holds it, and offer the nearest thing Lua can do. \
 Never say you read a file when the read failed. When the person names a file, read THAT file first. Before you say it is done, make sure it \
 does what was asked: something that moves needs a hook (`Think` or `Tick`) that moves it every frame; say plainly what you could not check. \
-With no sound files in the project, `audio.impact(pos, "Metal", 1)` plays the engine's own synthesized sound: use it for a chime."""
+To check that something MOVES, print its position in Init and again two seconds later (a Think hook with a timer) and read `printed` in the \
+run result: a run with no errors does not prove it moves. With no sound files in the project, `audio.impact(pos, "Metal", 1)` plays the engine's own synthesized sound: use it for a chime."""
 
 
 class Fail(Exception):
@@ -616,6 +617,7 @@ def api_problems(lua, project=None):
     """Calls like audio.PlayTone( in `lua` that the API reference does not know (with the nearest real names), and calls that exist only in
     another game's own code (player.speedScale is Chaos Buddies'). A model that guesses names is told at once, not after a failed run."""
     import difflib
+    lua = re.sub(r"--[^\n]*", "", lua)  # a call named in a comment is not a call
     api, out = api_index(), []
     own = pathlib.Path(project).name if project else ""
     for ns, fn in sorted(set(re.findall(r"\b([a-z]\w*)\.(\w+)\s*[({\"]", lua))):
@@ -633,6 +635,20 @@ def api_problems(lua, project=None):
         if m and m.group(1) not in ("template", own) and mine.is_file() and f'"{fn}"' not in mine.read_text(encoding="utf-8", errors="replace"):
             out.append({"call": f"{ns}.{fn}", "problem": f"{ns}.{fn} exists only in the game '{m.group(1)}' (its own C++), not in the engine or the starter game: "
                                                          "it will fail here. Say so, or use something that is in every game."})
+    return out
+
+
+def still_broken(project, written):
+    """For each .lua file written this turn that still calls something the API check flags: 'scripts/game.lua calls player.speedScale'."""
+    out = []
+    for path in sorted(written):
+        if not path.endswith(".lua"):
+            continue
+        p = ROOT / path
+        if p.is_file():
+            bad = api_problems(p.read_text(encoding="utf-8", errors="replace"), project)
+            if bad:
+                out.append(f"{pathlib.Path(path).name} still calls " + ", ".join(b["call"] for b in bad[:3]))
     return out
 
 
@@ -952,6 +968,7 @@ def turn(cfg, model, said, project, live_port, steps=24, answer=None):
     try:
         nudged = False
         wrote = False
+        written, insisted = set(), False
         for n_step in range(steps):
             if n_step == 6 and not wrote:
                 history.append({"role": "user", "content": "You have looked enough. If I asked for a change, make it now: `write` a new file in the "
@@ -968,6 +985,13 @@ def turn(cfg, model, said, project, live_port, steps=24, answer=None):
                     # ask once more for the words, so the person never gets silence.
                     nudged = True
                     history.append({"role": "user", "content": "Now tell me in a few plain sentences what you did and what you found."})
+                    continue
+                left = [] if insisted else still_broken(project, written)
+                if left:
+                    # About to say "done" with a call in its file that will fail (run 6: a speed edit left player.speedScale in game.lua): once, back to work.
+                    insisted = True
+                    history.append({"role": "user", "content": "Before you answer: " + "; ".join(left) + " It will fail in this game. Fix the file now "
+                                                               "(or take the call out), then tell me plainly what works and what does not."})
                     continue
                 emit("reply", text=said_back or "The model gave no answer. Try again, or pick another model in the panel.")
                 break
@@ -990,6 +1014,10 @@ def turn(cfg, model, said, project, live_port, steps=24, answer=None):
                         problem = lua_problem(project, name, args)
                         if problem:
                             result = {**result, "lua_check": problem}
+                            if problem.get("api_problems"):
+                                result["fix_first"] = ("This file calls something that does not work here (see lua_check.api_problems). Fix it in your NEXT edit: "
+                                                       "replace the call with a real one (did_you_mean), or take it out and tell the person why.")
+                        written.add(str(own_paths(project, args).get("path") or args.get("file") or ""))
                 except (Fail, kke_agent.Fail) as e:
                     result, ok = {"ok": False, "error": str(e)}, False
                 except Exception as e:  # a tool's own bug: tell the model, keep going

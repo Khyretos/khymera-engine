@@ -520,3 +520,47 @@ class WriteCheckUsesTheModelsPath(unittest.TestCase):
             finally:
                 kke_assistant.kke_agent.call = real
             self.assertEqual(r["api_problems"][0]["call"], "audio.PlayTone")
+
+
+class StillBroken(unittest.TestCase):
+    def test_a_call_left_in_a_written_file_is_named_before_the_answer(self):
+        import tempfile
+        with tempfile.TemporaryDirectory(dir=kke_assistant.ROOT / "tools" / "agent") as tmp:
+            f = pathlib.Path(tmp) / "a.lua"
+            f.write_text("-- player.speedScale(2) is only in a comment\nplayer.speedScale(1.5)\n")
+            rel = f.relative_to(kke_assistant.ROOT).as_posix()
+            self.assertEqual(kke_assistant.still_broken(tmp, {rel}), ["a.lua still calls player.speedScale"])
+            f.write_text("-- player.speedScale(2) only here\nprint(1)\n")
+            self.assertEqual(kke_assistant.still_broken(tmp, {rel}), [])
+
+
+class InsistOnce(unittest.TestCase):
+    def test_final_answer_with_a_flagged_call_sends_it_back_once(self):
+        import tempfile
+        from contextlib import redirect_stdout
+        with tempfile.TemporaryDirectory(dir=kke_assistant.ROOT / "tools" / "agent") as tmp:
+            (pathlib.Path(tmp) / "scripts").mkdir()
+            seen = []
+            replies = iter([
+                {"content": "", "tool_calls": [{"id": "1", "function": {"name": "write", "arguments": json.dumps(
+                    {"path": "scripts/a.lua", "text": "player.speedScale(2)\n"})}}]},
+                {"content": "Done, it is faster."},
+                {"content": "It does not work here: speedScale is Chaos Buddies only."},
+            ])
+
+            def fake(model, key, messages, specs):
+                seen.append(messages[-1].get("content", ""))
+                return next(replies)
+            real = kke_assistant.ask_openai, kke_assistant.kke_agent.call
+            kke_assistant.ask_openai = fake
+            kke_assistant.kke_agent.call = lambda op, **k: {"ok": True} if op == "check" else real[1](op, **k)
+            buf = io.StringIO()
+            try:
+                with redirect_stdout(buf):
+                    kke_assistant.turn({"confirm": "never"}, {"provider": "openai", "model": "m", "apiBase": "http://x/v1"}, "faster", tmp, 0)
+            finally:
+                kke_assistant.ask_openai, kke_assistant.kke_agent.call = real
+            self.assertEqual(len(seen), 3)
+            self.assertIn("a.lua still calls player.speedScale", seen[2])
+            events = [json.loads(x) for x in buf.getvalue().splitlines() if x.startswith("{")]
+            self.assertIn("Chaos Buddies", [e for e in events if e["type"] == "reply"][-1]["text"])
