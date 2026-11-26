@@ -132,7 +132,7 @@ struct TwoHandSwing {
         float bowFrom;     // the bow comes in from this share of the way to the hit (0: over the whole wind-up)
     };
     StyleKeys sideKeys{ 105.0f, 65.0f, 0.5f, 55.0f, -45.0f, { 0.12f, 1.38f, 0.27f }, { -0.1f, 1.18f, 0.38f }, 0.0f, 45.0f, 0.28f, 0.0f, 0.46f, 0.0f }; // upright at chest height (no bow above lowFrom); a low wall still bows the body (M3k: 15 degrees left waist and knee hits out of reach)
-    StyleKeys overheadKeys{ 110.0f, 30.0f, 0.0f, 5.0f, 0.0f, { 0.05f, 1.92f, 0.24f }, { 0.0f, 0.75f, 0.42f }, 18.0f, 70.0f, 0.40f, 0.35f, 0.62f, 0.82f };
+    StyleKeys overheadKeys{ 110.0f, 30.0f, 0.0f, 5.0f, 0.0f, { 0.05f, 1.92f, 0.24f }, { 0.0f, 0.75f, 0.42f }, 18.0f, 70.0f, 0.14f, 0.35f, 0.62f, 0.82f }; // knees drop 0.14 m at most (b67 film, R11 wall check: at 0.40 the hips went so low the left knee could bend no further and the ankle went 9-23 cm under the floor; 0.14 keeps both feet on it and still reaches the ground)
     Style style = Style::Side;
     float lowBowMin = 0.0f, handleLean = 0.0f;
     // Overhead onto the ground: radians the handle points down at the hit. Kees's pictures had about 40 degrees with the top
@@ -206,6 +206,7 @@ struct TwoHandSwing {
     void aim(const glm::vec3& target, glm::vec3 face, float length, float faceOffset = 0.0f) {
         if (glm::dot(face, face) < 1e-8f) face = { 0.0f, 0.0f, 1.0f };
         face = glm::normalize(face);
+        const bool ground = face.y < -0.5f; // onto the ground (the surface faces up)
         const glm::vec3 h = handleFor(face);
         // Overhead onto the ground (the handle groundDip below level at the hit): the wind-up goes that much
         // further round, so the head still starts up behind the head (the frames: 110 degrees from a handle
@@ -223,8 +224,15 @@ struct TwoHandSwing {
         // knees, up to lowBowMax degrees and lowDropMax m at lowFull below lowFrom; the chest comes down and
         // forward with it, so the arms reach.
         const float need = glm::clamp((lowFrom - grip.y) / lowFull, 0.0f, 1.0f);
-        lowBow = std::max(lowBowMin, need * lowBowMax);
         lowDrop = need * lowDropMax;
+        // The knees first, then only as much bow as the arms need to reach (with bowSlack of their reach to spare), at
+        // most need * lowBowMax. (Kees 2026-11-26, overhead at waist height: the full bow folded the body over, the head
+        // down at the hips, a bow meant for the ground.)
+        const float bowMax = std::max(lowBowMin, need * lowBowMax);
+        // Onto the ground the full bow stays (the head reaches the ground; cloud scenario 11 at 60 degrees put the
+        // head down between the hands).
+        for (lowBow = ground ? bowMax : lowBowMin; lowBow < bowMax; lowBow = std::min(bowMax, lowBow + 2.0f))
+            if (glm::length(grip - lowChest()) <= maxHandReach * bowSlack) break;
         const glm::vec3 out = grip - lowChest();
         if (const float d = glm::length(out); d > maxHandReach) { // the arms can't reach: the whole tool comes in, short of the target
             grip = lowChest() + out * (maxHandReach / d);
@@ -237,6 +245,7 @@ struct TwoHandSwing {
     // M3k: how low the body goes for this swing (aim() sets them) and where the chest is then (body space).
     float lowFrom = 1.05f, lowFull = 0.45f, lowBowMax = 45.0f, lowDropMax = 0.28f;
     float lowBow = 0.0f, lowDrop = 0.0f;
+    float bowSlack = 0.75f; // share of maxHandReach the arms may use at the hit before the body bows further
     float spineLength = 0.4f; // m from the hips' bend to the chest point
     // Where the chest goes for a low (knee-height) blow.
     glm::vec3 lowChest() const {
