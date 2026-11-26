@@ -38,7 +38,11 @@ folder="$1" game="$2"
 [ -x "$folder/$game" ] || die "'$folder' holds no program called $game: export it for Linux first"
 [ -f "$folder/runtime/isolated" ] || die "'$folder' has no runtime/isolated marker: it is not an export folder"
 command -v mksquashfs >/dev/null || die "mksquashfs is not installed (squashfs-tools)"
-[[ "$game" =~ ^[A-Za-z0-9_.-]+$ ]] || die "the program name '$game' has odd characters"
+# A project's name may hold spaces, quotes and any letters; not a slash, a line break or a leading dash.
+case "$game" in
+-* | */* | *[[:cntrl:]]*) die "the program name '$game' can't be a file name in an AppImage" ;;
+esac
+squoted="'${game//\'/\'\\\'\'}'" # the name as one word of the sh script below
 notice="$(dirname "$runtime")/LICENSES-runtime.txt"
 [ -f "$notice" ] || die "$notice is missing: the runtime's licences must ship with it"
 
@@ -49,9 +53,9 @@ cp -a "$folder" "$app"
 
 cat >"$app/AppRun" <<EOT
 #!/bin/sh
-# Starts $game from this AppImage (tools/packaging/appimage_game.sh).
+# Starts the game from this AppImage (tools/packaging/appimage_game.sh).
 here="\$(dirname "\$(readlink -f "\$0")")"
-data="\${XDG_DATA_HOME:-\$HOME/.local/share}/$game"
+data="\${XDG_DATA_HOME:-\$HOME/.local/share}/"$squoted
 if mkdir -p "\$data" 2> /dev/null && [ -w "\$data" ]; then
     for f in "\$data"/*; do [ -L "\$f" ] && rm -f "\$f"; done # last start's mount point is gone
     for f in "\$here"/runtime/*; do
@@ -60,7 +64,7 @@ if mkdir -p "\$data" 2> /dev/null && [ -w "\$data" ]; then
     done
     cd "\$data" || exit 1
 fi
-exec "\$here/$game" "\$@"
+exec "\$here"/$squoted "\$@"
 EOT
 chmod +x "$app/AppRun"
 

@@ -52,6 +52,10 @@ to install except a normal graphics driver.
    | Nintendo Switch, PlayStation, Xbox | greyed out | each needs the platform maker's SDK, which is under NDA and given only to registered developers: it cannot be shipped or tested here |
    | macOS app, iOS app | greyed out | Apple's licence only lets a Mac build for Apple: not supported yet |
 
+A game's name may hold spaces, quotes and accented letters (`Tom's Café Game`) in every target. The installer tool
+(wixl) cannot pack some names with letters outside Latin and Greek (it stops on, for example, Japanese letters after a
+space); the export then says so, and the `.zip` still works.
+
    Ticking **Linux AppImage** also makes the Linux folder it is packed from, and **Windows installer** the Windows
    folder. The installer files are made with wixl (msitools, LGPL), the AppImage with the AppImage project's static
    runtime (MIT) and squashfs; they are build tools, nothing of them is in your game

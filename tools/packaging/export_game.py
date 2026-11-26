@@ -1347,10 +1347,17 @@ def recorded_run(out, game):
     return log.read_text(errors="replace") if log.is_file() else None
 
 
+def launcher(folder, game):
+    """How a friend starts the Linux folder: its play.sh (so a name with spaces or other letters is tried as it will be
+    used), else the program itself."""
+    script = folder / "play.sh"
+    return script if script.is_file() else folder / game
+
+
 def isolation_check(folder, game, say, frames=240, recorded=None):
     """Starts the exported Linux program on its own (hidden display, no KKE_* settings, KKE_ASSET_TRACE on) and fails
     when it opens one file outside its folder, or logs a warning or error that is not the PC's (software GPU)."""
-    exe = folder / game
+    exe = launcher(folder, game)
     trace = folder.parent / f"{game}.isolation.trace"
     if trace.exists():
         trace.unlink()
@@ -1379,7 +1386,7 @@ F2_TAPE = "kke-input-tape 1\n30 keydown 59 1073741883 0 0\n32 keyup 59 107374188
 def editor_probe(folder, game, say, frames=150):
     """An exported game must never open the editor: starts it with KKE_EDITOR=1 and KKE_LIVE=1 set and F2 pressed twice by an
     input tape, and fails unless the log says the editor is off and no editor line shows (docs/EXPORT.md)."""
-    exe = folder / game
+    exe = launcher(folder, game)
     tape = folder.parent / f"{game}.f2.tape"
     tape.write_text(F2_TAPE)
     env = {"HOME": os.environ.get("HOME", "/tmp"), "PATH": os.environ.get("PATH", ""), "SDL_VIDEO_DRIVER": "x11", "KKE_EDITOR": "1", "KKE_LIVE": "1",

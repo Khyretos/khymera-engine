@@ -120,7 +120,10 @@ def main(argv=None):
                "wixl", "-D", "SourceDir=/in", "-o", f"/out/{out.name}", f"/out/{wxs.relative_to(out.parent).as_posix()}"]
     r = subprocess.run(cmd, capture_output=True, text=True)
     if r.returncode != 0 or not out.is_file():
-        sys.exit("make_msi: wixl failed:\n" + (r.stdout + r.stderr)[-1500:])
+        odd = sorted({n for n in (a.title, a.game, *(p.name for p in folder.rglob("*"))) if not n.isascii()})
+        why = (f"the installer tool (wixl) cannot pack some names with letters outside plain English (it stops on, for example, "
+               f"Japanese letters after a space). Names here: {', '.join(odd[:5])}. Send the .zip instead, or rename.\n") if odd else ""
+        sys.exit(f"make_msi: wixl failed (exit {r.returncode}):\n" + why + (r.stdout + r.stderr)[-1500:])
     shutil.rmtree(work, ignore_errors=True)
     print(f"make_msi: {out} ({out.stat().st_size // (1024 * 1024)} MB)", flush=True)
 
