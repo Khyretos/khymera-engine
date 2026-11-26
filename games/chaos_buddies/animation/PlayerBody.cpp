@@ -29,6 +29,35 @@
 #include <optional>
 #include <vector>
 
+namespace {
+// KKE_PLAYER_MS=1: where the body's frame goes, averaged over 600 frames and logged (2026-11-26).
+struct BodyTiming {
+    static constexpr int kParts = 10;
+    static constexpr const char* kNames[kParts] = { "animate", "clips", "placing", "pose until feet", "feet..handoff", "handoff..held",
+                                                    "held..gestures", "gestures..ik", "ik", "after ik" };
+    bool on = [] { const char* e = std::getenv("KKE_PLAYER_MS"); return e && e[0] == '1'; }();
+    std::chrono::steady_clock::time_point last;
+    double sum[kParts] = {};
+    int frames = 0;
+    void start() { if (on) last = std::chrono::steady_clock::now(); }
+    void mark(int i) {
+        if (!on) return;
+        const auto now = std::chrono::steady_clock::now();
+        sum[i] += std::chrono::duration<double, std::milli>(now - last).count();
+        last = now;
+    }
+    void end() {
+        if (!on || ++frames < 600) return;
+        std::string line;
+        for (int i = 0; i < kParts; ++i) line += fmt::format("{}{} {:.3f}", i ? ", " : "", kNames[i], sum[i] / frames);
+        kke::log::get("Player")->info("body ms per frame: {}", line);
+        frames = 0;
+        std::fill(std::begin(sum), std::end(sum), 0.0);
+    }
+};
+BodyTiming g_bodyTiming;
+} // namespace
+
 namespace starter {
 
 namespace {
@@ -1267,12 +1296,15 @@ void PlayerBody::update(const kke::Locomotion& loco, kke::RigidWorld& world, kke
     }
     m_haveDrawnY = true;
     const auto t0 = std::chrono::steady_clock::now();
+    g_bodyTiming.start();
     // The clip first (task 122b): where its standing foot pushes the body
     // decides where the body is drawn (stancePush), before the IK sees it.
     animate(loco, world, dt);
+    g_bodyTiming.mark(0);
     // Task 175: a swing that has played out hands the arms back to the walk.
     if (m_strike && m_strike->isFinished()) endStrike(0.15f);
     m_player->update(dt);
+    g_bodyTiming.mark(1);
     m_pushMoved = capsuleMoved;
     stancePush(loco, dt);
     drawnFeet += m_push;
@@ -1307,7 +1339,10 @@ void PlayerBody::update(const kke::Locomotion& loco, kke::RigidWorld& world, kke
         m_holdPace += glm::clamp(want - m_holdPace, -8.0f * dt, 8.0f * dt);
         m_twoHand.setHold(m_holdPace, m_holdFirstPerson);
     }
+    g_bodyTiming.mark(2);
     pose(loco, world, id, dt);
+    g_bodyTiming.mark(9);
+    g_bodyTiming.end();
     if (!m_statsOn && !m_popLog) return;
     m_poseSeconds += std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
     ++m_poseFrames;
@@ -1608,6 +1643,7 @@ void PlayerBody::hold(kke::ModelModule::ModelId model, const glm::mat4& grip, fl
         if (m_held->instance) m_models->remove(m_held->instance);
         m_held->instance = m_models->spawn(model, m_models->transform(m_instance));
         m_models->setPointShadowCaster(m_held->instance, false); // the light it carries isn't shaded by it
+        m_models->setSeeThrough(m_held->instance, false); // the camera's see-through never hides what you hold (Kees 2026-11-26)
         m_models->setVisible(m_held->instance, false); // until placeHeld puts it in the palm
         m_held->raise = 0.0f;
         m_held->placed = false;
@@ -2189,6 +2225,7 @@ void PlayerBody::lowerJumpArms(kke::Pose& pose, bool jumping, float dt) {
     }
 }
 
+
 void PlayerBody::aimBone(kke::Pose& pose, int bone, int child, const glm::vec3& dir, float w) const {
     if (bone < 0 || child < 0 || w <= 0.0f || glm::length(dir) < 1e-4f) return;
     const std::vector<glm::mat4> world = kke::poseToModel(m_rig, pose);
@@ -2276,6 +2313,7 @@ void PlayerBody::pose(const kke::Locomotion& loco, kke::RigidWorld& world, kke::
     // Sliding (CB 1.33): the feet ride along with the body, not planted.
     const bool groundOn = (st == State::Ground && m_slideW < 0.5f) || stairBriefAir || (st == State::Climb && progress > (realMantle ? 0.9f : 0.75f));
     const bool clipFeet = (st == State::Climb && realMantle) || (st == State::Hang && m_hang[m_hangKind].idle) || (st == State::Vault && m_vault);
+    g_bodyTiming.mark(3);
     m_ik.feetOnGround(groundOn, !groundOn && clipFeet);
     // Hands on the top edge while going over it, unless a real clip does it.
     const bool standInVault = st == State::Vault && !m_vault && progress < 0.45f;
@@ -2315,6 +2353,7 @@ void PlayerBody::pose(const kke::Locomotion& loco, kke::RigidWorld& world, kke::
     }();
     // Task 121c: a hand a layer still held as a clip took over (a wall
     // touch fading out) is handed over to the clip in the body's own space.
+    g_bodyTiming.mark(4);
     handoffBegin(clipFeet && contactOn, *locals);
     if (clipFeet && contactOn) contactIk(loco, world, pose);
     else {
@@ -2324,6 +2363,7 @@ void PlayerBody::pose(const kke::Locomotion& loco, kke::RigidWorld& world, kke::
     }
     const glm::vec3 velocity = st == State::Ground || st == State::Air ? world.characterVelocity(id) : glm::vec3(0.0f);
     poseHeld(loco, pose);
+    g_bodyTiming.mark(5);
     const bool heldBefore = m_held->model != 0;
     // Task 122: reach, pick up, squeeze, balance, slope lean, wall touch, look.
     // Not while a clip and contactIk own the hands and feet (hanging,
@@ -2348,6 +2388,7 @@ void PlayerBody::pose(const kke::Locomotion& loco, kke::RigidWorld& world, kke::
         // fell to the clip's for a frame (11 cm, 30 degrees) and came back.
         if (!heldBefore && m_held->model != 0) poseHeld(loco, pose);
     }
+    g_bodyTiming.mark(6);
     const glm::mat4 bodyToWorld = m_models->transform(m_instance);
     // Task 122c: stand as tall as the idle on the ground, unless bending to
     // pick something up or under something low (then the clip's height:
@@ -2386,7 +2427,9 @@ void PlayerBody::pose(const kke::Locomotion& loco, kke::RigidWorld& world, kke::
             return true;
         });
     }
+    g_bodyTiming.mark(7);
     m_ik.apply(m_rig, pose, bodyToWorld, ground, velocity, dt);
+    g_bodyTiming.mark(8);
     if (clipFeet && contactOn && st == State::Hang && m_weight.hangFit) kneesOffWall(loco, pose, bodyToWorld, dt); // task 122e
     // Task 122b: what the layers and the IK added moves at human speeds (on
     // the ground; hanging and climbing the grip is exact, the limits ease off),

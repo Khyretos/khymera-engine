@@ -17,6 +17,7 @@ void composeShared(LightingUBOData& data, const Lighting& lighting, const glm::v
                    const glm::vec4* pointTiles, const SkyLife& life, float skyTime) {
     // The camera cutout: the player's whose middle is nearest this view's camera (split screen: each view its own).
     data.cutout = glm::vec4(0.0f);
+    data.cutoutView = glm::vec4(0.0f);
     float nearest = 1e30f;
     for (const Lighting::CameraCutout& c : lighting.cutouts) {
         if (!(c.radius > 0.0f)) continue;
@@ -24,6 +25,7 @@ void composeShared(LightingUBOData& data, const Lighting& lighting, const glm::v
         if (d < nearest) {
             nearest = d;
             data.cutout = glm::vec4(c.point, c.radius);
+            data.cutoutView = glm::vec4(std::clamp(c.screenShare, 0.0f, 1.0f), 0.0f, 0.0f, 0.0f);
         }
     }
     for (uint32_t c = 0; c < ShadowMap::kCascades; ++c) {

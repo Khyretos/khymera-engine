@@ -96,7 +96,11 @@ void writeTextureFeedback(vec2 uv) {
 #endif
 
 void main() {
-    if (cameraCutout(fragPosWorld)) discard; // the see-through circle round the player
+    // keep.y over 2 marks a copy the see-through never cuts (kke::lodKeepNoCutout: every character, what they hold,
+    // ModelModule::setSeeThrough off); the 4 comes off for the LOD test below.
+    bool seeThrough = fragKeep.y < 3.0;
+    vec2 keep = seeThrough ? fragKeep : vec2(fragKeep.x, fragKeep.y - 4.0);
+    if (seeThrough && cameraCutout(fragPosWorld)) discard; // the camera's see-through (camera_cutout.glsl; off unless a game turns it on)
 #ifdef KKE_TEXTURE_FEEDBACK
     writeTextureFeedback(fragUV);
 #endif
@@ -113,7 +117,7 @@ void main() {
     // its alpha (Unity's smoothness): nothing is cut.
     if (texel.a < 0.5 && pc.emissive.w < 0.5) discard;
     float lodDither = lodDitherThreshold(ivec2(gl_FragCoord.xy));
-    if (lodDither < fragKeep.x || lodDither >= fragKeep.y) discard;
+    if (lodDither < keep.x || lodDither >= keep.y) discard;
     vec3 albedo = srgbToLinear(fragColor) * texel.rgb;
     float cellSize = pc.material.z;
     if (cellSize > 0.0) {

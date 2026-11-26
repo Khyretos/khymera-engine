@@ -249,8 +249,12 @@ TEST(CameraRig, NeverMovesOnItsOwn) {
     }
     EXPECT_NEAR(glm::length(walled.position - free.position), 0.0f, 1e-5f) << "the same place, wall or not";
     EXPECT_NEAR(rig.currentArmLength(), rig.settings.armLength, 1e-5f);
+    EXPECT_EQ(rig.cutout().radius, 0.0f) << "the see-through is off unless the game turns it on (Kees 2026-11-26)";
+    rig.settings.seeThrough = true;
+    rig.update(1.0f / 60.0f, glm::vec3(0.0f), wallBehind, walled);
     const kke::CameraRig::Cutout c = rig.cutout();
     EXPECT_GT(c.radius, 0.0f);
+    EXPECT_NEAR(c.screenShare, 0.8f, 1e-6f) << "80% of the screen";
     EXPECT_NEAR(c.point.y, 0.93f, 0.05f) << "your middle";
     rig.mode = kke::CameraRig::Mode::FirstPerson;
     rig.update(1.0f / 60.0f, glm::vec3(0.0f), wallBehind, walled);

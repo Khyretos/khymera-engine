@@ -75,6 +75,7 @@ public:
         float flatStep = 0.5f;    // m: a step's length on ground with no riser in it (the floors at the ends)
         float lookBehind = 1.2f, lookAhead = 2.4f; // m of ground sampled along the walk
         float sample = 0.02f;     // m between ground samples
+        int coarseEvery = 5;      // off the stairs, every this many samples first: flat ground under them is one tread (1: every sample)
         float enterWithin = 2.0f; // m: a riser this far ahead (or under the feet) starts the stair gait
         float blendIn = 8.0f, blendOut = 3.0f; // 1/s
         // The foot behind rolls up onto its ball as the body goes on over it (the push-off): its
@@ -172,6 +173,8 @@ public:
     };
     // The treads found.
     const std::vector<Tread>& treads() const { return m_treads; }
+    // The last profile saw flat ground from its coarse samples alone (Settings::coarseEvery).
+    bool coarseProfile() const { return m_coarse; }
 
 private:
     void profile(const glm::vec3& origin, const glm::vec3& dir, const Ground& ground);
@@ -198,6 +201,7 @@ private:
     std::vector<Tread> m_treads;
     std::vector<float> m_h;
     std::vector<char> m_hOk;
+    bool m_coarse = false; // the last profile was the coarse one (flat ground)
     Stats m_stats;
     Plan m_plan;
 };

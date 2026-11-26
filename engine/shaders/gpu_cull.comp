@@ -21,7 +21,7 @@ struct Slot {
     vec4 lo;     // world bounds
     vec4 hi;
     vec4 sphere; // world centre, radius (levels of detail)
-    uvec4 info;  // x group, y flags (1: drawn here), z serial
+    uvec4 info;  // x group, y flags (1: drawn here, 2: never cut by the see-through circle), z serial
 };
 struct Instance { mat4 model; vec4 tint; vec4 keep; }; // ModelModule::InstanceGpu (96 bytes)
 struct Command { uint indexCount; uint instanceCount; uint firstIndex; int vertexOffset; uint firstInstance; };
@@ -235,5 +235,6 @@ void main() {
     vec2 keep = vec2(0.0, 2.0);
     if (fadePass) keep = vec2(lodState[i].fade, 2.0);
     else if (pass == 0u && pc.fixedSize.w != 0xFFFFFFFFu && from != kNone) keep = vec2(0.0, lodState[i].fade);
+    if ((s.info.y & 2u) != 0u) keep.y += 4.0; // kke::lodKeepNoCutout
     instances[at].keep = vec4(keep, 0.0, 0.0);
 }

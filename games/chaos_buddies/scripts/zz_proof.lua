@@ -583,6 +583,47 @@ if mode == "shot" then
   print("zz_proof.lua: shot proof")
   return
 end
+-- KKE_OPTION_PROOF=wallfight (Kees 2026-11-26): you stand with an outer wall right behind you, so your camera is
+-- on the wall's far side, and the rival slaps it out with you. The camera's see-through hides the wall in a circle
+-- round you (80% of the screen; the wall left at the edges); you and the rival, arms and all, are never hidden.
+-- From 14 s to 16 s it is off (player.seeThrough(false)): the wall fills the view. Run it with the rival.
+if mode == "wallfight" then
+  local me = shared.cb and shared.cb.people and shared.cb.people.p1
+  if not (me and shared.cb.slapAs and shared.cb.rivalPark and player.seeThrough) then
+    print("zz_proof.lua: wallfight proof needs slap.lua, player.seeThrough and the rival (run it WITHOUT KKE_OPTION_RIVAL=0)")
+    return
+  end
+  local at = Vec(-37, 0, -5.2) -- MVP45's spot: an outer wall 0.9 m behind you
+  -- which way the wall is: the nearest hit of four rays at chest height; you face away from it
+  local face, near = Vec(1, 0, 0), 1e9
+  for _, d in ipairs({ Vec(1, 0, 0), Vec(-1, 0, 0), Vec(0, 0, 1), Vec(0, 0, -1) }) do
+    local hit = physics.raycast(at + Vec(0, 1.2, 0), d, 4)
+    if hit and (hit.pos - (at + Vec(0, 1.2, 0))):length() < near then
+      near = (hit.pos - (at + Vec(0, 1.2, 0))):length()
+      face = d * -1
+    end
+  end
+  local plan = {
+    { t = 10.5, f = function()
+      player.teleport(at, face)
+      shared.cb.rivalPark(at + face * 1.3, face * -1, 30)
+      print(string.format("proof wallfight: wall %.2f m behind you, facing %.0f %.0f", near, face.x, face.z))
+    end },
+    { t = 11.5, f = function() shared.cb.slapAs("p1", 0.3) end },
+    { t = 13.0, f = function() shared.cb.rivalPark(at + face * 1.3, face * -1, 30) end },
+    { t = 14.0, f = function() player.seeThrough(false); print("proof wallfight: see-through off") end },
+    { t = 16.0, f = function() player.seeThrough(true, 0.8); print("proof wallfight: see-through on") end },
+    { t = 16.5, f = function() shared.cb.slapAs("p1", 1.05) end },
+  }
+  local t0, step = kke.time(), 0
+  hook.Add("Tick", "cb.proof.wallfight", function()
+    local now = kke.time() - t0
+    local nxt = plan[step + 1]
+    if nxt and now >= nxt.t then step = step + 1; nxt.f() end
+  end)
+  print("zz_proof.lua: wallfight proof")
+  return
+end
 if mode == "slap" then
   local me = shared.cb and shared.cb.people and shared.cb.people.p1
   if not (me and shared.cb.slapAs and shared.cb.rivalPark) then

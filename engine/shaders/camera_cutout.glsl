@@ -1,38 +1,42 @@
-// Learned from (textbook): Bayer 1973, "An optimum method for two-level rendition of continuous-tone pictures"
-// (IEEE International Conference on Communications): the 4x4 ordered-dither matrix of the soft rim.
 #ifndef KKE_CAMERA_CUTOUT_GLSL
 #define KKE_CAMERA_CUTOUT_GLSL
-// The see-through circle round the player (Kees 2026-11-25 23:21: the camera never moves on its own; "make the
-// wall invisible or draw a circle around the player to mask that to show the player"): a surface nearer the
-// camera than the player is not drawn above the player's shins, nor inside the cone from the camera to a circle `radius` m round the player's middle,
-// is not drawn; its last quarter out is dithered (a 4x4 Bayer pattern) so the edge is soft. Fragment shaders
-// only, after lighting_ubo.glsl: `if (cameraCutout(fragPosWorld)) discard;`. kke::Lighting::cutouts fills it.
-// Learned from: Bayer 1973, "An optimum method for two-level rendition of continuous-tone pictures" (IEEE ICC): the 4x4 ordered-dither matrix.
-bool cameraCutout(vec3 worldPos) {
-    vec4 c = lighting.cutout;
-    if (c.w <= 0.0) return false;
-    vec3 toPlayer = c.xyz - lighting.cameraPos.xyz;
-    float dp = length(toPlayer);
-    vec3 toHere = worldPos - lighting.cameraPos.xyz;
-    float dh = length(toHere);
-    // only what is in front of the player (with a margin for their own body and what they hold)
-    if (dp < 1e-3 || dh > dp - 0.45) return false;
-    // A wall, roof or heap between the camera and the player is not drawn at all from the player's shins up, so a
-    // camera behind a wall sees the player and the room they are in, not a screen of brick (cloud frame
-    // 2026-11-26: spawning inside the house, the house wall filled the view round a small circle). The ground
-    // under the camera stays, and so does everything within 1.8 m of the player (sideways): their own body, lying
-    // down or swinging, and what they hold (cloud frame: a knocked-down player was sliced).
-    vec2 aside = worldPos.xz - c.xz;
-    if (dot(toHere, toPlayer) / dp < dp - 0.45 && worldPos.y > c.y - 0.85 && dot(aside, aside) > 3.24) return true;
-    float cosHere = dot(toHere, toPlayer) / max(dh * dp, 1e-6);
-    float angle = acos(clamp(cosHere, -1.0, 1.0));
-    float edge = atan(c.w / dp);
-    float t = angle / max(edge, 1e-4); // 0 at the middle, 1 at the circle's rim
-    if (t >= 1.0) return false;
-    if (t < 0.75) return true;
+// The camera's see-through (Kees 2026-11-25 23:21: the camera never moves on its own, "make the wall invisible or
+// draw a circle around the player"; 2026-11-26: "restore 80% of the visibility", and only what is between the
+// camera and the player, never anything else). Off unless a game turns it on (kke::CameraRig::Settings::seeThrough,
+// Lua player.seeThrough): lighting.cutout.w is then 0 and nothing is cut.
+//
+// Cut: world geometry (walls, roofs, heaps) that is nearer the camera than the player, by more than 0.5 m along the
+// view, from the player's shins up, inside a circle round the player on the screen that covers lighting.cutoutView.x
+// of the screen (at least lighting.cutout.w m wide at the player). Its rim is dithered (a 4x4 Bayer pattern: screen-door
+// transparency, Mulder, Groen and van Wijk, "Pixel masks for screen-door transparency", IEEE Visualization 1998,
+// https://ir.cwi.nl/pub/4637). This is the usual third-person occluder fade (hide what lies between the camera and the
+// character, in a screen circle round it: e.g. forums.unrealengine.com/t/properly-hide-parts-of-objects-between-camera-
+// and-character/501612), written here from that idea. The wall left at the
+// screen's edges says the camera is in a wall. Never cut: anything at or behind the player, the ground under the
+// camera, and characters or what they hold (model_main.glsl leaves them out: kke::lodKeepNoCutout).
+//
+// Fragment shaders only, after lighting_ubo.glsl: `if (cameraCutout(fragPosWorld)) discard;`.
+float cutoutDither() {
     const int bayer[16] = int[16](0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5);
     ivec2 p = ivec2(gl_FragCoord.xy);
-    float threshold = (float(bayer[(p.y & 3) * 4 + (p.x & 3)]) + 0.5) / 16.0;
-    return threshold < (1.0 - t) / 0.25;
+    return (float(bayer[(p.y & 3) * 4 + (p.x & 3)]) + 0.5) / 16.0;
+}
+
+bool cameraCutout(vec3 worldPos) {
+    vec4 c = lighting.cutout;
+    if (c.w <= 0.0 || worldPos.y < c.y - 0.85) return false;
+    vec4 here = lighting.viewProj * vec4(worldPos, 1.0);
+    vec4 player = lighting.viewProj * vec4(c.xyz, 1.0);
+    // clip w is the depth along the view: only what is between the camera and the player
+    if (player.w <= 0.5 || here.w <= 1e-4 || here.w > player.w - 0.5) return false;
+    // The projection's x and y scales (1 / the tangent of half the view each way) are the lengths of viewProj's
+    // first two rows (the view is a rotation). In those tangents the screen is 4 / (sx * sy) in area.
+    float sx = max(length(vec3(lighting.viewProj[0][0], lighting.viewProj[1][0], lighting.viewProj[2][0])), 1e-4);
+    float sy = max(length(vec3(lighting.viewProj[0][1], lighting.viewProj[1][1], lighting.viewProj[2][1])), 1e-4);
+    vec2 d = (here.xy / here.w - player.xy / player.w) / vec2(sx, sy);
+    float r = max(sqrt(max(lighting.cutoutView.x, 0.0) * 4.0 / (sx * sy) / 3.14159265), c.w / player.w);
+    float u = length(d) / max(r, 1e-4); // 1 at the circle's rim; dithered from 0.9 to 1.1 (the share on the whole)
+    if (u < 0.9) return true;
+    return u < 1.1 && cutoutDither() < (1.1 - u) / 0.2;
 }
 #endif

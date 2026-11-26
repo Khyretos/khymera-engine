@@ -772,7 +772,7 @@ void ModelModule::syncGpuSlot(Instance& inst) {
         // The draws only exist for groups that have a copy the GPU draws.
         m_gpuLayoutDirty = true;
     }
-    s.info.y = drawn ? kGpuCullDrawn : 0u;
+    s.info.y = (drawn ? kGpuCullDrawn : 0u) | (inst.seeThrough && inst.skinned.empty() ? 0u : kGpuCullNoCutout);
     m_gpuSlots.markDirty(slot);
     if (!drawn) return;
     if (s.info.x != static_cast<uint32_t>(inst.drawSlot.group)) m_gpuLayoutDirty = true;
@@ -866,6 +866,16 @@ void ModelModule::setVisible(InstanceId id, bool visible) {
         it->second.visible = visible;
         refreshDrawEntry(it->second);
     }
+}
+
+// A character (a skinned copy) is never cut either (Kees 2026-11-26: the dungeon's orange fighter lost an arm).
+glm::vec2 ModelModule::keepOf(const Instance& inst, glm::vec2 keep) { return inst.seeThrough && inst.skinned.empty() ? keep : lodKeepNoCutout(keep); }
+
+void ModelModule::setSeeThrough(InstanceId id, bool seeThrough) {
+    auto it = m_instances.find(id);
+    if (it == m_instances.end() || it->second.seeThrough == seeThrough) return;
+    it->second.seeThrough = seeThrough;
+    if (it->second.gpuSlot >= 0) syncGpuSlot(it->second); // the GPU path's copy of the flag
 }
 
 void ModelModule::setPointShadowCaster(InstanceId id, bool casts) {
@@ -2378,7 +2388,7 @@ void ModelModule::buildPoseBatches(const Frustum& f, std::vector<PoseBatch>& out
         MotionBatch moving{ first.model, static_cast<uint32_t>(m_motionData.size()), 0, first.leader, first.lod };
         for (size_t k = i; k < j; ++k) {
             Instance& inst = *m_poseScratch[k].second;
-            data.push_back({ inst.transform, glm::vec4(inst.tint, 0.0f), glm::vec4(lodKeepAll(), 0.0f, 0.0f) }); // no wind sway on people; no cross-fade
+            data.push_back({ inst.transform, glm::vec4(inst.tint, 0.0f), glm::vec4(keepOf(inst, lodKeepAll()), 0.0f, 0.0f) }); // no wind sway on people; no cross-fade
             inst.poseDrawn = m_poseStamp;
             if (cameraView) {
                 // Skinned: always its motion vectors (it moves rigidly; its limbs are the copy's).
@@ -2531,7 +2541,7 @@ void ModelModule::buildBatches(const Frustum& f, std::vector<Batch>& out, std::v
         MotionBatch moving{ b.model, static_cast<uint32_t>(m_motionData.size()), 0 };
         for (Instance* inst : bl->items) {
             const glm::vec2 keep = fades && inst->fadeFrom >= 0 ? lodFadeKeep(inst->fade, !b.fadingOut) : lodKeepAll();
-            data.push_back({ inst->transform, glm::vec4(inst->tint, inst->sway), glm::vec4(keep, 0.0f, 0.0f) }); // tint.a: the wind sway
+            data.push_back({ inst->transform, glm::vec4(inst->tint, inst->sway), glm::vec4(keepOf(*inst, keep), 0.0f, 0.0f) }); // tint.a: the wind sway
             if (markDrawn) inst->batchedFrame = m_viewPass;
             else inst->shadowBatched = m_shadowStamp;
             // A camera view's copies that sway or moved: their motion vectors are drawn (recordMotionVectors).
@@ -2788,7 +2798,7 @@ void ModelModule::buildPointBatches(const Frustum& f, const std::vector<PointCan
                      static_cast<int>(pick[i].first & 0xffu), static_cast<uint32_t>(m_instanceData.size()), static_cast<uint32_t>(j - i) };
             for (size_t k = i; k < j; ++k) {
                 Instance* inst = pick[k].second;
-                m_instanceData.push_back({ inst->transform, glm::vec4(inst->tint, inst->sway), glm::vec4(lodKeepAll(), 0.0f, 0.0f) });
+                m_instanceData.push_back({ inst->transform, glm::vec4(inst->tint, inst->sway), glm::vec4(keepOf(*inst, lodKeepAll()), 0.0f, 0.0f) });
                 inst->shadowBatched = m_shadowStamp;
             }
             m_batches.push_back(b);
@@ -3033,10 +3043,10 @@ void ModelModule::renderView(const RenderContext& ctx) {
             Instance& inst = *m_singles[idx];
             if (fades && inst.fadeFrom >= 0) {
                 // A cross-fade: the new level in its share of the pixels, the old one in the rest.
-                drawLevel(inst, inst.lod, lodFadeKeep(inst.fade, true));
-                drawLevel(inst, inst.fadeFrom, lodFadeKeep(inst.fade, false));
+                drawLevel(inst, inst.lod, keepOf(inst, lodFadeKeep(inst.fade, true)));
+                drawLevel(inst, inst.fadeFrom, keepOf(inst, lodFadeKeep(inst.fade, false)));
             } else {
-                drawLevel(inst, inst.lod, lodKeepAll());
+                drawLevel(inst, inst.lod, keepOf(inst, lodKeepAll()));
             }
         }
         drawCards(ctx, pass, sets);
@@ -3047,7 +3057,7 @@ void ModelModule::renderView(const RenderContext& ctx) {
                 pipe->bind(*ctx.list);
                 ctx.list->bindGroups(*pipe, 0, std::span<const rhi::BindGroup>(sets, 4));
                 boundTexture = m_defaultSurface;
-                drawParts(*inst, *pipe, pipe == m_outlinePipeline.get() ? inst->outline : 0.0f, inst->lod, lodKeepAll());
+                drawParts(*inst, *pipe, pipe == m_outlinePipeline.get() ? inst->outline : 0.0f, inst->lod, keepOf(*inst, lodKeepAll()));
             }
     }
 

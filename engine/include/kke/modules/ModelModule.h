@@ -132,6 +132,10 @@ public:
     ModelId instanceModel(InstanceId instance) const;
     // Shows or hides one copy (a hidden copy is not drawn).
     void setVisible(InstanceId instance, bool visible);
+    // On (the default): the camera's see-through (kke/CameraCutout.h, when a game turns it on) may hide this copy where
+    // it is between the camera and the player. Off: never hidden, for what a character holds (Kees 2026-11-26: an arm
+    // and a tool swung across the chest vanished). Characters (skinned copies) are never hidden, whatever this says.
+    void setSeeThrough(InstanceId instance, bool seeThrough);
     // Off: the instance is left out of point lights' shadow maps and out of
     // the ray scene (it still casts the sun's shadow map). For a lamp's own body that carries the light: a
     // torch in a hand, a lantern round its bulb, which would otherwise shade
@@ -620,6 +624,7 @@ private:
         glm::vec3 tint{1.0f};
         float sway = 0.0f; // setSway
         bool visible = true;
+        bool seeThrough = true; // setSeeThrough
         bool overlay = true;
         rhi::BindGroup textureOverride{};
         std::string textureOverridePath;
@@ -682,6 +687,8 @@ private:
         uint64_t shadowBatched = ~0ull;   // drawn instanced in this shadow pass (m_shadowStamp)
         int32_t gpuSlot = -1;             // its slot in m_gpuSlots (GPU culling)
     };
+    // keep.xy for a copy: its LOD keep range, marked when the see-through circle must leave it whole (setSeeThrough).
+    static glm::vec2 keepOf(const Instance& inst, glm::vec2 keep);
     // An instance's level now: its own (picked on the CPU), or for a GPU-culled copy worked out as the shader
     // picks it from the last view (m_lodEye). lodOf and lodCensus.
     int lodNow(const Instance& inst) const;

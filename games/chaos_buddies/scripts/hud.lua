@@ -71,7 +71,7 @@ if kke.option("view") and player.view then player.view(kke.option("view"), tonum
 
 local function pct(v) return math.floor(v * 100 + 0.5) end
 
-local shown = { red = -1, blue = -1 }
+local shown, shownSec = { red = -1, blue = -1 }, nil
 hook.Add("Think", "cb.hud", function()
   local d = shared.cb and shared.cb.demolished
   if not d then return end
@@ -83,9 +83,14 @@ hook.Add("Think", "cb.hud", function()
       ui.property(hud, team .. "fill", "width", string.format("%d%%", math.min(100, math.floor(p * 100 / WIN))))
     end
   end
+  -- the clock: only when the second it shows changes (it was a string and a UI update every frame)
   local left = shared.cb.timeLeft and shared.cb.timeLeft()
-  ui.text(hud, "clock", left and string.format("%d:%02d left, %d%% wins", math.floor(left / 60), math.floor(left % 60), WIN)
-    or string.format("No time limit: first base to %d%% demolished loses", WIN))
+  local sec = left and math.floor(left) or -1
+  if sec ~= shownSec then
+    shownSec = sec
+    ui.text(hud, "clock", left and string.format("%d:%02d left, %d%% wins", math.floor(left / 60), math.floor(left % 60), WIN)
+      or string.format("No time limit: first base to %d%% demolished loses", WIN))
+  end
 end)
 
 -- Bottom left, only redrawn when its text changes.
@@ -125,12 +130,46 @@ hook.Add("InputStyle", "cb.hud.keys", function(style)
 end)
 local hurtAt = {} -- when each person was last hurt: the health line flashes red
 hook.Add("CbHurt", "cb.hud.hurt", function(who) hurtAt[who] = kke.time() end)
+-- What changes at a person's pace (the hand line, the slots, health, protection) is
+-- redrawn 10 times a second; the slap bar and the hurt edge every frame (they move).
+-- (All of it every frame was about 0.11 ms of Lua a frame: the rubble thread's profile, 2026-11-26.)
+local nextSlow = 0
+local sweetSet = {}
 hook.Add("Think", "cb.hud.me", function()
   local cbs = shared.cb
   if not (cbs and cbs.each) then return end
-  prop("me2", "display", cbs.count() > 1 and "block" or "none")
+  local now = kke.time()
+  local slow = now >= nextSlow
+  if slow then nextSlow = now + 0.1 end
+  if slow then prop("me2", "display", cbs.count() > 1 and "block" or "none") end
   cbs.each(function(person)
     local n, keys = person.n, KEYS[person.id] or KEYS.p1
+    -- every frame: the slap charge and the hurt edge
+    local charge = cbs.slapCharge and cbs.slapCharge(person.id) or 0
+    if charge > 0 or last["slapfill" .. n .. ".width"] ~= "0%" then
+      prop("slapfill" .. n, "width", string.format("%d%%", math.floor(charge * 100)))
+      if cbs.slapSweet then prop("slapfill" .. n, "background-color", charge >= cbs.slapSweet() and "#7cf08a" or "#ffcc44") end
+    end
+    local hurt = hurtAt[person.id] or -10
+    local since = now - hurt
+    if since < 0.7 or last["hurt" .. n .. ".display"] ~= "none" then
+      -- a red edge round your view that fades in 0.6 s (PC MVP12: the red health text alone was easy to miss)
+      local a = since < 0.6 and math.floor(170 * (1 - since / 0.6)) or 0
+      prop("hurt" .. n, "display", a > 0 and "block" or "none")
+      if a > 0 then
+        prop("hurt" .. n, "border-color", string.format("#ff2a2a%02x", a))
+        prop("hurt" .. n, "width", cbs.count() > 1 and "50%" or "100%")
+      end
+      prop("health" .. n, "color", since < 0.6 and "#ff5544" or "#e8e4dc")
+    end
+    -- the sweet spot (slap.lua): a green band on the bar, set once
+    if cbs.slapSweet and not sweetSet[n] then
+      sweetSet[n] = true
+      local lo, hi = cbs.slapSweet()
+      prop("sweet" .. n, "left", string.format("%d%%", math.floor(lo * 100)))
+      prop("sweet" .. n, "width", string.format("%d%%", math.floor((hi - lo) * 100)))
+    end
+    if not slow then return end
     local held = cbs.held and cbs.held(person.id)
     if cbs.carriedBy and cbs.carriedBy(person.id) then -- (none when crates.lua stopped: no arena)
       set("hand" .. n, "Carrying a crate (" .. keys.put .. ")" .. (held and ", " .. ((items[held.key] or {}).label or held.key) .. " put away" or ""))
@@ -158,28 +197,9 @@ hook.Add("Think", "cb.hud.me", function()
       local active = rec and slots.active == rec.slot and not slots.stowed
       prop(slot .. n, "border-color", active and "#ffcc44" or "#00000000")
     end
-    local charge = cbs.slapCharge and cbs.slapCharge(person.id) or 0
-    prop("slapfill" .. n, "width", string.format("%d%%", math.floor(charge * 100)))
-    -- the sweet spot (slap.lua): a green band on the bar; the fill goes green inside it
-    if cbs.slapSweet then
-      local lo, hi = cbs.slapSweet()
-      prop("sweet" .. n, "left", string.format("%d%%", math.floor(lo * 100)))
-      prop("sweet" .. n, "width", string.format("%d%%", math.floor((hi - lo) * 100)))
-      prop("slapfill" .. n, "background-color", charge >= lo and "#7cf08a" or "#ffcc44")
-    end
     if cbs.health then
-      local h = cbs.health(person.id)
-      set("health" .. n, string.format("Health %d", math.ceil(h)))
-      prop("health" .. n, "color", (hurtAt[person.id] or -10) > kke.time() - 0.6 and "#ff5544" or "#e8e4dc")
-      -- and a red edge round your view that fades in 0.6 s (PC MVP12: the red
-      -- health text alone was easy to miss)
-      local since = kke.time() - (hurtAt[person.id] or -10)
-      local a = since < 0.6 and math.floor(170 * (1 - since / 0.6)) or 0
-      prop("hurt" .. n, "display", a > 0 and "block" or "none")
-      if a > 0 then
-        prop("hurt" .. n, "border-color", string.format("#ff2a2a%02x", a))
-        prop("hurt" .. n, "width", cbs.count() > 1 and "50%" or "100%")
-      end
+      local h = math.ceil(cbs.health(person.id))
+      if last["hp" .. n] ~= h then last["hp" .. n] = h; set("health" .. n, string.format("Health %d", h)) end
     end
     local p = cbs.protectedFor and cbs.protectedFor(person.id) or 0
     if p > 0 then

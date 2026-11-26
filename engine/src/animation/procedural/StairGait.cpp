@@ -74,6 +74,47 @@ void StairGait::profile(const glm::vec3& origin, const glm::vec3& dir, const Gro
     const int n = std::max(2, static_cast<int>((m_s.lookBehind + m_s.lookAhead) / m_s.sample) + 1);
     m_h.assign(static_cast<size_t>(n), 0.0f);
     m_hOk.assign(static_cast<size_t>(n), 0);
+    // CB 2026-11-26 (the cost of a body a frame: 181 rays here, about 0.1 ms): not on the stairs, every
+    // coarseEvery-th sample first. Ground under all of them, all within half riserMin of each other: no
+    // riser to start the gait on (any tread is wider than coarseEvery samples), one flat tread, the
+    // samples between filled in. Otherwise (or on the stairs) every sample, as before.
+    m_coarse = false;
+    if (!m_active && m_s.coarseEvery > 1) {
+        const int step = m_s.coarseEvery;
+        float lo = 1e9f, hi = -1e9f;
+        bool flat = true;
+        for (int k = 0; flat; k = std::min(n - 1, k + step)) {
+            const glm::vec3 p = origin + dir * (-m_s.lookBehind + float(k) * m_s.sample);
+            glm::vec3 hit;
+            if (!ground(glm::vec3(p.x, origin.y + 1.6f, p.z), 3.2f, hit)) flat = false;
+            else {
+                m_h[static_cast<size_t>(k)] = hit.y;
+                m_hOk[static_cast<size_t>(k)] = 1;
+                lo = std::min(lo, hit.y);
+                hi = std::max(hi, hit.y);
+                flat = hi - lo <= 0.5f * m_s.riserMin;
+            }
+            if (k == n - 1) break;
+        }
+        if (flat) {
+            for (int k = 0; k < n; ++k) {
+                if (m_hOk[static_cast<size_t>(k)]) continue;
+                const int k0 = (k / step) * step, k1 = std::min(n - 1, k0 + step);
+                const float t = float(k - k0) / float(std::max(1, k1 - k0));
+                m_h[static_cast<size_t>(k)] = m_h[static_cast<size_t>(k0)] + (m_h[static_cast<size_t>(k1)] - m_h[static_cast<size_t>(k0)]) * t;
+                m_hOk[static_cast<size_t>(k)] = 1;
+            }
+            Tread one;
+            one.s0 = -m_s.lookBehind;
+            one.s1 = -m_s.lookBehind + float(n - 1) * m_s.sample + 0.5f * m_s.sample;
+            one.y = m_h[static_cast<size_t>(n - 1)];
+            m_treads.clear();
+            m_treads.push_back(one);
+            m_coarse = true;
+            return;
+        }
+        std::fill(m_hOk.begin(), m_hOk.end(), char{ 0 });
+    }
     for (int k = 0; k < n; ++k) {
         const float s = -m_s.lookBehind + float(k) * m_s.sample;
         const glm::vec3 p = origin + dir * s;

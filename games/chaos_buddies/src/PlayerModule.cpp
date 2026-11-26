@@ -21,6 +21,8 @@
 #include "kke/LuaAux.h"
 
 #include <algorithm>
+#include <chrono>
+#include <cstdlib>
 #include <cmath>
 #include <string>
 #include <typeindex>
@@ -210,6 +212,7 @@ void PlayerModule::start(const glm::vec3& at, float yaw) {
             return true;
         });
     m_rig.mode = kke::CameraRig::Mode::ThirdPerson;
+    m_rig.settings.seeThrough = true; // Kees 2026-11-26: walls between the camera and you hidden, 80% of the screen (player.seeThrough)
     m_rig.pitch = -12.0f;
     m_rig.yaw = yaw;
 
@@ -814,9 +817,36 @@ void PlayerModule::onInput(const kke::InputEvent& e) {
     if (e.type == kke::EventType::KeyDown && !e.repeat && e.key == kke::Key::Escape) setCaptured(false);
 }
 
+namespace {
+// KKE_PLAYER_MS=1: where Player.update's time goes (input, Locomotion, camera, body, the rest),
+// averaged over 600 frames and logged; for cutting its cost (2026-11-26). Off: one getenv at start.
+struct UpdateTiming {
+    bool on = [] { const char* e = std::getenv("KKE_PLAYER_MS"); return e && e[0] == '1'; }();
+    std::chrono::steady_clock::time_point last;
+    double sum[6] = {};
+    int frames = 0;
+    void start() { if (on) last = std::chrono::steady_clock::now(); }
+    void mark(int i) {
+        if (!on) return;
+        const auto now = std::chrono::steady_clock::now();
+        sum[i] += std::chrono::duration<double, std::milli>(now - last).count();
+        last = now;
+    }
+    void end() {
+        if (!on || ++frames < 600) return;
+        kke::log::get("Player")->info("Player.update ms per frame: input {:.3f}, locomotion {:.3f}, camera {:.3f}, body {:.3f}, rest {:.3f}",
+                                      sum[0] / frames, sum[1] / frames, sum[2] / frames, sum[3] / frames, sum[4] / frames);
+        frames = 0;
+        std::fill(std::begin(sum), std::end(sum), 0.0);
+    }
+};
+UpdateTiming g_updateTiming;
+} // namespace
+
 void PlayerModule::update(const kke::UpdateContext& ctx) {
     if (!m_loco || m_parked) return; // not started yet (deferStart), or parked (task 181)
     const float dt = ctx.dt;
+    g_updateTiming.start();
     // The editor moved a warp window or contact (task 46b): the next vault and mantle play it.
     if (m_mannequin && kke::watch::animEditsGeneration() != m_warpEditsSeen) {
         m_warpEditsSeen = kke::watch::animEditsGeneration();
@@ -1001,7 +1031,9 @@ void PlayerModule::update(const kke::UpdateContext& ctx) {
         }
     }
     if (m_mannequin) m_mannequin->setHoldView(m_rig.mode == kke::CameraRig::Mode::FirstPerson, m_loco->settings().walkSpeed, m_loco->settings().runSpeed); // the two-handed hold for the pace
+    g_updateTiming.mark(0);
     m_loco->update(li, dt);
+    g_updateTiming.mark(1);
     if (m_loco->slideJumped()) m_slideJumpAir = true;
     else if (m_loco->state() != kke::Locomotion::State::Air) m_slideJumpAir = false;
     if (m_strikeFaceLeft > 0.0f && !m_stance) {
@@ -1036,11 +1068,13 @@ void PlayerModule::update(const kke::UpdateContext& ctx) {
     }, inputPlayer == 0 ? m_app->camera() : m_ownCamera);
     // The camera never moves on its own (Kees 2026-11-25 23:21): what is between it and you is cut away round you.
     kke::showThroughWalls(m_app->lighting(), inputPlayer, m_rig);
+    g_updateTiming.mark(2);
     // The carried crate's sides for the hands, where it is drawn this frame.
     if (m_mannequin && m_carrySize > 0.0f) m_mannequin->carryBox(glm::vec3(carryFrame()[3]), m_carrySize * 0.5f, facing());
     // Drawn in first person too: you see your own body when you look down (the head folds away, firstPersonEyes).
     // Knocked out (setDown): the script's ragdoll draws and places the body, so the walk doesn't.
     if (m_mannequin && !m_down) m_mannequin->update(*m_loco, world, m_player, drawFeet, true, dt);
+    g_updateTiming.mark(3);
     updateSkin();
     playSteps(dt);
     if (onHeldCpp && m_heldModel && m_mannequin) {
@@ -1061,6 +1095,8 @@ void PlayerModule::update(const kke::UpdateContext& ctx) {
             });
         }
     }
+    g_updateTiming.mark(4);
+    g_updateTiming.end();
 }
 
 // Task 122d: low spaces. The ceiling over the feet and a little ahead (where it is going, so it
@@ -1258,6 +1294,16 @@ void PlayerModule::registerGesturesLua() {
         }
         kke::ScriptVM::pushVec3(L, *at);
         return 1;
+    });
+    // player.seeThrough([on [, share]]) -> on, share: the camera's see-through (kke::CameraRig::Settings::seeThrough,
+    // off unless the game turns it on): walls between the camera and you are hidden in a circle round you, `share`
+    // of the screen (0..1, 0.8 to start with); characters and what they hold never are.
+    vm.registerFunction("player", "seeThrough", [this](lua_State* L) {
+        if (lua_isboolean(L, 1)) m_rig.settings.seeThrough = lua_toboolean(L, 1) != 0;
+        if (lua_isnumber(L, 2)) m_rig.settings.cutoutScreenShare = std::clamp(float(lua_tonumber(L, 2)), 0.0f, 1.0f);
+        lua_pushboolean(L, m_rig.settings.seeThrough ? 1 : 0);
+        lua_pushnumber(L, static_cast<lua_Number>(m_rig.settings.cutoutScreenShare));
+        return 2;
     });
     // player.view([name [, pitch]]) -> "first" | "third": the camera as the V key leaves it.
     // "first" is the full-body first person (kke/FirstPersonBody.h): look down and you see

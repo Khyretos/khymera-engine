@@ -469,3 +469,16 @@ TEST(LodChain, AutoSmoothedPartGetsLevels) {
             EXPECT_EQ(m.vertices[level.indices[t + 2]].uv, m.vertices[level.indices[t]].uv);
         }
 }
+
+// Kees 2026-11-26: the camera's see-through never cuts a character or what one holds. Their draws carry the
+// mark in keep.y (+4); the LOD keep range under it is unchanged.
+TEST(LodChain, NoCutoutMarkKeepsTheRange) {
+    const glm::vec2 all = kke::lodKeepAll();
+    const glm::vec2 marked = kke::lodKeepNoCutout(all);
+    EXPECT_GT(marked.y, 3.0f) << "model_main.glsl reads over 3 as: never cut";
+    EXPECT_FLOAT_EQ(marked.x, all.x);
+    EXPECT_FLOAT_EQ(marked.y - 4.0f, all.y);
+    const glm::vec2 fade = kke::lodFadeKeep(0.4f, true);
+    EXPECT_LE(fade.y, 2.0f) << "a real keep range stays under the mark";
+    EXPECT_FLOAT_EQ(kke::lodKeepNoCutout(fade).y - 4.0f, fade.y);
+}

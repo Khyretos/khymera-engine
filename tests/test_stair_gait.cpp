@@ -216,4 +216,31 @@ TEST(StairGait, StandingStillEndsTheGait) {
     EXPECT_FALSE(g.active()) << "standing still on one floor ends the stair gait";
 }
 
+// CB 2026-11-26: off the stairs on flat ground the profile takes every coarseEvery-th ray only
+// (37 of 181); coming up to the stairs it sees them and takes every ray, and the gait starts as before.
+TEST(StairGait, FlatGroundTakesFewRays) {
+    StairGait g;
+    int rays = 0;
+    const StairGait::Ground ground = [&rays](const glm::vec3& top, float len, glm::vec3& hit) {
+        ++rays;
+        const float h = heightAt(top.z);
+        if (h > top.y || h < top.y - len) return false;
+        hit = glm::vec3(top.x, h, top.z);
+        return true;
+    };
+    glm::vec3 ankles[2] = {glm::vec3(-0.1f, 0.08f, -2.0f), glm::vec3(0.1f, 0.08f, -2.3f)};
+    g.update(glm::vec3(0.0f, 0.0f, -2.0f), glm::vec3(0, 0, -0.9f), glm::vec3(0, 0, -1), ankles, true, ground, 1.0f / 60.0f);
+    EXPECT_TRUE(g.coarseProfile());
+    EXPECT_LE(rays, 40) << "flat: the coarse rays only";
+    ASSERT_EQ(g.treads().size(), 1u);
+    EXPECT_FALSE(g.active());
+    rays = 0;
+    ankles[0].z = ankles[1].z = -11.0f;
+    g.update(glm::vec3(0.0f, 0.0f, -11.0f), glm::vec3(0, 0, -0.9f), glm::vec3(0, 0, -1), ankles, true, ground, 1.0f / 60.0f);
+    EXPECT_FALSE(g.coarseProfile());
+    EXPECT_GT(rays, 150) << "stairs ahead: every ray";
+    EXPECT_GT(g.treads().size(), 3u);
+    EXPECT_TRUE(g.active()) << "the gait starts on the stairs ahead";
+}
+
 } // namespace

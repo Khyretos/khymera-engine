@@ -212,6 +212,10 @@ struct Lighting {
     struct CameraCutout {
         glm::vec3 point{ 0.0f }; // the player's middle
         float radius = 0.0f;     // m wide at the player; 0: none
+        // Kees 2026-11-26: "if the wall suddenly occupies 100% of the screen, you need to restore 80% of the visibility":
+        // a wide circle round the player, this share of the screen, clears walls and roofs too (from the shins up;
+        // characters are never cut). The rest of the wall, at the screen's edges, says the camera is in a wall. 0: only `radius`.
+        float screenShare = 0.0f;
     };
     std::array<CameraCutout, 4> cutouts{}; // one per player
 

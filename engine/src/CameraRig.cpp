@@ -174,7 +174,8 @@ void CameraRig::update(float dt, const glm::vec3& focus, const RayFn& ray, Camer
         else m_arm = std::min(wanted, m_arm + settings.armReturnSpeed * dt);
         out.position = pivot + back * m_arm;
         out.target = pivot + dir;
-        m_cutout = { m_lagged + glm::vec3(0.0f, settings.pivotHeight * 0.62f, 0.0f), settings.cutoutRadius };
+        if (settings.seeThrough)
+            m_cutout = { m_lagged + glm::vec3(0.0f, settings.pivotHeight * 0.62f, 0.0f), settings.cutoutRadius, std::clamp(settings.cutoutScreenShare, 0.0f, 1.0f) };
         // Swung up or round (PC MVP47: from 70 degrees up it looked almost straight down and the player was cut off
         // at the bottom edge): the view turns to keep you in the middle, the whole body in view, more the further
         // the arm is swung.

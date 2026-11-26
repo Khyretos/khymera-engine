@@ -138,6 +138,13 @@ function player.position() end
 ---@return boolean ok true when started
 function player.reach(pos, opts) end
 
+--- Off unless a game turns it on (Chaos Buddies does). World geometry nearer the camera than you, from your shins up, is hidden in a circle round you that covers `share` of the screen, its rim dithered; the wall left at the edges shows the camera is in a wall. Characters and what they hold are never hidden. Without arguments it only reports.
+---@param on? boolean true turns it on, false off
+---@param share? number the share of the screen the circle clears, 0..1 (0.8 to start with)
+---@return boolean on whether it is on now
+---@return number share the share of the screen now
+function player.seeThrough(on, share) end
+
 --- Pass models.load("SK_Character_...").
 ---@param model integer A model id; nil goes back
 ---@return boolean ok true when changed

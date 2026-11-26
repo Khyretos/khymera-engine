@@ -137,7 +137,7 @@ end)
 local navCursor, navFrom = 0, kke.time() + 2 -- the first look 2 s in, as the timer had it
 hook.Add("Think", "cb.rival.nav", function()
   if kke.time() < navFrom then return end
-  for _ = 1, math.ceil(#blockers / 120) do
+  for _ = 1, (shared.cb.scanShare and shared.cb.scanShare(#blockers) or math.ceil(#blockers / 120)) do
     if #blockers == 0 then return end
     navCursor = navCursor - 1
     if navCursor < 1 or navCursor > #blockers then navCursor = #blockers end
@@ -609,7 +609,8 @@ end)
 -- ---------------------------------------------------------------- every frame
 local openedOwn = false
 local DEBUG = kke.option and kke.option("rival_debug") == "1"
-local started, nextDebug = false, 0
+local started, nextDebug, nextDoor = false, 0, 0
+local signAt -- where its name sign was last put
 hook.Add("Think", "cb.rival.walk", function(dt)
   if retired then return end
   if not started then
@@ -632,8 +633,10 @@ hook.Add("Think", "cb.rival.walk", function(dt)
     print(string.format("rival debug: %.2f at %.2f %.2f %s, corner %d/%d -> %s", kke.time(), pos.x, pos.z, state,
       corner, path and #path or 0, c and string.format("%.2f %.2f", c.x, c.z) or "-"))
   end
-  local door = shared.cb.door
+  -- its own door: looked at 5 times a second (every frame was most of this hook's cost)
+  local door = kke.time() >= nextDoor and shared.cb.door
   if door then
+    nextDoor = kke.time() + 0.2
     local d = (door.pos(ME) - pos)
     local dist = Vec(d.x, 0, d.z):length()
     if dist < 2.2 and not door.isOpen(ME) then
@@ -661,7 +664,7 @@ hook.Add("Think", "cb.rival.walk", function(dt)
     walk(dt)
   end
   if inst then models.move(inst, pos, yaw + FRONT) end
-  if hint then sign.move(hint, pos + Vec(0, 2.3, 0)) end
+  if hint and (not signAt or (pos - signAt):length() > 0.02) then signAt = pos; sign.move(hint, pos + Vec(0, 2.3, 0)) end
 end)
 
 shared.cb.rival = function() return { pos = pos, facing = facing(), state = state, carrying = carrying } end

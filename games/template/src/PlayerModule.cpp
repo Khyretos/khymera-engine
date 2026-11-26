@@ -837,6 +837,16 @@ void PlayerModule::registerGesturesLua() {
         kke::ScriptVM::pushVec3(L, *at);
         return 1;
     });
+    // player.seeThrough([on [, share]]) -> on, share: the camera's see-through (kke::CameraRig::Settings::seeThrough,
+    // off unless the game turns it on): walls between the camera and you are hidden in a circle round you, `share`
+    // of the screen (0..1, 0.8 to start with); characters and what they hold never are.
+    vm.registerFunction("player", "seeThrough", [this](lua_State* L) {
+        if (lua_isboolean(L, 1)) m_rig.settings.seeThrough = lua_toboolean(L, 1) != 0;
+        if (lua_isnumber(L, 2)) m_rig.settings.cutoutScreenShare = std::clamp(float(lua_tonumber(L, 2)), 0.0f, 1.0f);
+        lua_pushboolean(L, m_rig.settings.seeThrough ? 1 : 0);
+        lua_pushnumber(L, static_cast<lua_Number>(m_rig.settings.cutoutScreenShare));
+        return 2;
+    });
     // player.view([name [, pitch]]) -> "first" | "third": the camera as the V key leaves it.
     // "first" is the full-body first person (kke/FirstPersonBody.h): look down and you see
     // your body. `pitch` (degrees, minus = down) turns the view up or down too.

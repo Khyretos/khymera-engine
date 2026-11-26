@@ -36,6 +36,7 @@ struct GpuCullSlot {
 static_assert(sizeof(GpuCullSlot) == 144, "shaders/gpu_cull.comp reads this layout");
 
 constexpr uint32_t kGpuCullDrawn = 1; // info.y: the GPU path draws it
+constexpr uint32_t kGpuCullNoCutout = 2; // info.y: the see-through circle never cuts it (ModelModule::setSeeThrough off)
 
 // The slots the GPU culling reads.
 class GpuCullSlots {

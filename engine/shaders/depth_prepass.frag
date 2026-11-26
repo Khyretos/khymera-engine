@@ -26,5 +26,6 @@ float lodDitherThreshold(ivec2 p) {
 void main() {
     if (pc.emissive.w < 0.5 && texture(albedoTexture, fragUV).a < 0.5) discard;
     float lodDither = lodDitherThreshold(ivec2(gl_FragCoord.xy));
-    if (lodDither < fragKeep.x || lodDither >= fragKeep.y) discard;
+    float keepTop = fragKeep.y > 3.0 ? fragKeep.y - 4.0 : fragKeep.y; // kke::lodKeepNoCutout's mark comes off
+    if (lodDither < fragKeep.x || lodDither >= keepTop) discard;
 }

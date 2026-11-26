@@ -41,7 +41,13 @@ public:
         // right stick turns it; what is in the way is cut away round you instead (cutout(), kke::Lighting::cutouts).
         // On: the old behaviour (the arm pulled in at walls, lifted and swung round them; a ray must be given).
         bool avoidWalls = false;
-        float cutoutRadius = 0.9f;      // m round your middle that shows through what is in front of you (cutout())
+        // See-through (Kees 2026-11-26): walls, roofs and heaps between the camera and you are hidden in a circle round
+        // you on the screen, cutoutScreenShare of it (80%: the rest of the wall at the edges says the camera is in a
+        // wall). Only world geometry between the camera and you, from your shins up; never a character or what one holds.
+        // Off by default: each game turns it on (Chaos Buddies does; Lua player.seeThrough(true) in a game on the starter player).
+        bool seeThrough = false;
+        float cutoutScreenShare = 0.8f; // the share of the screen the circle round you clears (0..1)
+        float cutoutRadius = 0.9f;      // m round your middle: the circle at least this wide at you (a narrow view)
         float probeRadius = 0.2f;       // avoidWalls: how far to stay off walls
         int probeRays = 6;              // rays round the arm besides its middle one (thin poles, cracks); 0 = one ray
         float armReturnSpeed = 4.0f;    // m/s the arm grows back after a hit
@@ -104,7 +110,7 @@ public:
     // Set while the player holds aim (Settings::aimArmLength, aimFovLess); aimAmount() is how far in it is, 0 to 1.
     bool aiming = false;
     float aimAmount() const { return m_aim; } // how far in the aim is: 0 not aiming .. 1 fully
-    // Where the see-through circle goes this frame (third person: your middle, Settings::cutoutRadius wide; else
+    // Where the see-through circle goes this frame (third person with Settings::seeThrough on: your middle; else
     // none): a game puts it in kke::Lighting::cutouts for this player, e.g. app.lighting().cutouts[player] = rig.cutout().
     // The same type as kke::Lighting::CameraCutout (point and radius), so it goes into Lighting::cutouts as it is.
     using Cutout = Lighting::CameraCutout;

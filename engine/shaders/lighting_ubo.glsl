@@ -73,6 +73,7 @@ layout(set = 0, binding = 0) uniform LightingUBO {
     vec4 mistShape;         // x = metres of mist where full, y = extinction per metre there, z = steps along a ray, w = not used
     vec4 cutout;            // the see-through circle round the player (camera_cutout.glsl, kke::Lighting::cutouts): xyz = their middle, w = radius m (0 = none)
     vec4 mistSlab;          // x = the lowest ground under the map, y = the highest top the mist can reach (world y)
+    vec4 cutoutView;        // the wide see-through circle (camera_cutout.glsl): x = the share of the screen it clears (0 = none)
 } lighting;
 
 // 0..1 value noise on a plane (smooth, cheap): the weather's patches and clouds.

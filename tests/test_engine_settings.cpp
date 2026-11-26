@@ -379,7 +379,7 @@ TEST(EngineSettings, TheWatersEdgeSlidersReachTheLightingBlock) {
     kke::Lighting lighting;
     lighting.water = { s.graphics.waterFoam, s.graphics.waterShore }; // as SettingsModule::apply does
     const std::vector<uint8_t> block = kke::LightingBlock::compose(lighting, glm::vec3(0.0f), glm::mat4(1.0f), glm::mat4(1.0f));
-    constexpr size_t kGlowFromEnd = 5 * sizeof(glm::vec4); // cloudGlow, then mistGrid, mistShape, mistSpare, mistSlab
+    constexpr size_t kGlowFromEnd = 6 * sizeof(glm::vec4); // cloudGlow, then mistGrid, mistShape, cutout, mistSlab, cutoutView
     ASSERT_GE(block.size(), kGlowFromEnd);
     glm::vec4 glow;
     std::memcpy(&glow, block.data() + block.size() - kGlowFromEnd, sizeof(glow));

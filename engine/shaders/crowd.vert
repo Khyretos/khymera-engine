@@ -55,6 +55,6 @@ void main() {
     fragUV = inUV;
     fragOverlayPos = inPosition;
     fragOverlayNormal = inNormal;
-    fragKeep = vec2(0.0, 2.0);
+    fragKeep = vec2(0.0, 6.0); // people: never cut by the camera's see-through (kke::lodKeepNoCutout, model_main.glsl)
     fragLayer = float(bodies[agentBody(a)].info.w > 0u ? agentLayer(a) : 0u);
 }
