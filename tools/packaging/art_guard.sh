@@ -8,7 +8,7 @@
 #
 # Let through on purpose:
 #   - cooked files (they start with KKECOOK2);
-#   - runtime/assets/animations/UAL1_Standard.fbx, UAL2_Starter.fbx and
+#   - runtime/assets/animations/UAL1_Standard.fbx and
 #     UAL2_Starter_RM.fbx (CC0, docs/ASSETS.md);
 #   - the offline manual's pages (runtime/manual/): a page named after a pack
 #     ("synty-material-names-...html") is text, not art; a model file or
@@ -42,7 +42,7 @@ is_kit_tags() { # $1 = path relative to the stage, starting with ./
 leak="$(cd "$stage" && find . -type f \( \( \( -ipath '*synty*' -o -ipath '*polygon*' -o -ipath '*/SourceFiles/*' \) ! -path './runtime/manual/*' \) \
 	-o \( -ipath './runtime/assets/sounds/*' \( -iname '*.wav' -o -iname '*.flac' -o -iname '*.ogg' -o -iname '*.mp3' \) \) \
 	-o -iname '*.fbx' -o -iname '*.unitypackage' -o -iname '*.prefab' -o -iname '*.controller' -o -iname '*.mat' \) \
-	! -path './runtime/assets/animations/UAL1_Standard.fbx' ! -path './runtime/assets/animations/UAL2_Starter.fbx' \
+	! -path './runtime/assets/animations/UAL1_Standard.fbx' \
 	! -path './runtime/assets/animations/UAL2_Starter_RM.fbx' -print |
 	while IFS= read -r f; do
 		case "$f" in

@@ -796,8 +796,7 @@ def strip_programs(folder, plat, say):
 
 
 # The CC0 animation files that ship as they are (docs/DEPENDENCIES.md).
-FREE_FBX = ("runtime/assets/animations/UAL1_Standard.fbx", "runtime/assets/animations/UAL2_Starter.fbx",
-            "runtime/assets/animations/UAL2_Starter_RM.fbx")
+FREE_FBX = ("runtime/assets/animations/UAL1_Standard.fbx", "runtime/assets/animations/UAL2_Starter_RM.fbx")
 
 
 def art_leaks(folder):

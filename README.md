@@ -159,9 +159,10 @@ folder in [games/](games/README.md) has its own README.
 | `tools/new_game NAME` | Not a game: copies [games/template](games/template/README.md), a character you can walk, jump and climb with and a level in Lua, as the start of your own |
 | `games/command_kit` | Not a game: the order-giving library that `pet_companion` and `platoon` share |
 
-The character in `kke_demo` is Quaternius' Universal Animation Library
-mannequin (CC0), `assets/animations/UAL1_Standard.fbx`, which is in the
-repository; put `UAL2.fbx` next to it for the real vault and climb clips. Games
+The character in `kke_demo` is the mannequin of Quaternius, Universal Animation Library (CC0),
+<https://quaternius.itch.io/universal-animation-library>: `assets/animations/UAL1_Standard.fbx`, which is in the
+repository with one 1 m climb from Quaternius, Universal Animation Library 2 (CC0),
+<https://quaternius.itch.io/universal-animation-library-2>; put `UAL2.fbx` next to it for the real vault and every climb clip. Games
 and demos that use Synty packs need your own copy in `assets/synty/`; paid
 packs are never part of this repo ([assets/README.md](assets/README.md)).
 

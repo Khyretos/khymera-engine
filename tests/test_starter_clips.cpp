@@ -1,6 +1,6 @@
-// The five clips of Universal Animation Library 2 that ship with the engine (assets/animations/starter/, cut out with
-// tools/assets/fbx_keep_clips.py): the files load, hold exactly those clips, and, on a PC that has the whole pack, every
-// frame is the pack's own.
+// The clip of the free Universal Animation Library 2 that ships with the engine (assets/animations/starter/, cut out with
+// tools/assets/fbx_keep_clips.py): the file loads, holds exactly that clip, and, on a PC that has the free pack's file in
+// assets/animations/, every frame is the pack's own.
 #include "kke/ModelAsset.h"
 
 #include <gtest/gtest.h>
@@ -48,10 +48,6 @@ void check(const char* starter, const char* whole, std::vector<std::string> want
 
 } // namespace
 
-TEST(StarterClips, TheInPlaceFileHoldsTheWallRuns) {
-    check("UAL2_Starter.fbx", "UAL2.fbx", { "WallRun_L_Loop", "WallRun_R_Loop" });
-}
-
-TEST(StarterClips, TheRootMotionFileHoldsTheClimbsAndTheVault) {
-    check("UAL2_Starter_RM.fbx", "UAL2_RM.fbx", { "ClimbUp_1m", "ClimbUp_2m", "SafetyVault" });
+TEST(StarterClips, TheRootMotionFileHoldsTheOneMetreClimb) {
+    check("UAL2_Starter_RM.fbx", "UAL2_Standard_RM.fbx", { "ClimbUp_1m" });
 }

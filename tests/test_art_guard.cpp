@@ -53,7 +53,6 @@ struct Stage {
         write(dir / "runtime/assets/kits/POLYGON_City_SourceFiles.kit.json", kKitHead);
         write(dir / "runtime/assets/kits/Low_Poly_Medieval_Weapons.kit.json", kKitHead);
         write(dir / "runtime/assets/animations/UAL1_Standard.fbx", "Kaydara FBX Binary");
-        write(dir / "runtime/assets/animations/UAL2_Starter.fbx", "Kaydara FBX Binary");
         write(dir / "runtime/assets/animations/UAL2_Starter_RM.fbx", "Kaydara FBX Binary");
         write(dir / "games/kke_demo", "program");
     }

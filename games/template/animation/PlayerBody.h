@@ -37,7 +37,8 @@ namespace starter {
 // the body follows a curve baked from each clip's own pelvis path, so the
 // hands land on the edge. SafetyVault plays for vaults, the wall-run loops
 // on walls. Without UAL2 the jump clips stand in and the hands go on the
-// edge with IK (the look the engine had before).
+// edge with IK (the look the engine had before); the downloads carry
+// ClimbUp_1m of UAL2's free edition, so only the 1 m climb has its clip.
 //
 // Hanging comes from Mixamo clips when you have them (free to use, not
 // FOSS, so never in the repository: assets/animations/mixamo/, the list

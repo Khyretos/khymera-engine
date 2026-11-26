@@ -951,8 +951,8 @@ endforeach()
 # Quaternius' CC0 mannequin and its animations (docs/DEPENDENCIES.md): a
 # character without art is this, never a block, in every build and download.
 engine_copy_runtime_file(kke_engine ${CMAKE_SOURCE_DIR}/assets/animations/UAL1_Standard.fbx assets/animations/UAL1_Standard.fbx)
-# The five clips of volume 2 the starter character climbs, vaults and wall-runs with (CC0; assets/animations/starter/).
-foreach(clips UAL2_Starter.fbx UAL2_Starter_RM.fbx UAL2_Starter-LICENSE.txt)
+# The one clip of volume 2's free edition the starter character climbs 1 m ledges with (CC0; assets/animations/starter/).
+foreach(clips UAL2_Starter_RM.fbx UAL2_Starter-LICENSE.txt)
     engine_copy_runtime_file(kke_engine ${CMAKE_SOURCE_DIR}/assets/animations/starter/${clips} assets/animations/${clips})
 endforeach()
 kke_add_moods(kke_engine) # assets/moods and the CC0 skies (build-setup/cmake/skies.cmake)

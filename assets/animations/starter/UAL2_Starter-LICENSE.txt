@@ -1,9 +1,22 @@
-UAL2_Starter.fbx and UAL2_Starter_RM.fbx
+UAL2_Starter_RM.fbx
 
-Five clips cut out of the Universal Animation Library 2 by Quaternius (https://quaternius.com/packs/universalanimationlibrary2.html),
-with its mannequin and skeleton: ClimbUp_1m, ClimbUp_2m and SafetyVault (from UAL2_RM.fbx), WallRun_L_Loop and WallRun_R_Loop
-(from UAL2.fbx). Nothing in them was changed; the other clips were left out (tools/assets/fbx_keep_clips.py).
+One clip, ClimbUp_1m (with root motion), with the mannequin's skeleton and mesh, cut out of the FREE "Standard" edition of
+the Universal Animation Library 2 by Quaternius ("Universal Animation Library 2[Standard].zip", file Unity/UAL2_Standard_RM.fbx,
+downloaded 2026-11-26 from https://quaternius.itch.io/universal-animation-library-2). Nothing in the clip was changed; the other
+clips were left out (tools/assets/fbx_keep_clips.py).
 
-Licence, as the pack's page states it: CC0 1.0 Universal (public domain dedication),
+Credit: Quaternius, Universal Animation Library 2 (CC0), https://quaternius.itch.io/universal-animation-library-2
+and the mannequin's own library: Quaternius, Universal Animation Library (CC0), https://quaternius.itch.io/universal-animation-library
+
+The pack's License.txt:
+-------------------------------------------------------
+License:
+CC0 1.0 Universal (CC0 1.0)
+Public Domain Dedication
 https://creativecommons.org/publicdomain/zero/1.0/
-Free to use in personal, educational and commercial projects. No credit is required; we give it gladly: Quaternius, quaternius.com.
+
+------------------------------------------------------
+Models by @Quaternius
+Consider supporting me on Patreon!
+
+https://www.patreon.com/quaternius
