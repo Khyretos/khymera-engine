@@ -12,6 +12,7 @@
 #include <memory>
 #include <string>
 #include <unordered_map>
+#include <unordered_set>
 #include <utility>
 #include <vector>
 
@@ -119,6 +120,21 @@ public:
     // Gives the mesh lists of the pieces; returns how many.
     unsigned meshLists(const std::vector<Vertex>*& held, const std::vector<Vertex>*& loose, const std::vector<Vertex>*& resting,
                        const std::vector<Vertex>*& glass) const;
+    // The same pieces in small groups ("buckets": up to kBucketPieces pieces of one breakable in one of the four
+    // lists), for a renderer per bucket: a piece breaking off a standing wall rebuilds and re-sends only its own
+    // bucket, not every standing wall (CB on heavy rubble 2026-11-26: one held list of 868 000 vertices was made
+    // again and uploaded whole on every break, 25-100 ms). `changed` gets every bucket that changed since the last
+    // call: its key, its list (kHeldBit .. kRestBit as a list number 0 loose 1 glass 2 rest 3) and its triangles
+    // (a soup; empty: the bucket is gone, drop its renderer). Returns true when every renderer made from earlier
+    // calls must be dropped first (everything was cleared). Use this, meshLists or appendMeshes, not two of them.
+    struct BucketChange {
+        uint64_t key = 0;                        // the bucket, stable while it exists
+        uint8_t list = 0;                        // 0 held, 1 loose, 2 glass (drawTranslucent), 3 resting
+        const std::vector<Vertex>* verts = nullptr; // its triangles now (valid until the next call); empty: gone
+    };
+    static constexpr uint32_t kBucketPieces = 128; // pieces in a bucket at most
+    // The buckets that changed since the last call (see above); true: drop every earlier one first.
+    bool meshBuckets(std::vector<BucketChange>& changed) const;
     // Removes everything a script made.
     void release(const std::string& source);
     // Removes everything.
@@ -171,6 +187,15 @@ private:
         bool fresh = true; // nothing handed out yet (or cleared since)
     };
     mutable Drawn m_drawn;
+    // meshBuckets: which buckets changed (keys, see bucketKey), their triangles, the keys each breakable has.
+    static uint64_t bucketKey(uint32_t id, uint8_t list, uint32_t piece) {
+        return (uint64_t(id) << 32) | (uint64_t(list) << 24) | uint64_t(piece / kBucketPieces);
+    }
+    mutable bool m_listsUsed = false;   // meshLists / appendMeshes asked: keep the four whole lists too
+    mutable bool m_bucketsUsed = false; // meshBuckets asked: note which buckets change
+    mutable bool m_bucketsReset = true; // the next meshBuckets says "drop every renderer"
+    mutable std::unordered_set<uint64_t> m_bucketDirty;
+    mutable std::unordered_map<uint64_t, std::vector<Vertex>> m_buckets;
 };
 
 } // namespace kke

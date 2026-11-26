@@ -955,6 +955,16 @@ std::vector<uint32_t> ScriptBreakables::update(float dt, const std::vector<Rigid
 // under a few moving lumps sends only the lumps (task 132c).
 unsigned ScriptBreakables::refreshMeshes() const {
     std::vector<uint32_t> scratch;
+    // meshBuckets: a piece's bucket changed (it moved, opened, or went to another list).
+    const bool buckets = m_bucketsUsed;
+    auto mark = [&](uint32_t id, uint8_t list, uint32_t piece) {
+        if (buckets && list != kNoList) m_bucketDirty.insert(bucketKey(id, list, piece));
+    };
+    auto markAll = [&](uint32_t id, size_t pieces) { // every bucket the breakable may have had
+        if (!buckets) return;
+        for (uint8_t l = 0; l < kLists; ++l)
+            for (size_t c = 0; c < pieces; c += kBucketPieces) m_bucketDirty.insert(bucketKey(id, l, uint32_t(c)));
+    };
     unsigned dirty = m_drawn.fresh || m_drawn.items.size() != m_items.size() ? kAllLists : 0u;
     m_drawn.fresh = false;
     m_drawn.items.resize(m_items.size());
@@ -971,6 +981,7 @@ unsigned ScriptBreakables::refreshMeshes() const {
         if (im.at.size() != f->chunks.size()) {
             // Pieces are only ever added (real fracture cuts new ones): keep what was drawn.
             if (im.at.size() > f->chunks.size()) {
+                markAll(item.id, im.at.size());
                 im.at.clear();
                 im.verts.clear();
                 im.open.clear();
@@ -990,6 +1001,7 @@ unsigned ScriptBreakables::refreshMeshes() const {
         if (asModel != im.wasModel) {
             im.wasModel = asModel;
             std::fill(im.at.begin(), im.at.end(), glm::mat4(0.0f)); // everything drawn again
+            markAll(item.id, im.at.size());
             dirty = kAllLists;
         }
         std::vector<uint8_t> openNow;
@@ -1004,6 +1016,8 @@ unsigned ScriptBreakables::refreshMeshes() const {
             if (list != im.list[c]) {
                 if (im.list[c] != kNoList) dirty |= 1u << im.list[c];
                 if (list != kNoList) dirty |= 1u << list;
+                mark(item.id, im.list[c], c);
+                mark(item.id, list, c);
                 im.list[c] = list;
             }
             if (list == kNoList) continue;
@@ -1025,6 +1039,7 @@ unsigned ScriptBreakables::refreshMeshes() const {
             }
             if (!movedNow && openHash == im.open[c]) continue;
             dirty |= 1u << list;
+            mark(item.id, list, c);
             std::vector<Vertex>& mine = im.verts[c];
             im.at[c] = m;
             im.open[c] = openHash;
@@ -1057,8 +1072,8 @@ unsigned ScriptBreakables::refreshMeshes() const {
                 for (Vertex& x : mine) x.uv = glm::vec2(0.4f, 0.05f);
         }
     }
-    // Put together again only the lists that changed.
-    for (unsigned l = 0; l < kLists; ++l) {
+    // Put together again only the lists that changed (and only when someone draws the whole lists).
+    for (unsigned l = 0; l < kLists && m_listsUsed; ++l) {
         if (!(dirty & (1u << l))) continue;
         std::vector<Vertex>& to = m_drawn.lists[l];
         to.clear();
@@ -1070,11 +1085,15 @@ unsigned ScriptBreakables::refreshMeshes() const {
                 if (im.list[c] == l) to.insert(to.end(), im.verts[c].begin(), im.verts[c].end());
         }
     }
-    if (dirty && m_meshes.size() > m_items.size()) {
-        // Forget what's gone.
+    if (m_meshes.size() > m_items.size()) {
+        // Forget what's gone (and its buckets).
         for (auto it = m_meshes.begin(); it != m_meshes.end();) {
-            if (std::none_of(m_items.begin(), m_items.end(), [&](const Item& i) { return i.id == it->first; })) it = m_meshes.erase(it);
-            else ++it;
+            if (std::none_of(m_items.begin(), m_items.end(), [&](const Item& i) { return i.id == it->first; })) {
+                markAll(it->first, it->second.at.size());
+                it = m_meshes.erase(it);
+            } else {
+                ++it;
+            }
         }
     }
     return dirty;
@@ -1093,6 +1112,8 @@ void appendSoup(const std::vector<Vertex>& from, std::vector<Vertex>& vs, std::v
 // When nothing at all changed, last frame's lists are handed out whole and
 // false is returned: the caller needn't send them to the GPU again.
 bool ScriptBreakables::appendMeshes(std::vector<Vertex>& v, std::vector<uint32_t>& idx, std::vector<Vertex>& gv, std::vector<uint32_t>& gidx) const {
+    if (!m_listsUsed) m_drawn.fresh = true; // the first ask: every list put together
+    m_listsUsed = true;
     const unsigned dirty = refreshMeshes();
     appendSoup(m_drawn.lists[kHeldList], v, idx);
     appendSoup(m_drawn.lists[kRestList], v, idx);
@@ -1103,12 +1124,55 @@ bool ScriptBreakables::appendMeshes(std::vector<Vertex>& v, std::vector<uint32_t
 
 unsigned ScriptBreakables::meshLists(const std::vector<Vertex>*& held, const std::vector<Vertex>*& loose, const std::vector<Vertex>*& resting,
                                      const std::vector<Vertex>*& glass) const {
+    if (!m_listsUsed) m_drawn.fresh = true; // the first ask: every list put together
+    m_listsUsed = true;
     const unsigned dirty = refreshMeshes();
     held = &m_drawn.lists[kHeldList];
     loose = &m_drawn.lists[kLooseList];
     resting = &m_drawn.lists[kRestList];
     glass = &m_drawn.lists[kGlassList];
     return dirty;
+}
+
+// Each changed bucket made again from its pieces' kept triangles (see meshBuckets in the header).
+bool ScriptBreakables::meshBuckets(std::vector<BucketChange>& changed) const {
+    changed.clear();
+    if (!m_bucketsUsed) { // the first ask: every piece drawn again, so every bucket is made
+        m_bucketsUsed = true;
+        for (auto& [id, im] : m_meshes) std::fill(im.at.begin(), im.at.end(), glm::mat4(0.0f));
+        for (auto& [id, im] : m_meshes) std::fill(im.open.begin(), im.open.end(), 0);
+    }
+    const bool reset = m_bucketsReset;
+    m_bucketsReset = false;
+    if (reset) {
+        m_buckets.clear();
+        m_bucketDirty.clear();
+        for (auto& [id, im] : m_meshes) std::fill(im.at.begin(), im.at.end(), glm::mat4(0.0f));
+    }
+    refreshMeshes();
+    for (const uint64_t key : m_bucketDirty) {
+        const uint32_t id = uint32_t(key >> 32);
+        const uint8_t list = uint8_t((key >> 24) & 0xffu);
+        const uint32_t first = uint32_t(key & 0xffffffu) * kBucketPieces;
+        std::vector<Vertex>& to = m_buckets[key];
+        to.clear();
+        if (const auto it = m_meshes.find(id); it != m_meshes.end()) {
+            const ItemMesh& im = it->second;
+            const size_t end = std::min(im.verts.size(), size_t(first) + kBucketPieces);
+            for (size_t c = first; c < end; ++c)
+                if (im.list[c] == list) to.insert(to.end(), im.verts[c].begin(), im.verts[c].end());
+        }
+        changed.push_back({ key, list, &to });
+    }
+    m_bucketDirty.clear();
+    // Gone buckets: handed out empty this once, then forgotten after the caller has seen them (next call).
+    for (auto it = m_buckets.begin(); it != m_buckets.end();) {
+        if (it->second.empty() && std::none_of(changed.begin(), changed.end(), [&](const BucketChange& b) { return b.key == it->first; }))
+            it = m_buckets.erase(it);
+        else
+            ++it;
+    }
+    return reset;
 }
 
 std::vector<uint32_t> ScriptBreakables::ids() const {
@@ -1135,6 +1199,8 @@ void ScriptBreakables::clear() {
     m_items.clear();
     m_meshes.clear();
     m_drawn = {};
+    m_bucketsReset = true;
+    m_bucketDirty.clear();
 }
 
 } // namespace kke

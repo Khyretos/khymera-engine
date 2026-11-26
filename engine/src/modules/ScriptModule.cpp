@@ -370,7 +370,6 @@ void ScriptModule::init(Application& app) {
     };
     m_batch = std::make_unique<DynamicMeshRenderer>(app);
     m_glass = std::make_unique<DynamicMeshRenderer>(app);
-    for (auto& r : m_pieces) r = std::make_unique<DynamicMeshRenderer>(app);
     RigidWorld* world = nullptr;
 #if KKE_ENABLE_JOLT
     if (auto* rbm = app.getModule<RigidBodyModule>()) world = &rbm->world();
@@ -1893,7 +1892,7 @@ struct SlowScriptFrame {
         }
         if (!marks.empty()) {
             const double restMs = ms - std::chrono::duration<double, std::milli>(from - start).count();
-            if (restMs >= 0.5) list += " body+breakable meshes " + std::to_string(int(restMs * 10.0 + 0.5) / 10.0).substr(0, 4) + " ms;";
+            if (restMs >= 0.5) list += " rest " + std::to_string(int(restMs * 10.0 + 0.5) / 10.0).substr(0, 4) + " ms;";
         }
         list += " scripts:";
         for (size_t k = 0; k < per.size() && k < 5; ++k) list += " " + per[k].second + " " + std::to_string(int(per[k].first * 100.0 + 0.5) / 100.0).substr(0, 5) + " ms;";
@@ -2150,24 +2149,31 @@ void ScriptModule::update(const UpdateContext& ctx) {
         }
     }
     if (m_rigidBreakables) {
-        // Each list only when it changed (see m_pieces): the triangles are a soup, the indices just count up.
-        const std::vector<Vertex>* lists[4] = {};
-        const unsigned dirty = m_rigidBreakables->meshLists(lists[0], lists[1], lists[3], lists[2]); // held, loose, rest, glass
-        static std::vector<uint32_t> count;
-        static_assert(ScriptBreakables::kHeldBit == 1u && ScriptBreakables::kLooseBit == 2u && ScriptBreakables::kGlassBit == 4u &&
-                      ScriptBreakables::kRestBit == 8u);
-        for (unsigned l = 0; l < 4; ++l) {
-            if (!(dirty & (1u << l)) || !lists[l]) continue;
-            const std::vector<Vertex>& list = *lists[l];
+        // Each bucket only when it changed (see m_pieces): the triangles are a soup, the indices just count up.
+        slowFrame.mark("body mesh");
+        static std::vector<ScriptBreakables::BucketChange> changed;
+        if (m_rigidBreakables->meshBuckets(changed)) m_pieces.clear();
+        slowFrame.mark("breakable pieces moved into place");
+        static std::vector<uint32_t> count, idxs;
+        for (const ScriptBreakables::BucketChange& c : changed) {
+            if (!c.verts || c.verts->empty()) {
+                m_pieces.erase(c.key);
+                continue;
+            }
+            const std::vector<Vertex>& list = *c.verts;
             if (count.size() < list.size()) {
                 const size_t was = count.size();
                 count.resize(list.size());
                 std::iota(count.begin() + std::ptrdiff_t(was), count.end(), uint32_t(was));
             }
-            const std::vector<uint32_t> idxs(count.begin(), count.begin() + std::ptrdiff_t(list.size()));
-            m_pieceIndices[l] = idxs.size();
-            if (!idxs.empty()) m_pieces[l]->upload(list, idxs);
+            idxs.assign(count.begin(), count.begin() + std::ptrdiff_t(list.size()));
+            PieceBucket& b = m_pieces[c.key];
+            if (!b.mesh) b.mesh = std::make_unique<DynamicMeshRenderer>(*m_app);
+            b.list = c.list;
+            b.indices = idxs.size();
+            b.mesh->upload(list, idxs);
         }
+        slowFrame.mark("breakable lists to the GPU");
     }
 #endif
     m_batchIndices = idx.size();
@@ -2180,8 +2186,8 @@ void ScriptModule::update(const UpdateContext& ctx) {
 
 void ScriptModule::render(const RenderContext& ctx) {
     if (m_batchIndices) m_batch->draw(ctx, glm::mat4(1.0f), 0.0f, 0.6f);
-    for (unsigned l : { 0u, 1u, 3u })
-        if (m_pieceIndices[l]) m_pieces[l]->draw(ctx, glm::mat4(1.0f), 0.0f, 0.6f);
+    for (const auto& [key, b] : m_pieces)
+        if (b.list != 2 && b.indices) b.mesh->draw(ctx, glm::mat4(1.0f), 0.0f, 0.6f);
     m_terrain->render(ctx);
     m_voxels->render(ctx);
     m_water->render(ctx);
@@ -2189,7 +2195,8 @@ void ScriptModule::render(const RenderContext& ctx) {
 
 void ScriptModule::renderTranslucent(const RenderContext& ctx) {
     if (m_glassIndices) m_glass->drawTranslucent(ctx, glm::mat4(1.0f), 0.05f);
-    if (m_pieceIndices[2]) m_pieces[2]->drawTranslucent(ctx, glm::mat4(1.0f), 0.05f);
+    for (const auto& [key, b] : m_pieces)
+        if (b.list == 2 && b.indices) b.mesh->drawTranslucent(ctx, glm::mat4(1.0f), 0.05f);
     if (m_fxEffects) m_fxEffects->draw(ctx);
 }
 
@@ -2226,8 +2233,8 @@ void ScriptModule::renderOverDisplay(const RenderContext& ctx) {
 
 void ScriptModule::renderShadow(const ShadowRenderContext& ctx) {
     if (m_batchIndices) m_batch->drawShadow(ctx, glm::mat4(1.0f));
-    for (unsigned l : { 0u, 1u, 3u })
-        if (m_pieceIndices[l]) m_pieces[l]->drawShadow(ctx, glm::mat4(1.0f));
+    for (const auto& [key, b] : m_pieces)
+        if (b.list != 2 && b.indices) b.mesh->drawShadow(ctx, glm::mat4(1.0f));
     m_terrain->renderShadow(ctx);
     m_voxels->renderShadow(ctx);
 }
@@ -2500,7 +2507,7 @@ void ScriptModule::shutdown() {
     m_terrain.reset(); // before the physics world goes
     m_twod.reset();
     m_batch.reset();
-    for (auto& r : m_pieces) r.reset();
+    m_pieces.clear();
     m_glass.reset();
 }
 
