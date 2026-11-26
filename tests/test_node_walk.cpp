@@ -24,6 +24,7 @@
 #include <filesystem>
 #include <fstream>
 #include <map>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -872,4 +873,222 @@ TEST(NodeWalk, ScreenTextSurvivesASaveWhileTheGameRuns) {
     EXPECT_EQ(propertyCalls, 2) << "the new document gets its colour again";
     vm.callHook("Think", 0.016);
     EXPECT_EQ(opened, 2) << "and then it is kept";
+}
+
+// G97 round 2: every other handle the node library keeps across a save (the script that made it is reloaded and the engine
+// takes its documents, bodies and models back). The stand-ins below drop what a reload drops.
+namespace {
+
+struct Engine {
+    std::set<int> docs, bodies, models;
+    int nextDoc = 1, nextBody = 100, nextModel = 5;
+    bool reuseModelIds = false;
+    int opened = 0, clicks = 0, plays = 0, defines = 0, shows = 0;
+    std::set<std::string> defined;
+    void save() { // a reload of the graph script: everything it made is taken back
+        docs.clear();
+        bodies.clear();
+        models.clear();
+        if (reuseModelIds) nextModel = 5;
+    }
+};
+
+void bindEngine(ScriptVM& vm, Engine& e) {
+    vm.registerFunction("ui", "open", [&e](lua_State* L) {
+        e.docs.insert(e.nextDoc);
+        ++e.opened;
+        lua_pushinteger(L, e.nextDoc++);
+        return 1;
+    });
+    vm.registerFunction("ui", "valid", [&e](lua_State* L) {
+        lua_pushboolean(L, lua_isinteger(L, 1) && e.docs.count(int(lua_tointeger(L, 1))));
+        return 1;
+    });
+    auto need = [&e](lua_State* L, const char* what) {
+        if (!lua_isinteger(L, 1) || !e.docs.count(int(lua_tointeger(L, 1)))) kke::luaError(L, "%s: %d is not a document this script opened", what, int(lua_tointeger(L, 1)));
+    };
+    vm.registerFunction("ui", "text", [need](lua_State* L) { need(L, "ui.text"); return 0; });
+    vm.registerFunction("ui", "property", [need](lua_State* L) { need(L, "ui.property"); return 0; });
+    vm.registerFunction("ui", "show", [need, &e](lua_State* L) { need(L, "ui.show"); ++e.shows; return 0; });
+    vm.registerFunction("ui", "onClick", [need, &e](lua_State* L) { need(L, "ui.onClick"); ++e.clicks; return 0; });
+    vm.registerFunction("input", "define", [&e](lua_State* L) {
+        if (e.defined.insert(lua_tostring(L, 1)).second) ++e.defines; // the engine keeps a defined action
+        return 0;
+    });
+    vm.registerFunction("input", "held", [&e](lua_State* L) { lua_pushboolean(L, e.defined.count(lua_tostring(L, 1))); return 1; });
+    vm.registerFunction("physics", "box", [&e](lua_State* L) { e.bodies.insert(e.nextBody); lua_pushinteger(L, e.nextBody++); return 1; });
+    vm.registerFunction("physics", "sphere", [&e](lua_State* L) { e.bodies.insert(e.nextBody); lua_pushinteger(L, e.nextBody++); return 1; });
+    vm.registerFunction("physics", "valid", [&e](lua_State* L) { lua_pushboolean(L, lua_isinteger(L, 1) && e.bodies.count(int(lua_tointeger(L, 1)))); return 1; });
+    vm.registerFunction("physics", "remove", [&e](lua_State* L) { e.bodies.erase(int(lua_tointeger(L, 1))); return 0; });
+    vm.registerFunction("physics", "position", [&e](lua_State* L) {
+        if (!e.bodies.count(int(lua_tointeger(L, 1)))) kke::luaError(L, "physics.position: %d is not a body", int(lua_tointeger(L, 1)));
+        lua_getglobal(L, "Vec");
+        lua_pushnumber(L, 1);
+        lua_pushnumber(L, 3);
+        lua_pushnumber(L, 2);
+        lua_call(L, 3, 1);
+        return 1;
+    });
+    vm.registerFunction("physics", "velocity", [](lua_State* L) {
+        lua_getglobal(L, "Vec");
+        lua_pushnumber(L, 0);
+        lua_pushnumber(L, 0);
+        lua_pushnumber(L, 0);
+        lua_call(L, 3, 1);
+        return 1;
+    });
+    vm.registerFunction("physics", "setVelocity", [&e](lua_State* L) {
+        if (!e.bodies.count(int(lua_tointeger(L, 1)))) kke::luaError(L, "physics.setVelocity: %d is not a body", int(lua_tointeger(L, 1)));
+        return 0;
+    });
+    vm.registerFunction("models", "load", [](lua_State* L) { lua_pushinteger(L, 1); return 1; });
+    vm.registerFunction("models", "clips", [](lua_State* L) { lua_newtable(L); lua_pushstring(L, "Armature|Idle_Loop"); lua_rawseti(L, -2, 1); return 1; });
+    vm.registerFunction("models", "front", [](lua_State* L) { lua_pushnumber(L, 0); return 1; });
+    vm.registerFunction("models", "spawn", [&e](lua_State* L) { e.models.insert(e.nextModel); lua_pushinteger(L, e.nextModel++); return 1; });
+    vm.registerFunction("models", "valid", [&e](lua_State* L) { lua_pushboolean(L, lua_isinteger(L, 1) && e.models.count(int(lua_tointeger(L, 1)))); return 1; });
+    vm.registerFunction("models", "remove", [&e](lua_State* L) { e.models.erase(int(lua_tointeger(L, 1))); return 0; });
+    vm.registerFunction("models", "play", [&e](lua_State* L) {
+        if (!e.models.count(int(lua_tointeger(L, 1)))) kke::luaError(L, "models.play: %d is not a model", int(lua_tointeger(L, 1)));
+        ++e.plays;
+        return 0;
+    });
+    vm.registerFunction("models", "move", [&e](lua_State* L) {
+        if (!e.models.count(int(lua_tointeger(L, 1)))) kke::luaError(L, "models.move: %d is not a model", int(lua_tointeger(L, 1)));
+        return 0;
+    });
+    vm.registerFunction("models", "position", [&e](lua_State* L) {
+        if (!e.models.count(int(lua_tointeger(L, 1)))) kke::luaError(L, "models.position: %d is not a model", int(lua_tointeger(L, 1)));
+        lua_getglobal(L, "Vec");
+        lua_pushnumber(L, 0);
+        lua_pushnumber(L, 0);
+        lua_pushnumber(L, 0);
+        lua_call(L, 3, 1);
+        return 1;
+    });
+}
+
+} // namespace
+
+TEST(NodeWalk, ASaveWhileRunningKeepsTheScreenButton) {
+    ScriptVM vm;
+    Engine e;
+    bindEngine(vm, e);
+    const std::string script = R"lua(
+      hook.Add("Think", "b", function() node.screenButton("play", "Play", 20, 80) node.screenButtonHide("play") end)
+    )lua";
+    ASSERT_TRUE(vm.reloadString(script, "graph:Hero"));
+    vm.callHook("Think", 0.016);
+    EXPECT_EQ(e.opened, 1);
+    EXPECT_EQ(e.clicks, 1);
+    e.save();
+    ASSERT_TRUE(vm.reloadString(script, "graph:Hero"));
+    const size_t errors = vm.errors().size();
+    vm.callHook("Think", 0.016);
+    EXPECT_EQ(vm.errors().size(), errors) << (vm.errors().empty() ? "" : vm.errors().back().message);
+    EXPECT_EQ(e.opened, 2) << "the button's document is opened again";
+    EXPECT_EQ(e.clicks, 2) << "and listens for the press again";
+}
+
+TEST(NodeWalk, ASaveWhileRunningKeepsKeyActions) {
+    ScriptVM vm;
+    Engine e;
+    bindEngine(vm, e);
+    const std::string script = R"lua(
+      hook.Add("Think", "k", function() HELD = node.keyHeld("space") end)
+    )lua";
+    ASSERT_TRUE(vm.reloadString(script, "graph:Hero"));
+    vm.callHook("Think", 0.016);
+    EXPECT_EQ(e.defines, 1);
+    e.save();
+    ASSERT_TRUE(vm.reloadString(script, "graph:Hero"));
+    const size_t errors = vm.errors().size();
+    vm.callHook("Think", 0.016);
+    EXPECT_EQ(vm.errors().size(), errors);
+    EXPECT_EQ(e.defines, 1) << "the engine keeps an action it defined; the library asks it only once";
+    EXPECT_TRUE(e.defined.count("node:space"));
+}
+
+// What a test script says, and the numbers it keeps from one chunk to the next (a script's globals are its own).
+struct Notes {
+    std::map<std::string, double> said, kept;
+};
+
+void bindNotes(ScriptVM& vm, Notes& n) {
+    vm.registerFunction("test", "say", [&n](lua_State* L) {
+        n.said[lua_tostring(L, 1)] = lua_isboolean(L, 2) ? (lua_toboolean(L, 2) ? 1.0 : 0.0) : lua_tonumber(L, 2);
+        return 0;
+    });
+    vm.registerFunction("test", "keep", [&n](lua_State* L) { n.kept[lua_tostring(L, 1)] = lua_tonumber(L, 2); return 0; });
+    vm.registerFunction("test", "recall", [&n](lua_State* L) {
+        const auto it = n.kept.find(lua_tostring(L, 1));
+        if (it == n.kept.end()) lua_pushnil(L);
+        else lua_pushnumber(L, it->second);
+        return 1;
+    });
+}
+
+TEST(NodeWalk, ASaveWhileRunningForgetsThingsMadeOfBodies) {
+    ScriptVM vm;
+    Engine e;
+    Notes n;
+    bindEngine(vm, e);
+    bindNotes(vm, n);
+    ASSERT_TRUE(vm.reloadString(R"lua(
+      test.keep("crate", node.thingSpawn("crate", Vec(0, 0, 0), 0))
+      test.keep("ball", node.thingSpawn("ball", Vec(1, 0, 0), 0))
+      test.say("before", node.thingExists(test.recall("crate")))
+    )lua", "graph:Hero"));
+    EXPECT_EQ(n.said["before"], 1.0);
+    e.save();
+    const size_t errors = vm.errors().size();
+    ASSERT_TRUE(vm.reloadString(R"lua(
+      local crate, ball = test.recall("crate"), test.recall("ball")
+      test.say("gone", (not node.thingExists(crate)) and (not node.thingExists(ball)))
+      test.say("left", #node.thingAll("crate") + #node.thingAll("ball"))
+      test.say("pos", node.thingPosition(crate).y)
+      test.say("moved", node.thingMoveTo(crate, Vec(2, 0, 2)))
+      test.say("pushed", node.thingPush(ball, Vec(1, 0, 0)))
+      test.say("removed", node.thingRemove(crate))
+      local new = node.thingSpawn("crate", Vec(0, 0, 0), 0)
+      test.say("newok", node.thingExists(new) and #node.thingAll("crate") == 1)
+    )lua", "graph:Hero"));
+    EXPECT_EQ(vm.errors().size(), errors) << (vm.errors().empty() ? "" : vm.errors().back().message);
+    EXPECT_EQ(n.said["gone"], 1.0) << "things whose bodies the save took back no longer exist";
+    EXPECT_EQ(n.said["left"], 0.0);
+    EXPECT_EQ(n.said["pos"], 0.0);
+    EXPECT_EQ(n.said["moved"], 0.0);
+    EXPECT_EQ(n.said["pushed"], 0.0);
+    EXPECT_EQ(n.said["removed"], 0.0);
+    EXPECT_EQ(n.said["newok"], 1.0) << "and a new one can be made";
+}
+
+TEST(NodeWalk, ASaveWhileRunningForgetsPeopleAndRestartsTheirClips) {
+    ScriptVM vm;
+    Engine e;
+    Notes n;
+    e.reuseModelIds = true; // the engine hands the same ids out again after a reload
+    bindEngine(vm, e);
+    bindNotes(vm, n);
+    ASSERT_TRUE(vm.reloadString(R"lua(
+      test.keep("person", node.thingSpawn("person", Vec(0, 0, 0), 0))
+      local walker = node.showModel(node.loadModel("x.glb"), Vec(0, 0, 0), 0)
+      test.keep("walker", walker)
+      node.playClip(walker, "Idle_Loop", true)
+    )lua", "graph:Hero"));
+    const int playsBefore = e.plays;
+    EXPECT_EQ(playsBefore, 2) << "the person's idle and the walker's";
+    e.save();
+    const size_t errors = vm.errors().size();
+    ASSERT_TRUE(vm.reloadString(R"lua(
+      local person = test.recall("person")
+      test.say("gone", not node.thingExists(person))
+      test.say("pos", node.thingPosition(person).y)
+      local inst = node.showModel(node.loadModel("x.glb"), Vec(0, 0, 0), 0)
+      test.say("inst", inst)
+      node.playClip(inst, "Idle_Loop", true)
+    )lua", "graph:Hero"));
+    EXPECT_EQ(vm.errors().size(), errors) << (vm.errors().empty() ? "" : vm.errors().back().message);
+    EXPECT_EQ(n.said["gone"], 1.0);
+    EXPECT_EQ(n.said["inst"], 5.0) << "the stand-in engine hands out the first person's id again, as it may after a reload";
+    EXPECT_EQ(e.plays, playsBefore + 1) << "a new model with an old id plays its clip: the library remembered nothing about the old one";
 }

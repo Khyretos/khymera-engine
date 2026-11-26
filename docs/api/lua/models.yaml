@@ -100,6 +100,12 @@ functions:
   params: [{name: part, type: string, doc: "Part of a name, e.g. \"UAL1\""}]
   returns: [{name: instances, type: "InstanceId[]", doc: "The matching instances"}]
   example: local man = models.find("UAL1")[1]
+- name: valid
+  tip: Tells whether an id is still a model a script spawned.
+  doc: A reload of the script that spawned a model takes it back. An id kept in something that outlives the reload names nothing after it; check it here.
+  params: [{name: inst, type: InstanceId, doc: "An id from models.spawn, or nil"}]
+  returns: [{name: valid, type: boolean, doc: "true while the instance exists"}]
+  example: if not models.valid(hero) then hero = models.spawn(man, {}) end
 - name: position
   tip: Where an instance is now, and which way it faces.
   doc: Its position and yaw now. Useful for instances something else moves (an ai.* creature walks itself).

@@ -543,6 +543,17 @@ void ScriptModule::bindModels() {
         kke::luaError(L, "%s: %d is not a model spawned by a script", what, int(id));
         return 0;
     };
+    // models.valid(inst) -> true while inst is a model a script spawned and nothing has removed (a reload of the script that
+    // spawned it takes it back): for ids kept in something that outlives the reload.
+    vm.registerFunction("models", "valid", [this](lua_State* L) {
+        bool found = false;
+        if (lua_isinteger(L, 1)) {
+            const auto id = ModelModule::InstanceId(lua_tointeger(L, 1));
+            found = std::any_of(m_models.begin(), m_models.end(), [&](const ModelInstance& m) { return m.id == id; });
+        }
+        lua_pushboolean(L, found);
+        return 1;
+    });
     vm.registerFunction("models", "move", [models, owned](lua_State* L) {
         const auto inst = owned(L, 1, "models.move");
         models->setTransform(inst, placement(ScriptVM::toVec3(L, 2), float(luaL_optnumber(L, 3, 0.0)),

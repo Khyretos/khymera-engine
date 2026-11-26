@@ -1712,6 +1712,11 @@ void ScriptModule::bindAll() {
         });
         // Reading works on any body (contacts report level bodies too); writing only on script bodies.
         vm.registerFunction("physics", "position", [rbm](lua_State* L) { ScriptVM::pushVec3(L, rbm->world().position(uint32_t(luaL_checkinteger(L, 1)))); return 1; });
+        // physics.valid(body) -> true while the body is still in the world (a reload of the script that made it removes it).
+        vm.registerFunction("physics", "valid", [rbm](lua_State* L) {
+            lua_pushboolean(L, lua_isinteger(L, 1) && rbm->world().exists(uint32_t(lua_tointeger(L, 1))));
+            return 1;
+        });
         vm.registerFunction("physics", "velocity", [rbm](lua_State* L) { ScriptVM::pushVec3(L, rbm->world().velocity(uint32_t(luaL_checkinteger(L, 1)))); return 1; });
         // How a body is turned now: Vec(pitch, yaw, roll) in degrees, and the same as a quaternion {x, y, z, w}.
         vm.registerFunction("physics", "rotation", [rbm](lua_State* L) {

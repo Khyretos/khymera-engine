@@ -204,6 +204,12 @@ functions:
     physics.remove(level.walls) -- every wall of the old level at once
   returns: []
   errors: ["not a body spawned by a script"]
+- name: valid
+  tip: Tells whether a body is still in the world.
+  doc: Removing a body, or reloading the script that made it, takes it out. An id kept in something that outlives that names nothing after it; check it here.
+  params: [{name: body, type: BodyId, doc: "An id from physics.box and the others, or nil"}]
+  returns: [{name: valid, type: boolean, doc: "true while the body exists"}]
+  example: if not physics.valid(crate) then crate = physics.box { pos = Vec(0, 2, 0) } end
 - name: position
   tip: Where a body's centre is now.
   doc: The centre of any body (a script's, or a level body a contact reported).

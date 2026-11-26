@@ -27,7 +27,14 @@ ApiFunction fn(std::string name, std::string label, std::string category, std::s
 const char* kPrelude = R"LUA(
 -- The helpers behind the game nodes (kke/GameNodes.h, docs/NODES.md). Plain Lua over the real bindings.
 node = {}
-local keyActions, modelOf, frontOf, faceOf, playing, clipNames = {}, {}, {}, {}, {}, {}
+local keyActions, modelOf, frontOf, faceOf, playing, clipNames, walker = {}, {}, {}, {}, {}, {}, {}
+-- Handles kept here outlive a reload of the graph script that made them (a save while the game runs): the engine takes
+-- that script's bodies, models and documents back, and this table is made once per game. Each use asks the engine
+-- whether the handle is still one (physics.valid, models.valid, ui.valid; a game without them keeps the old behaviour) (G97).
+local function bodyAlive(b) return b ~= nil and (physics.valid == nil or physics.valid(b)) end
+local function modelAlive(i) return i ~= nil and (models.valid == nil or models.valid(i)) end
+local function forgetModel(inst) playing[inst], walker[inst], modelOf[inst], frontOf[inst], faceOf[inst] = nil, nil, nil, nil, nil end
+local spawned = 0
 
 local function keyAction(key)
   key = tostring(key)
@@ -79,6 +86,9 @@ function node.showModel(model, pos, yaw)
   if not model then return nil end
   local front = models.front(model) or 0
   local inst = models.spawn(model, { pos = pos, yaw = (yaw or 0) + front })
+  forgetModel(inst) -- an id the engine hands out again must not inherit the last model's clip or walk
+  spawned = spawned + 1
+  if spawned % 128 == 0 then for old in pairs(modelOf) do if not modelAlive(old) then forgetModel(old) end end end
   modelOf[inst], frontOf[inst], faceOf[inst] = model, front, Vec(0, 0, 1)
   return inst
 end
@@ -100,7 +110,6 @@ function node.moveModel(inst, pos, facing)
   models.move(inst, pos, node.heading(face) + (frontOf[inst] or 0))
 end
 -- A walking body for a model: the ground under it, walls that stop it and stairs it climbs, made of rays (no physics body of its own).
-local walker = {}
 local STEP, RADIUS, GRAVITY = 0.5, 0.35, 9.8
 local function groundBelow(x, y, z, reach)
   local hit = physics.raycast(Vec(x, y, z), Vec(0, -1, 0), reach)
@@ -363,15 +372,25 @@ function node.thingSpawn(block, pos, yaw)
   things[id] = thing
   return id
 end
-function node.thingRemove(id)
+-- A thing whose body or model the engine took back (a reload of the script that made it) is gone.
+local function thingOf(id)
   local t = things[id]
+  if t and ((t.inst and not modelAlive(t.inst)) or (t.body and not bodyAlive(t.body))) then
+    if t.inst then forgetModel(t.inst) end
+    things[id] = nil
+    return nil
+  end
+  return t
+end
+function node.thingRemove(id)
+  local t = thingOf(id)
   if not t then return false end
   if t.inst then models.remove(t.inst) else physics.remove(t.body) end
   things[id] = nil
   return true
 end
 function node.thingMoveTo(id, pos)
-  local t = things[id]
+  local t = thingOf(id)
   if not t then return false end
   if t.inst then
     node.moveModel(t.inst, pos, nil)
@@ -382,13 +401,13 @@ function node.thingMoveTo(id, pos)
   return true
 end
 function node.thingPosition(id)
-  local t = things[id]
+  local t = thingOf(id)
   if not t then return Vec(0, 0, 0) end
   if t.inst then return node.modelPosition(t.inst) end
   return physics.position(t.body) - Vec(0, t.half, 0)
 end
 function node.thingPush(id, v)
-  local t = things[id]
+  local t = thingOf(id)
   if not t or t.inst then return false end
   physics.setVelocity(t.body, physics.velocity(t.body) + v)
   return true
@@ -396,12 +415,13 @@ end
 function node.thingAll(block)
   local list = {}
   for id = 1, nextThing - 1 do
-    if things[id] and things[id].block == block then list[#list + 1] = id end
+    local t = thingOf(id)
+    if t and t.block == block then list[#list + 1] = id end
   end
   return list
 end
-function node.thingBlock(id) return things[id] and things[id].block or nil end
-function node.thingExists(id) return things[id] ~= nil end
+function node.thingBlock(id) local t = thingOf(id) return t and t.block or nil end
+function node.thingExists(id) return thingOf(id) ~= nil end
 
 function node.newList() return {} end
 function node.listAdd(list, item)
