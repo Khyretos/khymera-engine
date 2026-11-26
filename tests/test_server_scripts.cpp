@@ -986,3 +986,56 @@ TEST(ServerScripts, CookbookArenaRecipe) {
     EXPECT_NE(g.client->status(), NetClient::Status::Connected);
     EXPECT_NE(g.client->statusText().find("too many hits a second"), std::string::npos) << g.client->statusText();
 }
+
+#if KKE_ENABLE_JOLT
+// character.* on a server (task 234): a script spawns a walker, steers it with character.move and reads where it is. A wall stops it,
+// a gate (a body the script removes) stops it until it is gone.
+TEST(ServerScripts, AScriptWalksACharacterAroundAWallAndThroughAGate) {
+    const std::string dir = tempDir("walker");
+    ServerConfig c = scriptsConfig(dir);
+    write(c.scripts + "/sv_walker.lua", R"lua(
+        physics.box{ pos = Vec(0, -0.5, 0), size = Vec(60, 1, 60), static = true }
+        physics.box{ pos = Vec(4, 1.5, 0), size = Vec(0.5, 3, 20), static = true }
+        local gate = physics.box{ pos = Vec(4, 1.5, 12), size = Vec(0.5, 3, 4), static = true }
+        physics.box{ pos = Vec(4, 1.5, 20), size = Vec(0.5, 3, 8), static = true }
+        local who = character.spawn{ pos = Vec(0, 0.1, 0) }
+        print("VALID", character.valid(who), character.valid(999999), character.count())
+        local n, phase = 0, "wall"
+        hook.Add("Tick", "walk", function()
+            n = n + 1
+            local p = character.position(who)
+            if phase == "wall" then
+                character.move(who, Vec(2, 0, 0))
+                if n == 300 then
+                    print(string.format("AT WALL %.2f grounded %s", p.x, tostring(character.grounded(who))))
+                    phase = "gap"
+                end
+            elseif phase == "gap" then
+                character.move(who, Vec(0, 0, 2))
+                if n == 480 then
+                    print(string.format("AT GATE %.2f", p.x))
+                    physics.remove(gate)
+                    phase = "through"
+                end
+            else
+                character.move(who, p.z < 12 and Vec(0, 0, 2) or Vec(2, 0, 0))
+                if p.x > 6 then print("THROUGH") ; character.move(who, Vec(0, 0, 0)) ; phase = "done" end
+            end
+        end)
+    )lua");
+    Game g(c);
+    g.run(14.0);
+    EXPECT_TRUE(g.logged("VALID\ttrue\tfalse\t1"));
+    bool wall = false, grounded = false;
+    for (const std::string& l : g.logs)
+        if (l.find("AT WALL") != std::string::npos) {
+            const float x = std::stof(l.substr(l.find("AT WALL") + 8));
+            wall = x > 3.0f && x < 3.6f; // its face is at 3.75, the capsule's radius 0.3 short of it
+            grounded = l.find("grounded true") != std::string::npos;
+        }
+    EXPECT_TRUE(wall);
+    EXPECT_TRUE(grounded);
+    EXPECT_TRUE(g.logged("AT GATE 3."));
+    EXPECT_TRUE(g.logged("THROUGH")) << "the gate is gone: it walks through the gap";
+}
+#endif

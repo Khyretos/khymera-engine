@@ -38,6 +38,11 @@ glm::quat readTurn(lua_State* L, int index);
 // otherwise); argument 3 turns it too, left out it keeps its turn.
 void teleport(lua_State* L, RigidWorld& world, RigidWorld::BodyId body);
 
+// character.spawn{pos, radius, height, stepUp, maxSlope} and character.move(id, velocity, jump): one reading for the game's scripts
+// and the dedicated server's (the arguments start at stack index `at`).
+RigidWorld::CharacterDesc readCharacter(lua_State* L, int at);
+RigidWorld::CharacterInput readCharacterInput(lua_State* L, int at);
+
 // Vec(pitch, yaw, roll) in degrees <-> a quaternion: yaw about up (Y), then pitch about the turned X, then roll
 // about the turned Z (q = yaw * pitch * roll), so rot = Vec(0, y, 0) is the same as yaw = y.
 glm::quat fromEulerDegrees(const glm::vec3& pitchYawRoll);

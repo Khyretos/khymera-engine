@@ -1776,15 +1776,7 @@ void ScriptModule::bindAll() {
                 size_t mine = 0;
                 for (const Walker& w : m_walkers) mine += w.source == src;
                 if (mine >= maxCharactersPerScript) return luaL_error(L, "character.spawn: this script already has %d characters (maxCharactersPerScript)", int(maxCharactersPerScript));
-                luaL_checktype(L, 1, LUA_TTABLE);
-                RigidWorld::CharacterDesc d;
-                d.radius = std::clamp(ScriptVM::fieldNumber(L, 1, "radius", d.radius), 0.1f, 2.0f);
-                d.height = std::max(ScriptVM::fieldNumber(L, 1, "height", d.height), 2.0f * d.radius + 0.1f);
-                d.stepUp = std::clamp(ScriptVM::fieldNumber(L, 1, "stepUp", d.stepUp), 0.0f, 1.0f);
-                d.maxSlopeDegrees = std::clamp(ScriptVM::fieldNumber(L, 1, "maxSlope", d.maxSlopeDegrees), 1.0f, 89.0f);
-                lua_getfield(L, 1, "pos");
-                if (lua_istable(L, -1)) d.position = ScriptVM::toVec3(L, -1);
-                lua_pop(L, 1);
+                const RigidWorld::CharacterDesc d = script_body::readCharacter(L, 1);
                 const RigidWorld::CharacterId id = rbm->world().addCharacter(d);
                 m_walkers.push_back({ id, src });
                 lua_pushinteger(L, lua_Integer(id));
@@ -1792,10 +1784,7 @@ void ScriptModule::bindAll() {
             });
             vm.registerFunction("character", "move", [rbm, mineCharacter](lua_State* L) {
                 const uint32_t id = mineCharacter(L, 1);
-                RigidWorld::CharacterInput in;
-                in.move = ScriptVM::toVec3(L, 2);
-                in.move.y = 0.0f;
-                in.jump = lua_toboolean(L, 3) != 0;
+                const RigidWorld::CharacterInput in = script_body::readCharacterInput(L, 2);
                 rbm->world().setCharacterInput(id, in);
                 return 0;
             });

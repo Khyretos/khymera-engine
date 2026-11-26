@@ -362,6 +362,9 @@ void ServerScripts::release(const std::string& source) {
     }
     std::erase_if(m_bodies, [&](const Body& b) { return b.source == source; });
 #if KKE_ENABLE_JOLT
+    for (const Walker& c : m_walkers)
+        if (c.source == source && m_services.world) m_services.world->removeCharacter(c.id);
+    std::erase_if(m_walkers, [&](const Walker& c) { return c.source == source; });
     if (m_breakables) m_breakables->release(source);
 #endif
 }
@@ -705,6 +708,52 @@ void ServerScripts::bindPhysics() {
         return 1;
     });
     vm.registerFunction("physics", "count", [this](lua_State* L) { lua_pushinteger(L, lua_Integer(m_bodies.size())); return 1; });
+    // character.*: a walking character a script steers (the game's scripts have the same; docs/api/lua/character.yaml). It lives on
+    // the server only: players see it when a script gives them something to see (a body or a model it moves along).
+    auto mineWalker = [this](lua_State* L, int idx) -> uint32_t {
+        const auto id = uint32_t(luaL_checkinteger(L, idx));
+        const std::string src = m_vm->currentSource();
+        for (const Walker& c : m_walkers)
+            if (c.id == id && c.source == src) return id;
+        kke::luaError(L, "character: %d is not a character this script spawned", int(id));
+        return 0;
+    };
+    vm.registerFunction("character", "spawn", [this, w](lua_State* L) {
+        const std::string src = m_vm->currentSource();
+        const size_t mine = static_cast<size_t>(std::count_if(m_walkers.begin(), m_walkers.end(), [&](const Walker& c) { return c.source == src; }));
+        if (mine >= maxCharactersPerScript) return luaL_error(L, "character.spawn: this script already has %d characters (maxCharactersPerScript)", int(maxCharactersPerScript));
+        const RigidWorld::CharacterId id = w->addCharacter(script_body::readCharacter(L, 1));
+        m_walkers.push_back({ id, src });
+        lua_pushinteger(L, lua_Integer(id));
+        return 1;
+    });
+    vm.registerFunction("character", "move", [w, mineWalker](lua_State* L) {
+        const uint32_t id = mineWalker(L, 1);
+        w->setCharacterInput(id, script_body::readCharacterInput(L, 2));
+        return 0;
+    });
+    vm.registerFunction("character", "position", [w, mineWalker](lua_State* L) { ScriptVM::pushVec3(L, w->characterPosition(mineWalker(L, 1))); return 1; });
+    vm.registerFunction("character", "velocity", [w, mineWalker](lua_State* L) { ScriptVM::pushVec3(L, w->characterVelocity(mineWalker(L, 1))); return 1; });
+    vm.registerFunction("character", "grounded", [w, mineWalker](lua_State* L) { lua_pushboolean(L, w->characterOnGround(mineWalker(L, 1))); return 1; });
+    vm.registerFunction("character", "teleport", [w, mineWalker](lua_State* L) {
+        w->teleportCharacter(mineWalker(L, 1), ScriptVM::toVec3(L, 2));
+        return 0;
+    });
+    vm.registerFunction("character", "remove", [this, w, mineWalker](lua_State* L) {
+        const uint32_t id = mineWalker(L, 1);
+        effect([this, w, id] {
+            w->removeCharacter(id);
+            std::erase_if(m_walkers, [id](const Walker& c) { return c.id == id; });
+        });
+        return 0;
+    });
+    vm.registerFunction("character", "valid", [this](lua_State* L) {
+        const auto id = static_cast<uint32_t>(luaL_optinteger(L, 1, 0));
+        const std::string src = m_vm->currentSource();
+        lua_pushboolean(L, std::any_of(m_walkers.begin(), m_walkers.end(), [&](const Walker& c) { return c.id == id && c.source == src; }));
+        return 1;
+    });
+    vm.registerFunction("character", "count", [this](lua_State* L) { lua_pushinteger(L, lua_Integer(m_walkers.size())); return 1; });
 #endif
 }
 

@@ -348,7 +348,7 @@ each Tick with `character.move(id, Vec(vx, 0, vz))` (metres per second, optional
 `character.position`, `character.velocity` and `character.grounded`. It draws nothing; put a model on it with
 `models.spawn` if it should be seen. It is the script's own (64 at most, gone on a reload). A script that walks an
 exported dungeon from the entrance to the boss is made by `tools/gen/dungeon_walker.py` (docs/WORLD_GENERATORS.md,
-"Walking a dungeon in the engine"). Not on a dedicated server yet: only the game's own scripts have `character`.
+"Walking a dungeon in the engine"). A dedicated server's scripts have it too (the character lives on the server only).
 
 ### Joints
 
