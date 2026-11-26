@@ -777,12 +777,38 @@ class Lab:
             self.dump("no-tint")
             self.r.gap(step, "a Tint row in the Inspector", "not on screen")
             return False
+        if os.environ.get("LESSONS_PICK"):   # the page: click the Tint colour and pick one (the swatch left of the 0-1 button)
+            return self.pick_colour(marks[0], rgb, step)
         for n, value in enumerate(rgb):
             y = marks[0].centre[1]
             row = sorted((i for i in self.vis() if "inspector" in i.window.lower() and not i.popup and i.kind != "button" and abs(i.centre[1] - y) < 8
                           and i.centre[0] < marks[0].centre[0]), key=lambda i: i.centre[0])
             if len(row) < 3 or not self.number(row[n], value, step):
                 return False
+        return True
+
+    def pick_colour(self, mark, rgb, step):
+        """A colour picked by mouse in the picker the swatch opens: the hue bar, then the square, near the wanted colour; then a click outside."""
+        import colorsys
+        h, s, v = colorsys.rgb_to_hsv(*(float(x) for x in rgb))
+        self.r.banner(step)
+        self.ed.click_at(int(mark.rect[0] - 16), int(mark.centre[1]))
+        self.ed.settle(15)
+        part = {i.text: i for i in self.vis() if i.popup and i.text in ("sv", "hue")}
+        if len(part) != 2:
+            self.r.gap(step, "a colour picker opens from the Tint swatch", "no picker on screen")
+            return False
+        hx0, hy0, hx1, hy1 = part["hue"].rect
+        self.ed.click_at(int((hx0 + hx1) / 2), int(hy0 + 2 + h * (hy1 - hy0 - 4)))
+        self.ed.settle(8)
+        x0, y0, x1, y1 = part["sv"].rect
+        self.ed.click_at(int(x0 + 2 + max(s, 0.85) * (x1 - x0 - 4)), int(y0 + 2 + (1 - v) * (y1 - y0 - 4)))
+        self.ed.settle(15)
+        self.r.shot("picked-" + "-".join(str(x).replace(".", "_") for x in rgb))
+        self.ed.click_at(600, 1068)   # the status bar: closes the picker
+        self.ed.settle(15)
+        still = [i for i in self.vis() if i.popup and i.text in ("sv", "hue")]
+        self.say(f"{step}: picked by mouse (hue {h:.2f}, saturation {s:.2f}); the picker closed: {not still}")
         return True
 
     def type_box(self, step):
@@ -2614,8 +2640,8 @@ def node_lesson(r, page, nodes_file, graph_file, name, play_keys, ground=None, m
     ed.key("s", "ctrl")
     ed.settle(60)
 
-    m2 = re.search(r"Click the box next to \*\*(.+?)\*\* on \*\*(.+?)\*\* and type `(.+?)` instead of `(.+?)`", part)
-    node = resolve(m2[2])
+    m2 = re.search(r"Click the box next to \*\*(.+?)\*\* on (?:the )?\*\*(.+?)\*\*(?:(?: node)? \(?labelled \*(.+?)\*\)?)? and type `(.+?)` instead of `(.+?)`", part)
+    node = resolve(f"{m2[2]} ({m2[3]})" if m2[3] else m2[2])
     i = next(k for k, q in enumerate(by_name[node]["inputs"]) if (q["label"] or q["name"]) == m2[1])
     show(lambda: (pin_at(node, "inputs", m2[1])[0],) * 2)
     zoom_to(ADD)
@@ -2627,7 +2653,7 @@ def node_lesson(r, page, nodes_file, graph_file, name, play_keys, ground=None, m
     ed.click_at(bx, by)
     ed.settle(8)
     ed.key("a", "ctrl")
-    ed.type(m2[3])
+    ed.type(m2[4])
     r.shot("mistake2-wrong-typing")
     press_key("Return")   # the page: the box does not take it
     ed.settle(20)
@@ -2638,8 +2664,9 @@ def node_lesson(r, page, nodes_file, graph_file, name, play_keys, ground=None, m
     r.shot("mistake2-closed")
     findings("mistake 2, closed")
 
-    m3 = re.search(r"Drag from the \*\*(.+?)\*\* pin of \*\*(.+?)\*\*.*? to the \*\*(.+?)\*\* pin of \*\*(.+?)\*\*", part)
-    start, end = show(lambda: (pin_at(resolve(m3[2]), "outputs", m3[1])[0], pin_at(resolve(m3[4]), "inputs", m3[3])[0]))
+    m3 = re.search(r"Drag from the \*\*(.+?)\*\* pin of \*\*(.+?)\*\*(?: \(labelled \*(.+?)\*[^)]*\))?.*? to the \*\*(.+?)\*\* pin of \*\*(.+?)\*\*(?: \(labelled \*(.+?)\*[^)]*\))?", part)
+    a3, b3 = (resolve(f"{n} ({role})" if role else n) for n, role in ((m3[2], m3[3]), (m3[5], m3[6])))
+    start, end = show(lambda: (pin_at(a3, "outputs", m3[1])[0], pin_at(b3, "inputs", m3[4])[0]))
     acts = [{"move": list(start)}, {"wait": 3}, {"down": 1}, {"wait": 3}]
     for k in range(1, 15):
         acts += [{"move": [start[0] + (end[0] - start[0]) * k / 14, start[1] + (end[1] - start[1]) * k / 14]}, {"wait": 1}]
@@ -3286,12 +3313,31 @@ def lesson0c_file(r):
     (r.out / "facts.json").write_text(json.dumps(lab.facts, indent=1))
 
 
+def lessonPick(r):
+    """Looks at the Inspector's colour picker (for lab.tint's mouse picking): + Sphere, click the Tint swatch, list what opens."""
+    lab = Lab(r)
+    if not new_blank(r, "pick_colour") or not lab.add("Sphere", "pick: + Sphere"):
+        return
+    r.ed.settle(20)
+    marks = [i for i in lab.vis() if "inspector" in i.window.lower() and i.text == "0-1"]
+    near = [(i.kind, i.text, i.label[-40:], [round(v) for v in i.rect]) for i in lab.vis() if marks and abs(i.centre[1] - marks[0].centre[1]) < 8]
+    lab.say(f"pick: items on the Tint row: {near}")
+    if not marks:
+        return
+    r.ed.click_at(int(marks[0].rect[0] - 16), int(marks[0].centre[1]))
+    r.ed.settle(20)
+    r.shot("pick-open")
+    lab.dump("pick-open")
+    lab.say(f"pick: popup items: {[(i.kind, i.text, i.label[-30:], [round(v) for v in i.rect]) for i in lab.vis() if i.popup][:40]}")
+    (r.out / "facts.json").write_text(json.dumps(lab.facts, indent=1))
+
+
 def lessonN2(r):
-    node_lesson(r, "lesson-n2-top-down-nodes.md", "dungeon.nodes.json", "dungeon.graph.json", "my_first_3d", [("W", 90), ("E", 3)])
+    node_lesson(r, "lesson-n2-top-down-nodes.md", "dungeon.nodes.json", "dungeon.graph.json", "my_first_3d", [("W", 90), ("E", 3)], mistakes=bool(os.environ.get("LESSONS_MISTAKES")))
 
 
 def lessonN4(r):
-    node_lesson(r, "lesson-n4-isometric-nodes.md", "iso.nodes.json", "iso.graph.json", "my_iso_game", [("D", 60), ("W", 60), ("J", 3)],
+    node_lesson(r, "lesson-n4-isometric-nodes.md", "iso.nodes.json", "iso.graph.json", "my_iso_game", [("D", 60), ("W", 60), ("J", 3)], mistakes=bool(os.environ.get("LESSONS_MISTAKES")),
                 ground=("Isometric", [f"{DUNGEON_PACK}/Tilesheet/tilesheet.png",
                                       *(f"{DUNGEON_PACK}/PNG/Default (64px)/Characters/{n}.png" for n in ("green_character", "red_character")),
                                       *(f"{DUNGEON_PACK}/PNG/Default (64px)/Items/{n}.png" for n in ("weapon_sword", "weapon_arrow")),
@@ -3446,7 +3492,7 @@ def lesson6(r):
     (r.out / "facts.json").write_text(json.dumps(lab.facts, indent=1))
 
 
-LESSONS = {"0": lesson0, "1": lesson1, "1b": lesson1b, "B": lessonB, "K": lessonK, "T": lessonT, "2d": lesson2d, "3": lesson3, "L1": lessonL1, "D1": lessonD1, "D2": lessonD2, "D3": lessonD3, "B40": lessonB40, "C40": lessonC40, "G49": lessonG49, "F1": lesson1_full, "D0": lesson0d, "D0N": lesson0d_nocode, "S2": lessonS2, "S3": lessonS3, "S4": lessonS4, "G72": lessonG72, "G83": lessonG83, "0E": lesson0e, "0F": lesson0f, "0FN": lesson0f_nocode, "0CF": lesson0c_file, "G97": lessonG97, "S5": lessonS5, "HUD": lessonHUD, "N1": lessonN1, "N3": lessonN3, "N2": lessonN2, "N4": lessonN4, "L6": lesson6}
+LESSONS = {"0": lesson0, "1": lesson1, "1b": lesson1b, "B": lessonB, "K": lessonK, "T": lessonT, "2d": lesson2d, "3": lesson3, "L1": lessonL1, "D1": lessonD1, "D2": lessonD2, "D3": lessonD3, "B40": lessonB40, "C40": lessonC40, "G49": lessonG49, "F1": lesson1_full, "D0": lesson0d, "D0N": lesson0d_nocode, "S2": lessonS2, "S3": lessonS3, "S4": lessonS4, "G72": lessonG72, "G83": lessonG83, "0E": lesson0e, "0F": lesson0f, "0FN": lesson0f_nocode, "0CF": lesson0c_file, "PICK": lessonPick, "G97": lessonG97, "S5": lessonS5, "HUD": lessonHUD, "N1": lessonN1, "N3": lessonN3, "N2": lessonN2, "N4": lessonN4, "L6": lesson6}
 
 
 def pick_port(low=7600, high=7899):
