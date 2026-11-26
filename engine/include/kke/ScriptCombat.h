@@ -150,6 +150,8 @@ private:
         float down = 0.0f;                // 0..1: how far the weapon is laid on the floor (the fighter is down)
         int laid = 0;                     // frames the weapon lay on the floor
         int aimed = 0, wrong = 0, keptOff = 0; // frames: rolled to lead, landed wrong, held out of a body it hit
+        float wristTurn = 0.0f; // degrees the blade stands off the hand's own line this frame (combat.info's wristTurn)
+        int wristLimited = 0; // frames the blade was brought back toward the hand's own line (a wrist turns 55 degrees)
         int lifted = 0; // frames the floor guard lifted the item (combat.info's weaponLifted)
         bool started = false;
         MoveStart start;

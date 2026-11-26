@@ -23,6 +23,9 @@ namespace kke {
 
 namespace {
 
+// Degrees: how far a wrist turns a held blade off the line of the hand (a fist round a handle, Kees's b64 dungeon film).
+constexpr float kMaxWristTurn = 55.0f;
+
 const char* stateName(Combatant::State s) {
     switch (s) {
     case Combatant::State::Idle: return "idle";
@@ -506,7 +509,7 @@ void ScriptCombat::follow(Fighter& f, float dt) {
         // own body. A swing, a block or a stagger takes the hand's own line back within a few frames (no snap).
         const bool resting = c.state() == Combatant::State::Idle && !c.blocking();
         f.rest = resting ? std::min(1.0f, f.rest + dt * kHeldRestRate) : std::max(0.0f, f.rest - dt * kHeldRestLeave);
-        if (f.rest > 0.0f) restHeld(held, f.held, c.facing(), f.left, f.rest);
+        // (restHeld no longer lays the blade over: it turned the blade alone, 95 degrees off the fist; the arms hold the guard.)
         // Out of its own body first (the hurt boxes of combat.body, but the arm that holds it), then
         // off the floor (the floor wins: a blade in the floor shows more than one by the thigh).
         if (f.hurtBody == f.body && !c.hurtBoxes().empty()) {
@@ -523,6 +526,25 @@ void ScriptCombat::follow(Fighter& f, float dt) {
         // Into a body it hits only as far as a cut sinks (task 196: a blade never passes through).
         if (!others.empty() && keepHeldOutOfBody(held, f.held, f.radius, others)) ++f.keptOff;
         if (liftHeldOffFloor(held, f.held, c.feet().y + kHeldFloorClearance, c.facing())) ++f.lifted;
+        // Kees, b64 dungeon film: "the sword is not in the hand". Every turn above rotates the blade about its handle and
+        // none of them asks the fist: the partner's blade stood a median 95 degrees (up to 178) off the way its hand
+        // holds it. A wrist turns about 55 degrees: past that the blade comes back toward the hand's own line.
+        {
+            const glm::vec3 p(held * glm::vec4(f.held.handle, 1.0f));
+            const glm::vec3 dN = glm::normalize(glm::mat3(base) * f.held.along), dH = glm::normalize(glm::mat3(held) * f.held.along);
+            const float ang = std::acos(std::clamp(glm::dot(dN, dH), -1.0f, 1.0f));
+            const float most = glm::radians(kMaxWristTurn);
+            const glm::vec3 ax = glm::cross(dH, dN);
+            if (ang > most && glm::length(ax) > 1e-6f) {
+                held = glm::translate(glm::mat4(1.0f), p) * glm::mat4_cast(glm::angleAxis(ang - most, glm::normalize(ax))) * glm::translate(glm::mat4(1.0f), -p) * held;
+                ++f.wristLimited;
+            }
+        }
+        {
+            // How far the blade stands off the hand's own line now (the check the dungeon fight and its film hold to).
+            const glm::vec3 dN = glm::normalize(glm::mat3(base) * f.held.along), dH = glm::normalize(glm::mat3(held) * f.held.along);
+            f.wristTurn = glm::degrees(std::acos(std::clamp(glm::dot(dN, dH), -1.0f, 1.0f)));
+        }
         // Down (knocked down, dead, getting up): the grip goes loose and the weapon lies on the floor
         // beside the body, pointing away from it (the 202b run: a sword stood on its point by the body).
         const bool down = c.state() == Combatant::State::Knockdown || c.state() == Combatant::State::Dead;
@@ -530,6 +552,7 @@ void ScriptCombat::follow(Fighter& f, float dt) {
         if (f.down > 0.0f) {
             const glm::vec3 hand(held * glm::vec4(f.held.handle, 1.0f));
             if (layHeldOnFloor(held, f.held, c.feet().y + f.radius, hand - c.feet(), f.down)) ++f.laid;
+            f.wristTurn = 0.0f;
         }
         models->setTransform(f.item, held);
     }
@@ -1153,6 +1176,7 @@ void ScriptCombat::bind(ScriptVM& vm, std::function<ModelModule*()> models) {
         setBool(L, "canAttack", c.canAttack());
         setBool(L, "canFeint", c.canFeint());
         setBool(L, "held", c.held());
+        setField(L, "wristTurn", f->wristTurn); // degrees the blade stands off the fist's line (0 while the weapon lies on the floor)
         setField(L, "weaponLifted", static_cast<float>(f->lifted)); // task 175b: frames the floor guard lifted its weapon
         setField(L, "weaponKeptOut", static_cast<float>(f->kept)); // task 175b: frames its blade was turned out of its own body
         setField(L, "hurtBoxes", static_cast<float>(c.hurtBoxes().size()));

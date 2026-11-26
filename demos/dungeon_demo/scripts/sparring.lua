@@ -148,6 +148,7 @@ local foeSide, foeGuard = "right", "right"
 local plan, planAt, planWait = nil, 0, 1.0
 local t0 = nil   -- when the fight began (kke.time)
 local bodyLoop = nil
+local guardOn = false -- the arms' own sword guard (UAL's Sword_Idle on the upper-body layer) is playing
 -- Task 175b (the 175 PC run: after a knockdown the partner sat on the floor for good): the fall
 -- plays while it is down; the moment combat has it up again (knockdownTime, about 2 s) it gets up
 -- with a clip (UAL 2's LayToIdle or KipUp; UAL 1 alone: a crouch) and only then walks again.
@@ -208,6 +209,7 @@ end
 
 local function playFoe(clipList, opts)
   if not body then return false end
+  guardOn = false
   local c = clipFor(clipList, opts and opts.mirror)
   if not c then return false end
   local speed = opts.rate or 1
@@ -219,6 +221,19 @@ local function playFoe(clipList, opts)
   end
   anim.play(body, c, { layer = opts.layer or 1, fade = opts.fade or 0.06, mode = "fromStart", loop = false, speed = speed })
   return true
+end
+
+-- Kees, b64 dungeon film: the partner's blade lay across its hip with its hand empty-looking. At rest it holds a guard: its arms play
+-- Sword_Idle (hand up in front, blade up) on the upper-body layer, between swings and until it is hit or down; the blade then follows
+-- the fist (combat.wield turns it only a wrist's worth).
+local function raiseFoeGuard(now)
+  if not body or foeDown or guardOn or now < upUntil then return end
+  local info = combat.info(foe)
+  if info and info.state ~= "idle" then return end
+  local c = clipFor({ "Sword_Idle" }, false)
+  if not c then return end
+  anim.play(body, c, { layer = 1, fade = 0.25, loop = true })
+  guardOn = true
 end
 
 local function begin()
@@ -403,6 +418,7 @@ local function partner(dt, now, pos, target)
     -- On the ground or getting up, its own clip plays (not the walk or the stance).
     local want = step ~= 0 and "Walk_Loop" or "Idle_Loop"
     if not foeDown and now >= upUntil and want ~= bodyLoop then anim.play(body, want, 0.2) bodyLoop = want end
+    raiseFoeGuard(now)
   end
   -- Your swing coming: guard toward where it lands (on its left when you swing from your right).
   if auto then
@@ -595,6 +611,7 @@ local function showHostsPartner(now)
     models.move(body, foePos, foeYaw)
     local want = bot.speed > 0.1 and "Walk_Loop" or "Idle_Loop"
     if not foeDown and now >= upUntil and want ~= bodyLoop then anim.play(body, want, 0.2) bodyLoop = want end
+    raiseFoeGuard(now)
   end
   if foeDown and bot.state == 0 then -- the host has it up again
     foeDown, bodyLoop = false, nil
@@ -757,6 +774,7 @@ end
 
 -- ------------------------------------------------------------------ every frame
 local downFor, myDownFor = 0, 0
+local wristBad = {} -- frames each fighter's blade stood too far off its hand (R11)
 local botAt = nil -- SPAR_BOT=1: the next swing
 local loopAt, round = nil, 1 -- SPAR=auto: when the next round starts once both scripts have run out
 hook.Add("Think", "sparring.frame", function(dt)
@@ -875,6 +893,15 @@ hook.Add("Think", "sparring.frame", function(dt)
     partner(dt, now, tpos, tid)
   end
   ring(pos)
+  -- R11 (Kees, b64 film): a hand on its sword never lets it go. A blade more than a wrist's turn (55 degrees, 3 degrees of give) off
+  -- the line of the hand it is in, for 4 frames, fails the run; the log says who and how far.
+  for _, who in ipairs({ { me, "you" }, { foe, "the partner" } }) do
+    local info = who[1] and combat.info(who[1])
+    if info and (info.wristTurn or 0) > 58 then
+      wristBad[who[2]] = (wristBad[who[2]] or 0) + 1
+      if wristBad[who[2]] == 4 then error(string.format("R11: %s's sword is %.0f degrees off its hand (a wrist turns 55)", who[2], info.wristTurn)) end
+    end
+  end
   -- (At most a tenth of a second: a load's long first frame is not a blow's length.)
   for _, e in ipairs(combat.step(math.min(dt, 0.1))) do
     e.far = e.attacker ~= me and e.target ~= me
