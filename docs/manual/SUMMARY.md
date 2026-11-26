@@ -126,6 +126,7 @@ The idea of one Markdown file for the contents comes from mdBook's SUMMARY.md (h
   - [Anime characters](../ANIME.md)
   - [Hair](../HAIR.md)
 - [Physics and destruction](../PHYSICS_BRIDGE.md)
+- [Shape fitting](../SHAPE_FIT.md)
   - [Materials: what things are made of](../MATERIALS.md)
   - [Breakable props](../BREAKABLES.md)
   - [Ragdolls](../RAGDOLLS.md)

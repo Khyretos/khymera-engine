@@ -38,6 +38,7 @@ add_executable(kke_tests
     test_wfc.cpp
     test_script_wfc.cpp
     test_voxels.cpp
+    test_shape_fit.cpp
     test_script_voxels.cpp
     test_terrain_stream.cpp
     test_impostor.cpp

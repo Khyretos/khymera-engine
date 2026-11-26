@@ -1,0 +1,162 @@
+// Fitting a few convex parts to a mesh (task 183, kke/ShapeFit.h): the primitive's distance, and what the fit makes of a box, a cylinder, a cone,
+// two boxes side by side and a mesh that is not closed.
+#include "kke/ShapeFit.h"
+
+#include <gtest/gtest.h>
+
+#include <cmath>
+
+using kke::shapefit::Collider;
+using kke::shapefit::Frustum;
+
+namespace {
+
+struct Mesh {
+    std::vector<glm::vec3> p;
+    std::vector<uint32_t> i;
+};
+
+// A closed box from lo to hi, outward faces.
+void addBox(Mesh& m, glm::vec3 lo, glm::vec3 hi) {
+    const uint32_t base = uint32_t(m.p.size());
+    for (int k = 0; k < 8; ++k) m.p.push_back({ (k & 1) ? hi.x : lo.x, (k & 2) ? hi.y : lo.y, (k & 4) ? hi.z : lo.z });
+    static const uint32_t f[12][3] = { { 0, 2, 1 }, { 1, 2, 3 }, { 4, 5, 6 }, { 5, 7, 6 }, { 0, 1, 4 }, { 1, 5, 4 },
+                                       { 2, 6, 3 }, { 3, 6, 7 }, { 0, 4, 2 }, { 2, 4, 6 }, { 1, 3, 5 }, { 3, 7, 5 } };
+    for (const auto& t : f)
+        for (uint32_t v : t) m.i.push_back(base + v);
+}
+
+// A closed cone or cylinder along z: radius r0 at z0, r1 at z1.
+Mesh lathe(float r0, float r1, float z0, float z1, int sides = 32) {
+    Mesh m;
+    for (int s = 0; s < sides; ++s) {
+        const float a = 6.2831853f * float(s) / float(sides);
+        m.p.push_back({ r0 * std::cos(a), r0 * std::sin(a), z0 });
+        m.p.push_back({ r1 * std::cos(a), r1 * std::sin(a), z1 });
+    }
+    const uint32_t c0 = uint32_t(m.p.size());
+    m.p.push_back({ 0, 0, z0 });
+    m.p.push_back({ 0, 0, z1 });
+    for (int s = 0; s < sides; ++s) {
+        const uint32_t a0 = uint32_t(2 * s), a1 = uint32_t(2 * s + 1), b0 = uint32_t(2 * ((s + 1) % sides)), b1 = uint32_t(2 * ((s + 1) % sides) + 1);
+        for (uint32_t v : { a0, b0, a1, a1, b0, b1 }) m.i.push_back(v);
+        for (uint32_t v : { c0, b0, a0 }) m.i.push_back(v);
+        for (uint32_t v : { c0 + 1, a1, b1 }) m.i.push_back(v);
+    }
+    return m;
+}
+
+TEST(ShapeFit, ThePrimitiveHasADistanceThatIsNegativeInsideAndExactOnABox) {
+    Frustum box;
+    box.half = glm::vec3(1.0f, 0.5f, 2.0f);
+    EXPECT_LT(box.sdf(glm::vec3(0.0f)), -0.49f);
+    EXPECT_NEAR(box.sdf(glm::vec3(3.0f, 0.0f, 0.0f)), 2.0f, 1e-4f) << "two metres off the x face";
+    EXPECT_NEAR(box.sdf(glm::vec3(1.0f, 0.5f, 2.0f)), 0.0f, 1e-4f) << "a corner is on the surface";
+    EXPECT_NEAR(box.sdf(glm::vec3(2.0f, 1.5f, 0.0f)), std::sqrt(2.0f), 1e-4f) << "off an edge: the straight distance";
+    Frustum ball;
+    ball.half = glm::vec3(1.0f);
+    ball.roundness = 1.0f;
+    EXPECT_NEAR(ball.sdf(glm::vec3(0.0f, 0.0f, 0.0f)), -1.0f, 1e-4f);
+    EXPECT_NEAR(ball.sdf(glm::vec3(2.0f, 0.0f, 0.0f)), 1.0f, 1e-4f) << "a cylinder: one metre off its side";
+    Frustum cone = ball;
+    cone.half = glm::vec3(1.0f, 1.0f, 1.0f);
+    cone.taper = 0.8f;
+    EXPECT_GT(cone.sdf(glm::vec3(0.8f, 0.0f, 0.9f)), 0.0f) << "the narrow end is outside the wide one's width";
+    EXPECT_LT(cone.sdf(glm::vec3(0.8f, 0.0f, -0.9f)), 0.0f);
+    Frustum grown = box;
+    grown.dilation = 0.25f;
+    EXPECT_NEAR(grown.sdf(glm::vec3(3.0f, 0.0f, 0.0f)), 1.75f, 1e-4f);
+    const Frustum turned = [&] {
+        Frustum f = box;
+        f.rotation = glm::angleAxis(1.5707963f, glm::vec3(0, 0, 1));
+        return f;
+    }();
+    EXPECT_NEAR(turned.sdf(glm::vec3(0.0f, 2.0f, 0.0f)), 1.0f, 1e-4f) << "turned a quarter: the 1 m half width is now along y";
+}
+
+TEST(ShapeFit, ABoxGivesOneBoxThatFitsIt) {
+    Mesh m;
+    addBox(m, { -1.0f, -0.5f, -2.0f }, { 1.0f, 0.5f, 2.0f });
+    const auto r = kke::shapefit::fit(m.p, m.i);
+    ASSERT_EQ(r.parts.size(), 1u);
+    EXPECT_GT(r.coverage, 0.93f);
+    EXPECT_LT(r.spill, 0.12f);
+    EXPECT_NEAR(r.solidVolume, 8.0f, 1.2f);
+    const Collider c = kke::shapefit::collider(r.parts[0]);
+    EXPECT_EQ(c.kind, Collider::Kind::Box);
+}
+
+TEST(ShapeFit, ACylinderGivesARoundPartAndAConeATaperedOne) {
+    {
+        const Mesh m = lathe(0.5f, 0.5f, -1.5f, 1.5f);
+        const auto r = kke::shapefit::fit(m.p, m.i);
+        ASSERT_GE(r.parts.size(), 1u);
+        EXPECT_GT(r.coverage, 0.9f);
+        EXPECT_LT(r.spill, 0.15f);
+        EXPECT_GT(r.parts[0].roundness, 0.5f) << "round, not square";
+        EXPECT_LT(std::abs(r.parts[0].taper), 0.25f);
+        const Collider c = kke::shapefit::collider(r.parts[0]);
+        EXPECT_TRUE(c.kind == Collider::Kind::Capsule || c.kind == Collider::Kind::Hull);
+    }
+    {
+        const Mesh m = lathe(0.8f, 0.2f, -1.5f, 1.5f);
+        const auto r = kke::shapefit::fit(m.p, m.i);
+        ASSERT_GE(r.parts.size(), 1u);
+        EXPECT_GT(r.coverage, 0.85f);
+        EXPECT_LT(r.spill, 0.2f);
+        float best = 0.0f;
+        for (const auto& p : r.parts) best = std::max(best, std::abs(p.taper));
+        EXPECT_GT(best, 0.3f) << "a part that narrows";
+        EXPECT_EQ(kke::shapefit::collider(r.parts[0]).kind, Collider::Kind::Hull);
+        EXPECT_FALSE(kke::shapefit::collider(r.parts[0]).hull.empty());
+    }
+}
+
+TEST(ShapeFit, TwoBoxesSideBySideAreMoreThanOnePart) {
+    Mesh m;
+    addBox(m, { -2.0f, -0.5f, -0.5f }, { 0.0f, 0.5f, 0.5f });
+    addBox(m, { 0.0f, -0.5f, -0.5f }, { 0.4f, 2.5f, 0.5f }); // a post rising from the end
+    kke::shapefit::Options o;
+    o.maxParts = 4;
+    const auto r = kke::shapefit::fit(m.p, m.i, o);
+    EXPECT_GE(r.parts.size(), 2u);
+    EXPECT_GT(r.coverage, 0.85f);
+    EXPECT_LT(r.spill, 0.25f);
+}
+
+TEST(ShapeFit, TheSameMeshGivesTheSamePartsEveryTime) {
+    Mesh m;
+    addBox(m, { -1.0f, -0.5f, -2.0f }, { 1.0f, 0.5f, 2.0f });
+    const auto a = kke::shapefit::fit(m.p, m.i);
+    const auto b = kke::shapefit::fit(m.p, m.i);
+    ASSERT_EQ(a.parts.size(), b.parts.size());
+    for (size_t k = 0; k < a.parts.size(); ++k) {
+        EXPECT_EQ(a.parts[k].centre, b.parts[k].centre);
+        EXPECT_EQ(a.parts[k].half, b.parts[k].half);
+    }
+}
+
+TEST(ShapeFit, AnOpenOrEmptyMeshGivesNoParts) {
+    EXPECT_TRUE(kke::shapefit::fit({}, {}).parts.empty());
+    Mesh m;
+    addBox(m, { -1, -1, -1 }, { 1, 1, 1 });
+    m.i.erase(m.i.begin() + 6, m.i.begin() + 12); // the +z face is gone: a ray up a column meets one surface, not two
+    const auto open = kke::shapefit::fit(m.p, m.i);
+    EXPECT_LT(open.coverage, 0.1f) << "columns through the hole have no inside";
+    Mesh bad;
+    bad.p = { { 0, 0, 0 } };
+    bad.i = { 0, 1, 2 };
+    EXPECT_TRUE(kke::shapefit::fit(bad.p, bad.i).parts.empty()) << "an index past the points";
+}
+
+TEST(ShapeFit, AVolumeIsCountedOnAFineGrid) {
+    Frustum box;
+    box.half = glm::vec3(1.0f, 0.5f, 2.0f);
+    EXPECT_NEAR(kke::shapefit::volume(box), 8.0f, 0.9f);
+    Frustum ball;
+    ball.half = glm::vec3(1.0f);
+    ball.roundness = 1.0f;
+    EXPECT_NEAR(kke::shapefit::volume(ball), 3.14159f * 2.0f, 0.5f) << "a cylinder 1 m across and 2 m long";
+}
+
+} // namespace
