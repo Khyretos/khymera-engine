@@ -1,0 +1,69 @@
+# The runs the coverage build plays after the unit tests (task 57, docs/COVERAGE.md "More scenes").
+#
+#   tools/coverage/report.py build-cov --scenes tools/coverage/scenes.txt --seconds 4
+#
+# One run a line: `program [VAR=value ...]`. Each plays --seconds of fixed 60 Hz frames headless
+# (lavapipe is enough), then quits by itself, so its counters are written. `seconds=N` on a line
+# overrides --seconds for that run. A program that is not built is skipped with a note.
+# Pick what runs different code: other games, other render settings, other scenes. Two runs that
+# only repeat each other cost time and add nothing.
+
+# --- Games and demos, as they start
+starter_game
+cookbook
+kke_demo
+sandbox
+rmlui_demo
+imgui_demo
+audio_demo
+procedural_demo
+particles_demo
+anim_demo
+wfc_demo
+worlds_demo
+flying_demo
+farm_demo
+ragdoll_demo
+unity_import_demo
+duel
+goblin_horde
+pet_companion
+platoon
+climb_race
+racing
+biomes
+rollback_fight
+kreative_destruction
+
+# --- Render settings: kke_demo under each hardware target and tier
+kke_demo KKE_TARGET=desktop
+kke_demo KKE_TARGET=steam-deck
+kke_demo KKE_TARGET=software-gpu
+kke_demo KKE_TARGET=android KKE_WINDOW=405x720 KKE_ORIENTATION=portrait
+kke_demo KKE_RENDERER=gl
+
+# --- Render passes one by one (each is off or on by default depending on the target)
+sandbox KKE_TARGET=desktop KKE_TAA=1 KKE_BLOOM=1 KKE_DOF=1 KKE_MOTION_BLUR=1
+sandbox KKE_TARGET=desktop KKE_SMAA=1 KKE_MSAA=4 KKE_OCCLUSION=1 KKE_GPU_OCCLUSION=1
+sandbox KKE_TARGET=desktop KKE_GI=1 KKE_PROBE_VISIBILITY=1 KKE_VOLUMETRIC_FOG=1 KKE_CLOUDS_FULL_RES=1
+sandbox KKE_TARGET=desktop KKE_UPSCALER=fsr1
+sandbox KKE_TARGET=desktop KKE_UPSCALER=fsr2
+sandbox KKE_TARGET=desktop KKE_UPSCALER=fsr3 KKE_FRAME_GENERATION=1
+sandbox KKE_TARGET=desktop KKE_VRS_MODE=both KKE_VRS_STRENGTH=1
+particles_demo KKE_TARGET=desktop KKE_RAY_SELFTEST=1
+
+# --- Destruction: each tool breaking things on its own
+destruction_demo KKE_DESTRUCT_AUTOFIRE=20 KKE_DESTRUCT_TOOL=2
+destruction_demo KKE_DESTRUCT_AUTOFIRE=20 KKE_DESTRUCT_TOOL=5
+destruction_demo KKE_DESTRUCT_AUTOFIRE=20 KKE_DESTRUCT_TOOL=6 KKE_DESTRUCT_DETONATE=120
+destruction_demo KKE_DESTRUCT_AUTOFIRE=20 KKE_DESTRUCT_TOOL=8
+destruction_demo KKE_DESTRUCT_AUTOFIRE=20 KKE_DESTRUCT_TOOL=3
+
+# --- Crowd and town: each camera
+
+# --- Dungeon
+dungeon_demo
+dungeon_demo KKE_TARGET=desktop
+
+# Left out because they do not finish in time under software Vulkan at -O0 (no counters get written when a run is killed):
+# walk_demo, cloth_demo, water_demo, voxel_demo, character_creator, chaos_buddies, crowd_demo (5 cameras). Try them on a real GPU.

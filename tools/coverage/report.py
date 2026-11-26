@@ -15,6 +15,7 @@ then:
     tools/coverage/report.py build-cov --html out/     # and an HTML report per file
     tools/coverage/report.py build-cov --demo kke_demo --demo racing   # also plays games (needs a display)
     tools/coverage/report.py build-cov --recipes       # and every cookbook recipe in the starter game
+    tools/coverage/report.py build-cov --scenes tools/coverage/scenes.txt   # and every run listed there (task 57)
     tools/coverage/report.py build-cov --no-run        # report the .profraw files already there
 
 Writes <build>/coverage/totals.txt (with the logic, gpu and modules parts),
@@ -87,15 +88,39 @@ def run_tests(bindir, profdir, gtest_filter):
     return exe, r.returncode
 
 
-def run_demo(bindir, profdir, demo, seconds):
+def read_scenes(path):
+    """The runs in a scenes file: (program, {VAR: value}, seconds or None). One run a line, `program [VAR=value ...]`;
+    `seconds=N` is not a variable but how long that run plays; `#` starts a comment."""
+    runs = []
+    with open(path, encoding="utf-8") as f:
+        for n, line in enumerate(f, 1):
+            line = line.split("#", 1)[0].strip()
+            if not line:
+                continue
+            words = line.split()
+            env, seconds = {}, None
+            for w in words[1:]:
+                if "=" not in w:
+                    sys.exit(f"{path}:{n}: '{w}' is not VAR=value")
+                k, v = w.split("=", 1)
+                if k == "seconds":
+                    seconds = int(v)
+                else:
+                    env[k] = v
+            runs.append((words[0], env, seconds))
+    return runs
+
+
+def run_demo(bindir, profdir, demo, seconds, extra_env=None, tag=""):
     """Runs a game for `seconds` of fixed 60 Hz frames. It must quit by itself: a profile is only
     written when the process exits normally, never when it is killed."""
     exe = program(bindir, demo)
     env = dict(os.environ)
-    env["LLVM_PROFILE_FILE"] = os.path.join(profdir, f"{demo}-%p-%m.profraw")
+    env["LLVM_PROFILE_FILE"] = os.path.join(profdir, f"{demo}{tag}-%p-%m.profraw")
     env.update({"KKE_MAIN_MENU": "0", "KKE_SKIP_INTRO": "1", "KKE_FIXED_DT": "60",
                 "KKE_QUIT_AT_FRAME": str(seconds * 60)})
-    print(f"running {demo} for {seconds * 60} frames", flush=True)
+    env.update(extra_env or {})
+    print(f"running {demo} {' '.join(f'{k}={v}' for k, v in (extra_env or {}).items())} for {seconds * 60} frames", flush=True)
     p = subprocess.Popen([exe], cwd=bindir, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     try:
         p.wait(timeout=seconds * 10 + 60)  # -O0 coverage builds are slow
@@ -129,6 +154,7 @@ def main():
     ap.add_argument("--demo", action="append", default=[], help="also run this game headless (repeatable)")
     ap.add_argument("--seconds", type=int, default=12, help="how long each --demo game plays")
     ap.add_argument("--recipes", action="store_true", help="also run every cookbook recipe in the starter game")
+    ap.add_argument("--scenes", help="also run every program listed in this file (tools/coverage/scenes.txt), each with its own settings")
     ap.add_argument("--filter", help="gtest filter for kke_tests")
     ap.add_argument("--no-run", action="store_true")
     a = ap.parse_args()
@@ -150,6 +176,13 @@ def main():
             objects.append(run_demo(bindir, profdir, d, a.seconds))
         if a.recipes:
             objects += run_recipes(bindir, profdir)
+        for n, (demo, env, secs) in enumerate(read_scenes(a.scenes) if a.scenes else []):
+            if not os.path.isfile(program(bindir, demo)):
+                print(f"scene {demo}: not built, skipped", file=sys.stderr)
+                continue
+            exe = run_demo(bindir, profdir, demo, secs or a.seconds, env, tag=f"-scene{n}")
+            if exe not in objects:
+                objects.append(exe)
     else:
         objects += [program(bindir, d) for d in a.demo]
     # The engine is a shared library: its counters live in libkke_engine.so.

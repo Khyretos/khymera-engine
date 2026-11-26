@@ -25,6 +25,9 @@ first (cmake --build build --target my_game). With no DISPLAY (or with
 (software Vulkan, lavapipe, is enough; without lavapipe the real GPU
 draws into Xvfb). The first line says which mode and Vulkan device ran.
 Keys go through xdotool, or python-xlib when xdotool isn't installed.
+On a desktop with Wayland (WAYLAND_DISPLAY names a socket that exists) the game runs on Wayland (an X11 run died on the PC after about 40
+shots with "XIO: fatal IO error 11"; Wayland did not); --keys and --shot read the screen through X, so they keep X11. Set
+SDL_VIDEODRIVER=x11 or =wayland to choose yourself.
 """
 
 import argparse
@@ -62,6 +65,25 @@ def start_display(headless):
     return xvfb
 
 
+def wayland_available():
+    """A Wayland compositor this session can reach: WAYLAND_DISPLAY names a socket that exists."""
+    name = os.environ.get("WAYLAND_DISPLAY")
+    if not name:
+        return False
+    path = pathlib.Path(name) if os.path.isabs(name) else pathlib.Path(os.environ.get("XDG_RUNTIME_DIR", "")) / name
+    return path.is_socket()
+
+
+def pick_video_driver(headless, needs_x):
+    """SDL's video driver for a run: Wayland when the desktop has it, else X11 (task: an X11 game died after about 40
+    shots with "XIO: fatal IO error 11" on the PC; Wayland did not). X11 stays for Xvfb runs, and when --keys or --shot
+    are asked for: those press keys and read the screen through X (xdotool, python-xlib), which cannot see a Wayland window.
+    SDL_VIDEODRIVER in the environment always wins."""
+    if headless or needs_x:
+        return "x11"
+    return "wayland" if wayland_available() else "x11"
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("game", nargs="?", default="starter_game", help="the game's target name (default starter_game)")
@@ -97,9 +119,12 @@ def main():
 
     xvfb = start_display(args.headless)
     mode = xdisplay.headless_note() if xvfb else f"desktop window on {os.environ['DISPLAY']} (real GPU)"
+    if not xvfb and os.environ.get("SDL_VIDEODRIVER") is None and pick_video_driver(False, bool(args.keys or args.shot)) == "wayland":
+        mode = f"desktop window on Wayland ({os.environ['WAYLAND_DISPLAY']}; real GPU)"
     # Full speed and pads heard without the focus: the desktop's owner may be
     # using another window while it runs (the game's background cap is for players).
-    env = dict(os.environ, KKE_SKIP_INTRO="1", KKE_FULL_SPEED_IN_BACKGROUND="1", SDL_VIDEODRIVER=os.environ.get("SDL_VIDEODRIVER", "x11"))
+    driver = os.environ.get("SDL_VIDEODRIVER") or pick_video_driver(bool(xvfb), bool(args.keys or args.shot))
+    env = dict(os.environ, KKE_SKIP_INTRO="1", KKE_FULL_SPEED_IN_BACKGROUND="1", SDL_VIDEODRIVER=driver)
     if xvfb:
         env.update(xdisplay.headless_env())
     if args.pad:

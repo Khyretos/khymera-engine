@@ -26,7 +26,7 @@ Every check the engine runs on its own code, what each one catches, and where it
 | Build warnings | 0 (clang 18 with `-Werror` in the cloud; soucouyant builds with its own compiler too) |
 | Unit tests | 2,315 of 2,340 pass, 24 skipped (art packs not in the repository, PostgreSQL); 1 fails under clang -O0 only (`MpmWater.AnIceCubeKeepsItsShape`, a tolerance). Run them from `build/bin` or the repository root: a few tests read `assets/` from the working folder. |
 | Coverage, unit tests only | logic 90.3%, all 62.8% |
-| Coverage, with a starter game run and the 36 cookbook recipes | logic 90.9%, GPU 42.7%, game modules 39.4%, all **74.5%** |
+| Coverage: unit tests (without the slowest suites) plus 45 headless game and render-mode runs (`tools/coverage/scenes.txt`) | logic 88.6%, GPU 66.5%, game modules 21.2%, lines **66.5%** (measured 2026-11-26) |
 | clang-tidy | **0** in all 804 engine, game, tool, test and benchmark files, with every finding an error. A few checks are off, each with a reason ("Checks that are off"). No `NOLINT` anywhere. |
 | Strict warnings | **0** in all 819 files (it was 94). |
 | GL tier | all 29 built demos start with `KKE_RENDERER=gl` |

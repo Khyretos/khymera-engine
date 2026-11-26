@@ -468,16 +468,19 @@ jobs:
       - name: Run unit tests (coverage)
         run: ./build-coverage/bin/tests/kke_tests
 
-      - name: Run headless demo (coverage) — exercises Vulkan/GPU code paths
+      - name: The scene list names real programs and settings (task 57)
+        run: python3 -W error tools/coverage/test_scenes.py
+
+      - name: Play the coverage scenes headless — other games, render settings, destruction, crowd, dungeon (task 57)
         run: |
           pkill Xvfb || true
           sleep 1
           Xvfb :99 -screen 0 1280x720x24 &
           sleep 2
-          cd build-coverage/bin
-          rm -f runtime/imgui.ini
-          DISPLAY=:99 SDL_VIDEODRIVER=x11 timeout 8 ./games/kke_demo > run.log 2>&1 || true
-          cat run.log
+          rm -f build-coverage/bin/runtime/imgui.ini
+          # Each run quits by itself after a few seconds of frames, so its counters are written. A run that
+          # crashes is listed, but does not stop the report: the smoke tests above are what fail on a crash.
+          DISPLAY=:99 SDL_VIDEODRIVER=x11 python3 tools/coverage/run_scenes.py build-coverage --seconds 4 || true
 
       - name: Generate coverage report
         run: |

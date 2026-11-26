@@ -11,6 +11,7 @@ cmake -B build-cov -G Ninja -DCMAKE_BUILD_TYPE=Debug \
 cmake --build build-cov                        # all targets: the GL tests need the shaders
 tools/coverage/report.py build-cov             # runs kke_tests, prints the totals
 tools/coverage/report.py build-cov --html cov/ # and a page per file, every line counted
+tools/coverage/report.py build-cov --scenes tools/coverage/scenes.txt   # every game, demo and render mode in the list
 tools/coverage/report.py build-cov --demo kke_demo --seconds 20   # also a game, headless (needs a display)
 tools/coverage/report.py build-cov --no-run    # report what earlier runs left
 ```
@@ -99,3 +100,20 @@ The recipes add little on top of the first game run, because they all play in th
 ## Servers
 
 Two store backends need a server to test: Valkey (`KKE_TEST_VALKEY=valkey://host:port`) and PostgreSQL (`KKE_TEST_POSTGRES=postgresql://...`). Without the variable those tests are skipped, not failed. A throwaway local Valkey or Redis server is enough: `redis-server --bind 127.0.0.1 --port <port> --save ""`.
+
+## More scenes (2026-11-26)
+
+`tools/coverage/scenes.txt` lists the runs: each game and demo as it starts, `kke_demo` under five targets and tiers, render-pass switches, five destruction tool runs and the dungeon. `tools/coverage/run_scenes.py BUILD --jobs 3` plays them (it also works with the gcov build in CI); `report.py --scenes FILE` does the same for the llvm build.
+
+Measured on the llvm coverage build, software Vulkan (lavapipe), unit tests without Cloth, Demolition, Wildlife, Voxels and BodyMeasure suites, plus the scenes at 2 seconds each:
+
+| Part | Unit tests only | With scenes |
+| --- | --- | --- |
+| GPU | 11.8% of 23873 lines | 66.5% of 23863 |
+| Game modules | 2.5% of 75274 lines | 21.2% of 75274 |
+| Logic | 86.4% of 154650 lines | 88.6% of 154574 |
+| All lines | 54.5% | 66.5% |
+
+These are not comparable with the older 74.5% figure: the parts are counted differently now (far more files), and the slow unit suites were skipped here, so logic reads lower than before. Game modules stay low because most of their code is Lua binding paths that need scripted play, not just starting up.
+
+Seven programs do not finish in time under software Vulkan at -O0 and are left out (listed at the end of the scenes file): walk_demo, cloth_demo, water_demo, voxel_demo, character_creator, chaos_buddies and crowd_demo. A killed run writes no counters. They should run on a real GPU.
