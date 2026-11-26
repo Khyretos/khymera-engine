@@ -230,6 +230,13 @@ void PlayerBody::verifyFrame(const kke::Locomotion& loco, const kke::Pose& pose,
             m_socketed[0] = m_socketed[1] = false;
         }
         f.heldBy = -1; // both hands hold it
+        // KKE_SWING_LOG=1: also the drawn wrists (world), to set beside the swing's targets (B23: a lag here is a twitch).
+        static const bool drawnLog = std::getenv("KKE_SWING_LOG") != nullptr;
+        if (drawnLog && m_handBone[0] >= 0 && m_handBone[1] >= 0) {
+            const std::vector<glm::mat4> drawnM = kke::poseToModel(m_rig, pose);
+            const glm::vec3 wl(toWorld * drawnM[static_cast<size_t>(m_handBone[0])][3]), wr(toWorld * drawnM[static_cast<size_t>(m_handBone[1])][3]);
+            kke::log::get("Player")->info("drawn t {:.3f} wristL ({:.3f},{:.3f},{:.3f}) wristR ({:.3f},{:.3f},{:.3f})", m_twoHand.t, wl.x, wl.y, wl.z, wr.x, wr.y, wr.z);
+        }
     } else if (m_heldCapsule && m_held->model && m_handBone[m_holdSide == 0 ? 0 : 1] >= 0) {
         const glm::mat4 hand = toWorld * kke::poseToModel(m_rig, pose)[static_cast<size_t>(m_handBone[m_holdSide == 0 ? 0 : 1])];
         f.held.push_back({ glm::vec3(hand * glm::vec4(m_heldCapsule->a, 1.0f)), glm::vec3(hand * glm::vec4(m_heldCapsule->b, 1.0f)), m_heldCapsule->radius });
@@ -246,7 +253,13 @@ void PlayerBody::verifyFrame(const kke::Locomotion& loco, const kke::Pose& pose,
     m_verify->limits() = *m_verifyLimits;
     if (twoHanded && m_twoHand.active()) {
         float speed = 0.0f, accel = 0.0f;
-        m_twoHand.plannedMotion(m_twoHand.t, 3.0f / 60.0f, 0.25f, speed, accel);
+        // The twitch check judges the frame `window` frames back, against its own path smoothed over `window`
+        // frames each side (TwitchMeter::Limits::smoothed), so the plan is read round that frame and as wide as that
+        // path. (B23: centred on now, the head stopping dead on the wall at the hit was judged 4 frames later
+        // against the gentle recoil's plan, and failed every swing at a wall at 135 m/s^2.)
+        const kke::TwitchMeter::Limits& tw = m_verify->limits().twitch;
+        const float back = tw.smoothed ? float(tw.window) / 60.0f : 0.0f;
+        m_twoHand.plannedMotion(m_twoHand.t - back, 3.0f / 60.0f + 2.0f * back, 0.25f, speed, accel);
         kke::MotionVerifier::Limits& lim = m_verify->limits();
         lim.twitch.speed = std::max(lim.twitch.speed, speed * 1.25f);
         lim.twitch.accel = std::max(lim.twitch.accel, accel * 1.25f);
