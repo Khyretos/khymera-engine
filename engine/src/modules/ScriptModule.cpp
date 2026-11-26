@@ -2335,12 +2335,24 @@ void ScriptModule::update(const UpdateContext& ctx) {
         // Each bucket only when it changed (see m_pieces): the triangles are a soup, the indices just count up.
         slowFrame.mark("body mesh");
         static std::vector<ScriptBreakables::BucketChange> changed;
-        if (m_rigidBreakables->meshBuckets(changed)) m_pieces.clear();
+        // A bucket's renderer may still be drawn by a frame in flight: its buffers go once no frame reads them
+        // (Application::retire). Freed here, under the GPU, they were b66's 10 vkDestroyBuffer "in use" errors
+        // (dungeon spar, ScriptModule::update -> ~DynamicMeshRenderer).
+        auto retirePiece = [this](PieceBucket& b) {
+            if (b.mesh) m_app->retire(std::move(b.mesh));
+        };
+        if (m_rigidBreakables->meshBuckets(changed)) {
+            for (auto& [key, b] : m_pieces) retirePiece(b);
+            m_pieces.clear();
+        }
         slowFrame.mark("breakable pieces moved into place");
         static std::vector<uint32_t> count, idxs;
         for (const ScriptBreakables::BucketChange& c : changed) {
             if (!c.verts || c.verts->empty()) {
-                m_pieces.erase(c.key);
+                if (auto it = m_pieces.find(c.key); it != m_pieces.end()) {
+                    retirePiece(it->second);
+                    m_pieces.erase(it);
+                }
                 continue;
             }
             const std::vector<Vertex>& list = *c.verts;
