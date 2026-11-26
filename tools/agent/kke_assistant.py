@@ -613,6 +613,12 @@ def api_index():
     return _API
 
 
+def hook_names():
+    """The events hook.Add takes, from docs/api/lua/_hooks.yaml."""
+    f = ROOT / "docs" / "api" / "lua" / "_hooks.yaml"
+    return set(re.findall(r"^- name:\s*(\w+)", f.read_text(encoding="utf-8", errors="replace"), re.M)) if f.is_file() else set()
+
+
 def api_problems(lua, project=None):
     """Calls like audio.PlayTone( in `lua` that the API reference does not know (with the nearest real names), and calls that exist only in
     another game's own code (player.speedScale is Chaos Buddies'). A model that guesses names is told at once, not after a failed run."""
@@ -620,6 +626,13 @@ def api_problems(lua, project=None):
     lua = re.sub(r"--[^\n]*", "", lua)  # a call named in a comment is not a call
     api, out = api_index(), []
     own = pathlib.Path(project).name if project else ""
+    hooks = hook_names()
+    own_events = set(re.findall(r"hook\.Run\(\s*[\"']([^\"']+)[\"']", lua))  # a script may fire its own event
+    for name in dict.fromkeys(re.findall(r"hook\.Add\(\s*[\"']([^\"']+)[\"']", lua)):
+        if hooks and name not in hooks and name not in own_events:
+            out.append({"call": f'hook.Add("{name}")', "problem": f'there is no engine event "{name}" (unless a script fires it with hook.Run): it never runs. To notice the player reaching something, use a '
+                                                                   '"Think" hook and compare distances every frame',
+                        "did_you_mean": difflib.get_close_matches(name, sorted(hooks), n=4, cutoff=0.3) or ["Init", "Think", "Tick", "Contact"]})
     for ns, fn in sorted(set(re.findall(r"\b([a-z]\w*)\.(\w+)\s*[({\"]", lua))):
         if ns not in api:
             continue
@@ -649,6 +662,14 @@ def still_broken(project, written):
             bad = api_problems(p.read_text(encoding="utf-8", errors="replace"), project)
             if bad:
                 out.append(f"{pathlib.Path(path).name} still calls " + ", ".join(b["call"] for b in bad[:3]))
+                continue
+            try:
+                r = kke_agent.call("check", what=str(p))
+            except (Fail, kke_agent.Fail):
+                continue
+            if r.get("ok") is False:
+                d = (r.get("diagnostics") or [{}])[0]
+                out.append(f"{pathlib.Path(path).name} fails the Lua checker (line {d.get('line')}: {d.get('message')})")
     return out
 
 
@@ -970,6 +991,12 @@ def turn(cfg, model, said, project, live_port, steps=24, answer=None):
         wrote = False
         written, insisted = set(), False
         for n_step in range(steps):
+            if n_step == steps - 3 and written and not insisted:
+                left = still_broken(project, written)
+                if left:
+                    insisted = True
+                    history.append({"role": "user", "content": "Three steps left. " + "; ".join(left) + ". It will fail in this game: fix it now, or take it out, "
+                                                               "then answer."})
             if n_step == 6 and not wrote:
                 history.append({"role": "user", "content": "You have looked enough. If I asked for a change, make it now: `write` a new file in the "
                                                            "project's scripts/ folder, or `edit` one. If I only asked a question, answer it."})
@@ -990,7 +1017,7 @@ def turn(cfg, model, said, project, live_port, steps=24, answer=None):
                 if left:
                     # About to say "done" with a call in its file that will fail (run 6: a speed edit left player.speedScale in game.lua): once, back to work.
                     insisted = True
-                    history.append({"role": "user", "content": "Before you answer: " + "; ".join(left) + " It will fail in this game. Fix the file now "
+                    history.append({"role": "user", "content": "Before you answer: " + "; ".join(left) + ". It will fail in this game. Fix the file now "
                                                                "(or take the call out), then tell me plainly what works and what does not."})
                     continue
                 emit("reply", text=said_back or "The model gave no answer. Try again, or pick another model in the panel.")
@@ -1017,6 +1044,10 @@ def turn(cfg, model, said, project, live_port, steps=24, answer=None):
                             if problem.get("api_problems"):
                                 result["fix_first"] = ("This file calls something that does not work here (see lua_check.api_problems). Fix it in your NEXT edit: "
                                                        "replace the call with a real one (did_you_mean), or take it out and tell the person why.")
+                            elif problem.get("ok") is False:
+                                result["fix_first"] = ("The Lua checker found errors (lua_check.diagnostics, with line and column). Fix them in your NEXT edit, "
+                                                       "before you run the game. 'accessing undefined variable X' usually means X was made with `local` inside "
+                                                       "another function: make it a local at the top of the file instead.")
                         written.add(str(own_paths(project, args).get("path") or args.get("file") or ""))
                 except (Fail, kke_agent.Fail) as e:
                     result, ok = {"ok": False, "error": str(e)}, False

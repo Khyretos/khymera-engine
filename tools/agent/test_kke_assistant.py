@@ -564,3 +564,26 @@ class InsistOnce(unittest.TestCase):
             self.assertIn("a.lua still calls player.speedScale", seen[2])
             events = [json.loads(x) for x in buf.getvalue().splitlines() if x.startswith("{")]
             self.assertIn("Chaos Buddies", [e for e in events if e["type"] == "reply"][-1]["text"])
+
+
+class HooksAndCheckerGate(unittest.TestCase):
+    def test_a_made_up_event_name_is_flagged_with_the_real_ones(self):
+        got = kke_assistant.api_problems('hook.Add("playerPickUp", "x", function() end)\nhook.Add("Think", "y", function() end)\nhook.Add(\'Tick\', "z", f)')
+        self.assertEqual([g["call"] for g in got], ["hook.Add(\"playerPickUp\")"])
+        self.assertEqual(kke_assistant.api_problems("hook.Run(\"Mine\")\nhook.Add(\"Mine\", \"x\", f)"), [])
+        self.assertIn("Think", got[0]["problem"])
+        self.assertTrue(got[0]["did_you_mean"])
+
+    def test_checker_errors_left_in_a_file_are_named_before_the_answer(self):
+        import tempfile
+        with tempfile.TemporaryDirectory(dir=kke_assistant.ROOT / "tools" / "agent") as tmp:
+            f = pathlib.Path(tmp) / "e.lua"
+            f.write_text("print(1)\n")
+            rel = f.relative_to(kke_assistant.ROOT).as_posix()
+            real = kke_assistant.kke_agent.call
+            kke_assistant.kke_agent.call = lambda op, **k: {"ok": False, "diagnostics": [{"line": 25, "message": "accessing undefined variable 'enemy'"}]}
+            try:
+                got = kke_assistant.still_broken(tmp, {rel})
+            finally:
+                kke_assistant.kke_agent.call = real
+            self.assertEqual(got, ["e.lua fails the Lua checker (line 25: accessing undefined variable 'enemy')"])
