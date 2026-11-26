@@ -532,3 +532,21 @@ Written from the code (`engine/src/modules/ScriptModule.cpp` physics.box, `engin
   A second graph using the same text name should hit the same message **[theory]**.
 - **Needed:** the node library forgets a graph's documents (and its other kept things) when the graph is unloaded, with a test that saves a graph with text twice while it runs.
 - **Fixed in build 61** (commit "G97: screen text and buttons survive a save while the game runs": new `ui.valid(doc)`, test in `tests/test_node_walk.cpp`) **[theory]** here: not yet tried by a lesson run.
+
+## G98: a script made with Add component > Script does not show in the file list until something else refreshes it [proven 2026-11-26, batch 59 lesson run pictures; the cause read in source]
+- **Step:** lessons 0e and 0f: open a script you made with **Add component** > **Script** from the **Code** view's file list.
+- **Actual:** the new file is missing from the list (it shows after another change, such as **+ Add**, or the refresh button); the script's tab at the top of the Code view is open. In `EditorAddUi.cpp` the **Script** component writes the file without
+  `++m_projectFilesSerial`, which is what makes the list read the folder again.
+- **Needed:** the list refreshes when the component writes the file.
+
+## G99: removing the Script part does not stop the script from running [theory: source read, 2026-11-26]
+- **Step:** lesson 0f without code: turn Lesson 0d's scripted cube into a cube with **Player control**.
+- **Expected:** after the bin button beside **Script**, the cube no longer does what `scripts/cube.lua` says.
+- **Read in `ScriptPrefabBodies.cpp`:** `prefab.behaviour(name, ...)` binds to the prefab's name, and every file in `scripts/` runs, so the file keeps working for every copy of that prefab with or without the part.
+  The lesson therefore deletes the cube and adds a new one.
+- **Needed:** a behaviour runs only while its prefab has the **Script** part, or removing the part says that the file keeps running and offers to stop it.
+
+## G100: the Code view's file list has no Delete [theory: source read, 2026-11-26]
+- **Step:** lesson 0f without code: get rid of a script that is no longer wanted.
+- **Read in `EditorFilesUi.cpp`:** a file's right-click menu has **Open Script**, **Copy Path**, **New Script...** and others, but no **Delete** (or move to trash); the file has to be removed in the computer's file manager.
+- **Needed:** **Delete** (to the trash, with an undo or a question first) in the file's menu.

@@ -1,31 +1,65 @@
 # Lesson 0f: an enemy that chases you
 
-**Needs build 58 or newer** (the first with `physics.setPosition`). **[theory]** for every click: nobody has followed these steps with the mouse yet. A step becomes **[proven]** only after a mouse-driven run did it and its pictures were looked at.
+**Needs build 59 or newer** for the part without code (the **Chase** part and **Only the player**); the script part works from build 58 (`physics.setPosition`). **[theory]** for every click: nobody has followed these steps yet. A step becomes **[proven]** only after a test clicked it in the editor and its pictures were looked at.
 
-You start where [Lesson 0e](lesson-0e-goal-and-score.md) ended: your cube, five coins, a counter and a goal. You add a red ball that rolls after you. If it touches you, your cube goes back to the start, the ball goes home and the coins come back. Time: about 30 minutes.
+You start where [Lesson 0e](lesson-0e-goal-and-score.md) ended: your cube, five coins, a counter and a goal. You add a red ball that rolls after you: first without code, then the same with a script that also sends you back to the start when the ball touches you. Time: about 30 minutes.
 
 ## What the words mean
 
 | Word | Plain meaning |
 |---|---|
 | **Chase** | Moving towards something again and again, wherever it is now. |
+| **Player** | The thing you steer: a cube with **Player control**, or a game's character. |
 | **Teleport** | Put a thing somewhere else at once, without moving through the places in between. |
 | **Distance** | How far apart two things are, in metres. |
 | **Normalized** | The same direction with a length of 1: "which way", without "how far". |
 
-## What works without code, and what does not
+## Without code (build 59 and newer)
 
-The ball itself, its colour and its physics are all clicks. In build 58, no part you can add makes a thing chase another one (gap G96), so this lesson does the chasing with a short script.
+The **Chase** part walks the ball towards the player, so first your cube has to be a **player**.
 
-**Build 59 and newer** also has a **Chase** part (**Add component** > **Chase**, with a **Target** and a **Speed**), which walks one thing towards another without code, and an **Only the player** tick on a trigger area **[theory]**: read in the editor's guide, not tried, and this lesson does not use them yet. What happens when you are caught would still need a script.
+### Make your cube a player
 
-## Make the enemy (no code)
+If your cube already has **Player control** (the "Without code" part of [Lesson 0d](lesson-0d-make-the-cube-a-player.md)), go to step 3. A cube with Lesson 0d's script is replaced by a new one. Taking its **Script** part off is not enough: the file keeps running for that cube (gap G99 **[theory]**), and the editor has no **Delete** for files (gap G100). With the old cube gone, the script stays in the project but has no cube to move.
 
-1. **+** > **Sphere**. In **Placement**, type `-4`, `0`, `2` into the three **Position** boxes, and `0.8` into each of the three **Scale** boxes. Click the **Tint** box and pick a red.
-2. Click **Add component** and choose **Rigid body**. **Type** says **Dynamic**. Under **Collider**, **Shape** must say **Sphere**: pick it if it says **Box**.
-3. Click **Add component** again and choose **Script**. The editor makes the ball's own script and opens it. Its name is the ball's name, for example `scripts/sphere2.lua`. It holds the frame with `start`, `update` and `entered`.
+1. In the **Scene** view click **Cube** in the Scene list and press **Delete**.
+2. **+** > **Cube**. In **Placement**, type `0`, `0`, `0` into the three **Position** boxes. Click **Add component** and choose **Player control**, then **Add component** again and choose **Follow camera**.
 
-## The cube says where it is
+### Coins and the goal are for the player only
+
+3. Click a coin (**Sphere**) in the Scene list. Under **Trigger area**, tick **Only the player**. All five coins are copies, so all five change.
+4. Click the goal (**Cylinder**) and tick **Only the player** there too.
+
+### The red ball
+
+5. **+** > **Sphere**. Type `4.8`, `0`, `-2` into the three **Position** boxes (behind the coins) and `0.8` into each of the three **Scale** boxes. Click the **Tint** box and pick a red.
+6. Click **Add component** and choose **Chase**. **Target** says **The player**. Type `1.6` into **Speed** (your cube walks at 4, so you can get away) and `0` into **Stop distance** (it rolls right into you). The part gives the ball a **Rigid body** and a **Collider** by itself.
+7. Save with **Ctrl+S**, then press **Play** (**F5**). If the game's title menu shows, choose **Play** on it (or press **Enter**). The red ball rolls towards you; the arrows or **W A S D** walk you away, **Space** jumps. Only you collect coins. **F2** brings the editor back.
+
+When the ball reaches you it pushes you and keeps coming. Sending you back to the start, and bringing the coins back, needs the script below.
+
+### Make a mistake on purpose, and fix it (without code)
+
+The most common mistake is to forget **Only the player**.
+
+1. Click a coin, untick **Only the player**, save and press **Play**. Stand still: the ball rolls through the coins on its way and **the counter goes up by itself**, because a coin counts anything that moves into it.
+2. Press **F2**, tick **Only the player** again, save and press **Play**: the counter stays at **0** until you fetch a coin.
+
+## Want to see how it works? The same thing as a script
+
+A script can do what **Chase** does, and more: here the ball also sends you home. **First take the clicks back**, so that two things do not push at once:
+
+- Click the red ball and take **Chase** off (the bin button at the right of the word **Chase**). Type `-4`, `0`, `2` into its **Position** boxes.
+- Click a coin and **untick** **Only the player**; do the same on the goal. In this part your cube is not a "player", so with the tick nothing would count.
+- If you made a new player cube above: click it and press **Delete**, then in the file list open **prefabs**, right-click **cube.prefab.json** and choose **Place in Scene** (your Lesson 0d cube, with its script). Type `0`, `0`, `0` into its **Position** boxes.
+
+### The red ball
+
+1. Click the red ball in the **Scene** list.
+2. It needs a **Rigid body** with **Type** **Dynamic** and, under **Collider**, **Shape** **Sphere** (**Chase** may have left both; pick **Sphere** if it says **Box**; with no **Rigid body**, add it with **Add component**).
+3. Click **Add component** and choose **Script**. The editor makes the ball's own script and opens it. Its name is the ball's name, for example `scripts/sphere2.lua`. It holds the frame with `start`, `update` and `entered`. (The new file may not show in the file list yet, gap G98: its tab at the top of the Code view is open.)
+
+### The cube says where it is
 
 4. In the **Code** view open `scripts/cube.lua`. Click at the **end of the line** `local here = physics.position(body)`, press **Enter** and type:
 
@@ -45,7 +79,7 @@ end)
 
 Save with **Ctrl+S**.
 
-## The enemy's script
+### The enemy's script
 
 6. Open the ball's script again. Click at the **end of the second line** (the line that starts `-- copy is`), press **Enter** and type:
 
@@ -73,7 +107,7 @@ hook.Add("PlayerAt", "enemy", function(where) target = where end)
         end
 ```
 
-## Coins and the goal are for you only
+### Coins and the goal are for you only
 
 Until now a coin counted **anything** that moved into it. Your enemy rolls, so it would collect your coins. Teach the coins and the goal to notice only the cube.
 
@@ -112,7 +146,7 @@ hook.Add("PlayerAt", "goal", function(where, body) player = body end)
         end
 ```
 
-## Caught: the round starts again
+### Caught: the round starts again
 
 12. Open `scripts/main.lua`. Click at the end of the **last line**, press **Enter** twice, type this, and save with **Ctrl+S**:
 
@@ -137,7 +171,7 @@ hook.Add("CoinTaken", "after caught", function() ui.text(hud, "win", "") end)
 ![The check run: Caught! The cube is back in the middle, the ball home, all coins back](lessons-media/lesson0f-caught.jpg)
 *The check run: Caught! The cube is back in the middle, the ball home, all coins back*
 
-## Line by line
+### Line by line
 
 | Line | In plain words |
 |---|---|
@@ -161,7 +195,7 @@ hook.Add("CoinTaken", "after caught", function() ui.text(hud, "win", "") end)
 | the **Caught** lines in `main.lua` | Counter to 0, write **Caught!**, call **NewRound** so the coins come back. |
 | `hook.Add("CoinTaken", "after caught", ...)` | Your next coin wipes the **Caught!** message. |
 
-## Make a mistake on purpose, and fix it
+### Make a mistake on purpose, and fix it (with the script)
 
 The most common mistake is to point the enemy at the cube in all three directions.
 
@@ -180,7 +214,7 @@ The most common mistake is to point the enemy at the cube in all three direction
 
 The lesson: a thing that walks follows **across** and **away**, and leaves **up and down** to gravity.
 
-## Check it
+### Check it
 
 What the check run found, last on build 59's editor download (a test <!-- tools/lessons/check_chase.py -->, game frames at 60 a second, no editor; the scene was placed by script lines from files like the ones **+ Add** writes, and the keys were played back from a recording):
 
