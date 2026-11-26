@@ -1092,6 +1092,17 @@ public:
     // The first one makes the swapchain readable (a rebuild, a frame or two later). False, and `done` not called,
     // when there is no renderer.
     bool saveScreenshot(const std::string& path, std::function<void(bool ok, const std::string& error)> done = {});
+    // Records what the window shows, with the game's sound, to an AV1 WebM at `path` (a trailer, a cutscene) until
+    // stopVideoRecording() (or the program ends): one picture each 1/fps of game time, so with KKE_FIXED_DT=fps every
+    // frame is one picture and a slow PC still makes a smooth film. Lua video.record, ./kke record and KKE_VIDEO_RECORD
+    // use it. False with why when it can't (no recording in this build, one already going, no renderer).
+    bool startVideoRecording(const std::string& path, int fps = 30, int quality = 30, int speed = 8, std::string* error = nullptr);
+    // Ends the recording and writes the file (the encoding left takes a moment). False with why.
+    bool stopVideoRecording(std::string* error = nullptr);
+    // True while recording; seconds recorded so far in *seconds when given.
+    bool videoRecording(double* seconds = nullptr) const;
+    // Makes the recording going now stop by itself after `seconds` of game time from its start.
+    void setVideoRecordingLength(double seconds);
 
     // True while the game is paused.
     bool isPaused() const { return m_paused; }
@@ -1216,6 +1227,14 @@ private:
     uint64_t m_screenshotSerial = 0;
     // Writes a captured frame to the screenshot that asked for it.
     void finishScreenshot(Renderer::FrameCapture&& capture);
+    // startVideoRecording(): its state (ApplicationVideo.cpp), asking for a picture when the game clock reaches the next
+    // one, and handing captured pictures to the encoder.
+    struct VideoRecording;
+    std::unique_ptr<VideoRecording> m_videoRec; // set while recording
+    // Each frame: asks the renderer for a picture when the game clock reaches the next one; stops at the set length.
+    void videoRecordTick(float dt);
+    // A captured picture to the encoder (made at the first picture's size).
+    void finishVideoFrame(Renderer::FrameCapture&& capture);
     std::vector<uint64_t> m_glShots;      // the test harness's screenshots this frame (GL tier)
     std::unordered_map<std::string, std::unique_ptr<rhi::Texture>> m_glTextures; // materialTexture() on GL ("linear:" keys for data maps)
     std::unique_ptr<rhi::Texture> m_glWhite;

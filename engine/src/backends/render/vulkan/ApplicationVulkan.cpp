@@ -508,14 +508,15 @@ Application::VulkanFrameTimes Application::drawVulkanFrame(float dt, bool advanc
         const EngineSection timed(zone, "begin frame", nullptr);
         return m_renderer->beginFrame();
     }();
-    if (m_benchShots || m_harness || !m_screenshotsTaken.empty()) {
+    if (m_benchShots || m_harness || !m_screenshotsTaken.empty() || m_videoRec) {
         // beginFrame() read back an earlier frame's screenshot: this
         // frame paid for the copy, so it isn't measured either.
         const auto handOver = BenchClock::now();
         std::vector<Renderer::FrameCapture> captures = m_renderer->takeCaptures();
         if (m_bench && !captures.empty()) m_bench->excludeFrame();
         for (Renderer::FrameCapture& c : captures) {
-            if (c.tag & kScreenshotTag) finishScreenshot(std::move(c));
+            if (c.tag & kVideoTag) finishVideoFrame(std::move(c));
+            else if (c.tag & kScreenshotTag) finishScreenshot(std::move(c));
             else if (m_harness && (c.tag & Harness::kTag)) m_harness->save(std::move(c));
             else if (m_benchShots) m_benchShots->keep(c.tag, std::move(c));
         }

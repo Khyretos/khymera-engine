@@ -2645,6 +2645,49 @@ void ScriptModule::bindCrowd() {
 // ---------------------------------------------------------------- window.* (ENG-F46)
 void ScriptModule::bindWindow() {
     ScriptVM& vm = *m_vm;
+    // video.record(file [, {fps, quality, speed, seconds}]) -> true, or nil + reason: records what the window shows, with
+    // the game's sound, to an AV1 WebM (a trailer, a cutscene; Application::startVideoRecording). A relative file goes in
+    // the game's folder. fps 30, quality 30 (CRF: lower is better and bigger), speed 8 (SVT-AV1 preset: higher is
+    // faster), seconds: stop by itself after that much game time. With KKE_FIXED_DT=<fps> every frame is one picture.
+    vm.registerFunction("video", "record", [this](lua_State* L) {
+        std::filesystem::path file = luaL_checkstring(L, 1);
+        if (file.is_relative() && !projectFolder().empty()) file = std::filesystem::path(projectFolder()) / file;
+        int fps = 30, quality = 30, speed = 8;
+        double seconds = -1.0;
+        if (lua_istable(L, 2)) {
+            fps = int(finiteField(L, 2, "fps", 30.0f));
+            quality = int(finiteField(L, 2, "quality", 30.0f));
+            speed = int(finiteField(L, 2, "speed", 8.0f));
+            seconds = double(finiteField(L, 2, "seconds", -1.0f));
+        }
+        std::string why;
+        if (!m_app->startVideoRecording(file.string(), fps, quality, speed, &why)) {
+            lua_pushnil(L);
+            lua_pushstring(L, why.c_str());
+            return 2;
+        }
+        if (seconds > 0.0) m_app->setVideoRecordingLength(seconds);
+        lua_pushboolean(L, 1);
+        return 1;
+    });
+    // video.stop() -> true, or nil + reason: ends the recording and writes the file.
+    vm.registerFunction("video", "stop", [this](lua_State* L) {
+        std::string why;
+        if (!m_app->stopVideoRecording(&why)) {
+            lua_pushnil(L);
+            lua_pushstring(L, why.c_str());
+            return 2;
+        }
+        lua_pushboolean(L, 1);
+        return 1;
+    });
+    // video.recording() -> seconds recorded so far, or nil when not recording.
+    vm.registerFunction("video", "recording", [this](lua_State* L) {
+        double seconds = 0.0;
+        if (!m_app->videoRecording(&seconds)) return 0;
+        lua_pushnumber(L, seconds);
+        return 1;
+    });
     // rays.shadows([mode]) -> mode: ray-traced sun shadows (ENG-F07), "off", "kke", "classic", or "kke_software" /
     // "classic_software" through the compute BVH tracer even with ray query (ENG-F86), to compare them in one run.
     vm.registerFunction("rays", "shadows", [this](lua_State* L) {

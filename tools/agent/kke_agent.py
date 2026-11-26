@@ -535,6 +535,35 @@ def op_shot(a):
     return r
 
 
+def op_record(a):
+    """Record a project to an AV1 WebM film with its sound (a trailer, a cutscene, proof of a change): KKE_VIDEO_RECORD
+    in the engine (Application::startVideoRecording). Game time runs at a fixed 1/60 s a frame, so the film plays at the
+    real speed however slowly the computer draws. Returns the film's path, size and length."""
+    p = find_project(a.name)
+    path = (ROOT / a.out).resolve() if a.out else work_dir(p["name"]) / ("editor.webm" if a.editor else "record.webm")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    if path.exists():
+        path.unlink()
+    env = parse_env(a.env)
+    env.update({"KKE_VIDEO_RECORD": str(path), "KKE_VIDEO_RECORD_SECONDS": str(a.seconds), "KKE_VIDEO_RECORD_FPS": str(a.fps),
+                "KKE_VIDEO_RECORD_QUALITY": str(a.quality)})
+    if a.editor:
+        env["KKE_EDITOR"] = "1"
+        env.setdefault("XDG_DATA_HOME", str(work_dir(p["name"]) / "prefs"))
+    frames = int(a.seconds * 60) + 120  # the recording starts once the window can be read back: a little room after it
+    r = _check_game(a.name, frames, None, env, None, a.keys, False, not a.window, seconds=max(120, frames // 2 + 120))
+    r["film"] = str(path) if path.exists() else None
+    if r["film"]:
+        r["bytes"] = path.stat().st_size
+    else:
+        r["ok"] = False
+        try:
+            r["why"] = [ln for ln in pathlib.Path(r["log"]).read_text(errors="replace").splitlines() if "[Video]" in ln][-5:]
+        except OSError:
+            pass
+    return r
+
+
 def op_log(a):
     """The last run's log (./kke run or shot): every line, or only warnings and errors."""
     p = find_project(a.name)
@@ -1381,6 +1410,15 @@ OPS = {
                        arg("--out", help="where to save the PNG (default build/agent/<project>/)"),
                        arg("--env", action="append", help="an engine switch, KKE_NAME=value (repeat for more)"),
                        arg("--window", action="store_true", help="in a real window (real GPU) instead of a virtual screen")]),
+    "record": (op_record, [arg("name", help="the project to film"),
+                           arg("--seconds", type=float, default=10.0, help="how long, in game time (default 10)"),
+                           arg("--fps", type=int, default=30, help="pictures a second (default 30; 60 at most for the 1/60 s game clock)"),
+                           arg("--quality", type=int, default=30, help="0 to 63, lower is better and bigger (default 30)"),
+                           arg("--keys", help="X key names to press after 3 s, e.g. 'w shift'"),
+                           arg("--editor", action="store_true", help="film the editor around the game"),
+                           arg("--out", help="where to save the .webm (default build/agent/<project>/record.webm)"),
+                           arg("--env", action="append", help="an engine switch, KKE_NAME=value (repeat for more)"),
+                           arg("--window", action="store_true", help="in a real window (real GPU) instead of a virtual screen")]),
     "log": (op_log, [arg("name", help="the project"),
                      arg("--problems", action="store_true", help="only warnings and errors"),
                      arg("--grep", help="only lines matching this regular expression"),

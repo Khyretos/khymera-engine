@@ -392,6 +392,10 @@ void startQuitWatchdog() {
 } // namespace
 
 Application::~Application() {
+    if (m_videoRec) { // quitting while recording: the file is written with what was recorded
+        std::string why;
+        if (!stopVideoRecording(&why)) log::get("Video")->error("recording at quit: {}", why);
+    }
     InputDevices::finishEarly(); // run() never ran: the worker must not outlive the window
     if (!g_quitStep.load()) startQuitWatchdog(); // run() never ran, or threw
     quitStep("waiting for the GPU");
@@ -1139,6 +1143,17 @@ void Application::run() {
     harness::setLiveInputBlocked(inputTapePlaying());
     m_replay->pushDue(m_window);
 
+    // KKE_VIDEO_RECORD=<file.webm>: record from the first frame (./kke record; _SECONDS stops it, _FPS, _QUALITY, _SPEED).
+    if (const char* rec = dev::env("KKE_VIDEO_RECORD"); rec && *rec) {
+        auto num = [](const char* name, int fallback) {
+            const char* v = dev::env(name);
+            return v && *v ? std::atoi(v) : fallback;
+        };
+        std::string why;
+        if (startVideoRecording(rec, num("KKE_VIDEO_RECORD_FPS", 30), num("KKE_VIDEO_RECORD_QUALITY", 30), num("KKE_VIDEO_RECORD_SPEED", 8), &why)) {
+            if (const char* s = dev::env("KKE_VIDEO_RECORD_SECONDS"); s && *s) m_videoRec->stopAt = std::atof(s);
+        }
+    }
     auto startTime = std::chrono::high_resolution_clock::now();
     auto lastFrameTime = startTime;
     float accumulator = 0.0f;
@@ -1364,6 +1379,7 @@ void Application::run() {
                     if (renderer().canCapture()) renderer().requestCapture(Harness::kTag | h.nextShot);
             }
         }
+        if (m_videoRec) videoRecordTick(dt); // startVideoRecording(): a picture each 1/fps of game time
         // saveScreenshot() (the live link): this frame is the picture.
         // The swapchain turns readable at the next rebuild (enableCapture): the request waits for it, a few frames at most.
         for (size_t i = 0; i < m_screenshotsWanted.size();) {

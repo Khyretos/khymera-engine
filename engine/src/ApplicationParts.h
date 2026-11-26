@@ -12,6 +12,7 @@
 #include "kke/Parse.h"
 #include "kke/Profiler.h"
 #include "kke/Renderer.h"
+#include "kke/Video.h"
 #include "CloudNoiseData.h"
 #include "backends/sdl/TestHarness.h"
 
@@ -306,6 +307,24 @@ struct Application::LiveLightProbes {
     float joinWaitMs = 0.0f;     // how long the frame last waited for the worker to stop (probes.info().waitMs)
     std::unique_ptr<Slice> slice;
     std::future<void> job; // last: destroyed (waited for) before what it uses
+};
+
+// startVideoRecording()'s capture tags (beside kScreenshotTag; the harness has bit 62).
+inline constexpr uint64_t kVideoTag = 1ull << 60;
+
+// A video recording (Application::startVideoRecording, ApplicationVideo.cpp).
+struct Application::VideoRecording {
+    std::string path;
+    int fps = 30, quality = 30, speed = 8;
+    std::unique_ptr<video::Recorder> recorder; // made with the first picture (its size is the window's then)
+    double clock = 0.0;                        // game seconds since it started
+    double next = 0.0;                         // the next picture is taken once the clock reaches this
+    std::vector<std::pair<uint64_t, double>> asked; // pictures asked of the renderer: tag, and the time each shows
+    uint64_t serial = 0;
+    int waited = 0;                            // frames waited for the window to turn readable
+    bool sound = false;                        // the mixer is capturing for it
+    double stopAt = -1.0;                      // KKE_VIDEO_RECORD_SECONDS: stops by itself then (game seconds)
+    std::string error;                         // the first thing that went wrong
 };
 
 } // namespace kke
