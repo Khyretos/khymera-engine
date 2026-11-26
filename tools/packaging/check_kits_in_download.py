@@ -13,8 +13,9 @@ packaging, before a download is published. It fails when:
    warning (Kees: no warnings; each row is printed and the Problems tab is pictured as KIT-problems.png), or the log holds an
    error;
 3. a kit shows the red MISSING ASSETS banner (the log says ASSET WARNING), in edit mode or after Play;
-4. the game's title menu is on screen in the editor: the project must open in edit mode, Play (F5) must show the menu, and
-   F2 must bring the scene back without it (the log says "menu shown" and "menu hidden").
+4. the game's title menu is on screen in the editor: the project must open in edit mode, Play (F5) must start the game past
+   the title menu (d00f97fb6: F5 does what the title's Play does), and F2 must bring the scene back without it (the log says
+   "menu shown" and "menu hidden").
 
 Part 2 runs the editor headless (Xvfb, software Vulkan) inside bubblewrap, where only the system folders, the throwaway copy
 and a fresh home exist: no engine source, no build folder and no gamepad can be seen, so nothing on this PC can stand in for
@@ -200,8 +201,8 @@ def check_kit(kit, about, package, copy, work, out, display, env_extra):
         if not menu_said():
             wrong.append("the title menu cannot be checked: the program logs no 'menu shown'/'menu hidden' lines (a build from before "
                          f"the editor hid the menu, which drew it over the viewport; see {kit}-opened.png)")
-        elif not menu_shown():
-            wrong.append(f"Play (F5) did not show the game's title menu (see {playing.name})")
+        elif menu_shown():
+            wrong.append(f"Play (F5) stopped on the game's title menu instead of starting the game (see {playing.name})")
         ed.key("F2")
         settle(30)
         ed.shot(f"{kit}-back")
