@@ -108,8 +108,11 @@ constexpr const char* kDir = "assets/fonts/";
 
 // Noto Sans: Latin with its extensions, Greek, Cyrillic, general
 // punctuation, currency, arrows and maths operators.
+// Also the signs people type in descriptions and notes: technical signs, shapes, symbols and dingbats (b58 kit sweep:
+// a check mark showed as "?"). Inter has them (U+2713 check, U+2717 cross, U+25B6 play, U+2605 star, U+26A0 warning).
 constexpr ImWchar kTextRanges[] = { 0x0020, 0x024F, 0x0370, 0x03FF, 0x0400, 0x04FF, 0x2000, 0x206F,
-                                    0x20A0, 0x20CF, 0x2190, 0x21FF, 0x2200, 0x22FF, 0 };
+                                    0x20A0, 0x20CF, 0x2190, 0x21FF, 0x2200, 0x22FF, 0x2300, 0x23FF,
+                                    0x2460, 0x24FF, 0x2500, 0x25FF, 0x2600, 0x26FF, 0x2700, 0x27BF, 0 };
 constexpr ImWchar kPuaRanges[] = { 0xE000, 0xF8FF, 0 };
 // Tabler Icons, U+EA02 to U+102F6 (tools/editor/gen_icons.py TABLER_RANGE): past the Private Use Area, so ImGui is
 // built with IMGUI_USE_WCHAR32 (CMakeLists.txt).

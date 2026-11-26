@@ -160,12 +160,22 @@ void EditorModule::projectsPage() {
     gui::beginChild("##projectList", glm::vec2(listWidth, 0.0f), gui::ChildFlags::Borders);
     const std::string filter = s.filter;
     const char* lastKind = "";
+    bool indented = false;
     for (size_t i = 0; i < s.list.size(); ++i) {
         const projects::Project& p = s.list[i];
         if (!matches(p, filter)) continue;
         if (p.kind != lastKind) {
             lastKind = p.kind == "demo" ? "demo" : "game";
-            gui::textDisabled("%s", p.kind == "demo" ? "Feature demos" : "Games");
+            // R6 (Kees 2026-11-24: "Feature demos" and "Games" looked like list items): a heading with its count, the
+            // projects indented under it.
+            if (indented) gui::unindent();
+            if (i > 0) gui::spacing();
+            size_t count = 0;
+            for (const projects::Project& q : s.list) count += (q.kind == "demo") == (p.kind == "demo") && matches(q, filter);
+            const std::string head = std::string(p.kind == "demo" ? "Feature demos" : "Games") + " (" + std::to_string(count) + ")";
+            ui::heading(p.kind == "demo" ? tb::Flask : tb::DeviceGamepad2, head.c_str());
+            gui::indent();
+            indented = true;
         }
         gui::pushId(int(i));
         const bool built = !p.program.empty();
@@ -174,7 +184,9 @@ void EditorModule::projectsPage() {
                       built ? " Double-click to open it in the editor."
                       : p.library ? " A library: other projects build it in." : " Not built yet: ./kke build <name>.");
         if (!built) gui::pushStyleColor(gui::StyleColor::Text, hue(ui::Colour::Muted));
-        if (ui::selectable(p.kind == "demo" ? tb::Flask : tb::DeviceGamepad2, (p.title + "   " + p.name).c_str(), s.selected == int(i), tip)) s.selected = int(i);
+        // Not built: greyed and said in words too (meaning never by colour alone).
+        const std::string label = p.title + "   " + p.name + (built ? std::string() : p.library ? "   (library)" : "   (not built)");
+        if (ui::selectable(p.kind == "demo" ? tb::Flask : tb::DeviceGamepad2, label.c_str(), s.selected == int(i), tip)) s.selected = int(i);
         if (!built) gui::popStyleColor();
         if (gui::isItemHovered() && gui::isMouseDoubleClicked(kke::MouseButton::Left)) {
             s.selected = int(i);
@@ -182,6 +194,7 @@ void EditorModule::projectsPage() {
         }
         gui::popId();
     }
+    if (indented) gui::unindent();
     gui::endChild();
     gui::sameLine();
 
