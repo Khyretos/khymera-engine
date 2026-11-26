@@ -1,6 +1,6 @@
 # Lesson 0f: an enemy that chases you
 
-**Needs build 58 or newer** (the first with `physics.setPosition`; that function is waiting for an engine review before it goes in). <!-- depends on commit "physics.setPosition" passing the engine-owner review --> **[theory]** for every click: nobody has followed these steps with the mouse yet. A step becomes **[proven]** only after a mouse-driven run did it and its pictures were looked at.
+**Needs build 58 or newer** (the first with `physics.setPosition`). **[theory]** for every click: nobody has followed these steps with the mouse yet. A step becomes **[proven]** only after a mouse-driven run did it and its pictures were looked at.
 
 You start where [Lesson 0e](lesson-0e-goal-and-score.md) ended: your cube, five coins, a counter and a goal. You add a red ball that rolls after you. If it touches you, your cube goes back to the start, the ball goes home and the coins come back. Time: about 30 minutes.
 
