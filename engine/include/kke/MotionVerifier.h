@@ -15,6 +15,7 @@
 //            ahead of it (falling back; a hard stop may) or both behind at a walk (falling forward;
 //            a start or a run may)
 //   Airborne both feet off the ground without a jump or a fall
+//   ToeTip   a toe tip sunk into the ground (reported, like Floating: it does not fail a run; see CharacterIk::bendToes)
 //   Footing  a sole sunk into the ground (a heel in a step), or a standing foot half off an edge (with a ground query)
 //   Fluidity the hips falling behind the body's pace, or both feet standing still while it moves on (stop and decide)
 //   Twitch   a joint moving faster or sharper than the clip moves it (kke/MotionLimits.h TwitchMeter)
@@ -43,7 +44,7 @@ namespace kke {
 class MotionVerifier {
 public:
     // What a violation is about: a joint past its range, an overlap, a grip, a reach, the balance, both feet up, footing, fluidity, a twitch.
-    enum class Kind { Joint, Overlap, Grip, Reach, Balance, Airborne, Footing, Fluidity, Twitch, Floating, Count };
+    enum class Kind { Joint, Overlap, Grip, Reach, Balance, Airborne, Footing, Fluidity, Twitch, Floating, ToeTip, Count };
     // The kind's name as the report prints it.
     static const char* kindName(Kind k);
 
@@ -72,6 +73,8 @@ public:
         float runSpeed = 2.2f;       // m/s: from here on a run's flight (both feet up) is fine (the walk-run change is at about 2.0-2.2 m/s; the jog clips fly from 2.4)
         float soleDown = 0.03f;      // m: a sole this close to the ground is down (with a ground query)
         float sink = 0.03f;          // m a sole (heel or ball) may be under the ground under it (with a ground query)
+        float tipSink = 0.015f;      // m a toe tip may be under the ground under it (task 46)
+        float toeTip = 0.4f;         // the toe tip lies this share of the ankle-to-ball length past the ball (FootPlacer's tipLength)
         float fluidSpeed = 1.0f;     // m/s: from here on the body is going somewhere and must keep going (fluidity)
         float speedDip = 0.25f;      // share of the pace the hips may fall behind it (smoothed over 0.1 s)
         float stepLate = 1.6f;       // x the usual time between landings: a step this much later is held back
@@ -142,7 +145,7 @@ public:
         // lower tread on most stairs flights at a jog; see count(Kind::Floating) and the walk-demo test's ratchet).
         bool pass() const {
             for (const Violation& v : violations)
-                if (v.kind != Kind::Floating) return false;
+                if (v.kind != Kind::Floating && v.kind != Kind::ToeTip) return false;
             return true;
         }
         uint64_t count(Kind k) const; // frames of that kind, all parts
@@ -168,6 +171,9 @@ public:
     Report report() const;
     void clear();
 
+    // The deepest a toe tip has been under the ground under it, in m (task 46; 0 with no ground query).
+    float tipSinkWorst() const { return m_tipSinkWorst; }
+
 private:
     void add(Kind kind, const std::string& part, float over, float limit, const char* unit, const std::string& context);
 
@@ -180,9 +186,11 @@ private:
     std::vector<JointLimit> m_jointLimit;
     std::vector<std::string> m_name; // canonical
     int m_spine = -1; // the trunk's line: pelvis to this (spine_03, else spine_02, spine_01)
+    float m_tipSinkWorst = 0.0f;
+    int m_leaf[2] = { -1, -1 }; // the ball's child bone (the toe tip), or -1
     int m_pelvis = -1, m_thigh[2] = { -1, -1 }, m_calf[2] = { -1, -1 }, m_foot[2] = { -1, -1 }, m_ball[2] = { -1, -1 };
     int m_upperArm[2] = { -1, -1 }, m_lowerArm[2] = { -1, -1 }, m_hand[2] = { -1, -1 };
-    float m_ankleRest[2] = { 0.08f, 0.08f }, m_ballRest[2] = { 0.03f, 0.03f };
+    float m_ankleRest[2] = { 0.08f, 0.08f }, m_ballRest[2] = { 0.03f, 0.03f }, m_tipRest[2] = { 0.01f, 0.01f };
     glm::vec3 m_forward{0.0f, 0.0f, 1.0f};
     uint64_t m_frames = 0, m_framesBad = 0;
     std::vector<Violation> m_v;
@@ -211,7 +219,8 @@ struct LocomotionScenario {
     float stepAt = 2.0f, stepHeight = 0.0f, tread = 0.3f;
     int stairs = 0;
     float standStill = 0.0f;  // s standing still first (at stepAt - 0.3), then off at once
-    float speed = 1.6f;       // m/s wanted (1.6 walk, 3.6 jog)
+    float speed = 1.6f;       // m/s wanted (1.6 walk, 3.6 jog; a crouch walk 1.0)
+    bool crouch = false;      // the crouch clips (Crouch_Idle_Loop, Crouch_Fwd_Loop) for the walk
     float accel = 16.0f;      // m/s^2 to get there
     float decel = 12.0f;      // m/s^2 slowing down to a lower wanted speed (speedPlan)
     // From `speed`: the wanted speed changes to .second at .first seconds after the start (a run, a stop, a walk). Empty: `speed` all along.

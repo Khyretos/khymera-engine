@@ -240,6 +240,56 @@ TEST(MotionVerifier, TheKerbTheRunStartAndTheCarryAreClean) {
     }
 }
 
+// Task 46 (2026-11-26): the toes. A foot rolling over its toes on the ground keeps the toe tip on it, not in it: the
+// ball bone bends the toe up (CharacterIk::bendToes). The verifier measures the toe tip's depth under the ground;
+// the same walks with the bend off (toeBendMax 0) are the "before" numbers. [proven, headless verifier]
+TEST(MotionVerifier, TheToesBendSoTheTipsStayOutOfTheGround) {
+    if (ual().bones.empty()) GTEST_SKIP() << "assets/animations/UAL1_Standard.fbx missing";
+    struct Case {
+        const char* name;
+        float h, speed, still;
+        int stairs;
+        bool crouch;
+        bool clean; // the tips must stay out entirely
+    };
+    const Case cases[] = {
+        { "flat walk", 0.0f, 1.6f, 0.0f, 0, false, true },
+        { "flat jog", 0.0f, 3.6f, 0.0f, 0, false, false },
+        { "crouch walk", 0.0f, 1.0f, 0.0f, 0, true, true },
+        { "kerb +5 cm walk", 0.05f, 1.6f, 0.0f, 0, false, true },
+        { "stairs down, walk", -0.17f, 1.2f, 0.0f, 8, false, false },
+        { "stairs up, walk", 0.17f, 1.2f, 0.0f, 8, false, false },
+    };
+    for (const Case& c : cases) {
+        kke::LocomotionScenario s;
+        s.name = c.name;
+        s.stepHeight = c.h;
+        s.speed = c.speed;
+        s.standStill = c.still;
+        s.stairs = c.stairs;
+        s.crouch = c.crouch;
+        uint64_t frames[2] = { 0, 0 };
+        for (int on = 0; on < 2; ++on) {
+            kke::CharacterIk probe(ual(), &ual());
+            kke::CharacterIk::Settings st = probe.settings();
+            int pelvis = -1;
+            for (size_t b = 0; b < ual().bones.size(); ++b)
+                if (kke::canonicalBoneName(ual().bones[b].name) == "pelvis") pelvis = static_cast<int>(b);
+            st.tall.on = true;
+            st.feet.soleSnap = 0.03f;
+            if (pelvis >= 0) st.tall.height = kke::computeRestPose(ual())[static_cast<size_t>(pelvis)][3].y;
+            if (!on) st.toeBendMax = 0.0f;
+            kke::MotionVerifier::Report r;
+            if (!kke::runLocomotionScenario(ual(), s, r, &st)) GTEST_SKIP() << "the crouch clips are missing";
+            for (const kke::MotionVerifier::Violation& v : r.violations)
+                if (v.kind == kke::MotionVerifier::Kind::ToeTip) frames[on] += v.frames;
+            std::printf("[ toes ] %-18s bend %s: toe tip in the ground on %llu frames\n", c.name, on ? "on " : "off", static_cast<unsigned long long>(frames[on]));
+        }
+        EXPECT_LE(frames[1], frames[0]) << c.name << ": the bend never makes it worse";
+        if (c.clean) { EXPECT_EQ(frames[1], 0u) << c.name; }
+    }
+}
+
 // Walk start (2026-11-25): the body gets its pace at once (a key press: no ramp), from standing and as spawned.
 TEST(MotionVerifier, WalkStartKeepsAFootDown) {
     if (ual().bones.empty()) GTEST_SKIP() << "assets/animations/UAL1_Standard.fbx missing";
@@ -313,7 +363,7 @@ TEST(MotionSuite, StairsFiveOkThreeHardTwoImpossible) {
     for (const auto& s : suite) {
         kke::MotionVerifier::Report r;
         ASSERT_TRUE(kke::runLocomotionScenario(ual(), s.scenario, r));
-        const uint64_t twitch = r.count(K::Twitch), hardFrames = r.framesBad > 0 ? [&] { uint64_t h = 0; for (const auto& v : r.violations) if (v.kind != K::Twitch && v.kind != K::Floating) h += v.frames; return h; }() : 0;
+        const uint64_t twitch = r.count(K::Twitch), hardFrames = r.framesBad > 0 ? [&] { uint64_t h = 0; for (const auto& v : r.violations) if (v.kind != K::Twitch && v.kind != K::Floating && v.kind != K::ToeTip) h += v.frames; return h; }() : 0;
         std::printf("[ suite ] %-28s %-10s %s hard %llu twitch %llu kept %.0f%% even %.0f%% of-asked %.0f%%\n", s.scenario.name.c_str(), kke::tierName(s.tier), r.pass() ? "PASS" : "FAIL", (unsigned long long)hardFrames,
                     (unsigned long long)twitch, r.speedKept * 100.0, r.stepEvenness * 100.0, r.speedOfAsked * 100.0);
         char row[400];
@@ -363,7 +413,7 @@ TEST(MotionSuite, ARunThatStopsAndSetsOffAgainNeverHasBothFeetUp) {
         if (std::getenv("KKE_WD_REPORT")) std::printf("[ runstop ] %s airborne %llu hard-text: %s\n", c.name, (unsigned long long)air, r.text().c_str());
         EXPECT_EQ(air, 0u) << c.name << ": " << r.text();
         uint64_t hard = 0;
-        for (const auto& v : r.violations) if (v.kind != kke::MotionVerifier::Kind::Twitch && v.kind != kke::MotionVerifier::Kind::Floating) hard += v.frames;
+        for (const auto& v : r.violations) if (v.kind != kke::MotionVerifier::Kind::Twitch && v.kind != kke::MotionVerifier::Kind::Floating && v.kind != kke::MotionVerifier::Kind::ToeTip) hard += v.frames;
         EXPECT_EQ(hard, 0u) << c.name << ": " << r.text(); // (toes into the floor at the stop, the lean after it)
     }
 }
@@ -389,11 +439,11 @@ TEST(MotionSuite, TheWalkDemoStairsDownKeepEachFootNearItsTread) {
             kke::MotionVerifier::Report r;
             ASSERT_TRUE(kke::runLocomotionScenario(ual(), sc, r));
             uint64_t hard = 0;
-            for (const auto& v : r.violations) if (v.kind != kke::MotionVerifier::Kind::Twitch && v.kind != kke::MotionVerifier::Kind::Floating) hard += v.frames;
+            for (const auto& v : r.violations) if (v.kind != kke::MotionVerifier::Kind::Twitch && v.kind != kke::MotionVerifier::Kind::Floating && v.kind != kke::MotionVerifier::Kind::ToeTip) hard += v.frames;
             if (std::getenv("KKE_WD_REPORT")) std::printf("[ walkdemo ] %s hard %llu twitch %llu even %.0f%% kept %.0f%%\n", name, (unsigned long long)hard, (unsigned long long)r.count(kke::MotionVerifier::Kind::Twitch), r.stepEvenness * 100.0, r.speedKept * 100.0);
             if (std::getenv("KKE_WD_KINDS")) {
                 std::printf("[ walkdemo kinds ] %s:", name);
-                for (const auto& v : r.violations) if (v.kind != kke::MotionVerifier::Kind::Twitch && v.kind != kke::MotionVerifier::Kind::Floating) std::printf(" %s %s %llu (f%llu worst %.3f%s, limit %.3f);", kke::MotionVerifier::kindName(v.kind), v.part.c_str(), (unsigned long long)v.frames, (unsigned long long)v.firstFrame, double(v.worst), v.unit.c_str(), double(v.limit));
+                for (const auto& v : r.violations) if (v.kind != kke::MotionVerifier::Kind::Twitch && v.kind != kke::MotionVerifier::Kind::Floating && v.kind != kke::MotionVerifier::Kind::ToeTip) std::printf(" %s %s %llu (f%llu worst %.3f%s, limit %.3f);", kke::MotionVerifier::kindName(v.kind), v.part.c_str(), (unsigned long long)v.frames, (unsigned long long)v.firstFrame, double(v.worst), v.unit.c_str(), double(v.limit));
                 std::printf("\n");
             }
             // A standing foot held over the ground (FootLock::holdMaxAir: before it a foot was held up to 0.2-0.6 m over the tread below for up to 128 frames; now <= 7): a ratchet.

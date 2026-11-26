@@ -68,6 +68,8 @@ std::string tuneFor(MotionVerifier::Kind kind, const std::string& part) {
         return "footLock.transferWait, footLock.weightTransfer, the first-frame stance, balance (a foot must stay down below a run's pace)";
     case MotionVerifier::Kind::Footing:
         return "on stairs StairGait settings (margin, heelBack/toeFront, clearance), else feet.soleSnap, the foot probes (FootFloor ball and ankle), footLock";
+    case MotionVerifier::Kind::ToeTip:
+        return "toeBendMax/toeBendReach/toeBendSpeed (CharacterIk::bendToes), on stairs the tread's depth and StairGait toeFront (a tip in a riser is further in than a toe can bend out)";
     case MotionVerifier::Kind::Fluidity:
         return "on stairs StairGait (cadence, the steps planned ahead, treads a step), footLock.releaseTime, tall.riseHalfLife, the clip's speed (stride warp)";
     case MotionVerifier::Kind::Floating:
@@ -136,6 +138,7 @@ const char* MotionVerifier::kindName(Kind k) {
     case Kind::Fluidity: return "fluidity";
     case Kind::Twitch: return "twitch";
     case Kind::Floating: return "floating";
+    case Kind::ToeTip: return "toe tip";
     default: return "?";
     }
 }
@@ -171,6 +174,17 @@ MotionVerifier::MotionVerifier(const ModelData& rig, const ModelData* skinned, c
         m_hand[i] = findBone(rig, hand[i]);
         if (m_foot[i] >= 0) m_ankleRest[i] = rest[static_cast<size_t>(m_foot[i])][3].y;
         if (m_ball[i] >= 0) m_ballRest[i] = rest[static_cast<size_t>(m_ball[i])][3].y;
+        // The toe tip (task 46): the ball's child bone when the rig has one (ball_leaf_l), else a point past the ball. Its height at rest
+        // (the foot flat) is what a flat sole has it above the ground.
+        if (m_ball[i] >= 0 && m_foot[i] >= 0) {
+            m_tipRest[i] = m_ballRest[i] + (m_ballRest[i] - m_ankleRest[i]) * Limits().toeTip;
+            for (size_t b = 0; b < rig.bones.size(); ++b)
+                if (rig.bones[b].parent == m_ball[i]) {
+                    m_leaf[i] = static_cast<int>(b);
+                    m_tipRest[i] = rest[b][3].y;
+                    break;
+                }
+        }
     }
     m_forward = modelForward(rig);
 }
@@ -373,6 +387,17 @@ int MotionVerifier::feed(const Frame& fr) {
             const float sinkB = gb ? hb.y - (b.y - m_ballRest[i] * scaleY) : 0.0f;
             if (std::max(sinkA, sinkB) > L.sink)
                 flag(Kind::Footing, foot + (sinkA >= sinkB ? " heel into the ground" : " toes into the ground"), std::max(sinkA, sinkB) - L.sink, L.sink, "m");
+            // The toe tip (task 46): past the ball by `toeTip` of the ankle-to-ball length along the foot, pitch and all; a sole turned
+            // up on its ball at push-off puts the tip into the ground unless the toes bend (flat, the tip is at its rest height).
+            if (m_ball[i] >= 0) {
+                const glm::vec3 tip = m_leaf[i] >= 0 ? world(m_leaf[i]) : b + (b - a) * L.toeTip;
+                glm::vec3 ht;
+                if (fr.ground(tip + glm::vec3(0, 0.3f, 0), ht, n)) {
+                    const float sinkT = ht.y - (tip.y - m_tipRest[i] * scaleY);
+                    m_tipSinkWorst = std::max(m_tipSinkWorst, sinkT);
+                    if (sinkT > L.tipSink) flag(Kind::ToeTip, foot + " into the ground", sinkT - L.tipSink, L.tipSink, "m");
+                }
+            }
             // Floating: stands (the lock or the clip has it down), yet both its heel and its ball are well over the ground
             // under them, frame after frame (a hold keeping the height of a tread the foot no longer stands on).
             const float overA = ga ? (a.y - m_ankleRest[i] * scaleY) - ha.y : 0.0f, overB = gb ? (b.y - m_ballRest[i] * scaleY) - hb.y : 0.0f;
@@ -582,7 +607,7 @@ std::string MotionVerifier::Report::text() const {
     // apart, both counting: a body passes only with neither (Kees: "no twitching").
     uint64_t hard = 0;
     for (const Violation& v : violations)
-        if (v.kind != Kind::Twitch && v.kind != Kind::Floating) hard += v.frames;
+        if (v.kind != Kind::Twitch && v.kind != Kind::Floating && v.kind != Kind::ToeTip) hard += v.frames;
     o << (pass() ? "PASS" : "FAIL") << ": " << frames << " frames, " << framesBad << " with a violation (" << hard << " hard-break frames, "
       << count(Kind::Twitch) << " twitch frames, " << count(Kind::Floating) << " floating, summed over body parts)";
     char kept[192];
@@ -617,7 +642,7 @@ std::string MotionVerifier::Report::json() const {
     std::ostringstream o;
     uint64_t hard = 0;
     for (const Violation& v : violations)
-        if (v.kind != Kind::Twitch && v.kind != Kind::Floating) hard += v.frames;
+        if (v.kind != Kind::Twitch && v.kind != Kind::Floating && v.kind != Kind::ToeTip) hard += v.frames;
     o << "{\"pass\": " << (pass() ? "true" : "false") << ", \"frames\": " << frames << ", \"framesBad\": " << framesBad << ", \"hardFrames\": " << hard
       << ", \"twitchFrames\": " << count(Kind::Twitch) << ", \"speedKept\": " << speedKept << ", \"speedKeptMin\": " << speedKeptMin << ", \"stepEvenness\": " << stepEvenness << ", \"steps\": " << steps << ", \"violations\": [";
     for (size_t i = 0; i < violations.size(); ++i) {

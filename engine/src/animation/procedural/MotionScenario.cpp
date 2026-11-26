@@ -17,10 +17,13 @@ bool runLocomotionScenario(const ModelData& rig, const LocomotionScenario& sc, M
                            const MotionVerifier::Limits* limits) {
     AnimationSet set(rig);
     if (set.find("Idle_Loop") < 0 || set.find("Walk_Loop") < 0 || set.find("Jog_Fwd_Loop") < 0) return false;
+    if (sc.crouch && (set.find("Crouch_Idle_Loop") < 0 || set.find("Crouch_Fwd_Loop") < 0)) return false;
     AnimPlayer player(set);
     const float strideWalk = clipStrideSpeed(rig, set, set.find("Walk_Loop"));
     const float strideJog = clipStrideSpeed(rig, set, set.find("Jog_Fwd_Loop"));
-    AnimState* move = player.linearMixer("move", { { "Idle_Loop", 0.0f }, { "Walk_Loop", 1.6f }, { "Jog_Fwd_Loop", 3.6f } });
+    const float strideCrouch = sc.crouch ? clipStrideSpeed(rig, set, set.find("Crouch_Fwd_Loop")) : 0.0f;
+    AnimState* move = sc.crouch ? player.linearMixer("move", { { "Crouch_Idle_Loop", 0.0f }, { "Crouch_Fwd_Loop", 1.0f } })
+                                : player.linearMixer("move", { { "Idle_Loop", 0.0f }, { "Walk_Loop", 1.6f }, { "Jog_Fwd_Loop", 3.6f } });
     AnimPlay now;
     now.fade = 0.0f;
     player.play(*move, now);
@@ -139,8 +142,8 @@ bool runLocomotionScenario(const ModelData& rig, const LocomotionScenario& sc, M
         }
         const glm::mat4 toWorld = glm::rotate(glm::translate(glm::mat4(1.0f), glm::vec3(pos.x, drawnY, pos.z)), glm::radians(-modelYaw), glm::vec3(0, 1, 0));
         move->setParameter(speed);
-        const float stride = speed > 2.6f ? strideJog : strideWalk;
-        const float at = speed > 2.6f ? 3.6f : 1.6f;
+        const float stride = sc.crouch ? strideCrouch : speed > 2.6f ? strideJog : strideWalk;
+        const float at = sc.crouch ? 1.0f : speed > 2.6f ? 3.6f : 1.6f;
         move->speed = stride > 0.3f ? std::clamp(1.0f + (at / stride - 1.0f) * std::min(1.0f, speed / at), 0.5f, 2.0f) : 1.0f;
         ik.setStairWalk(f > 15, [&](const glm::vec3& top, float, glm::vec3& hit) {
             hit = glm::vec3(top.x, groundY(top.z), top.z);

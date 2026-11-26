@@ -56,6 +56,14 @@ public:
         float maxLean = 9.0f;        // degrees, at most
         float leanSmoothing = 7.0f;  // 1/s
         float footContactTilt = 70.0f; // degrees a planted foot may turn to lie on what it stands on (a wall: the ball of the foot on it)
+        // Toes (task 46): a sole turned up on its ball, at push-off or on a step's edge, puts the toe tip into the ground. The ball joint
+        // bends (the toes lift, as a person's do) by as much as keeps the tip out of it, eased in and out. toeBendMax 0 = off.
+        float toeBendMax = 60.0f;    // degrees the toes may lift at most
+        float toeTip = 0.4f;         // the toe tip lies this share of the ankle-to-ball length past the ball
+        float toeBendIn = 40.0f;     // 1/s: bending up as the tip meets the ground
+        float toeBendOut = 20.0f;    // 1/s: straightening again
+        float toeBendSpeed = 200.0f; // degrees a second at most (a toe joint is quick, a pose pop is not)
+        float toeBendReach = 0.10f;  // m: a tip further under the ground than this is a wall or a riser, not a floor to lie on: left alone
         BodyAvoid avoid;             // arms (and what the hands hold) out of the body
         int avoidHeldSide = -1;      // the hand holding avoid.held (Left, Right); -1 = both (task 122c: the other hand holds nothing)
         // How far the arm joints may bend and turn.
@@ -370,6 +378,8 @@ private:
     void leanInto(const ModelData& rig, Pose& pose, const glm::mat4& toWorld, const glm::vec3& velocity, float dt);
     // Moves each foot that has a contact onto it (by the foot's weight), the sole along its surface.
     void plantFeet(const ModelData& rig, Pose& pose, const glm::mat4& toModel);
+    // The toes lift to keep their tips out of the ground (Settings::toeBendMax), after the feet are placed.
+    void bendToes(const ModelData& rig, Pose& pose, const glm::mat4& toWorld, const GroundQuery& ground, float dt);
     // Moves each hand that has a contact onto it (by the hand's weight), the arm within its ranges and out of the body.
     void placeHands(const ModelData& rig, Pose& pose, const glm::mat4& toModel);
     // Turns the spine, neck and head ahead of the hips into a turn, each its share.
@@ -421,6 +431,9 @@ private:
     std::vector<SkinPoint> m_handSkin[2];  // the wrist, the knuckles, the finger joints
     int m_ball[2] = { -1, -1 };            // ball_l, ball_r
     float m_ballRest[2] = { 0.03f, 0.03f }; // the ball's height above the floor at rest
+    float m_toeBend[2] = { 0.0f, 0.0f };    // degrees the toes are lifted now (bendToes)
+    int m_toeTip[2] = { -1, -1 };           // the ball's child bone (ball_leaf_l), the toe tip, or -1: then a point past the ball
+    float m_toeTipRest[2] = { 0.01f, 0.01f }; // the tip's height over the sole at rest
     FootContact m_foot[2], m_lastFoot[2];
     float m_handW[2] = { 0.0f, 0.0f }, m_footW[2] = { 0.0f, 0.0f };
     bool m_elbowFromClip = false;

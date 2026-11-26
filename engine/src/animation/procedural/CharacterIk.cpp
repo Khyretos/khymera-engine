@@ -147,6 +147,13 @@ CharacterIk::CharacterIk(const ModelData& rig, const ModelData* skinned, const S
         for (size_t b = 0; b < rig.bones.size(); ++b)
             if (rig.bones[b].parent == m_ball[i]) low = std::min(low, positionOf(rest[b]).y);
         m_ballRest[i] = std::max(0.0f, positionOf(rest[static_cast<size_t>(m_ball[i])]).y - low);
+        m_toeTip[i] = -1;
+        for (size_t b = 0; b < rig.bones.size(); ++b)
+            if (rig.bones[b].parent == m_ball[i]) {
+                m_toeTip[i] = static_cast<int>(b);
+                m_toeTipRest[i] = positionOf(rest[b]).y;
+                break;
+            }
     }
     // The hand's skin for keep-out boxes (task 122b): the wrist, the
     // knuckles and each finger's joints, with about a person's thickness
@@ -428,6 +435,7 @@ void CharacterIk::apply(const ModelData& rig, Pose& pose, const glm::mat4& toWor
         m_stairFootW[0] = m_stairFootW[1] = 0.0f;
     }
     plantFeet(rig, pose, toModel);
+    bendToes(rig, pose, toWorld, ground, dt);
     steadyArms(rig, pose, dt); // holding arms steady; a hand() contact then wins
     placeHands(rig, pose, toModel);
     // The hands out of this frame's boxes (task 122b), after the arms are solved.
@@ -1316,6 +1324,60 @@ void CharacterIk::plantFeet(const ModelData& rig, Pose& pose, const glm::mat4& t
         const int parent = rig.bones[static_cast<size_t>(leg.end)].parent;
         const glm::quat parentModel = parent >= 0 ? rotationOf(solved[static_cast<size_t>(parent)]) : glm::quat(1, 0, 0, 0);
         pose[static_cast<size_t>(leg.end)].r = glm::normalize(glm::inverse(parentModel) * footModel);
+    }
+}
+
+void CharacterIk::bendToes(const ModelData& rig, Pose& pose, const glm::mat4& toWorld, const GroundQuery& ground, float dt) {
+    const glm::vec3 up(0, 1, 0);
+    const float scaleY = std::max(1e-4f, glm::length(glm::vec3(toWorld[1])));
+    std::vector<glm::mat4> world;
+    for (int i = 0; i < 2; ++i) {
+        const TwoBoneChain& leg = m_leg[i];
+        if (m_ball[i] < 0 || !leg.valid()) continue;
+        if (world.empty()) world = poseToModel(rig, pose);
+        const glm::vec3 ankle = positionOf(world[static_cast<size_t>(leg.end)]);
+        const glm::vec3 ball = positionOf(world[static_cast<size_t>(m_ball[i])]);
+        const glm::vec3 along = ball - ankle;
+        float want = 0.0f;
+        if (ground && m_s.toeBendMax > 0.0f && glm::length(along) > 1e-4f) {
+            const glm::vec3 v = m_toeTip[i] >= 0 ? positionOf(world[static_cast<size_t>(m_toeTip[i])]) - ball : along * m_s.toeTip; // ball to tip
+            const glm::vec3 tipWorld = glm::vec3(toWorld * glm::vec4(ball + v, 1.0f));
+            glm::vec3 hit, n;
+            if (ground(tipWorld + glm::vec3(0.0f, 0.3f, 0.0f), hit, n)) {
+                const float restTip = m_toeTip[i] >= 0 ? m_toeTipRest[i] : m_ballRest[i] + (m_ballRest[i] - m_ankleRest[i]) * m_s.toeTip; // the tip's height over the sole, flat
+                const float sink = (hit.y - (tipWorld.y - restTip * scaleY)) / scaleY;              // model units, + = under the ground
+                if (sink > 0.002f && sink < m_s.toeBendReach) {
+                    glm::vec3 axis = glm::cross(along, up);
+                    if (glm::length(axis) > 1e-4f) {
+                        axis = glm::normalize(axis); // turning about it by + lifts the tip
+                        const float maxBend = glm::radians(m_s.toeBendMax);
+                        const auto lift = [&](float a) { return (glm::angleAxis(a, axis) * v).y - v.y; };
+                        float lo = 0.0f, hi = maxBend;
+                        if (lift(hi) <= sink) lo = hi;
+                        else
+                            for (int it = 0; it < 14; ++it) {
+                                const float mid = 0.5f * (lo + hi);
+                                (lift(mid) < sink ? lo : hi) = mid;
+                            }
+                        want = glm::degrees(0.5f * (lo + hi));
+                    }
+                }
+            }
+        }
+        const float rate = want > m_toeBend[i] ? m_s.toeBendIn : m_s.toeBendOut;
+        float step = (want - m_toeBend[i]) * (dt > 0.0f ? 1.0f - std::exp(-rate * dt) : 1.0f);
+        if (dt > 0.0f && m_s.toeBendSpeed > 0.0f) step = std::clamp(step, -m_s.toeBendSpeed * dt, m_s.toeBendSpeed * dt);
+        m_toeBend[i] += step;
+        if (m_toeBend[i] < 0.05f) {
+            m_toeBend[i] = 0.0f;
+            continue;
+        }
+        const glm::vec3 axis = glm::normalize(glm::cross(along, up));
+        const glm::quat ballWorld = rotationOf(world[static_cast<size_t>(m_ball[i])]);
+        const glm::quat footWorld = rotationOf(world[static_cast<size_t>(leg.end)]);
+        glm::quat bent = glm::normalize(glm::inverse(footWorld) * (glm::angleAxis(glm::radians(m_toeBend[i]), axis) * ballWorld));
+        if (glm::dot(bent, pose[static_cast<size_t>(m_ball[i])].r) < 0.0f) bent = -bent; // the same turn, the short way round
+        pose[static_cast<size_t>(m_ball[i])].r = bent;
     }
 }
 
