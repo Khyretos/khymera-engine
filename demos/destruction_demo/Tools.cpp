@@ -339,6 +339,10 @@ void DestructionDemoModule::holdTools(const std::vector<glm::mat4>& bones, const
     }
     const glm::vec3 facing = m_player->facing();
     const glm::vec3 right = glm::normalize(glm::cross(glm::vec3(facing.x, 0.0f, facing.z) + glm::vec3(1e-6f, 0.0f, 0.0f), kUp));
+    if (sledgeOut()) { // the sledgehammer in both hands (Sledge.cpp)
+        m_sledge.hold(*body, m_equip, toWorld, facing, std::clamp(m_player->groundSpeed() / 1.6f, 0.0f, 1.0f) + std::clamp((m_player->groundSpeed() - 1.6f) / 2.4f, 0.0f, 1.0f), 1.0f, m_sledgeDt);
+        return;
+    }
     if (m_tool == kJackhammer && m_scene != kCar && !m_inCrane && !m_player->firstPerson()) {
         m_breakerWorld = breakerPlace(m_player->feet(), facing);
         if (m_breakerGrip.grips.size() < 2) buildBreakerGrips();
@@ -518,6 +522,10 @@ void DestructionDemoModule::placeHeld() {
             visible[Arsenal::Detonator] = true;
             m_holdingLeft = true;
         }
+        if (sledgeOut() && m_sledge.raised() > 0.0f) {
+            m_models->setTransform(m_held[Arsenal::Sledge], m_sledge.itemWorld());
+            visible[Arsenal::Sledge] = true;
+        }
         if (m_tool == kJackhammer && m_scene != kCar && !m_inCrane) {
             m_models->setTransform(m_held[Arsenal::Breaker], m_breakerWorld);
             // The chisel in its socket (a pack's bit can have a pivot of its own: BreakerFit::bitOffset).
@@ -692,6 +700,14 @@ bool DestructionDemoModule::c4Spot(glm::vec3& at, glm::vec3& normal) const {
 void DestructionDemoModule::fire() {
     PlayerBody* body = m_player ? m_player->body() : nullptr;
     if (m_tool == kSledge) {
+        // Third person: KD's two-handed swing (Sledge.cpp), level on fire, overhead on alt fire; headless
+        // autofire runs take turns. First person: the one-handed blow, the head landing a beat later.
+        if (sledgeOut()) {
+            static int swings = 0;
+            sledgeSwing(autofireRun() && ++swings % 2 == 0);
+            m_cooldown = 0.85f;
+            return;
+        }
         // The swing, then the head lands a beat later (sledgeHit).
         if (m_sledgeIn >= 0.0f) return;
         m_sledgeIn = body && !m_player->firstPerson() ? 0.3f : 0.12f;
@@ -1135,6 +1151,7 @@ void DestructionDemoModule::updateMags(float dt) {
 
 void DestructionDemoModule::updateTools(float dt) {
     updateBreakerBody(dt);
+    sledgeUpdate(dt);
     updateMags(dt);
     PlayerBody* body = m_player ? m_player->body() : nullptr;
     const bool aiming = held("aim");
@@ -1161,11 +1178,11 @@ void DestructionDemoModule::updateTools(float dt) {
         PlayerBody::Upper upper = PlayerBody::Upper::None;
         const bool onFoot = m_scene != kCar && !m_inCrane;
         if (onFoot && gunTool()) upper = aiming || m_aimHold > 0.0f ? PlayerBody::Upper::GunAim : PlayerBody::Upper::GunLow;
-        else if (onFoot && m_tool == kJackhammer) upper = PlayerBody::Upper::Tool;
+        else if (onFoot && (m_tool == kJackhammer || m_tool == kSledge)) upper = PlayerBody::Upper::Tool;
         body->setUpper(upper, m_player->lookPitch());
         body->setLean(upper == PlayerBody::Upper::None);
         // Face where you aim while aiming, shooting, throwing or placing.
-        const bool face = onFoot && (aiming || m_aimHold > 0.0f || m_throwIn >= 0.0f || (m_tool == kC4 && m_cooldown > 0.0f));
+        const bool face = onFoot && (aiming || m_aimHold > 0.0f || m_throwIn >= 0.0f || (m_tool == kC4 && m_cooldown > 0.0f) || (m_tool == kSledge && m_sledge.swinging()));
         if (face) m_player->faceCamera(true);
         // The breaker from the side (Kees 2026-11-13, through the 132 run:
         // from behind, the body hides it): the camera looks at the chisel.

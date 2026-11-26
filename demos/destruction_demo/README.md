@@ -23,6 +23,7 @@ what each button does with it. Scenes and settings: the panel (F3).
 | Jackhammer | Synty POLYGON_Construction SM_Tool_Concrete_Breaker_Jackhammer_01 (and its bit) standing in front of you, both hands on its handles; it lifts and drops onto its chisel with every blow. |
 | Grenade | SM_Wep_Grenade_01, thrown (pin click, throw animation); it beeps faster and faster, then goes off (2.5 s fuse, 48 shrapnel fragments flown like bullets). |
 | C4 | SM_Prop_C4_01, stuck where the green one shows (within reach, up to 4); the detonator (SM_Item_WalkieTalkie_01) sets them off. |
+| Sledgehammer | POLYGON_Construction SM_Tool_Hammer_Sledge in both hands, upright by the right shoulder; fire swings it level, alt fire (right mouse, L2) overhead onto the ground or a slab, the face onto where the crosshair is (within 1.9 m of the chest; further, it swings through the air). The same swing Kreative Destruction and Chaos Buddies use (kke/TwoHandTool.h, kke/TwoHandBody.h), the grips Kreative Destruction's editor gave the model; each blow is the engine's real crack (kke::RigidBreakables::crackHit, as first person and Chaos Buddies): deeper on the same spot each hit, and about the fifth breaks the pieces out. [Sledge.cpp](Sledge.cpp). |
 
 Guns: the muzzle flashes and lights the walls, a spent case flies out of
 the right side and rings on the ground, the camera kicks, and a bright
@@ -84,7 +85,7 @@ Every demo uses the same layout, the usual third-person one ([docs/INPUT.md, "De
 | Camera | mouse | right stick |
 | Sprint | hold Shift | click the left stick |
 | Camera closer / further | wheel | d-pad up / down |
-| Tool: steel ball, pistol, rifle, jackhammer, .50 rifle, grenade, C4 | X or Q / Z, keys 1-9 | d-pad right / left |
+| Tool: steel ball, pistol, rifle, jackhammer, .50 rifle, grenade, C4, impact grenade, sledgehammer | X or Q / Z, keys 1-9 | d-pad right / left |
 | Next / previous scene | Tab / ` (left of 1) | RB / LB |
 | Use the tool: one throw or one shot a press; hold for the jackhammer; stick a C4 charge | left click | R2 |
 | Aim (closer, narrower view; the throw's arc for the ball and the grenade) | right mouse | L2 |
@@ -119,7 +120,7 @@ gives the module's own time against 16.7 ms a frame at 60 fps.
 |---|---|
 | `KKE_DESTRUCT_SCENE=0..8` | Start in that scene (walls, range, crane, implosion, street, car, breach, slab, material range) |
 | `KKE_DESTRUCT_PANEL=1` | Start with the panel open (pictures) |
-| `KKE_DESTRUCT_TOOL=0..6` | Ball, pistol, rifle, jackhammer, .50, grenade, C4 (with AUTOFIRE it wins over the tool a scene picks) |
+| `KKE_DESTRUCT_TOOL=0..8` | Ball, pistol, rifle, jackhammer, .50, grenade, C4, impact grenade, sledgehammer (with AUTOFIRE it wins over the tool a scene picks; the sledgehammer takes turns, level then overhead) |
 | `KKE_DESTRUCT_VIEW=x,y,z,tx,ty,tz` | The camera fixed there, looking at the target (for recordings from a chosen side; the tools aim along it) |
 | `KKE_DESTRUCT_AUTOFIRE=N` | Fire every N frames (all the frame numbers here are 60ths of a simulated second, so a benchmark run at 190 fps and a video at 60 fps mean the same moment; `SimFrames.h`) where the view points (the range: round the six targets, a little off each time; the car scene: launch; the jackhammer: held, under the breaker's chisel, or in first person where the view points; on the street the character walks the breaker over it, a second on each spot, 7 spots a row, 5 rows), and log a line every 120 frames |
 | `KKE_DESTRUCT_SPEED=s[@from[-to]]` | Game speed (the panel's slow motion, 0.02 to 1) for recordings: `0.05` from the start, `0.05@240` from frame 240 on, `0.05@240-600` back to full speed at frame 600. Below 0.35 the bullets themselves show in flight |

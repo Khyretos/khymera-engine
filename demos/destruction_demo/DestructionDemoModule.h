@@ -7,6 +7,7 @@
 // kke::ScriptBreakables structures that carry their own weight.
 #include "Arsenal.h"
 #include "Demolition.h"
+#include "Sledge.h"
 
 #include "kke/WorldSigns.h"
 #include "kke/AudioMixer.h"
@@ -194,6 +195,13 @@ private:
     kke::ModelModule* m_models = nullptr;
     kke::AudioModule* m_audio = nullptr;
     Arsenal m_arsenal;
+    // The sledgehammer (Sledge.cpp): KD's shared two-handed swing in this demo's hands.
+    Sledge m_sledge;
+    float m_sledgeDt = 1.0f / 60.0f;
+    bool sledgeOut() const;
+    void sledgeSwing(bool overhead);
+    void sledgeUpdate(float dt);
+    void sledgeLand();
     kke::Equipment m_equip;                    // the body's palms
     bool m_equipBuilt = false;
     std::array<kke::Equippable, Arsenal::kCount> m_items{}; // how each is held (grips from the arsenal's fits)

@@ -253,6 +253,7 @@ void PlayerModule::teleport(const glm::vec3& feet) {
 }
 
 bool PlayerModule::moving() const { return m_loco->groundSpeed() > 0.4f; }
+float PlayerModule::groundSpeed() const { return m_loco ? m_loco->groundSpeed() : 0.0f; }
 
 void PlayerModule::render(const kke::RenderContext& ctx) {
     if (!m_body || m_rig.mode == kke::CameraRig::Mode::FirstPerson) return;

@@ -90,6 +90,7 @@ public:
     glm::vec3 feet() const;
     glm::vec3 facing() const;
     bool moving() const;
+    float groundSpeed() const; // m/s over the ground (Locomotion::groundSpeed)
     // The camera's pitch (degrees, up positive).
     float lookPitch() const { return m_rig.pitch; }
     bool firstPerson() const { return m_rig.mode == kke::CameraRig::Mode::FirstPerson; }

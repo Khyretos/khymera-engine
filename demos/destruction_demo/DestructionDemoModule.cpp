@@ -225,6 +225,7 @@ void DestructionDemoModule::defineInput() {
     c.prompt("fire", "throw the ball", tool(kBall));
     c.prompt("fire", "shoot (one shot a press)", [this] { return gunTool() && m_scene != kCar && !m_inCrane; });
     c.prompt("fire", "hold: hammer the ground in front of you", tool(kJackhammer));
+    c.prompt("aim", "swing it overhead (onto the ground or a slab)", tool(kSledge));
     c.prompt("fire", "throw the grenade", tool(kGrenade));
     c.prompt("fire", "swing the sledgehammer: the same spot cracks deeper each hit, then breaks out", tool(kSledge));
     c.prompt("fire", "throw the impact grenade (it goes off where it hits)", tool(kImpact));
@@ -1623,6 +1624,9 @@ void DestructionDemoModule::update(const kke::UpdateContext& ctx) {
             if (pressed("fire")) launchCar();
         } else if (m_tool == kJackhammer) {
             if (held("fire")) jackhammer(dt);
+        } else if (m_tool == kSledge && sledgeOut()) { // KD's two-handed swing (first person: fire() below)
+            if (pressed("fire")) sledgeSwing(false);
+            else if (pressed("aim")) sledgeSwing(true);
         } else if (pressed("fire") && m_cooldown <= 0.0f) {
             // One press, one shot, for every tool (Kees 2026-11-13: "click to
             // shoot, not let it shoot automatically").
