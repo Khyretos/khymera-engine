@@ -670,6 +670,215 @@ if mode == "slide" then
   print("zz_proof.lua: slide proof")
   return
 end
+-- KKE_OPTION_PROOF=soak (long cloud soak): a bot plays player 1 (red)
+-- against the rival (blue) for as long as the run lasts, cycling through
+-- every move: carrying crates home, the sledgehammer on the blue wall, a C4
+-- thrown and set off, slide slaps and slide-jump slaps on the rival, the
+-- pistol, grenades, the bazooka, the meteor hammer, the morning star and
+-- jumping at the barbed wire. Every 10 s one "soak:" line (task, where you
+-- are, health, the rival, the Lua heap); "soak: STUCK" when you or the rival
+-- haven't moved for a while in a task that walks.
+if mode == "soak" then
+  local me = shared.cb and shared.cb.people and shared.cb.people.p1
+  local bases = shared.cb and shared.cb.bases
+  if not (me and bases and bases.red and bases.blue and shared.cb.equip and shared.cb.useHeld and player.crouch) then
+    print("zz_proof.lua: soak needs the bases, items.lua and the player")
+    return
+  end
+  local home, foe = bases.red, bases.blue
+  local function sideOf(b) return Vec(-b.gate.out.z, 0, b.gate.out.x) end
+  local function flatDist(a, b) local d = a - b; return Vec(d.x, 0, d.z):length() end
+  -- walking: along nav.path's corners with player.steer
+  local path, pathTo, corner = nil, nil, 1
+  local function walkTo(p, fast)
+    local here = player.position()
+    if not pathTo or flatDist(pathTo, p) > 0.5 then
+      path, pathTo, corner = nav and nav.path and nav.path(here, p) or nil, p, 1
+    end
+    local target = p
+    if path and path[corner] then
+      -- corners taken exactly (cutting them early runs into door jambs: the rival's nav lesson)
+      while path[corner + 1] and flatDist(here, path[corner]) < 0.3 do corner = corner + 1 end
+      target = path[corner]
+    end
+    local d = target - here
+    d = Vec(d.x, 0, d.z)
+    if flatDist(here, p) < 0.8 then player.steer(nil); return true end
+    player.steer(d:normalized(), fast and { fast = true } or nil)
+    return false
+  end
+  local function stop() player.steer(nil); path, pathTo = nil, nil end
+  local function face(dir) player.teleport(player.position(), dir) end
+  local function rivalPos() local r = shared.cb.rival and shared.cb.rival(); return r and r.pos end
+
+  -- tasks: {name, run(ctx, now) -> true when done}
+  local tasks = {}
+  local function add(name, fn) tasks[#tasks + 1] = { name = name, fn = fn } end
+  add("carry", function(c)
+    if not c.crate then
+      local best, bd = nil, 1e9
+      for _, k in ipairs(shared.cb.cratesNear(player.position(), 60)) do
+        if k.state == "rest" then local d = flatDist(k.pos, player.position()); if d < bd then best, bd = k, d end end
+      end
+      if not best then return true end
+      c.crate = best
+    end
+    if not c.carrying then
+      if c.crate.state ~= "rest" then return true end
+      if walkTo(c.crate.pos) or flatDist(c.crate.pos, player.position()) < 1.3 then
+        stop(); c.carrying = shared.cb.pickUpAs("p1", c.crate)
+        if not c.carrying then return true end
+      end
+      return false
+    end
+    if walkTo(home.pad.centre + home.gate.out * 2.6) then stop(); shared.cb.dropCarried("p1"); return true end
+    return false
+  end)
+  local function wallSpot(out) return foe.gate.pos + sideOf(foe) * -8 + foe.gate.out * out end
+  add("sledge", function(c, now)
+    if not c.at then
+      if not c.equipped then c.equipped = true; shared.cb.equip(me, "sledgehammer") end
+      if walkTo(wallSpot(1.4)) then stop(); face(foe.gate.out * -1); c.at = now end
+      return false
+    end
+    if now - (c.hit or 0) > 1.0 then c.hit = now; shared.cb.useHeld("p1") end
+    return now - c.at > 9
+  end)
+  add("c4", function(c, now)
+    if not c.thrown then
+      if not c.equipped then c.equipped = true; shared.cb.equip(me, "c4") end
+      if walkTo(wallSpot(6) + sideOf(foe) * 4) then
+        stop(); face(foe.gate.out * -1); player.view("third", -14); shared.cb.useHeld("p1"); c.thrown = now
+      end
+      return false
+    end
+    if not c.away then
+      if walkTo(wallSpot(15) + sideOf(foe) * 4) or now - c.thrown > 8 then c.away = now end
+      return false
+    end
+    shared.cb.detonate("p1")
+    return true
+  end)
+  local function slideAt(jump)
+    return function(c, now)
+      local r = rivalPos()
+      if not r then return true end
+      local d = flatDist(r, player.position())
+      if not c.go then
+        if d < 10 then c.go = now else walkTo(r) end
+        return false
+      end
+      local to = r - player.position()
+      if not c.slid then
+        player.steer(Vec(to.x, 0, to.z):normalized(), { fast = true })
+        if d < (jump and 5 or 4.2) then player.crouch(true); c.slid = now end
+        return now - c.go > 6
+      end
+      local s = player.slide and player.slide()
+      if jump and s == "slide" and not c.jumped and now - c.slid > 0.1 then c.jumped = true; player.jump() end
+      if not c.slapped and s and d < 2.5 then c.slapped = true; shared.cb.slapAs("p1", 0.2) end
+      if now - c.slid > 2.5 then player.crouch(false); stop(); return true end
+      return false
+    end
+  end
+  add("slide", slideAt(false))
+  add("slidejump", slideAt(true))
+  local function shoot(key, times, every)
+    return function(c, now)
+      local r = rivalPos()
+      if not c.ready then
+        if not c.equipped then c.equipped = true; shared.cb.equip(me, key) end
+        if not r or flatDist(r, player.position()) < 14 then c.ready = now else walkTo(r) end
+        return false
+      end
+      stop()
+      if r then local to = r - player.position(); face(Vec(to.x, 0, to.z):normalized()) end
+      if now - (c.last or 0) > every then
+        c.last = now; c.n = (c.n or 0) + 1
+        local h = shared.cb.held("p1")
+        -- a knockout drops what you hold (knockout.lua): take it again
+        if not h or h.key ~= key then shared.cb.equip(me, key) end
+        shared.cb.useHeld("p1")
+      end
+      return (c.n or 0) >= times and now - c.last > 1.5
+    end
+  end
+  add("pistol", shoot("pistol", 6, 0.5))
+  add("grenade", shoot("grenade", 3, 1.2))
+  add("bazooka", shoot("bazooka", 2, 1.6))
+  add("meteor", function(c, now)
+    if not c.go then shared.cb.equip(me, "meteor_hammer"); c.go = now; shared.cb.meteorAs("p1", 1.2) end
+    return now - c.go > 4
+  end)
+  add("star", function(c, now)
+    if not c.go then shared.cb.equip(me, "morning_star"); c.go = now; shared.cb.starAs("p1", 1.4) end
+    return now - c.go > 4
+  end)
+  add("wire", function(c, now)
+    if not c.at then
+      if walkTo(wallSpot(1.2) + sideOf(foe) * -6) then stop(); c.at = now end
+      return false
+    end
+    player.steer(foe.gate.out * -1)
+    if now - (c.jump or 0) > 0.9 then c.jump = now; player.jump() end
+    return now - c.at > 6
+  end)
+
+  local t0, idx, ctx, started = kke.time(), 0, {}, 0
+  local nextLog, lastPos, lastMove = 0, nil, 0
+  local rivalLast, rivalMove = nil, 0
+  local counts, stuck, overAt, finished, doorOpen = {}, 0, nil, false, false
+  hook.Add("Tick", "cb.proof.soak", function()
+    local now = kke.time() - t0
+    if now < 8 then return end
+    if not doorOpen and shared.cb.door then doorOpen = true; shared.cb.door.set("red", true) end -- out through our own gate
+    if shared.cb.over then
+      -- a match won: play again after 5 s (the soak goes on over several matches)
+      stop()
+      overAt = overAt or now
+      if now - overAt > 5 and cb.restart then print("soak: match over, playing again"); overAt = nil; cb.restart() end
+      return
+    end
+    local p = player.position()
+    if shared.cb.isDown and shared.cb.isDown("p1") then stop(); lastMove = now; return end
+    if idx == 0 or finished or now - started > 45 then
+      if idx > 0 and not finished then print("soak: task " .. tasks[idx].name .. " timed out") end
+      finished = false
+      player.crouch(false); stop()
+      idx = idx % #tasks + 1; ctx = {}; started = now; lastMove = now
+      counts[tasks[idx].name] = (counts[tasks[idx].name] or 0) + 1
+    end
+    local ok, done = pcall(tasks[idx].fn, ctx, now)
+    if not ok then print("soak: ERROR in " .. tasks[idx].name .. ": " .. tostring(done)); done = true end
+    if done then finished = true end -- the next task on the next tick
+    -- stuck: you (walking a task) or the rival not moving
+    if not lastPos or flatDist(p, lastPos) > 0.5 then lastPos, lastMove = p, now end
+    if pathTo and now - lastMove > 8 then
+      stuck = stuck + 1
+      local pts = {}
+      for i, q in ipairs(path or {}) do pts[#pts + 1] = string.format("%s%.1f %.1f", i == corner and "*" or "", q.x, q.z) end
+      print(string.format("soak: STUCK p1 in %s at %.1f %.1f %.1f, path %s", tasks[idx].name, p.x, p.y, p.z, table.concat(pts, " | ")))
+      -- out on the open field (not the spawn: the items it drops there pile up as stand-in boxes in the cloud)
+      player.teleport(nav and nav.nearest and nav.nearest(Vec(0, 0, 0)) or Vec(0, 0, 0), home.gate.out); lastMove = now; path, pathTo = nil, nil
+    end
+    local r = shared.cb.rival and shared.cb.rival()
+    if r then
+      if not rivalLast or flatDist(r.pos, rivalLast) > 0.5 then rivalLast, rivalMove = r.pos, now end
+      if now - rivalMove > 30 and r.state ~= "stunned" and r.state ~= "fetch" then
+        print(string.format("soak: STUCK rival (%s) at %.1f %.1f %.1f for %.0f s", r.state, r.pos.x, r.pos.y, r.pos.z, now - rivalMove)); rivalMove = now
+      end
+    end
+    if now >= nextLog then
+      nextLog = now + 10
+      local done = {}
+      for _, t in ipairs(tasks) do if counts[t.name] then done[#done + 1] = t.name .. " " .. counts[t.name] end end
+      print(string.format("soak: t %.0f task %s at %.1f %.1f %.1f health %s rival %s lua %.0f KB stuck %d (%s)", now, tasks[idx].name, p.x, p.y, p.z,
+        tostring(shared.cb.health and shared.cb.health("p1")), r and r.state or "-", collectgarbage("count"), stuck, table.concat(done, ", ")))
+    end
+  end)
+  print("zz_proof.lua: soak (bot player 1 against the rival)")
+  return
+end
 if mode == "knockout" then
   local t0, done, moved = kke.time(), false, false
   hook.Add("Tick", "cb.proof.knockout", function()

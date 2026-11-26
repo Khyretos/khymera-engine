@@ -361,6 +361,14 @@ shared.cb.carriedBy = function(pid)
   return st and st.c ~= nil
 end
 
+-- For bots and soak runs (zz_proof.lua): picks up crate `c` as E does (no reach check).
+shared.cb.pickUpAs = function(pid, c)
+  local person = shared.cb.people[pid]
+  if not person or not c or c.state ~= "rest" or shared.cb.carriedBy(pid) then return false end
+  pickUp(person, c)
+  return true
+end
+
 shared.cb.dropCarried = function(pid, push)
   local person = shared.cb.people[pid]
   if person and carry[pid] then letGo(person, push) end

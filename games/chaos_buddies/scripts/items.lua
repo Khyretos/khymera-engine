@@ -221,7 +221,15 @@ local function placePickup(team, key, where, left)
   pickups[team] = pickups[team] or {}
   table.insert(pickups[team], p)
 end
-placePickupAt = function(key, pos, left) placePickup("loose", key, pos, left) end
+-- Dropped items on the ground: at most LOOSE_MAX (each has a button, and a
+-- script has 32; a 30-minute soak hit that limit and equipping failed). The
+-- oldest one goes first.
+local LOOSE_MAX = 12
+placePickupAt = function(key, pos, left)
+  local loose = pickups.loose
+  while loose and #loose >= LOOSE_MAX do takeAway(loose[1]) end
+  placePickup("loose", key, pos, left)
+end
 
 local GLOW = 1.8 -- how bright an item you can take pulses
 hook.Add("Think", "cb.items.spin", function(dt)
