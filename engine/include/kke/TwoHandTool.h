@@ -132,7 +132,7 @@ struct TwoHandSwing {
         float bowFrom;     // the bow comes in from this share of the way to the hit (0: over the whole wind-up)
     };
     StyleKeys sideKeys{ 105.0f, 65.0f, 0.5f, 55.0f, -45.0f, { 0.12f, 1.38f, 0.22f }, { -0.1f, 1.18f, 0.33f }, 0.0f, 45.0f, 0.28f, 0.0f, 0.46f, 0.0f }; // upright at chest height (no bow above lowFrom); a low wall still bows the body (M3k: 15 degrees left waist and knee hits out of reach)
-    StyleKeys overheadKeys{ 110.0f, 30.0f, 0.0f, 5.0f, 0.0f, { 0.05f, 1.92f, 0.18f }, { 0.0f, 0.75f, 0.42f }, 18.0f, 44.0f, 0.25f, 0.35f, 0.62f, 0.82f };
+    StyleKeys overheadKeys{ 110.0f, 30.0f, 0.0f, 5.0f, 0.0f, { 0.05f, 1.92f, 0.24f }, { 0.0f, 0.75f, 0.42f }, 18.0f, 44.0f, 0.25f, 0.35f, 0.62f, 0.82f };
     Style style = Style::Side;
     float lowBowMin = 0.0f, handleLean = 0.0f;
     float groundDip = 0.7f; // Overhead onto the ground: radians the handle points down at the hit (Kees's pictures: about 40 degrees)
