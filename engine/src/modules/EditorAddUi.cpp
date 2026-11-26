@@ -391,8 +391,9 @@ void EditorModule::componentsInspector(const Item& item) {
                 if (gui::selectable(kRoleLabel[r], r == role) && r != role) {
                     if (!p) { // a plain model: its prefab first (the Kind is kept there)
                         std::string msg;
-                        if (makePrefabFrom(item.id, &msg))
-                            if (const std::string* made = scripts->prefabOf(item.id)) p = lib.get(*made);
+                        uint32_t copy = item.id; // the model is now a copy of the new prefab, with a new id
+                        if (makePrefabFrom(item.id, &msg, &copy))
+                            if (const std::string* made = scripts->prefabOf(copy)) p = lib.get(*made);
                         if (!p) {
                             m_status = msg;
                             m_statusUntil = float(gui::time()) + 6.0f;
@@ -927,13 +928,17 @@ bool EditorModule::addComponent(const Item& item, const std::string& label, std:
     if (std::find_if(std::begin(kKnown), std::end(kKnown), [&](const char* k) { return label == k; }) == std::end(kKnown))
         return fail("There is no component called \"" + label + "\". The + Add component menu lists them.");
     prefab::Library& lib = scripts->prefabs();
+    uint32_t inst = item.id; // a plain model made a prefab below is a new copy with a new id
     const std::string* namePtr = scripts->prefabOf(item.id);
     const prefab::Prefab* p = namePtr ? lib.get(*namePtr) : nullptr;
     if (p && hasComponent(*p, label)) return fail("It has a " + label + " already.");
     if (!p) { // a plain model: a prefab first, then the component on it
+        if (!scripts->isEditorKey(scripts->placedKey(item.id)))
+            return fail("This model is placed by a script, so it can't take components here. Make a prefab of it (Inspector > Prefab > "
+                        "Make prefab), place a copy from Assets > Prefabs, and add the component to that copy.");
         std::string msg;
-        if (!makePrefabFrom(item.id, &msg)) return fail(msg);
-        const std::string* made = scripts->prefabOf(item.id);
+        if (!makePrefabFrom(item.id, &msg, &inst)) return fail(msg); // the model is now a copy of the new prefab, with a new id
+        const std::string* made = scripts->prefabOf(inst);
         p = made ? lib.get(*made) : nullptr;
         if (!p) return fail("It could not be made a prefab, so it can't have components.");
     }
@@ -946,7 +951,7 @@ bool EditorModule::addComponent(const Item& item, const std::string& label, std:
     } else if (label == "Trigger area") {
         next.trigger.on = true;
         glm::vec3 lo(0.0f), hi(0.0f);
-        if (const ModelData* d = models->model(models->instanceModel(item.id)); d && d->boundsMax != d->boundsMin) {
+        if (const ModelData* d = models->model(models->instanceModel(inst)); d && d->boundsMax != d->boundsMin) {
             lo = d->boundsMin;
             hi = d->boundsMax;
             next.trigger.center = (lo + hi) * 0.5f;

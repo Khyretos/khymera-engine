@@ -1060,7 +1060,9 @@ private:
 // Makes a prefab from an object; false (with a reason) on failure.
 public:
     // Makes a prefab file from one placed model; false and `message` say why not.
-    bool makePrefabFrom(uint32_t instance, std::string* message = nullptr);
+    // An editor-placed model becomes a copy of the new prefab where it stands: *copy gets that copy's instance (a new id),
+    // or `instance` when it stays as it was (one a script placed).
+    bool makePrefabFrom(uint32_t instance, std::string* message = nullptr, uint32_t* copy = nullptr);
     // Makes one prefab of a whole group (a scene of its own, as Godot's Save Branch as Scene): its first model is the
     // prefab's model, the others its Model parts (a prefab copy becomes a Prefab part: scenes in scenes), and the
     // lights among them its lights. The group stays as it is; place copies from Assets > Prefabs.

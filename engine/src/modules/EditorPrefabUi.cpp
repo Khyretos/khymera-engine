@@ -423,7 +423,8 @@ void EditorModule::prefabInspector(const Item& item) {
 
 // ---------------------------------------------------------------- make, save
 
-bool EditorModule::makePrefabFrom(uint32_t instance, std::string* message) {
+bool EditorModule::makePrefabFrom(uint32_t instance, std::string* message, uint32_t* copy) {
+    if (copy) *copy = instance;
     auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
     auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
     auto say = [&](const std::string& m, bool ok) {
@@ -463,8 +464,46 @@ bool EditorModule::makePrefabFrom(uint32_t instance, std::string* message) {
     }
     std::string error;
     if (!lib.save(p, &error)) return say("Not made: " + error, false);
+    // A model the editor placed (dropped on the window, from Assets, + Add) becomes a copy of the new prefab where it
+    // stands, so the Inspector shows its prefab and components go on at once (G107: a dropped model stayed "Not a
+    // prefab yet" and every Add component left one more prefab file). One undo step turns it back into the plain model.
+    const std::string key = scripts->placedKey(instance);
+    if (!scripts->isEditorKey(key))
+        return say("Made prefab '" + p.name + "' in " + lib.fileOf(p.name).string() + ". This model is placed by a script, so it stays as it "
+                       "is: place copies of the prefab from Assets > Prefabs.",
+                   true);
+    const auto& placed = scripts->placedOverrides();
+    const auto ov = placed.models.find(key);
+    const PlacedOverride stands = ov != placed.models.end() ? ov->second : PlacedOverride{};
+    const auto gr = placed.groups.find(key);
+    const std::string group = gr != placed.groups.end() ? gr->second : std::string();
+    const std::string plain = asset;
+    const std::string copyOf = "prefab:" + p.name;
+    const bool picked = m_hasSelection && m_selected.kind == Kind::Model && m_selected.id == instance;
+    // The model under `key` swapped for `what` (the prefab's copy, or the plain model again), in the same place, group and name.
+    auto swap = [this, key, stands, group, picked](const std::string& what) -> uint32_t {
+        auto* s = m_app ? m_app->getModule<ScriptModule>() : nullptr;
+        if (!s) return 0;
+        s->removeEditorModel(key);
+        const uint32_t now = s->addEditorModel(key, what, stands);
+        if (now && !group.empty()) {
+            s->setPlacedGroup(key, group);
+            if (auto* m = m_app->getModule<ModelModule>()) m->setGroup(now, group);
+        }
+        if (now && picked) pickModelItem(now);
+        return now;
+    };
+    const uint32_t made = swap(copyOf);
+    if (copy && made) *copy = made;
+    if (!made) {
+        swap(plain); // back as it was
+        return say("Made prefab '" + p.name + "' in " + lib.fileOf(p.name).string() + ", but this model could not be turned into a copy of it: "
+                       "place copies from Assets > Prefabs.",
+                   true);
+    }
+    m_undo.push({ "Make prefab " + p.name, [swap, plain] { swap(plain); }, [swap, copyOf] { swap(copyOf); } });
     return say("Made prefab '" + p.name + "' (" + std::to_string(p.parts.size()) + " part(s)) in " + lib.fileOf(p.name).string() +
-                   ". Place copies from Assets > Prefabs; add parts in a copy's inspector.",
+                   ". This model is now a copy of it: add components and parts here, place more copies from Assets > Prefabs.",
                true);
 }
 
