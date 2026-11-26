@@ -70,8 +70,8 @@ bool looksLikeJoinCode(const std::string& text);
 class RawSocket {
 public:
     virtual ~RawSocket() = default;
-    // Sends one datagram from the game's own socket.
-    [[nodiscard]] virtual bool sendRaw(const std::string& host, uint16_t port, const std::vector<uint8_t>& data) = 0;
+    // Sends one datagram from the game's own socket. False: not sent; the callers repeat (punches, lookups and registrations run on timers).
+    virtual bool sendRaw(const std::string& host, uint16_t port, const std::vector<uint8_t>& data) = 0;
     // A name to the address datagrams from it will carry ("relay.example.org"
     // -> "203.0.113.7"); "" when it can't be found. May block (DNS).
     virtual std::string resolve(const std::string& host) { return host; }

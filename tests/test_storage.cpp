@@ -119,7 +119,7 @@ TEST_P(StoreTest, ManyThreadsCountingLoseNothing) {
     threads.reserve(4);
     for (int t = 0; t < 4; ++t)
         threads.emplace_back([&] {
-            for (int i = 0; i < 50; ++i) store->increment("counters", "shared", 1);
+            for (int i = 0; i < 50; ++i) EXPECT_TRUE(store->increment("counters", "shared", 1).has_value());
         });
     for (auto& t : threads) t.join();
     EXPECT_EQ(kke::test::must(store->get("counters", "shared")), "200");

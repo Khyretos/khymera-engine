@@ -1418,6 +1418,13 @@ private:
     void manualPage();
     // A small Markdown reader (EditorCodeUi.cpp): headings, bullets, code, tables. The Code view's preview and the manual.
     static void markdownView(const std::string& text);
+    // Idle: the editor is open, nothing was typed or clicked for a while, so frames are capped low (an input lifts the cap at once).
+    // A window left open for hours then keeps no core or GPU busy. KKE_EDITOR_IDLE_FPS (default 10, 0 = off) and KKE_EDITOR_IDLE_AFTER (seconds, 120).
+    double m_lastInputAt = 0.0; // steady-clock seconds of the last input event
+    bool m_idleCapped = false;
+    float m_idleSavedLimit = 0.0f;
+    // Called every frame: applies or lifts the idle frame cap by the rule above.
+    void throttleWhenIdle();
     double m_playHintAt = -100.0; // when the editor last said how to hand the keys to the game (claimEvent)
     std::set<unsigned> m_seenWindows; // ImGui windows looked at once: a module panel never placed before is docked with Problems
     // The panels docked when Play started (window id -> its dock): after F2 one that came back floating goes back

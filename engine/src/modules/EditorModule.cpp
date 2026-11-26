@@ -127,8 +127,35 @@ void EditorModule::trackNotes() {
     }
 }
 
+void EditorModule::throttleWhenIdle() {
+    if (!m_app) return;
+    static const float idleFps = [] {
+        const char* v = dev::env("KKE_EDITOR_IDLE_FPS");
+        return v && *v ? std::strtof(v, nullptr) : 10.0f;
+    }();
+    static const double idleAfter = [] {
+        const char* v = dev::env("KKE_EDITOR_IDLE_AFTER");
+        return v && *v ? std::strtod(v, nullptr) : 120.0;
+    }();
+    const double now = std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count();
+    if (m_lastInputAt == 0.0) m_lastInputAt = now; // opened and never touched counts from now
+    // Recordings and scripted runs (a fixed time step, an input tape) have no input and must run at their own speed.
+    const bool scripted = dev::env("KKE_FIXED_DT") || m_app->inputTapePlaying() || dev::env("KKE_EDITOR_RUN");
+    const bool idle = m_open && !scripted && idleFps > 0.0f && now - m_lastInputAt > idleAfter;
+    if (idle && !m_idleCapped) {
+        m_idleCapped = true;
+        m_idleSavedLimit = m_app->frameRateLimit();
+        m_app->setFrameRateLimit(idleFps);
+        log::get(name())->info("The editor has had no input for {:.0f} s: drawing at {:.0f} fps until the next input", idleAfter, idleFps);
+    } else if (!idle && m_idleCapped) {
+        m_idleCapped = false;
+        m_app->setFrameRateLimit(m_idleSavedLimit);
+    }
+}
+
 void EditorModule::frameStart(const UpdateContext& ctx) {
     trackNotes();
+    throttleWhenIdle();
     // What the editor placed holds still while it is open: a dynamic prefab falls in Play (ScriptPrefabBodies.cpp).
     if (auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr) scripts->setEditing(m_open);
     // Meshes modules draw themselves note this tick at their draw while the editor is open (kke/EditorWatch.h).
@@ -893,6 +920,7 @@ void EditorModule::setOpen(bool open) {
 
 void EditorModule::onInput(const InputEvent& e) {
     if (isExportedGame()) return;
+    m_lastInputAt = std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count();
     // A click in the scene view (no panel under the mouse) takes the keyboard from the panels: F2 there is Play/Stop.
     if (m_open && e.type == EventType::MouseDown && !gui::wantCaptureMouse()) {
         gui::setWindowFocus(nullptr);
