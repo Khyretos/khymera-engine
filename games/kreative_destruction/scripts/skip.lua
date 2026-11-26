@@ -65,9 +65,27 @@ local function pay(p)
   hook.Run("Paid", p, dollars, mat, mass)
 end
 
+-- Soak M27: a piece carried at the chest (1.15 m) rubs along the skip's 1.4 m side and falls outside when
+-- you let go, so it never paid. Within 1.5 m of the skip the piece rides up over the rim (+0.6 m).
+local lifted = false
+local function liftNearSkip()
+  local near = false
+  if carry.held() then
+    local p = player.position()
+    local dx = math.max(LO.x - p.x, 0, p.x - HI.x)
+    local dz = math.max(LO.z - p.z, 0, p.z - HI.z)
+    near = dx * dx + dz * dz < 1.5 * 1.5
+  end
+  if near ~= lifted then
+    lifted = near
+    carry.lift(near and 0.6 or 0)
+  end
+end
+
 local wait = 0
 hook.Add("Think", "economy", function(dt)
   drawLabels(dt)
+  if carry then liftNearSkip() end
   wait = wait - dt
   if wait > 0 or not carry then return end
   wait = 0.3

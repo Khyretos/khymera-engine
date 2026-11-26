@@ -100,7 +100,7 @@ void CarryModule::update(const kke::UpdateContext& ctx) {
         m_held = RigidWorld::kNoBody;
         return;
     }
-    const glm::vec3 target = player->position() + glm::vec3(0.0f, chestUp, 0.0f) + player->facing() * (ahead + 0.5f * std::max(p.size.x, p.size.z));
+    const glm::vec3 target = player->position() + glm::vec3(0.0f, chestUp + lift, 0.0f) + player->facing() * (ahead + 0.5f * std::max(p.size.x, p.size.z));
     const glm::vec3 to = target - p.pos;
     if (glm::length(to) > letGoAt) { // caught on something
         m_held = RigidWorld::kNoBody;
@@ -147,6 +147,11 @@ void CarryModule::registerLua() {
         if (m_held == RigidWorld::kNoBody || !describe(m_held, p)) return 0;
         push(L, p);
         return 1;
+    });
+    // carry.lift(m = 0): hold the piece this much higher than the chest (skip.lua: over the skip's rim).
+    vm.registerFunction("carry", "lift", [this](lua_State* L) {
+        lift = std::clamp(static_cast<float>(luaL_optnumber(L, 1, 0.0)), 0.0f, 1.0f);
+        return 0;
     });
     vm.registerFunction("carry", "drop", [this](lua_State*) {
         m_held = RigidWorld::kNoBody;

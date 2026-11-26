@@ -38,6 +38,7 @@ public:
     float chestUp = 1.15f; // m above the feet
     float maxSpeed = 9.0f; // m/s the pull may reach
     float letGoAt = 2.5f;  // m: stuck further than this behind a wall -> dropped
+    float lift = 0.0f;     // m over chestUp, set from Lua (carry.lift): skip.lua raises the piece over the skip's rim
 
 private:
     struct Piece {
