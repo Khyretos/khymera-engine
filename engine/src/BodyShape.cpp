@@ -441,6 +441,10 @@ BodyAvoidResult solveHumanArm(const ModelData& model, Pose& pose, const HumanArm
         goal.hand += push;
         res.moved = true;
     }
+    // ... but no further than maxShift (KD R11: a hand on a two-handed item has 0, and the top hand aimed at the
+    // other arm for one frame of a fast swing was pushed 4 cm off its grip and back: 288 m/s^2).
+    if (const glm::vec3 off = goal.hand - goalIn.hand; glm::length(off) > avoid.maxShift)
+        goal.hand = goalIn.hand + (avoid.maxShift > 0.0f ? glm::normalize(off) * avoid.maxShift : glm::vec3(0.0f));
 
     // 2./3. The elbow round to where the arm is clear; the hand out if
     // nowhere is.
