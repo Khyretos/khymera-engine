@@ -96,3 +96,13 @@ The approach (copy, load, check, swap, hand the state over) is the usual one for
 (Danny Angelo Carminati Grein, MIT licence, github.com/fungos/cr) and Live++ (Molecular Matters). Pointing the copy's
 debug record at a copied `.pdb` is cr.h's trick for Visual Studio. The PE fields come from Microsoft's PE/COFF
 specification. The code here is our own.
+
+## Pages and style sheets (task 74)
+
+In a developer build, saving a `.rml` page runs again the scripts that show it, and saving an `.rcss` file makes every page read its styles again. No restart is needed, and it does not matter which tool saved the file.
+
+A wrong id or a binding to nothing becomes a row in the editor's Problems panel with the file and line:
+
+- `ui.text(doc, "scor", ...)` (also `rml`, `class`, `property`, `onClick`, `draggable`, `onDrop`, `animate`) on a page that has no element with that id is reported on the script's line.
+- A `data-*` binding or `{{ expression }}` in a page that a script loads is reported on the page's line, because a script-loaded page has no data model the game fills. Names a `data-for` makes are not reported.
+- RmlUi's own "Could not find variable" and "Could not locate data model" warnings are also written to the log.

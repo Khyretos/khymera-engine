@@ -47,6 +47,7 @@ set(ENGINE_SOURCES
     src/EffectFields.cpp
     src/SoundGraph.cpp
     src/LiveWatch.cpp
+    src/UiCheck.cpp
     src/UiPages.cpp
     src/Prefab.cpp
     src/ShapeMesh.cpp

@@ -473,6 +473,9 @@ public:
     // The scripts that show this RML file (ui.load), run again so their pages are made anew from it: the Code view
     // saves a page and the game shows the change (task 222). How many scripts ran again.
     int reloadScriptsShowing(const std::string& rmlFile);
+    // The page and style sheet files the game shows, polled (developer builds, twice a second): a page saved by any tool runs the scripts
+    // that show it again, a style sheet saved makes every page read its styles again, with no restart (task 74).
+    void watchPages();
     // What the editor's Scripts view shows of each script file (docs/EDITOR.md
     // "Scripts and events"): whether it loaded, and what it made that is still there.
     struct ScriptSummary {
@@ -712,6 +715,11 @@ private:
     void noteDataFiles();
     // Uses the scene file or things.json again when it changed on disk (by hand, a merge, another tool).
     void reloadChangedData();
+    // Static checks (kke/UiCheck.h): a script naming an id its page lacks, a page binding to something the game does not publish.
+    // Each finding is logged as "file:line: text", so it is a row in the Problems panel with its location.
+    void checkScriptPages(const std::string& scriptPath);
+    void checkPageBindings(const std::string& pagePath, const std::string& markup);
+    std::map<std::string, std::filesystem::file_time_type> m_pageMtimes; // a shown page or style sheet (canonical path) and when it was last written
     std::map<std::string, std::filesystem::file_time_type> m_levelsRead; // blockout levels the scripts read, and when they were written
     uint64_t m_partWiresSeen = ~0ull;                // ScriptParts::changes() when the wire list of model things was made
     std::set<std::string> m_partWireNames;           // model things that are wire things now

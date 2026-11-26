@@ -378,6 +378,9 @@ bool UiModule::EngineSystemInterface::LogMessage(Rml::Log::Type type, const Rml:
     const char* prefix = (type == Rml::Log::LT_ERROR || type == Rml::Log::LT_ASSERT) ? "[rmlui:error] " :
                          (type == Rml::Log::LT_WARNING) ? "[rmlui:warn] " : "[rmlui] ";
     std::cerr << prefix << message << '\n';
+    // A binding to a value the game does not publish, or a model that is not there: a Problems row, not only a line on the console.
+    if (type == Rml::Log::LT_WARNING && (message.find("in data model") != std::string::npos || message.find("data model '") != std::string::npos))
+        log::get("UI")->warn("{}", message);
     return true;
 }
 

@@ -397,6 +397,7 @@ add_executable(kke_tests
     test_jiggle.cpp
     test_auto_rig.cpp
     test_rml_data_binding.cpp
+    test_ui_check.cpp
     test_rml_url.cpp
     test_menu_closed.cpp
     test_menu_fit.cpp

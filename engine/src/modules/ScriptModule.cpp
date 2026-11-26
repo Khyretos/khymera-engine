@@ -25,6 +25,9 @@
 #include "kke/ParticleEffects.h"
 #include "kke/ParticleLibrary.h"
 #include "kke/Timers.h"
+#include "kke/UiCheck.h"
+#include <fstream>
+#include <sstream>
 #include "kke/net/ScriptSpawns.h"
 #include "kke/ScriptBodySpawn.h"
 #include "kke/SphereImpostors.h"
@@ -676,6 +679,7 @@ bool ScriptModule::saveThings(std::string* error) {
 
 // The scene file or things.json changed on disk (edited by hand, a merge, another tool): use what it holds now.
 void ScriptModule::reloadChangedData() {
+    watchPages();
     std::error_code ec;
     const auto things = std::filesystem::last_write_time(m_dir + "/things.json", ec);
     if (!ec && things != m_thingsMtime) {
@@ -777,6 +781,7 @@ void ScriptModule::scanFolder(bool reloadChanged) {
             ScriptFile f{path, mtime, false};
             f.ok = m_vm->runFile(path);
             m_files.push_back(f);
+            checkScriptPages(path);
             if (reloadChanged) log(path, "loaded");
         } else if (dev::kEnabled && reloadChanged && mtime != it->mtime) {
             // Hot reload is a developer tool: a shipping build runs the
@@ -784,6 +789,7 @@ void ScriptModule::scanFolder(bool reloadChanged) {
             it->mtime = mtime;
             it->ok = m_vm->reloadFile(path);
             log(path, it->ok ? "reloaded" : "reload failed (see error above)");
+            checkScriptPages(path);
         }
     }
     // Deleted files (or sv_ scripts once we're a client): unload them.
@@ -806,6 +812,74 @@ bool ScriptModule::applyMods(std::string* error) {
     return saved;
 }
 
+void ScriptModule::checkScriptPages(const std::string& scriptPath) {
+    std::ifstream in(scriptPath, std::ios::binary);
+    if (!in) return;
+    std::stringstream ss;
+    ss << in.rdbuf();
+    const auto read = [this](const std::string& page) -> std::optional<std::string> {
+        std::ifstream f(uiFile((std::filesystem::path(m_dir) / page).string()), std::ios::binary);
+        if (!f) return std::nullopt;
+        std::stringstream text;
+        text << f.rdbuf();
+        return text.str();
+    };
+    for (const uicheck::Finding& f : uicheck::ids(scriptPath, ss.str(), read)) log::get(name())->warn("{}", f.message());
+}
+
+void ScriptModule::checkPageBindings(const std::string& pagePath, const std::string& markup) {
+    // A page a script loads gets no data model from the game: a binding in it never fills.
+    for (const uicheck::Finding& f : uicheck::bindings(pagePath, markup)) log::get(name())->warn("{}", f.message());
+}
+
+void ScriptModule::watchPages() {
+    auto* ui = m_app ? m_app->getModule<UiModule>() : nullptr;
+    if (!ui || !ui->running()) return;
+    namespace fs = std::filesystem;
+    std::vector<std::string> seen;
+    bool stylesChanged = false;
+    std::vector<std::string> pagesChanged;
+    auto mtimeOf = [](const fs::path& p, fs::file_time_type& out) {
+        std::error_code ec;
+        out = fs::last_write_time(p, ec);
+        return !ec;
+    };
+    for (const Document& d : m_documents) {
+        if (!d.doc) continue;
+        const fs::path page = d.doc.source();
+        std::error_code ec;
+        const std::string key = fs::weakly_canonical(page, ec).generic_string();
+        if (key.empty() || std::find(seen.begin(), seen.end(), key) != seen.end()) continue;
+        seen.push_back(key);
+        fs::file_time_type now;
+        if (!mtimeOf(page, now)) continue;
+        if (auto it = m_pageMtimes.find(key); it == m_pageMtimes.end()) m_pageMtimes[key] = now;
+        else if (it->second != now) {
+            it->second = now;
+            pagesChanged.push_back(page.generic_string());
+        }
+        std::ifstream in(page, std::ios::binary);
+        std::stringstream text;
+        text << in.rdbuf();
+        for (const std::string& sheet : uicheck::styleSheetsOf(text.str())) {
+            const fs::path file = fs::path(uiFile((page.parent_path() / sheet).string()));
+            const std::string sk = fs::weakly_canonical(file, ec).generic_string();
+            if (sk.empty() || std::find(seen.begin(), seen.end(), sk) != seen.end()) continue;
+            seen.push_back(sk);
+            fs::file_time_type sn;
+            if (!mtimeOf(file, sn)) continue;
+            if (auto it = m_pageMtimes.find(sk); it == m_pageMtimes.end()) m_pageMtimes[sk] = sn;
+            else if (it->second != sn) {
+                it->second = sn;
+                stylesChanged = true;
+                log(file.generic_string(), "style sheet saved: every page reads its styles again");
+            }
+        }
+    }
+    if (stylesChanged) ui->reloadStyleSheets();
+    for (const std::string& page : pagesChanged) reloadScriptsShowing(page);
+}
+
 int ScriptModule::reloadScriptsShowing(const std::string& rmlFile) {
     std::error_code ec;
     const std::filesystem::path want = std::filesystem::weakly_canonical(rmlFile, ec);
@@ -815,6 +889,10 @@ int ScriptModule::reloadScriptsShowing(const std::string& rmlFile) {
         std::error_code e2;
         if (std::filesystem::weakly_canonical(std::filesystem::path(d.doc.source()), e2) != want) continue;
         if (std::find(sources.begin(), sources.end(), d.source) == sources.end()) sources.push_back(d.source);
+    }
+    if (!sources.empty()) { // the watcher must not run them again for the same save
+        std::filesystem::file_time_type now = std::filesystem::last_write_time(want, ec);
+        if (!ec) m_pageMtimes[want.generic_string()] = now;
     }
     for (const std::string& src : sources) {
         const bool ok = m_vm->reloadFile(src);

@@ -1257,6 +1257,7 @@ void ScriptModule::bindUi() {
         }
         std::stringstream ss;
         ss << in.rdbuf();
+        checkPageBindings(file.generic_string(), ss.str()); // a binding to something the game does not publish: a Problems row with its line
         return open(L, ss.str(), file.generic_string(), "ui.load");
     });
     auto element = [this](lua_State* L, const char* what) -> ui::Element {
@@ -1265,7 +1266,7 @@ void ScriptModule::bindUi() {
         if (!d || d->source != m_vm->currentSource()) kke::luaError(L, "%s: %d is not a document this script opened", what, id);
         const char* elementId = luaL_checkstring(L, 2);
         ui::Element e = d->doc.find(elementId);
-        if (!e) kke::luaError(L, "%s: the document has no element with id '%s'", what, elementId);
+        if (!e) kke::luaError(L, "%s: %s has no element with id '%s'", what, std::filesystem::path(d->doc.source()).filename().string().c_str(), elementId);
         return e;
     };
     // ui.profile() -> "phone" | "desktop" | "console": what kind of screen
