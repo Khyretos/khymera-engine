@@ -886,11 +886,22 @@ void PlayerModule::update(const kke::UpdateContext& ctx) {
         const float d = glm::length(to);
         m_stance->pending->walkLeft -= dt;
         // Arrived and stopped (the verifier: starting the wind-up while still slowing put the centre of mass 12 cm off the feet).
-        if ((d < 0.08f && m_loco->groundSpeed() < 0.25f) || m_stance->pending->walkLeft <= 0.0f || !(m_mannequin && m_mannequin->twoHands())) {
+        // Then, both feet down, the body turns to the stance on the spot (its feet stepping round as a standing turn does), and
+        // the swing starts once it faces the stance with both feet down again. b59 film: the walk-up went diagonally and the
+        // body turned 45 degrees to the wall in the last frames of the walk, a foot still in the air; it came down half a metre
+        // out and forward, up on the hut's slab lip, and the hips sank 14 cm into a squat for the whole swing.
+        const bool settled = !m_mannequin || m_mannequin->feetSettled();
+        if (d < 0.08f && m_loco->groundSpeed() < 0.25f && settled) m_stance->pending->arrived = true;
+        glm::vec3 faceNow = m_loco->facing();
+        faceNow.y = 0.0f;
+        const bool square = glm::dot(faceNow, faceNow) < 1e-6f || glm::dot(glm::normalize(faceNow), m_stance->facing) > std::cos(glm::radians(8.0f));
+        if ((m_stance->pending->arrived && square && settled) || m_stance->pending->walkLeft <= 0.0f || !(m_mannequin && m_mannequin->twoHands())) {
             const PendingSwing p = *m_stance->pending;
             m_stance.reset();
             li.move = glm::vec3(0.0f);
             aimedSwing(p.seconds, p.hitAt, p.target, p.face, false);
+        } else if (m_stance->pending->arrived) {
+            li.move = glm::vec3(0.0f); // turning on the spot
         } else {
             li.move = to / d * std::min(1.0f, d / 0.35f); // a walk, easing to a stop on the spot
             li.slow = true;
@@ -916,14 +927,18 @@ void PlayerModule::update(const kke::UpdateContext& ctx) {
     }
     m_loco->update(li, dt);
     if (m_mannequin) m_mannequin->setCarryGuard(!m_stance); // B9: no lift while walking up to swing
+    if (m_mannequin) m_mannequin->setSwingStance(m_stance.has_value());
     if (m_mannequin) m_mannequin->setHoldView(m_rig.mode == kke::CameraRig::Mode::FirstPerson, m_loco->settings().walkSpeed, m_loco->settings().runSpeed);
     if (m_stance) {
         // D-51 (the motion verifier: hands 10 cm off the handle on the first frame of a swing at a wall 35
-        // degrees off): the body turns to the stance at most 240 degrees a second, not in one frame.
+        // degrees off): the body turns to the stance at most 240 degrees a second, not in one frame. Walking up
+        // to it, the walk has the facing; the turn waits for the arrival (above).
         glm::vec3 now = m_loco->facing();
         now.y = 0.0f;
         const glm::vec3 want = m_stance->facing;
-        if (glm::dot(now, now) > 1e-6f) {
+        if (m_stance->pending && !m_stance->pending->arrived) {
+            // walking up: the walk faces its way
+        } else if (glm::dot(now, now) > 1e-6f) {
             now = glm::normalize(now);
             const float angle = std::atan2(glm::dot(glm::cross(now, want), glm::vec3(0, 1, 0)), glm::dot(now, want));
             const float stepMax = glm::radians(240.0f) * dt;

@@ -454,6 +454,21 @@ size_t AssetCatalog::addOwnModels(const std::string& dir, const std::string& pac
     pack.root = dir;
     pack.own = true;
     std::map<std::string, fs::path> byStem; // lower-case stem -> chosen file
+    // A pack scan() already read stays that pack's: an isolated project keeps its pack copies in its own
+    // assets/synty (R7), inside this folder, and listed again here they came first as "game/<name>", so
+    // the game's interactions.json entries ("POLYGON_Construction/<name>") no longer matched (KD b59: the
+    // sledgehammer's editor grips were lost and its hands fell back to the model's shape).
+    std::vector<fs::path> scanned;
+    for (const CatalogPack& p : packs)
+        if (!p.own && !p.root.empty()) scanned.push_back(fs::weakly_canonical(p.root, ec));
+    const auto inScanned = [&](const fs::path& file) {
+        const fs::path f = fs::weakly_canonical(file, ec);
+        for (const fs::path& r : scanned) {
+            const fs::path rel = f.lexically_relative(r);
+            if (!rel.empty() && rel.generic_string().rfind("..", 0) != 0) return true;
+        }
+        return false;
+    };
     const CatalogScanOptions options;
     Walker walker(options, errors); // a folder it can't read goes in errors, like scan()
     walker.walk(fs::path(dir), false, [&](const fs::path& p, bool isDir) {
@@ -461,7 +476,7 @@ size_t AssetCatalog::addOwnModels(const std::string& dir, const std::string& pac
             if (lower(p.filename().string()) == "textures") pack.textureDirs.push_back(p.string());
             return true;
         }
-        if (!isModelFile(p)) return true;
+        if (!isModelFile(p) || inScanned(p)) return true;
         const std::string key = lower(p.stem().string());
         auto found = byStem.find(key);
         if (found == byStem.end()) byStem[key] = p;

@@ -127,6 +127,8 @@ struct AssetCatalog {
     // .obj, any subfolders) as one pack named `packName`, searched before
     // the installed packs, so models.load and scene files find them by
     // file name. No atlas is guessed for it (defaultTexture stays empty).
+    // Models inside a pack already scanned (a project's own assets/synty
+    // copies) stay that pack's and are not added again.
     // Returns how many models it added; a missing folder adds none.
     size_t addOwnModels(const std::string& dir, const std::string& packName = "game");
 

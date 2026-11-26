@@ -2389,7 +2389,7 @@ void PlayerBody::pose(const kke::Locomotion& loco, kke::RigidWorld& world, kke::
         // (a moment off the ground going down the stairs is still walking them: stairBriefAir)
         const bool settled = st == State::Ground && (loco.stateTime() > 0.25f || m_stairWalkPrev);
         const bool walking = (settled || stairBriefAir) && !(clipFeet && contactOn) && m_crawl.state().weight < 0.01f &&
-                             std::max(m_wantCrouch, m_wantCrawl) < 0.5f && !m_gestures.state().picking;
+                             std::max(m_wantCrouch, m_wantCrawl) < 0.5f && !m_gestures.state().picking && !m_twoHand.active() && !m_swingStance;
         m_stairWalkPrev = walking;
         m_ik.setStairWalk(walking, [&world](const glm::vec3& top, float length, glm::vec3& hit) {
             // Level geometry and kinematic things only: loose chunks of a broken wall lying in front of the feet read as 5-35 cm

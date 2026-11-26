@@ -150,6 +150,7 @@ private:
         float seconds = 0.0f, hitAt = 0.0f;
         glm::vec3 target{0.0f}, face{0.0f};
         float walkLeft = 0.0f; // s; past it the swing starts where the body is
+        bool arrived = false;  // at the stance with both feet down: the body turns to it on the spot, then swings (b59)
     };
     struct SwingStance {
         glm::vec3 facing{0.0f, 0.0f, -1.0f};

@@ -128,6 +128,15 @@ public:
     // D-51: the pose check on the two-handed hold and swing (animation/PoseCheck.h); start() it, read it after.
     PoseCheck& poseCheck() { return m_poseCheck; }
     bool swinging() const { return m_twoHand.active(); }
+    // b59 swing film: the body walks up to a two-handed swing's stance, or stands in it (PlayerModule). No stair gait
+    // then: walking up to a hut it took the concrete slab's 15 cm lip for a flight, stayed on standing and dropped the
+    // hips up to 20 cm (stairDrop) into a squat for the whole swing, the lead foot up on the lip half a metre out.
+    void setSwingStance(bool on) { m_swingStance = on; }
+    // Both feet down on the ground and neither taking a step (CharacterIk): the walk's last step has landed.
+    bool feetSettled() const {
+        return m_ik.footDown(kke::CharacterIk::Left) && m_ik.footDown(kke::CharacterIk::Right) && !m_ik.footStepping(kke::CharacterIk::Left) &&
+               !m_ik.footStepping(kke::CharacterIk::Right);
+    }
     void setCarryGuard(bool on) { carryGuard = on; } // B9: off while an aimed swing walks up
     // Kees 2026-11-25: the two-handed hold follows the pace (standing, walking, running); in first person
     // the shoulder rest (the others fill the view). The next swing's style: side (fire) or overhead (alt fire).
@@ -376,6 +385,7 @@ private:
     kke::AnimState* m_crouchMove = nullptr; // Crouch_Idle_Loop .. Crouch_Fwd_Loop (task 122d)
     float m_crouchStride = 0.0f, m_crouchAt = 1.4f; // the crouch walk's own stride speed, and the controller's
     float m_wantCrouch = 0.0f, m_wantCrawl = 0.0f;
+    bool m_swingStance = false; // setSwingStance
     float m_modelYaw = 0.0f; // turns the model to face -Z, like Locomotion's yaw 0
     // States (null = the clip isn't there).
     kke::AnimState *m_move = nullptr, *m_jump = nullptr, *m_fall = nullptr, *m_land = nullptr;
