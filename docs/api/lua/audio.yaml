@@ -28,6 +28,14 @@ functions:
   returns: [{name: sound, type: integer, doc: "For play"}]
   errors: ["hz must be 20 to 20000", "seconds must be above 0 and at most 5", "1024 different sounds are loaded already"]
   example: audio.play(audio.beep(2600, 0.05), {pos = c4, volume = 0.5, range = 25})
+- name: clicks
+  tip: Short made-up mechanical clicks at the given times; returns a sound id for audio.play.
+  doc: Made once for each list of times (kke/WeaponSounds.h synthClicks, the destruction demo's C4 pressed onto a wall).
+  params:
+  - {name: times, type: "number[]", doc: "1 to 4 times in seconds, 0 to 5, when each click falls"}
+  returns: [{name: sound, type: integer, doc: "For play"}]
+  errors: ["give 1 to 4 times", "each time must be 0 to 5 seconds", "1024 different sounds are loaded already"]
+  example: audio.play(audio.clicks({0, 0.07}), {pos = c4, volume = 0.6, range = 15})
 - name: play
   tip: Plays a sound, in 3D at a place or flat; returns the voice, or nil and why.
   doc: |

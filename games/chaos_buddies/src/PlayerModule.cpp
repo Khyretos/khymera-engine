@@ -861,6 +861,47 @@ struct UpdateTiming {
 UpdateTiming g_updateTiming;
 } // namespace
 
+// What the see-through hides: only what is really between the camera and your head (Kees 2026-11-26 18:57: "do a
+// raycast to the character ... anything that is in between that and is in the layer that you can hide, you hide, and
+// that's it"). Five rays, the middle one to the head and four 0.3 m round it (a thin sweep, so a pillar beside the
+// line counts too), each going on through up to 6 walls. What they meet on a see-through layer goes in
+// Lighting::seeThroughBodies / seeThroughObjects; a wall off to the side, nearer the camera than you but not in the
+// way, now stays solid. Player 1 starts the lists each frame, the others add theirs (split screen).
+void PlayerModule::metInTheWay(const glm::vec3& eye, const glm::vec3& head) {
+    kke::Lighting& lit = m_app->lighting();
+    if (inputPlayer == 0) {
+        lit.seeThroughBodies.clear();
+        lit.seeThroughObjects.clear();
+    }
+    lit.seeThroughMetOnly = g_seeThrough.on;
+    const uint32_t layers = lit.seeThroughLayers;
+    if (!g_seeThrough.on || layers == 0u || !m_rigid) return;
+    const glm::vec3 to = head - eye;
+    const float dist = glm::length(to);
+    if (dist < 0.05f) return;
+    const glm::vec3 dir = to / dist;
+    auto* scripts = m_app->getModule<kke::ScriptModule>();
+    kke::ScriptBreakables* breaks = scripts ? scripts->rigidBreakables() : nullptr;
+    kke::RigidWorld& world = m_rigid->world();
+    const auto listed = [](const std::vector<uint32_t>& v, uint32_t id) { return std::find(v.begin(), v.end(), id) != v.end(); };
+    const glm::vec3 side = glm::length(glm::cross(dir, glm::vec3(0, 1, 0))) > 1e-3f ? glm::normalize(glm::cross(dir, glm::vec3(0, 1, 0))) : glm::vec3(1, 0, 0);
+    const glm::vec3 up = glm::cross(side, dir);
+    const glm::vec3 offsets[] = { glm::vec3(0.0f), side * 0.3f, side * -0.3f, up * 0.3f, up * -0.3f };
+    for (const glm::vec3& o : offsets) {
+        for (int n = 0; n < 6; ++n) {
+            const kke::RigidWorld::RayHit hit = world.raycast(eye + o, dir, dist - 0.1f, [&](kke::RigidWorld::BodyId b, kke::RigidWorld::Motion) {
+                if (listed(lit.seeThroughBodies, uint32_t(b))) return false;
+                const uint32_t owner = breaks ? uint32_t(breaks->rigid().ownerOf(b)) : 0u;
+                return !(owner && listed(lit.seeThroughObjects, owner));
+            });
+            if (!hit.hit) break;
+            const uint32_t owner = breaks ? uint32_t(breaks->rigid().ownerOf(hit.body)) : 0u;
+            if (owner && (breaks->layersOf(owner) & layers) != 0u) lit.seeThroughObjects.push_back(owner);
+            lit.seeThroughBodies.push_back(uint32_t(hit.body)); // also when not hideable: the next ray looks past it
+        }
+    }
+}
+
 void PlayerModule::setDown(bool down) {
     if (down == m_down) return;
     m_down = down;
@@ -1102,6 +1143,7 @@ void PlayerModule::update(const kke::UpdateContext& ctx) {
     }, inputPlayer == 0 ? m_app->camera() : m_ownCamera);
     // The camera never moves on its own (Kees 2026-11-25 23:21): what is between it and you is cut away round you.
     kke::showThroughWalls(m_app->lighting(), inputPlayer, m_rig);
+    metInTheWay(inputPlayer == 0 ? m_app->camera().position : m_ownCamera.position, drawFeet + glm::vec3(0.0f, 1.6f, 0.0f));
     g_updateTiming.mark(2);
     // The carried crate's sides for the hands, where it is drawn this frame.
     if (m_mannequin && m_carrySize > 0.0f) m_mannequin->carryBox(glm::vec3(carryFrame()[3]), m_carrySize * 0.5f, facing());

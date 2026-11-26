@@ -29,6 +29,11 @@ function audio.bus(category, volume, seconds) end
 --- Every category plays at its own volume again.
 function audio.clearDucks() end
 
+--- Made once for each list of times (kke/WeaponSounds.h synthClicks, the destruction demo's C4 pressed onto a wall).
+---@param times number[] 1 to 4 times in seconds, 0 to 5, when each click falls
+---@return integer sound For play
+function audio.clicks(times) end
+
 --- While `by` is playing, `target` drops to `volume`. Setting a pair again changes it. 32 rules at most.
 ---@param by string The category that ducks: "voice"
 ---@param target string The category that drops: "music"

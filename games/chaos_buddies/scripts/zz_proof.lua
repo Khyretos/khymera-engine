@@ -363,6 +363,7 @@ if mode == "c4throw" then
   local side = Vec(-out.z, 0, out.x)
   local spot = Vec(base.gate.pos.x, 0, base.gate.pos.z) + side * -8 + out * 6
   local nearDone = false
+  local walkTry -- the walk through the hole: walking, then crouching (TASKS 1.36)
   local t0, step = kke.time(), 0
   hook.Add("Tick", "cb.proof.c4throw", function()
     local now = kke.time() - t0
@@ -386,14 +387,33 @@ if mode == "c4throw" then
       -- the other side (the rubble thread: stopping in the hole and turning on the spot swung the
       -- legs through the pieces); the feet's height is logged (they rise on a piece when the
       -- debris is solid to people)
+      -- Kees 2026-11-26 18:54: a badly thrown C4 makes a small hole; that is not a bug. Walk at it
+      -- (the body ducks by itself under a low top), and when no headway is made for 1.5 s crouch;
+      -- the body goes down to a crawl by itself where a crouch doesn't fit. Only stuck while
+      -- crawling counts as a failure.
       local past = Vec(base.gate.pos.x, 0, base.gate.pos.z) + side * -8 - out * 4
       local to = past - player.position()
       to = Vec(to.x, 0, to.z)
-      if now < 20 and to:length() > 0.3 then
+      walkTry = walkTry or { best = to:length(), at = now, stage = "walking" }
+      if to:length() < walkTry.best - 0.1 then walkTry.best, walkTry.at = to:length(), now end
+      local g = player.gesture and player.gesture() or {}
+      local posture = (g.crawl or 0) > 0.5 and "crawling" or (g.crouch or 0) > 0.5 and "crouched" or "upright"
+      if now - walkTry.at > 1.5 and to:length() > 0.3 then
+        if walkTry.stage == "walking" then
+          walkTry.stage, walkTry.at = "crouching", now
+          player.crouch(true)
+          print(string.format("proof c4throw: no headway for 1.5 s walking (%s), %.1f m to go: crouch", posture, to:length()))
+        elseif posture == "crawling" or now - walkTry.at > 4 then
+          print(string.format("proof c4throw: FAIL stuck in the hole even %s, %.1f m to go", posture, to:length()))
+          step = 4; player.steer(nil); player.crouch(false)
+          return
+        end
+      end
+      if now < 30 and to:length() > 0.3 then
         player.steer(to:normalized())
         if math.floor(now * 4) ~= math.floor((now - 1 / 60) * 4) then
           local p = player.position()
-          print(string.format("proof c4throw: walking over the rubble, feet at %.2f %.2f %.2f", p.x, p.y, p.z))
+          print(string.format("proof c4throw: walking over the rubble (%s, %s), feet at %.2f %.2f %.2f", walkTry.stage, posture, p.x, p.y, p.z))
           -- what is in the way, at the shins, knees, hips, chest and head (rubble that stops the walk)
           local d = to:normalized()
           local seen = {}
@@ -404,7 +424,8 @@ if mode == "c4throw" then
           print("proof c4throw: in the way " .. table.concat(seen, " "))
         end
       else
-        step = 4; player.steer(nil)
+        print(string.format("proof c4throw: %s through the hole (%s), %.1f m short", to:length() <= 0.3 and "PASS" or "FAIL timed out", walkTry.stage, to:length()))
+        step = 4; player.steer(nil); player.crouch(false)
       end
     end
   end)

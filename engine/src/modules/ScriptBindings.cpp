@@ -1980,6 +1980,43 @@ void ScriptModule::bindAudio() {
         lua_pushinteger(L, id);
         return 1;
     });
+    // audio.clicks({t1, t2, ...}) -> sound id: short mechanical clicks at those times in seconds
+    // (kke::synthClicks, the destruction demo's C4 being pressed onto a wall), made once per list.
+    vm.registerFunction("audio", "clicks", [this](lua_State* L) {
+        luaL_checktype(L, 1, LUA_TTABLE);
+        const lua_Integer n = luaL_len(L, 1);
+        if (n < 1 || n > 4) return luaL_error(L, "audio.clicks: give 1 to 4 times");
+        std::string key = "<clicks";
+        float t[4] = {};
+        for (lua_Integer i = 1; i <= n; ++i) {
+            lua_rawgeti(L, 1, i);
+            const double v = lua_tonumber(L, -1);
+            lua_pop(L, 1);
+            if (!std::isfinite(v) || v < 0.0 || v > 5.0) return luaL_error(L, "audio.clicks: each time must be 0 to 5 seconds");
+            t[i - 1] = float(v);
+            char one[24];
+            std::snprintf(one, sizeof one, " %.3f", v);
+            key += one;
+        }
+        key += ">";
+        if (auto it = m_soundIds.find(key); it != m_soundIds.end()) {
+            lua_pushinteger(L, it->second);
+            return 1;
+        }
+        if (m_soundFiles.size() >= 1024) return luaL_error(L, "audio.clicks: 1024 different sounds are loaded already");
+        SoundHandle s;
+        switch (n) { // synthClicks takes an initializer list
+        case 1: s = synthClicks({ t[0] }, 0x13579bdu); break;
+        case 2: s = synthClicks({ t[0], t[1] }, 0x13579bdu); break;
+        case 3: s = synthClicks({ t[0], t[1], t[2] }, 0x13579bdu); break;
+        default: s = synthClicks({ t[0], t[1], t[2], t[3] }, 0x13579bdu); break;
+        }
+        m_soundFiles.push_back(std::move(s));
+        const int id = int(m_soundFiles.size());
+        m_soundIds.emplace(key, id);
+        lua_pushinteger(L, id);
+        return 1;
+    });
     // Plays `d` (its sound, gain and pitch set) with the options table at index 2 ({pos, volume, pitch,
     // loop, category, near, range, fade}): audio.play's and audio.event's shared half.
     // -> voice id, or nil + reason (dropped: too quiet or too far)

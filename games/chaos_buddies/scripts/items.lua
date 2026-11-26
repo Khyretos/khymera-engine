@@ -1012,6 +1012,8 @@ use.c4 = function(person, it)
     if n then
       print(string.format("C4: %s sticks one on by hand at %.1f %.1f %.1f", person.id, n.pos.x, n.pos.y, n.pos.z))
       shared.cb.plant(n.pos, n.normal, it, person.id)
+      -- the hand presses it on (the demo's Place: UAL's Interact)
+      if person.strike then person.strike({ "Interact", "Punch_Jab" }, { rate = 1.3, face = n.normal * -1 }) end
       return true
     end
   end
@@ -1084,6 +1086,7 @@ hook.Add("Tick", "cb.items.c4fly", function(dt)
     end
   end
 end)
+local CLICK = audio and audio.clicks and audio.clicks({ 0, 0.07 })
 -- How a charge sits on a surface, as in the destruction demo (Kees 2026-11-26:
 -- "you could see like the front of the C4"; its onWall, demos/destruction_demo/
 -- Tools.cpp): the model's thinnest side is its back, flat on the wall, its +
@@ -1125,6 +1128,7 @@ shared.cb.plant = function(pos, normal, it, who)
     inst = models.spawn(m, { pos = pos })
     local front, level
     depth, front, level = onWall(inst, m, pos, normal)
+    if CLICK then audio.play(CLICK, { pos = pos, volume = 0.6, range = 15 }) end -- pressed on (the demo's click)
     print(string.format("C4: back on the surface, front out (front . normal %.2f, long side's slope %.2f)", front, level))
   else
     mark = physics.box { pos = pos + normal * 0.05, size = Vec(0.25, 0.18, 0.1), color = Vec(0.85, 0.75, 0.45), static = true, yaw = yaw }
@@ -1252,6 +1256,9 @@ shared.cb.detonate = function(who)
     end
   end
   print(string.format("C4: %s sets off %d (they go in %.1f s)", who, n, items.c4.arm_s or 0.7))
+  -- the thumb on the detonator (the demo's Place on arming)
+  local person = shared.cb.people and shared.cb.people[who]
+  if n > 0 and person and person.strike then person.strike({ "Interact", "Punch_Jab" }, { rate = 1.3 }) end
 end
 -- The countdown: a beep every 0.15 s from each charge, then the blast.
 hook.Add("Tick", "cb.items.c4arm", function()

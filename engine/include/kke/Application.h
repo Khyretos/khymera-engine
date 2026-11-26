@@ -232,6 +232,14 @@ struct Lighting {
     // Added to a lit mesh draw's metallic (DynamicMeshRenderer::draw) to mark it as one the see-through may hide;
     // cube.frag and glow.frag take it off again. Metallic itself is 0..1.
     static constexpr float kSeeThroughMark = 2.0f;
+    // Only what is really in the way (Kees 2026-11-26 18:57: "a raycast to the character ... anything that is in between
+    // and is in the layer that you can hide, you hide ... and you don't hide anything else"). While seeThroughMetOnly, a
+    // script body or breakable on a see-through layer is hidden only when it is listed here: the bodies (RigidWorld ids)
+    // and breakables (ScriptBreakables ids) that the rays from the camera to the player's head met this frame (a game's
+    // camera fills them, e.g. Chaos Buddies' PlayerModule). Model copies still go by their layer alone.
+    bool seeThroughMetOnly = false;
+    std::vector<uint32_t> seeThroughBodies;
+    std::vector<uint32_t> seeThroughObjects;
 
     // Many lights (ENG-F08, kke/ClusteredLights.h): point lights past the 16
     // key ones, without shadows, each lit pixel touched only by those near it

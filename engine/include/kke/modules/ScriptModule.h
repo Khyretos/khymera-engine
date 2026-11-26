@@ -1029,6 +1029,7 @@ private:
     bool m_mistOnTerrain = false;             // mist.ground(true): the ground mist lies on the terrain
     std::function<float(float, float)> mistGround(); // the terrain's height at (x, z), the mist's base height off it
     std::unique_ptr<ScriptWater> m_water;     // water.*
+    bool seeThroughPieces(uint32_t breakable) const; // a breakable's pieces the camera's see-through may hide
     std::unique_ptr<ScriptBreakables> m_rigidBreakables; // breakable.* on Jolt (no FEMFX in the build or game)
     std::unique_ptr<ScriptTwoD> m_twod;       // twod.* (ENG-F19)
     std::unique_ptr<ScriptClock> m_clock;     // clock.*

@@ -2307,6 +2307,11 @@ void ScriptModule::update(const UpdateContext& ctx) {
     sv.clear();
     sidx.clear();
     const uint32_t seeLayers = m_app->lighting().seeThroughLayers; // the camera's see-through: which layers it may hide
+    // and, when the game asks for it, only what its camera's rays met (Lighting::seeThroughMetOnly)
+    const Lighting& lit = m_app->lighting();
+    const auto metBody = [&lit](uint32_t id) {
+        return !lit.seeThroughMetOnly || std::find(lit.seeThroughBodies.begin(), lit.seeThroughBodies.end(), id) != lit.seeThroughBodies.end();
+    };
 #if KKE_ENABLE_JOLT
     if (auto* rbm = m_app->getModule<RigidBodyModule>()) {
         for (const Body& b : m_bodies) {
@@ -2315,7 +2320,7 @@ void ScriptModule::update(const UpdateContext& ctx) {
             const bool glass = b.look != script_net::BodySpawn::Solid;
             // Shown hidden bodies: faint cyan glass, so they read as "not really there".
             const glm::vec3 color = b.look == script_net::BodySpawn::Hidden ? glm::vec3(0.3f, 0.9f, 1.0f) : b.color;
-            const bool mayHide = !glass && seeLayers != 0u && (rbm->world().surface(b.id).layers & seeLayers) != 0u;
+            const bool mayHide = !glass && seeLayers != 0u && (rbm->world().surface(b.id).layers & seeLayers) != 0u && metBody(b.id);
             std::vector<Vertex>& vv = glass ? gv : mayHide ? sv : v;
             std::vector<uint32_t>& ii = glass ? gidx : mayHide ? sidx : idx;
             const size_t first = vv.size();
@@ -2381,15 +2386,23 @@ void ScriptModule::update(const UpdateContext& ctx) {
     if (m_fxLibrary) m_fxLibrary->update(ctx.dt, m_fxWind);
 }
 
+// A breakable's pieces the camera's see-through may hide: on its layers (Lighting::seeThroughLayers) and, when the
+// game asks for it, met by its camera's rays this frame (Lighting::seeThroughMetOnly).
+bool ScriptModule::seeThroughPieces(uint32_t breakable) const {
+    const Lighting& lit = m_app->lighting();
+    if (lit.seeThroughLayers == 0u || !m_rigidBreakables || (m_rigidBreakables->layersOf(breakable) & lit.seeThroughLayers) == 0u) return false;
+    return !lit.seeThroughMetOnly ||
+           std::find(lit.seeThroughObjects.begin(), lit.seeThroughObjects.end(), breakable) != lit.seeThroughObjects.end();
+}
+
 void ScriptModule::render(const RenderContext& ctx) {
     // The camera's see-through may hide only what is on its layers (Lighting::seeThroughLayers): those draws carry
     // Lighting::kSeeThroughMark in their metallic (cube.frag takes it off). A breakable's pieces: the breakable's layers.
-    const uint32_t seeLayers = m_app->lighting().seeThroughLayers;
     if (m_batchIndices) m_batch->draw(ctx, glm::mat4(1.0f), 0.0f, 0.6f);
     if (m_batchSeeIndices) m_batchSee->draw(ctx, glm::mat4(1.0f), Lighting::kSeeThroughMark, 0.6f);
     for (const auto& [key, b] : m_pieces) {
         if (b.list == 2 || !b.indices) continue;
-        const bool mayHide = seeLayers != 0u && m_rigidBreakables && (m_rigidBreakables->layersOf(uint32_t(key >> 32)) & seeLayers) != 0u;
+        const bool mayHide = seeThroughPieces(uint32_t(key >> 32));
         b.mesh->draw(ctx, glm::mat4(1.0f), mayHide ? Lighting::kSeeThroughMark : 0.0f, 0.6f);
     }
     m_terrain->render(ctx);
@@ -2404,7 +2417,7 @@ void ScriptModule::renderTranslucent(const RenderContext& ctx) {
         if (m_batchSeeIndices) m_batchSee->drawSeeThroughFade(ctx, glm::mat4(1.0f), Lighting::kSeeThroughMark, 0.6f);
         for (const auto& [key, b] : m_pieces) {
             if (b.list == 2 || !b.indices) continue;
-            if (m_rigidBreakables && (m_rigidBreakables->layersOf(uint32_t(key >> 32)) & seeLayers) != 0u)
+            if (seeThroughPieces(uint32_t(key >> 32)))
                 b.mesh->drawSeeThroughFade(ctx, glm::mat4(1.0f), Lighting::kSeeThroughMark, 0.6f);
         }
     }

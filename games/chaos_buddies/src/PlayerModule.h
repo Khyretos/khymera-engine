@@ -120,6 +120,7 @@ public:
     // Knocked out or staggered (knockout.lua): no input, and the capsule is placed by the script (it follows the
     // body's ragdoll) without being simulated, so it never shoves its own ragdoll's limbs about while it lies or steps.
     void setDown(bool down);
+    void metInTheWay(const glm::vec3& eye, const glm::vec3& head); // what the see-through hides this frame
     bool down() const { return m_down; }
     // CB 1.33, slide slaps: "slide" while sliding (kke::Locomotion::sliding), "slidejump" in
     // the air after jumping out of a slide (until the feet are down again), else nullptr.
