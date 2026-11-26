@@ -132,6 +132,15 @@ CharacterIk::CharacterIk(const ModelData& rig, const ModelData* skinned, const S
             glm::vec3 d = positionOf(rest[static_cast<size_t>(ball)]) - positionOf(rest[static_cast<size_t>(m_leg[Left].end)]);
             d.y = 0.0f;
             st.toeFront = std::clamp(glm::length(d) * 1.45f, 0.1f, 0.3f); // the toes past the ball
+            // (the rig's toe tip when it has one, ball_leaf: the guess above was 1.2 cm short, and a foot planted by it put the tip into the riser
+            // of a 30 cm tread, task 46)
+            for (size_t b = 0; b < rig.bones.size(); ++b)
+                if (rig.bones[b].parent == ball) {
+                    glm::vec3 t = positionOf(rest[b]) - positionOf(rest[static_cast<size_t>(m_leg[Left].end)]);
+                    t.y = 0.0f;
+                    if (glm::length(t) > 0.05f) st.toeFront = std::clamp(glm::length(t), 0.1f, 0.3f);
+                    break;
+                }
             st.ballLength = std::clamp(glm::length(d), 0.05f, 0.25f);
         }
     }

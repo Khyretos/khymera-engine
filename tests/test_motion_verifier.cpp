@@ -364,6 +364,7 @@ TEST(MotionSuite, StairsFiveOkThreeHardTwoImpossible) {
         kke::MotionVerifier::Report r;
         ASSERT_TRUE(kke::runLocomotionScenario(ual(), s.scenario, r));
         const uint64_t twitch = r.count(K::Twitch), hardFrames = r.framesBad > 0 ? [&] { uint64_t h = 0; for (const auto& v : r.violations) if (v.kind != K::Twitch && v.kind != K::Floating && v.kind != K::ToeTip) h += v.frames; return h; }() : 0;
+        std::printf("[ suite ] toe tip frames %-28s %llu\n", s.scenario.name.c_str(), (unsigned long long)r.count(K::ToeTip));
         std::printf("[ suite ] %-28s %-10s %s hard %llu twitch %llu kept %.0f%% even %.0f%% of-asked %.0f%%\n", s.scenario.name.c_str(), kke::tierName(s.tier), r.pass() ? "PASS" : "FAIL", (unsigned long long)hardFrames,
                     (unsigned long long)twitch, r.speedKept * 100.0, r.stepEvenness * 100.0, r.speedOfAsked * 100.0);
         char row[400];
@@ -383,6 +384,9 @@ TEST(MotionSuite, StairsFiveOkThreeHardTwoImpossible) {
             for (const auto& v : r.violations) if (v.kind == K::Footing) footing += v.frames;
             EXPECT_EQ(hardFrames - footing, 0u) << s.scenario.name << ": " << r.text();
             EXPECT_LE(footing, 20u) << s.scenario.name;
+            // Task 46b: the toe tip out of the riser. The foot is planted by the rig's own toe length (CharacterIk reads the leaf bone) with the
+            // heel over the back edge on a tread too short for it; 107 and 125 frames before, 0 to 12 now.
+            EXPECT_LE(r.count(K::ToeTip), 12u) << s.scenario.name << ": a toe tip in a riser";
         }
     }
     md += "\nFilm recipes:\n";

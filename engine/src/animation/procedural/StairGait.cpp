@@ -215,7 +215,10 @@ bool StairGait::planStep(int i, float speed, bool force) {
             }
         } else {
             const float lo = T.s0 + m_s.heelBack + m_s.margin, hi = T.s1 - m_s.toeFront - m_s.margin;
-            s = lo <= hi ? 0.5f * (lo + hi) : 0.5f * (T.s0 + T.s1) + 0.5f * (m_s.heelBack - m_s.toeFront);
+            // A tread too short for the whole foot: the heel hangs over the back edge before the toe goes into the next riser (the
+            // foot centred on it had its tip exactly on the edge: a ray's width past it, the tip was 15 cm into the riser, task 46);
+            // never with the ankle itself off the tread.
+            s = lo <= hi ? 0.5f * (lo + hi) : std::max(hi, T.s0 + m_s.margin);
         }
         if (k > 0 && s < footS + 0.05f) continue; // never a step backwards
         const float b = std::max(0.0f, s - frontS); // what the body covers over this step

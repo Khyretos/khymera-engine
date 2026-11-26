@@ -57,7 +57,7 @@ bool runLocomotionScenario(const ModelData& rig, const LocomotionScenario& sc, M
         normal = glm::vec3(0, 1, 0);
         return hit.y <= from.y;
     };
-    glm::vec3 pos(0.0f, 0.0f, sc.standStill > 0.0f ? sc.stepAt - 0.3f : sc.stepAt - 1.0f - 1.5f * sc.speed);
+    glm::vec3 pos(0.0f, 0.0f, sc.standStill > 0.0f ? sc.stepAt - 0.4f : sc.stepAt - 1.0f - 1.5f * sc.speed);
     float speed = 0.0f, drawnY = 0.0f, drawnVel = 0.0f;
     const int still = static_cast<int>(sc.standStill * 60.0f);
     // KKE_VERIFY_DUMP=1: every frame with a violation, where the body was and what broke.
