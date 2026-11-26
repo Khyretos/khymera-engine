@@ -500,6 +500,12 @@ void ScriptCombat::follow(Fighter& f, float dt) {
         // Someone else holds it (the starter player's hand, with its own body avoidance): read it. It
         // lays on the turn this gave it (combat.heldAdjust -> player.holdAdjust) when the script passes it.
         const glm::mat4 drawn = models->transform(f.item);
+        // How far the handle is drawn from where this fist would hold it (the R11 check the dungeon spar holds the player's
+        // sword to as well: b67's film showed the player's blade apart from its hand in a cut).
+        const glm::mat4 fist = models->transform(f.body) * bones[static_cast<size_t>(f.bone)];
+        f.gripGap = f.down <= 0.0f ? glm::length(glm::vec3(drawn * glm::vec4(f.held.handle, 1.0f)) -
+                                                 glm::vec3(fist * f.grip * glm::vec4(f.held.handle, 1.0f)))
+                                   : 0.0f;
         const glm::mat4 base = f.adjustShared ? drawn * glm::inverse(f.adjust) : drawn;
         aim(f, base, dt);
         held = base * f.adjust;
@@ -904,9 +910,11 @@ void ScriptCombat::bind(ScriptVM& vm, std::function<ModelModule*()> models) {
         f->length = std::max(0.0f, length);
         f->radius = std::clamp(radius, 0.005f, 0.5f);
         // The sword form (Weapon::form "sword"): the hand, its forearm and upper arm follow the form's keys, the
-        // clip keeps the rest of the body. Only on a body without a pose modifier of its own (a player's).
+        // clip keeps the rest of the body. Only on a body without a pose modifier of its own (a first-person view's).
+        // A placed item (player.hold) too: the hand that places it is the form's hand (b67: the player's sword hung
+        // point-down between cuts and turned inward after a step, while only the partner had the form).
         formOff(*f);
-        if (w.form == "sword" && !placed && f->armChain.size() == 3 && !models->hasPoseModifier(body)) {
+        if (w.form == "sword" && f->armChain.size() == 3 && !models->hasPoseModifier(body)) {
             f->formArm = TwoBoneChain{ f->armChain[2], f->armChain[1], f->armChain[0] };
             f->formAlong = glm::mat3(g) * f->held.along;
             f->formEdge = glm::mat3(g) * f->wide;

@@ -128,6 +128,6 @@ TEST(Impostor, ACardSaysHowManyMaterialsWereBakedWithTheirPicture) {
     ASSERT_TRUE(kke::saveImpostor(plain, dir / "SM_Tree", &error)) << error;
     const auto found = kke::findImpostor(dir / "SM_Tree.fbx", {});
     KKE_ASSERT_HAS_VALUE(found);
-    EXPECT_EQ(found->texturedMaterials, 0) << "a game drawing it with a picture leaves this card out";
+    EXPECT_EQ(found->texturedMaterials, 0) << "a game drawing it with a picture warns that this card is plain";
     std::filesystem::remove_all(dir);
 }

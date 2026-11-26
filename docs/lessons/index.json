@@ -1457,7 +1457,7 @@
    ],
    "what": "Kees (dungeon spar): the guard held the sword inward (a kick and he cuts himself), the cuts made a backhand swing and a double movement. Measured on the clips the spar played (UAL 2 Sword_Regular_A/B): each light cut first took the blade back behind the body (tip pointing backward) and only then cut, and the next cut wound up again.",
    "why": "Kees 2026-11-26 15:37: 'you hold the sword in front of you, and if you swing, you kind of extend your arm out, and then you swing inwards'; a combo goes on from where the arm already is.",
-   "how": "kke/SwordForm.h: the middle guard (hand ahead of the belly, tip at the other's throat, edge down) and cuts as three keys about the sword shoulder (chamber, strike with the arm out, end on the far side). A cut winds up from wherever the blade is: the cut from the right ends low on the left, where the cut from the left is cocked. Weapon 'form': 'sword' (sword_shield) puts the arm there through a pose modifier on the fighter's body (combat.wield); the clips keep the legs and the body.",
+   "how": "kke/SwordForm.h: the middle guard (hand ahead of the belly, tip at the other's throat, edge down) and cuts as three keys about the sword shoulder (chamber, strike with the arm out, end on the far side). A cut winds up from wherever the blade is: the cut from the right ends low on the left, where the cut from the left is cocked. Weapon 'form': 'sword' (sword_shield) puts the arm there through a pose modifier on the fighter's body (combat.wield), a placed sword (player.hold) too: in b67 only the partner had it and the player's guard turned inward after a step; the clips keep the legs and the body.",
    "purpose": "Every one-handed sword: guards and cuts from the form, not from clips that wind up behind the body.",
    "source": "Kees's sword notes 2026-11-26 13:01 and 15:37 (he sent wikiHow sword guides; the cloud could not open them, the form follows his own words and the common middle guard and basic cuts)",
    "proof": [
@@ -15050,7 +15050,7 @@
    ],
    "what": "Kees 2026-11-26: the town demo's far trees look good in shape but are untextured. kke_impostor loaded each model with only its own folder (and --textures) to find pictures; the game finds a pack model's pictures through the asset catalog (the pack's atlas for Synty meshes that name none, the leaf and trunk pictures). A material without a picture baked in its plain colour, silently.",
    "why": "A far tree that turns into a flat-coloured blob when it gets small is the first thing a fly-over shows.",
-   "how": "kke_impostor loads a model that is in a pack with packLoadOptions (as the game does): --catalog DIR, or the nearest folder above it named synty. The card records texturedMaterials / plainMaterials; the tool prints a note when a material baked plain. ModelModule leaves out a card that has fewer pictures than the model it stands for (and logs how to bake it again), keeping the mesh levels instead. [theory] that this is the town's cause: the PC bakes the town's cards again and looks.",
+   "how": "kke_impostor loads a model that is in a pack with packLoadOptions (as the game does): --catalog DIR, or the nearest folder above it named synty. The card records texturedMaterials / plainMaterials; the tool prints a note when a material baked plain. ModelModule still draws a card that has fewer pictures than the model (logs how to bake it again). b67 left such cards out: the town's far trees fell back to mesh levels and went grey, slower. [theory] until the PC rebakes and looks.",
    "purpose": "Any offline bake (cards, lightmaps, thumbnails): load the asset exactly as the game does, and record what the bake had.",
    "source": "TASKS G109 (Kees 2026-11-26 15:11 NL)",
    "proof": [
@@ -15060,7 +15060,7 @@
    ],
    "related": [],
    "path": "world/far-cards-are-baked-with-the-textures-the-game-uses.md",
-   "words": 64
+   "words": 107
   },
   {
    "id": "world/floor-plans-grown-on-the-kit-grid",

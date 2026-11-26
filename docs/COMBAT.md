@@ -124,8 +124,9 @@ next move. Movement stays free outside the active part.
   front, tip at the other's throat; a cut goes chamber, strike (the arm
   out), end on the far side, and winds up from wherever the blade is, so
   `L1` from the right ends where `L2` from the left is cocked. It is a pose
-  modifier on the fighter's body (`combat.wield`), so a body that has its
-  own (a game's player) keeps its clips.
+  modifier on the fighter's body (`combat.wield`), the player's too when
+  `player.hold` places the sword (`placed = true`); a body that already has
+  a pose modifier of its own (a first-person view) keeps its clips.
 - **Feints**: `Combatant::feint()` (or `ComboRunner::feint`) takes back a
   swing during the first `feintUntil` of its wind-up for `feintCost`
   stamina; once active it is committed.

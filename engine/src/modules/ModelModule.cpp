@@ -2124,7 +2124,8 @@ void ModelModule::findImpostorFor(LoadedModel& lm) {
     const ImpostorFiles& files = *found;
     // G109: a card baked without the pictures the game draws the model with (kke_impostor before it read the packs'
     // own textures: Synty's meshes name none, the pack's atlas is found by the catalog) draws a far tree in plain
-    // colours. Then the far mesh levels stay instead, and the log says how to bake it again.
+    // colours. It is still used, and the log says how to bake it again: b67 left such cards out, and the town's 20,000
+    // far trees fell back to their simplified meshes, whose leaf atlas at that distance averages to grey (and cost fps).
     if (files.texturedMaterials >= 0) {
         int textured = 0;
         std::vector<char> used(lm.data.materials.size(), 0);
@@ -2133,10 +2134,9 @@ void ModelModule::findImpostorFor(LoadedModel& lm) {
         for (size_t i = 0; i < used.size(); ++i)
             if (used[i] && !lm.data.materials[i].albedoTexture.empty()) ++textured;
         if (files.texturedMaterials < textured) {
-            log::get(name())->warn("'{}': its impostor card was baked with {} of its {} pictures: not used (bake it again: kke_impostor, "
+            log::get(name())->warn("'{}': its impostor card was baked with {} of its {} pictures, so it draws in plain colours (bake it again: kke_impostor, "
                                    "which now finds a pack's textures as the game does)",
                                    lm.data.sourcePath, files.texturedMaterials, textured);
-            return;
         }
     }
     if (!m_impostorPipeline) {
