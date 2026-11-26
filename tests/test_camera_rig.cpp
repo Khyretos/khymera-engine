@@ -317,13 +317,14 @@ TEST(CameraRig, ItsCutoutGoesIntoTheLightingAndEachViewGetsItsOwnPlayers) {
     kke::CameraRig one, two;
     kke::Camera camOne, camTwo;
     one.settings.positionLag = two.settings.positionLag = 0.0f;
+    one.settings.seeThrough = two.settings.seeThrough = true; // off by default since CB MVP61: on here, so the rig has a circle to hand over
     one.update(1.0f / 60.0f, glm::vec3(0.0f), {}, camOne);
     two.update(1.0f / 60.0f, glm::vec3(20.0f, 0.0f, 0.0f), {}, camTwo);
     lighting.cutouts[0] = one.cutout();
     lighting.cutouts[1] = two.cutout();
     auto blockCutout = [&lighting](const glm::vec3& cameraAt) {
         const std::vector<uint8_t> block = kke::LightingBlock::compose(lighting, cameraAt, glm::mat4(1.0f), glm::mat4(1.0f));
-        constexpr size_t kCutoutFromEnd = 2 * sizeof(glm::vec4); // cutout, then mistSlab (LightingBlockData.h)
+        constexpr size_t kCutoutFromEnd = 3 * sizeof(glm::vec4); // cutout, then mistSlab and cutoutView (LightingBlockData.h)
         glm::vec4 c(0.0f);
         if (block.size() >= kCutoutFromEnd) std::memcpy(&c, block.data() + block.size() - kCutoutFromEnd, sizeof(c));
         return c;
