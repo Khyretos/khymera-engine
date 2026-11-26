@@ -763,7 +763,9 @@ model makes it a prefab first.
 - **Script**: `scripts/<prefab>.lua`, made and opened for you: `prefab.behaviour(name, { start = fn(copy),
   update = fn(copy, dt), entered = fn(copy, who) })`. `prefab.body(copy)` is the copy's own body: `physics.impulse` and
   `physics.setVelocity` work on it whatever made it (a cube from + Add too); `physics.remove` does not, remove the copy.
-  `python3 tools/editor/prefab_body_check.py <bin folder>` checks this headless. The file runs on its copies only while the prefab has
+  `python3 tools/editor/prefab_body_check.py <bin folder>` checks this headless. A **Kinematic** body a script moves
+  (a lift: `physics.setVelocity(prefab.body(copy), Vec(0, 1, 0))`) takes the model with it, and the editor puts it back
+  when you stop (`tools/editor/kinematic_lift_check.py`). The file runs on its copies only while the prefab has
   the Script component: take the part off and they stop, put it back and they start again
   (`python3 tools/editor/script_component_check.py <bin folder>` checks it headless).
 - **Breakable**: **Hits**; `prefab.hit(copy)` counts one, and at 0 the copy goes.

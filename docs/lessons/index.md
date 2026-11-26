@@ -458,13 +458,14 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Rank against the budget, not against each other](performance/rank-against-the-budget.md) | method | PF1 | Systems ranked by share of the frame point at the wrong work. |
 | [When every mode slows by the same amount, look at the work they share](performance/when-every-mode-slows-look-at-shared-work.md) | method | 133g | A CPU cost looked like shadows, but 'shadows off' slowed by the same 0.37 ms. |
 
-### physics (16)
+### physics (17)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
 | [Cut wood stays the same model; each piece is classed by its volume](physics/cut-pieces-are-classed-by-volume.md) | direction | 180, 144 | A tree is cut where it is hit, falls by gravity, its branches snap off, and the same model is cut into pieces that become items by their measured volume. |
 | [A stiff FEM blade held at the grip follows the hand, it does not trail like a rope](physics/a-held-blade-follows-its-hand.md) | fix | 182 | The soft-body lab's steel sword, its grip vertices kinematic and driven by the hand, trailed the swing by up to 1.5 m: the point stayed put while the grip moved, and swung after it like a rope. Raising Young's modulus from 3e8 to 2e11 changed nothing. |
 | [A scripted hand gives when its blade meets a shield, or the shield shatters](physics/a-kinematic-hand-is-not-infinitely-strong.md) | fix | 182 | The lab's wooden shield shattered into ~150 pieces on the first sword hit, at any fracture threshold up to 1e6 Pa: the hand was kinematic, so it drove the blade on into the board as if the arm were a machine, and the stress went everywhere. |
+| [A Kinematic body a script moves takes its model with it](physics/a-script-moved-kinematic-body-moves-its-model.md) | fix | G105 | Lesson 0g's lift: a script gave a prefab copy's Kinematic body a velocity (physics.setVelocity on prefab.body). The body rose and carried the player, but the drawn cube stayed where it was, so you rode an invisible lift. A Kinematic copy only ever had its model move its body, never the other way round. |
 | [Bullets fly, hit both physics worlds, push with their momentum and stay stuck](physics/bullets-hit-push-and-stick.md) | fix | 188, 166b | kke_demo's bullets were a ray with a cosmetic spark beside it: they left the gun but never landed on the wall. FEMFX objects were hit by a 23 kg iron ball at 30 m/s (~90x a rifle round's momentum). One-sided surfaces (ground, open meshes) let every bullet through. |
 | [Hits add up on FEMFX breakables, so several rounds break a plank](physics/hits-add-up-on-femfx-breakables.md) | fix | 188b | One rifle round pushed the FEMFX plank and stone walls on the range but never broke them, and neither did the tenth: FEMFX only breaks a border while its stress is over the threshold, and keeps no memory of earlier hits. Jolt breakables already wore (kke::PieceWear). |
 | [Level panel ramps and steps collide as themselves, not as their box](physics/level-ramps-exact-hulls.md) | fix | G45 | blockout.boxes gave a wedge, a cylinder or stairs as the box round it: a ball lay still on top of a ramp, a player walked on air beside a post. |

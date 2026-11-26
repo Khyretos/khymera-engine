@@ -361,6 +361,30 @@ void ScriptModule::updatePrefabBodies(float dt) {
                         world.setMotion(live.body, RigidWorld::Motion::Kinematic);
                         live.heldKinematic = true;
                     }
+                    // A Kinematic body moved by a script (its velocity, physics.setPosition) while nobody moved the model: the
+                    // body moves the model, or you ride an invisible lift (G105, lesson 0g). Put back for the editor.
+                    const bool kinematic = p->body.motion == prefab::Motion::Kinematic;
+                    if (kinematic && !m_editing && live.bodyAt != glm::mat4(0.0f) && at == live.bodyAt) {
+                        const glm::quat r = world.rotation(live.body);
+                        const glm::vec3 origin = world.position(live.body) - r * (centre * live.bodyScale);
+                        const CopyPose was = poseOf(at);
+                        // Not the float noise of a body that reached where the model sent it.
+                        if (glm::length(origin - was.position) > 1e-4f || std::abs(glm::dot(r, was.rotation)) < 1.0f - 1e-7f) {
+                            if (!live.bodyRides) {
+                                live.bodyRides = true;
+                                live.editAt = at;
+                            }
+                            at = compose(origin, r, live.bodyScale);
+                            models->setTransform(live.instance, at);
+                            live.bodyAt = at;
+                        }
+                    } else if (kinematic && m_editing && live.bodyRides) { // the editor is back: where it was put, standing still
+                        live.bodyRides = false;
+                        at = live.editAt;
+                        models->setTransform(live.instance, at);
+                        world.setVelocity(live.body, glm::vec3(0.0f));
+                        world.setAngularVelocity(live.body, glm::vec3(0.0f));
+                    }
                     if (at != live.bodyAt) {
                         const CopyPose put = poseOf(at);
                         const glm::vec3 pos = put.position + put.rotation * (centre * put.scale);

@@ -769,6 +769,7 @@ private:
         glm::mat4 bodyAt{ 0.0f };          // where the body was last put from the model (held still or kinematic)
         bool simulating = false;           // the body moves the model (dynamic, not held by the editor)
         bool heldKinematic = false;        // a dynamic body the editor holds still, kinematic for now
+        bool bodyRides = false;            // a script moved its kinematic body, which moves the model (put back for the editor)
         glm::mat4 editAt{ 1.0f };          // where the editor had it when Play started: put back when the editor returns
         std::vector<int> inside;           // trigger: what is in its area now (character ids, then -1 - body id)
         bool entered = false;              // trigger: something came in this frame
