@@ -32,7 +32,7 @@ If your cube already has **Player control** (the "Without code" part of [Lesson 
 
 ### The red ball
 
-5. **[proven]** **+** > **Sphere**. Type `4.8`, `0`, `-2` into the three **Position** boxes (behind the coins) and `0.8` into each of the three **Scale** boxes. Click the **Tint** box and pick a red.
+5. **[proven]** **+** > **Sphere**. Type `4.8`, `0`, `0` into the three **Position** boxes (behind two of the coins, in line with your cube) and `0.8` into each of the three **Scale** boxes. Click the **Tint** box and pick a red.
 6. **[proven]** Click **Add component** and choose **Chase**. **Target** says **The player**. Type `1.6` into **Speed** (your cube walks at 4, so you can get away) and `0` into **Stop distance** (it rolls right into you). The part gives the ball a **Rigid body** and a **Collider** by itself.
 7. **[proven]** Save with **Ctrl+S**, then press **Play** (**F5**). If the game's title menu shows, choose **Play** on it (or press **Enter**). The red ball rolls towards you; the arrows or **W A S D** walk you away, **Space** jumps (**W A S D** and **Space** **[theory]** here). Only you collect coins. **F2** brings the editor back.
 
@@ -42,7 +42,7 @@ If the counter still shows an old number, press **R**. If the camera does not fo
 *Build 59: the ball's **Chase** part*
 
 ![The ball rolls into the cube](lessons-media/lesson0f-b59-nocode-play.jpg)
-*Build 59, in the editor's Play: the ball has rolled into the cube; the coins did not count it*
+*Build 59, in the editor's Play: the ball has rolled through two coins into the cube, and the counter is still 0*
 
 When the ball reaches you it pushes you and keeps coming. Sending you back to the start, and bringing the coins back, needs the script below.
 
@@ -50,8 +50,11 @@ When the ball reaches you it pushes you and keeps coming. Sending you back to th
 
 The most common mistake is to forget **Only the player**.
 
-1. **[theory]** Click a coin, untick **Only the player**, save and press **Play**. Stand still: the ball rolls through the coins on its way and **the counter goes up by itself**, because a coin counts anything that moves into it.
-2. **[theory]** Press **F2**, tick **Only the player** again, save and press **Play**: the counter stays at **0** until you fetch a coin.
+1. **[proven]** Click a coin, untick **Only the player**, save and press **Play**, then press **R** for a new round. Stand still: the ball rolls through the coins on its way and **the counter goes up by itself** (to **1/5** in the test), because a coin counts anything that moves into it.
+
+![With the tick off: the ball has taken a coin and the counter reads 1/5](lessons-media/lesson0f-b59-nocode-mistake.jpg)
+*Build 59, in the editor's Play: standing still, the counter went to **1/5** by itself*
+2. **[proven]** Press **F2**, tick **Only the player** again, save, press **Play** and **R**: the counter stays at **0** until you fetch a coin.
 
 ## Want to see how it works? The same thing as a script
 
