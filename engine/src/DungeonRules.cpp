@@ -799,11 +799,16 @@ void runPopulate(Context& ctx) {
     // The rules: a slay room has its quota (players included); a room past the half way has a
     // couple of wanderers, more with more players; the guard is the lure's; the boss is the end.
     std::set<int> slay;
+    // The rooms first, then the spawning: spawnIn adds markers, which can move the vector while a loop over it is
+    // running (the loop then read freed memory: a slay room got fewer enemies than its quota, on the compiler and
+    // build where the freed buffer was overwritten, G104).
+    std::vector<std::pair<int, int>> slayRooms; // node, quota
     for (const Marker& m : l.markers)
-        if (m.kind == "slay-room") {
-            slay.insert(m.node);
-            spawnIn(m.node, m.level, "enemy");
-        }
+        if (m.kind == "slay-room") slayRooms.emplace_back(m.node, m.level);
+    for (const auto& [node, quota] : slayRooms) {
+        slay.insert(node);
+        spawnIn(node, quota, "enemy");
+    }
     for (size_t i = 0; i < l.nodes.size(); ++i) {
         const Node& n = l.nodes[i];
         if (n.kind == "boss") {

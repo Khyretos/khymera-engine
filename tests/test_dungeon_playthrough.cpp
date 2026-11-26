@@ -336,6 +336,7 @@ struct RealRun {
 std::string playRooms(const gen::Layout& l) {
     Walker w(l);
     std::string wrong;
+    std::map<std::string, std::string> why; // per bars gate: what the room asked for and what the walker reached
     auto reachable = [&](const std::vector<uint8_t>& seen, const gen::Marker& m) { return w.near(seen, m.pos, 1.5f); };
     for (int round = 0; round < 60; ++round) {
         const std::vector<uint8_t> seen = w.reach(l.spawn);
@@ -352,12 +353,13 @@ std::string playRooms(const gen::Layout& l) {
             else if (gate == "cracked") opens = w.bombs;
             else if (gate.rfind("bars:", 0) == 0) {
                 const int node = std::stoi(gate.substr(5));
+                std::string enemyAt;
                 int quota = 0, foes = 0, foesReached = 0, torches = 0, torchesReached = 0, plates = 0, platesReached = 0, crates = 0, cratesReached = 0;
                 for (const gen::Marker& m : l.markers) {
                     if (m.node != node) continue;
                     const bool in = reachable(seen, m);
                     if (m.kind == "slay-room") quota = std::max(quota, m.level);
-                    else if (m.kind == "enemy") { ++foes; foesReached += in; }
+                    else if (m.kind == "enemy") { ++foes; foesReached += in; enemyAt += " (" + std::to_string(m.pos.x) + "," + std::to_string(m.pos.z) + ")"; }
                     else if (m.kind == "puzzle-torch") { ++torches; torchesReached += in; }
                     else if (m.kind == "plate") { ++plates; platesReached += in; }
                     else if (m.kind == "crate") { ++crates; cratesReached += in; }
@@ -367,6 +369,8 @@ std::string playRooms(const gen::Layout& l) {
                 for (const gen::Marker& m : l.markers)
                     if (m.node == node && m.kind == "section" && reachable(seen, m)) any = true;
                 const bool slain = quota > 0 && foesReached >= std::min(quota, std::max(foes, 1)) && foes >= quota;
+                why[gate] = "quota " + std::to_string(quota) + ", enemies " + std::to_string(foesReached) + "/" + std::to_string(foes) + ", torches " + std::to_string(torchesReached) + "/" + std::to_string(torches) +
+                            ", plates " + std::to_string(platesReached) + "/" + std::to_string(plates) + ", crates " + std::to_string(cratesReached) + "/" + std::to_string(crates) + ", section marker " + (any ? "reachable" : "not reachable") + ", enemies at" + enemyAt;
                 opens = (quota > 0 && slain) || (torches > 0 && torchesReached == torches) || (plates > 0 && platesReached == plates && cratesReached == crates) || (quota == 0 && torches == 0 && plates == 0 && any);
             }
             if (opens) { w.openGates.insert(gate); changed = true; }
@@ -377,7 +381,7 @@ std::string playRooms(const gen::Layout& l) {
     // every room with a challenge was cleared: its bars opened
     for (const auto& [gate, cells] : w.gateCells) {
         (void)cells;
-        if (gate.rfind("bars:", 0) == 0 && !w.openGates.count(gate)) wrong += gate + " never opened: the room's challenge cannot be done from where the walker can go\n";
+        if (gate.rfind("bars:", 0) == 0 && !w.openGates.count(gate)) wrong += gate + " never opened: the room's challenge cannot be done from where the walker can go (" + why[gate] + ")\n";
     }
     for (const gen::Marker& m : l.markers)
         if ((m.kind == "chest" || m.kind == "reward" || m.kind == "prize") && !reachable(seen, m))
