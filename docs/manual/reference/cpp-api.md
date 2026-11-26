@@ -4,7 +4,7 @@
 
 Every header under `engine/include/kke/`, what it is for, and how many of its public types and functions have a comment. Games include these headers and nothing else (`tools/ci/check_layer.py` enforces it). The full list of declarations, with signatures and comments, is in the manual's C++ reference (one page per header) and in `manual.py cpp --json`.
 
-**544 headers, 11739 public declarations, 11734 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
+**545 headers, 11768 public declarations, 11763 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
 
 
 ## Core (kke/)
@@ -151,7 +151,7 @@ Every header under `engine/include/kke/`, what it is for, and how many of its pu
 | `GpuSkin.h` | GPU skinning (ENG-G08); kke::ModelModule packs these buffers and engine/shaders/skin.comp reads them, writing kke::Vertex into each skinned… | 4 | 4 |
 | `Ground.h` | A base plane under pieces placed on it (task 162b, docs/lessons/world/ground-sits-under-placed-pieces.md). | 2 | 2 |
 | `GroundMist.h` | Ground mist that moves out of the way (docs/RENDERING_PRINCIPLES.md "Ground mist"): a low layer of fog that parts round whoever walks or sw… | 34 | 34 |
-| `Gui.h` | kke::gui: the immediate-mode tool UI the editor and the developer panels (F1) are built with. | 327 | 327 |
+| `Gui.h` | kke::gui: the immediate-mode tool UI the editor and the developer panels (F1) are built with. | 329 | 329 |
 | `GunAim.h` | A held gun that shoots where it points, and points where you aim (task 188, Kees 2026-11-15: "it shoots, but it goes into another direction… | 11 | 11 |
 | `Hair.h` | Hair: guide strands simulated by Jolt Physics' soft bodies (the same XPBD solver as the cloth: stretch along each strand, bend across two s… | 14 | 14 |
 | `HairEdits.h` | HairEdits: what the editor's Hair panel changes about a game's hair (docs/EDITOR.md "The Hair panel"), kept next to the game's scripts in e… | 11 | 11 |
@@ -415,6 +415,7 @@ Every header under `engine/include/kke/`, what it is for, and how many of its pu
 | `UserData.h` | The folder where this user's data for `name` lives (saves, settings): created if it is not there, with a trailing slash. | 1 | 1 |
 | `Uuid.h` | Uuid: the id every asset and every placed thing carries (task 234, docs/UUIDS.md). | 7 | 7 |
 | `Vehicle.h` | Wheeled vehicles on Jolt's vehicle physics (JPH::VehicleConstraint with a WheeledVehicleController: ray-less cylinder casts per wheel, spri… | 5 | 5 |
+| `Video.h` | Playing video files (support matrix, /mnt/project-files/import/support-matrix.md): AV1 video in a WebM file, the open video format of the w… | 27 | 27 |
 | `Viewports.h` | Split screen and picture-in-picture (docs/ACTION_PLAN.md 1.3): where each view goes in the window. | 7 | 7 |
 | `VirtualKeyboard.h` | An on-screen keyboard (task 231): the keys of a keyboard as buttons a finger, the mouse or a controller can press, for phones, kiosks, stre… | 34 | 34 |
 | `VirtualPad.h` | A gamepad that isn't there: a program presses its buttons and moves its sticks. | 12 | 12 |

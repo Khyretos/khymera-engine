@@ -261,6 +261,7 @@ void UnityImportDemoModule::init(kke::Application& app) {
         showNeedsPacks(sent);
     } else {
         m_root = root;
+        // determinism: ok (load time shown in the model info only)
         const auto t0 = std::chrono::steady_clock::now();
         m_packs = scanStore(m_root);
         size_t models = 0, clips = 0;
@@ -269,7 +270,7 @@ void UnityImportDemoModule::init(kke::Application& app) {
             clips += p.animations.size();
         }
         m_specs = findAnimals(m_packs);
-        const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
+        const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count(); // determinism: ok (load time for the info line)
         char buf[256];
         std::snprintf(buf, sizeof(buf), "%zu packs, %zu model files (%zu with clips), %zu animals (scanned in %.0f ms)", m_packs.size(), models, clips,
                       m_specs.size(), ms);
@@ -1004,7 +1005,7 @@ void UnityImportDemoModule::loadAnimFile() {
     const std::string& rel = pack.animations[static_cast<size_t>(m_animFile)];
     const auto t0 = std::chrono::steady_clock::now();
     m_src = loadPackModel(pack, rel);
-    const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
+    const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count(); // determinism: ok (load time for the info line)
     const kke::ModelData* src = m_src ? m_models->model(m_src) : nullptr;
     if (!src) {
         m_animInfo = rel + " could not be read (see the log).";
@@ -1205,7 +1206,7 @@ void UnityImportDemoModule::showModel() {
     const std::string& rel = pack.models[static_cast<size_t>(m_model)];
     const auto t0 = std::chrono::steady_clock::now();
     m_shownModel = loadPackModel(pack, rel);
-    const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
+    const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count(); // determinism: ok (load time for the info line)
     const kke::ModelData* d = m_shownModel ? m_models->model(m_shownModel) : nullptr;
     auto* orbit = m_app->getModule<kke::OrbitCameraModule>();
     if (!d) {
@@ -1267,10 +1268,11 @@ void UnityImportDemoModule::showModel() {
 void UnityImportDemoModule::growGrid() {
     if (!m_wholePack || m_modelPacks.empty() || m_grid.size() >= kMaxGrid) return;
     const StorePack& pack = m_packs[static_cast<size_t>(m_modelPacks[static_cast<size_t>(m_modelPack)])];
+    // determinism: ok (a per-frame reading budget for the grid, not game state)
     const auto start = std::chrono::steady_clock::now();
     // A few models a frame, about 12 ms of reading at most.
     while (m_gridNext < pack.models.size() && m_grid.size() < kMaxGrid &&
-           std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count() < 12.0) {
+           std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count() < 12.0) { // determinism: ok (reading budget)
         const std::string& rel = pack.models[m_gridNext++];
         const ModelId id = loadPackModel(pack, rel);
         const kke::ModelData* d = id ? m_models->model(id) : nullptr;

@@ -5,6 +5,7 @@
 #include "kke/Platform.h"
 #include "kke/Video.h"
 
+#include <algorithm>
 #include <atomic>
 #include <chrono>
 #include <cstdio>
@@ -13,6 +14,7 @@
 #include <mutex>
 #include <random>
 #include <sstream>
+#include <system_error>
 #include <thread>
 
 namespace fs = std::filesystem;
@@ -66,7 +68,7 @@ fs::path tempFile(const std::string& name) {
     fs::path dir = fs::temp_directory_path(ec);
     if (ec) dir = ".";
     static std::atomic<unsigned> serial{ 0 };
-    static const unsigned run = std::random_device{}();
+    static const unsigned run = std::random_device{}(); // determinism: ok (a temp file name, never game state)
     return dir / ("kke-ffmpeg-" + std::to_string(run) + "-" + std::to_string(++serial) + "-" + name);
 }
 

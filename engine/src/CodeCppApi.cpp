@@ -10560,6 +10560,7 @@ constexpr ApiEntry kEntries[] = {
     { "seeThroughLayers", "const std::vector<std::string>& seeThroughLayers()", "The layers the camera's see-through cuts open (game.json \"seeThroughLayers\", the editor's Camera page); empty: none.", "kke/modules/ScriptModule.h" },
     { "seeThroughLayersSettings", "void seeThroughLayersSettings()", "the Camera page: the layers its see-through cuts open (game.json \"seeThroughLayers\")", "kke/modules/EditorModule.h" },
     { "seeThroughMask", "uint32_t seeThroughMask()", "their bits; 0 (nothing is cut) when none are named (Lighting::CameraCutout::layers)", "kke/modules/ScriptModule.h" },
+    { "seeThroughPieces", "bool seeThroughPieces(uint32_t breakable) const", "a breakable's pieces the camera's see-through may hide", "kke/modules/ScriptModule.h" },
     { "segment", "const MusicSegmentDef* segment(const std::string& name) const", "The segment of this name, or null.", "kke/MusicDirector.h" },
     { "Segment", "kke::Kind::Segment", "One of kke::Kind: Beat, Bar, Segment, Ended or Stinger.", "kke/MusicDirector.h" },
     { "Segment", "struct kke::softlab::Segment", "---------------------------------------------------------------- bodies One bone with the flesh around it: from joint `a` to joint `b` (rest pose, body space...", "kke/SoftBodyLab.h" },

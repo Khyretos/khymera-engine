@@ -92,7 +92,7 @@ folders that are not demos (`cookbook`, `command_kit`) are in
 | anim_demo | 7 of 40 | 0 | 0 | 33 | AnimDemo, Models, OrbitCamera, Audio, DebugControl, DemoPanel, Input, Stats, UI, DemoControls, AssetWarning |
 | audio_demo | 7 of 40 | 1 | 0 | 32 | OrbitCamera, RigidBodies, Models, Audio, SoundVisualizer, AudioDemo, Stats, DebugControl, DemoPanel, GameShell, Input, UI, DemoControls |
 | biomes | 15 of 40 | 1 | 0 | 24 | Audio, Input, GameShell, Models, RigidBodies, Scripts, Settings, Stats, UI |
-| chaos_buddies | 19 of 40 | 0 | 0 | 21 | Settings, Input, RigidBodies, Models, UI, Audio, Scripts, Player, Stats, GameShell, ChaosData, Lobby, Player2, Versus, AssetWarning, Thumbnails |
+| chaos_buddies | 20 of 40 | 0 | 0 | 20 | Settings, Input, RigidBodies, Models, UI, Audio, Scripts, Player, Stats, GameShell, ChaosData, Lobby, Player2, Versus, AssetWarning, Thumbnails |
 | character_creator | 4 of 40 | 0 | 0 | 36 | Input, Models, UI, OrbitCamera, CharacterCreator, Stats |
 | climb_race | 15 of 40 | 0 | 0 | 25 | Settings, Input, RigidBodies, Models, UI, Audio, Lobby, Network, ClimbRace, Stats, GameShell |
 | cloth_demo | 7 of 40 | 1 | 0 | 32 | OrbitCamera, UI, ClothDemo, DebugControl, DemoPanel, GameShell, Input, Stats, DemoControls |
@@ -161,7 +161,7 @@ folders that are not demos (`cookbook`, `command_kit`) are in
 | Terrain (`terrain`) | 5 of 44 | hills, valleys and ground you can shape (kke::Terrain, the Lua terrain table) |
 | Fog and ground mist (`fog`) | 7 of 44 | volumetric fog and the ground mist (setVolumetricFog, enableGroundMist, the Lua mist table) |
 | Wind on plants (`wind`) | 9 of 44 | trees, grass and cloth that sway in the wind (ModelModule::setSway, setWind, sway in a Lua scatter) |
-| Lamps (`lights`) | 10 of 44 | lamps placed by the game besides the sun (Lighting::lights past the first, manyLights, the Lua light table) |
+| Lamps (`lights`) | 11 of 44 | lamps placed by the game besides the sun (Lighting::lights past the first, manyLights, the Lua light table) |
 | Bounce light (`gi`) | 4 of 44 | light probes, screen GI or reflections set up by the game (setLightProbes, setScreenGi, setReflections, the Lua probes table) |
 | Decals and dents (`decals`) | 8 of 44 | marks left on the world: skid marks, scorch, bullet holes, dents (Decals, Dents) |
 | Vehicles (`vehicles`) | 3 of 44 | cars with tyres, engines and gears (kke::Vehicle) |
@@ -337,7 +337,7 @@ folders that are not demos (`cookbook`, `command_kit`) are in
 | anim_demo | yes | no |
 | audio_demo | no | no |
 | biomes | no | yes |
-| chaos_buddies | no | no |
+| chaos_buddies | yes | no |
 | character_creator | no | no |
 | climb_race | no | no |
 | cloth_demo | no | no |
@@ -549,7 +549,7 @@ Most visible gap first (the order of Kees's rule: animation, clouds, destruction
 
 ### chaos_buddies
 
-- Missing: Volumetric clouds, Music, Weather, Cloth, Hair, Water, Soft bodies, Crowds, Ragdolls, People and faces, Terrain, Fog and ground mist, Wind on plants, Lamps, Bounce light, Vehicles, Combat, Voice chat, Rumble, Save game, Online play.
+- Missing: Volumetric clouds, Music, Weather, Cloth, Hair, Water, Soft bodies, Crowds, Ragdolls, People and faces, Terrain, Fog and ground mist, Wind on plants, Bounce light, Vehicles, Combat, Voice chat, Rumble, Save game, Online play.
 
 ### character_creator
 
