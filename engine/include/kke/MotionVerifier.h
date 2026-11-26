@@ -140,6 +140,10 @@ public:
         double speedOfAsked = 1.0;  // (set by runLocomotionScenario) the pace the body kept over the pace asked for, a controller's stair cap counted as lost (1 = none lost)
         float stepEvenness = 1.0f;  // 1 - the spread of the times between landings over their mean (1: a steady rhythm)
         uint64_t steps = 0;         // landings timed at pace
+        // The hands' and the feet's distance from the contact targets they were given (Frame::handTargets / footTargets), in the frames
+        // they were given: [0] hands, [1] feet. How many limb-frames, their mean and their worst distance (m), tolerance or not (task 46b).
+        uint64_t contactFrames[2] = { 0, 0 };
+        float contactMean[2] = { 0.0f, 0.0f }, contactWorst[2] = { 0.0f, 0.0f };
         float clipStepRate = 0.0f;  // runLocomotionScenario: the clip's own steps a second as CharacterIk saw them
         // True when nothing was found, twitches included. Floating is reported but not a gate yet (open: a held foot hangs over the
         // lower tread on most stairs flights at a jog; see count(Kind::Floating) and the walk-demo test's ratchet).
@@ -199,6 +203,9 @@ private:
     glm::vec3 m_lastVel{0.0f};
     glm::vec3 m_lastPelvis{0.0f}, m_pelvisVel{0.0f}, m_bodyVel{0.0f};
     bool m_havePelvis = false, m_pelvisVelOk = false;
+    uint64_t m_contactN[2] = { 0, 0 };
+    double m_contactSum[2] = { 0.0, 0.0 };
+    float m_contactWorst[2] = { 0.0f, 0.0f };
     int m_floatFor[2] = { 0, 0 }; // frames each standing foot has been floating
     float m_bothDownFor = 0.0f, m_keptMin = 1.0f, m_sinceStanding = 10.0f, m_sinceMoving = 10.0f;
     double m_keptSum = 0.0, m_clock = 0.0, m_lastLanding = -1.0, m_gapSum = 0.0, m_gapSq = 0.0;

@@ -363,6 +363,15 @@ bool findVaultWindows(WarpTrack& track, const AnimationSet* set, const ModelData
             float meanL = 0.0f, meanR = 0.0f;
             const float sl = spread(l, meanL), sr = spread(r, meanR);
             track.obstacleHeight = std::max(0.2f, (sl < sr ? meanL : meanR) - 0.05f); // the wrist sits a palm above the top
+            // The planted hand (the one that moves least) holds the fence from where it lands to where the body is halfway down again: a
+            // contact for the runtime to pin (task 46b; before, the clip's hand drifted 3 to 15 cm off the top and let go early).
+            track.contacts.erase(std::remove_if(track.contacts.begin(), track.contacts.end(), [](const WarpContact& c) { return c.limb == WarpHandL || c.limb == WarpHandR; }),
+                                 track.contacts.end());
+            WarpContact c;
+            c.limb = sl < sr ? WarpHandL : WarpHandR;
+            c.start = time(up);
+            c.end = time(down);
+            track.contacts.push_back(c);
         }
     }
     return true;

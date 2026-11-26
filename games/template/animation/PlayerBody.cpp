@@ -172,7 +172,7 @@ std::string PlayerBody::motionReport(bool json) const {
 
 // Bug 218-34 / Kees's verifier: this frame's drawn body checked (joints, the arms and the held thing
 // out of the body, the hands on their grips, balance, a foot down, twitches).
-void PlayerBody::verifyFrame(const kke::Locomotion& loco, const kke::Pose& pose, float dt) {
+void PlayerBody::verifyFrame(const kke::Locomotion& loco, kke::RigidWorld& world, const kke::Pose& pose, float dt) {
     if (!m_verify || !m_models || !m_instance) return;
     const glm::mat4 toWorld = m_models->transform(m_instance);
     const glm::vec3 at(toWorld[3]);
@@ -187,6 +187,7 @@ void PlayerBody::verifyFrame(const kke::Locomotion& loco, const kke::Pose& pose,
     m_verifyHavePos = true;
     f.feetDown = (m_ik.footDown(kke::CharacterIk::Left) ? 1 : 0) | (m_ik.footDown(kke::CharacterIk::Right) ? 2 : 0);
     f.airOk = loco.state() != kke::Locomotion::State::Ground; // a jump, a fall, a hang, a vault, a ragdoll
+    contactTargets(loco, world, pose, f);
     if (m_heldCapsule && m_held->model && m_handBone[m_holdSide == 0 ? 0 : 1] >= 0) {
         const glm::mat4 hand = toWorld * kke::poseToModel(m_rig, pose)[static_cast<size_t>(m_handBone[m_holdSide == 0 ? 0 : 1])];
         f.held.push_back({ glm::vec3(hand * glm::vec4(m_heldCapsule->a, 1.0f)), glm::vec3(hand * glm::vec4(m_heldCapsule->b, 1.0f)), m_heldCapsule->radius });
@@ -204,6 +205,115 @@ void PlayerBody::verifyFrame(const kke::Locomotion& loco, const kke::Pose& pose,
         kke::log::get("Player")->info("motion verifier at {:.2f} s ({}): {} [frame {}, dt {:.4f} s, speed {:.2f} m/s, up {:.2f} m/s, feet {}{}, y {:.3f}]",
                                       m_verifyClock, f.context, m_verify->lastLine(), m_verifyFrames, dt,
                                       glm::length(glm::vec2(f.velocity.x, f.velocity.z)), f.velocity.y, f.feetDown & 1, (f.feetDown >> 1) & 1, at.y);
+    }
+}
+
+// Task 46b: where the hands and feet should be while a move has them on something, found again from the world (not from what contactIk
+// aimed at). Intent: the clip's own contact windows (WarpTrack::contacts: a hand on the edge, a foot on the floor or the top) through a
+// warped mantle; through a vault (windows, no contact list) the hands on the fence from where they land to where they leave, the one
+// nearer the top being the one that holds (the other swings over), the feet on the floor beyond it from where they land; in a hang both
+// hands on the edge. Where: a hand on the move's obstacle (Locomotion::lastObstacle): its top, a palm's thickness under the wrist,
+// anywhere along the edge and up to a hand's depth in; a foot on the floor or top under it (a ray down). The target is the bone's own
+// place moved onto that surface, so the distance the verifier reports is just the miss.
+void PlayerBody::contactTargets(const kke::Locomotion& loco, kke::RigidWorld& world, const kke::Pose& pose, kke::MotionVerifier::Frame& f) {
+    using State = kke::Locomotion::State;
+    const State st = loco.state();
+    const kke::WarpTrack* track = nullptr;
+    float clipTime = 0.0f;
+    if (st == State::Climb && loco.mantling() && loco.mantle().warping()) {
+        track = &loco.mantle().asset().warp;
+        clipTime = loco.mantle().clipTime();
+    } else if (loco.vaultWarping()) {
+        track = loco.vaultWarp().track();
+        clipTime = loco.vaultClipTime();
+    }
+    const bool hang = st == State::Hang;
+    if (!track && !hang) {
+        for (int l = 0; l < 4; ++l) m_contactSince[l] = 0.0f, m_contactArrived[l] = false;
+        return;
+    }
+    if (m_limb[0] == -2) return; // contactIk has not looked the bones up yet
+    const std::vector<glm::mat4> model = kke::poseToModel(m_rig, pose);
+    const glm::mat4 toWorld = m_models->transform(m_instance);
+    const kke::Locomotion::Obstacle& o = loco.lastObstacle();
+    glm::vec3 out = o.normal; // toward the character
+    out.y = 0.0f;
+    const bool haveFace = o.kind != kke::Locomotion::Obstacle::Kind::None && glm::length(out) > 0.5f;
+    if (haveFace) out = glm::normalize(out);
+    constexpr float kWristUp = 0.035f, kHandDepth = 0.4f;
+    // The top of the obstacle (y), a little inside its face.
+    float topY = 0.0f;
+    bool haveTop = false;
+    if (haveFace) {
+        const kke::RigidWorld::RayHit top = world.raycast(o.face - out * 0.05f + glm::vec3(0.0f, 4.0f, 0.0f), glm::vec3(0, -1, 0), 5.0f);
+        if (top.hit && top.normal.y > 0.5f) {
+            topY = top.point.y;
+            haveTop = true;
+        }
+    }
+    std::vector<std::pair<int, kke::MotionVerifier::Target>> vaultHands;
+    const bool vaultWindows = track && loco.vaultWarping() && track->windows.size() >= 3; // (the feet: on the floor beyond the fence from where they land)
+    for (int l = 0; l < 4; ++l) {
+        if (m_limb[l] < 0 || static_cast<size_t>(m_limb[l]) >= model.size()) continue;
+        const bool hand = l < 2;
+        // (the mirrored vault clip has its planted hand on the other side)
+        const int trackLimb = loco.vaultWarping() && m_vaultMirror && m_vaultNow == m_vaultMirror ? (l ^ 1) : l;
+        bool wanted = hang ? hand : (track && !loco.vaultWarping() && track->contactAt(static_cast<uint8_t>(trackLimb), clipTime) != nullptr);
+        if (loco.vaultWarping() && hand && track && track->windows.size() >= 3) wanted = clipTime >= track->windows[0].end && clipTime <= track->windows[1].end; // (the planted one is picked below)
+        if (!wanted && vaultWindows && !hand) wanted = clipTime >= track->windows[2].end;
+        if (!wanted) {
+            m_contactSince[l] = 0.0f;
+            m_contactArrived[l] = false;
+            continue;
+        }
+        m_contactSince[l] += m_dt;
+        const glm::vec3 p(toWorld * model[static_cast<size_t>(m_limb[l])][3]);
+        glm::vec3 point = p;
+        std::string what;
+        if (hand && haveTop) {
+            const glm::vec3 in = -out;
+            const float depth = std::clamp(glm::dot(p - o.face, in), 0.0f, std::min(kHandDepth, std::max(0.05f, o.depth)));
+            const float s = glm::dot(p - o.face, in);
+            point = p + in * (depth - s); // onto the top's strip: along the edge it is free
+            point.y = topY + kWristUp;
+            what = "top";
+            // A vault's hand lets go once the arm is stretched out to its full length: the body is over it, the contact is done.
+            if (loco.vaultWarping() && m_upperArm[l] >= 0 && m_armLength[l] > 0.0f &&
+                glm::length(glm::vec3(toWorld * model[static_cast<size_t>(m_upperArm[l])][3]) - point) > 1.0f * m_armLength[l])
+                continue;
+        } else if (!hand) {
+            const kke::RigidWorld::RayHit down = world.raycast(p + glm::vec3(0.0f, 0.45f, 0.0f), glm::vec3(0, -1, 0), 0.45f + 0.6f);
+            if (!down.hit || down.normal.y <= 0.5f) continue; // over nothing (a catch in the air): nothing to be on yet
+            point.y = down.point.y + m_ankleRest;
+            what = "floor";
+        } else {
+            const kke::RigidWorld::RayHit down = world.raycast(p + glm::vec3(0.0f, 0.45f, 0.0f), glm::vec3(0, -1, 0), 0.45f + 0.6f);
+            if (!down.hit || down.normal.y <= 0.5f) continue;
+            point.y = down.point.y + kWristUp;
+            what = "top";
+        }
+        kke::MotionVerifier::Target t;
+        t.side = l % 2;
+        t.point = point;
+        t.tolerance = 0.04f; // Kees: a few cm at most
+        t.what = what;
+        // The approach is not a miss: a limb is judged once it has reached what it is to be on (within 6 cm), or when its window has run
+        // 0.45 s without it getting there (a hand that never lands).
+        const float miss = glm::length(p - point);
+        if (miss < 0.06f) m_contactArrived[l] = true;
+        if (!m_contactArrived[l] && m_contactSince[l] < 0.45f) continue;
+        if (hand && loco.vaultWarping()) vaultHands.push_back({ l, t });
+        else (hand ? f.handTargets : f.footTargets).push_back(t);
+    }
+    // A vault: the hand nearer the fence is the planted one, the other swings over.
+    if (!vaultHands.empty()) {
+        auto miss = [&](const std::pair<int, kke::MotionVerifier::Target>& h) {
+            return glm::length(h.second.point - glm::vec3(toWorld * model[static_cast<size_t>(m_limb[h.first])][3]));
+        };
+        size_t best = 0;
+        for (size_t i = 1; i < vaultHands.size(); ++i)
+            if (miss(vaultHands[i]) < miss(vaultHands[best])) best = i;
+        f.handTargets.push_back(vaultHands[best].second);
     }
 }
 
@@ -484,6 +594,8 @@ bool PlayerBody::load(kke::ModelModule& models) {
                 kke::log::get("Player")->info("vault warp: {} rises {:.2f} m, made for a {:.2f} m fence, hands land {:.2f} s, leave {:.2f} s, feet {:.2f} s",
                                               track.clip, track.peak(), track.obstacleHeight, track.windows[0].end, track.windows[1].end,
                                               track.windows[2].end);
+                // KKE_VAULT_PIN=0: the clip's hands, as before task 46b (no planted hand pinned on the fence).
+                if (const char* e = std::getenv("KKE_VAULT_PIN"); e && e[0] == '0') track.contacts.clear();
                 m_vaultWarp = std::make_shared<const kke::WarpTrack>(std::move(track));
                 kke::watch::addWarp(m_vaultWarp); // the editor's clip viewer shows it and moves its windows (task 46b)
             }
@@ -2207,7 +2319,7 @@ void PlayerBody::pose(const kke::Locomotion& loco, kke::RigidWorld& world, kke::
         m_hangWallResidual *= std::exp(-8.0f * dt);
     }
     if (m_statsOn || m_popLog) m_drawn = pose;
-    verifyFrame(loco, pose, dt);
+    verifyFrame(loco, world, pose, dt);
     kke::poseToLocals(pose, *locals);
     placeHeld(pose);
 }
@@ -2256,9 +2368,9 @@ void PlayerBody::gripEdge(int l, const glm::vec3& clipWrist, const std::vector<g
             corner = loco.hangEdge();
             topY = corner.y;
             holds = true;
-        } else if (track && track->contactAt(static_cast<uint8_t>(l), clipTime)) {
+        } else if (track && track->contactAt(static_cast<uint8_t>(loco.vaultWarping() && m_vaultMirror && m_vaultNow == m_vaultMirror ? (l ^ 1) : l), clipTime)) {
             corner = o.face;
-            topY = loco.mantling() ? o.target.y : o.face.y;
+            topY = loco.mantling() ? o.target.y : (loco.vaultWarping() && m_obstacleTopOk ? m_obstacleTop : o.face.y);
             holds = true;
         }
         corner = glm::vec3(corner.x, topY, corner.z) + along * glm::dot(p - corner, along);
@@ -2289,7 +2401,9 @@ void PlayerBody::gripEdge(int l, const glm::vec3& clipWrist, const std::vector<g
     // the elbow turned 40-50 degrees in a frame).
     const float lowest = fixes && hanging && !m_gripHave[l] ? -0.06f : -kLetGo - 0.1f;
     const bool near = height < lift && height > lowest && depth > -away;
-    if (holds && !moving && (near || (fixes && hanging && m_gripHave[l]))) {
+    // (a vault's planted hand stays on the fence while its window lasts: the clip lifts it, the body is still going over)
+    const bool vaultHold = holds && loco.vaultWarping() && m_obstacleTopOk && height > lowest;
+    if (holds && !moving && (near || vaultHold || (fixes && hanging && m_gripHave[l]))) {
         // The hand's turn. Hanging (the forearm comes up to the edge) it
         // hooks over the corner halfway between the forearm and flat: the
         // fingers over the top, the palm facing down into the corner, the
@@ -2309,7 +2423,10 @@ void PlayerBody::gripEdge(int l, const glm::vec3& clipWrist, const std::vector<g
         // hand hooks, so the knuckles are over the edge), unless the
         // forearm is over the top.
         float d = -kWristOut - 0.04f * tilt;
-        if (!hanging && haveElbow && e.y > topY + 0.05f && glm::dot(e - corner, in) > -0.05f) d = std::clamp(depth, -kWristOut, 0.3f);
+        // (A vault's fence is as deep as it is: the hand stays on its top, not on the air past its back, while the body goes over.)
+        const float deepest = loco.vaultWarping() ? std::max(0.0f, std::min(0.3f, o.depth - 0.03f)) : 0.3f;
+        if (!hanging && haveElbow && e.y > topY + 0.05f && glm::dot(e - corner, in) > -0.05f) d = std::clamp(depth, -kWristOut, deepest);
+        else if (loco.vaultWarping()) d = std::clamp(depth, -kWristOut, deepest);
         // (The fingers' skin lies on the top: hooked, the wrist sits 1 cm
         // higher than it did before task 121, where the fingertips sank 1.2 cm in.)
         // (Task 121b: 0.03, 5 mm higher again: the fingertips of a shimmying
@@ -2332,7 +2449,7 @@ void PlayerBody::gripEdge(int l, const glm::vec3& clipWrist, const std::vector<g
             }
             // Moving on: up off the top and out from the face as far as the
             // clip takes the hand, not in.
-            const float w = m_moveW[l];
+            const float w = loco.vaultWarping() ? 0.0f : m_moveW[l]; // (a vault's hand stays down on the fence: no moving on)
             // (Task 121c: as far as the clip lifts it from its hold, measured
             // from where the hold is now; from the old wrist place it lifted
             // the hand 7 cm too high and dropped the fingers into the top.)
@@ -2378,6 +2495,14 @@ void PlayerBody::gripEdge(int l, const glm::vec3& clipWrist, const std::vector<g
             to = m_gripPos[l];
             if (glm::dot(to - corner, in) > -kWristOut) to.y = std::max(to.y, corner.y + kWristUp - hookDown * tilt);
             if (turn) turn = m_gripRot[l];
+        }
+        // A vault's planted hand lets go as the body goes over it: the arm cannot stay on the fence once it is stretched, so the target
+        // eases back to the clip's own wrist between 80 and 97% of the arm's length (a hand held past that was dragged along the top, task 46b).
+        if (loco.vaultWarping() && m_upperArm[l] >= 0 && m_armLength[l] > 0.0f) {
+            const glm::vec3 shoulder(toWorld * model[static_cast<size_t>(m_upperArm[l])][3]);
+            const float frac = glm::length(to - shoulder) / m_armLength[l];
+            const float x = std::clamp((frac - 0.80f) / 0.17f, 0.0f, 1.0f);
+            to = glm::mix(to, p, x * x * (3.0f - 2.0f * x));
         }
         place(to, turn);
         // Task 121c: the fingers go onto this corner after the arm IK (all
@@ -2440,6 +2565,7 @@ void PlayerBody::contactIk(const kke::Locomotion& loco, kke::RigidWorld& world, 
             m_limb[l] = boneNamed(m_rig, names[l]);
             if (l < 2) {
                 m_elbow[l] = boneNamed(m_rig, l == 0 ? "lowerarm_l" : "lowerarm_r");
+                m_upperArm[l] = boneNamed(m_rig, l == 0 ? "upperarm_l" : "upperarm_r");
                 m_finger[l][0] = boneNamed(m_rig, l == 0 ? "middle_01_l" : "middle_01_r");
                 m_finger[l][1] = boneNamed(m_rig, l == 0 ? "index_01_l" : "index_01_r");
                 m_finger[l][2] = boneNamed(m_rig, l == 0 ? "pinky_01_l" : "pinky_01_r");
@@ -2465,6 +2591,19 @@ void PlayerBody::contactIk(const kke::Locomotion& loco, kke::RigidWorld& world, 
     if (loco.state() == kke::Locomotion::State::Climb && loco.mantling() && loco.mantle().warping()) {
         track = &loco.mantle().asset().warp;
         clipTime = loco.mantle().clipTime();
+    } else if (loco.vaultWarping() && haveFace) {
+        // A vault (task 46b): the planted hand is pinned on the fence top from where it lands to where the body is half way down.
+        track = loco.vaultWarp().track();
+        clipTime = loco.vaultClipTime();
+    }
+    // The top of what the move goes over (the vault's fence): a ray down a little inside its face.
+    m_obstacleTopOk = false;
+    if (haveFace && loco.vaultWarping()) {
+        const kke::RigidWorld::RayHit top = world.raycast(loco.lastObstacle().face - out * 0.05f + glm::vec3(0.0f, 4.0f, 0.0f), glm::vec3(0, -1, 0), 5.0f);
+        if (top.hit && top.normal.y > 0.5f) {
+            m_obstacleTop = top.point.y;
+            m_obstacleTopOk = true;
+        }
     }
     constexpr float kWrist = 0.03f; // a resting wrist above what the hand is on
     // The clip wrists' speed along the edge (world), for gripEdge.

@@ -352,7 +352,15 @@ private:
     bool m_verifyHavePos = false;
     double m_verifyLogClock = -1.0, m_verifyClock = 0.0;
     uint64_t m_verifyFrames = 0, m_verifyLines = 0; // frames checked, lines logged
-    void verifyFrame(const kke::Locomotion& loco, const kke::Pose& pose, float dt);
+    void verifyFrame(const kke::Locomotion& loco, kke::RigidWorld& world, const kke::Pose& pose, float dt);
+    // Task 46b: the hands and feet a move means to have on something (the clip's contacts, a hang), each with where that thing is, found
+    // again from the world by rays (not from what contactIk aimed at), for the verifier's reach check.
+    void contactTargets(const kke::Locomotion& loco, kke::RigidWorld& world, const kke::Pose& pose, kke::MotionVerifier::Frame& f);
+    int m_upperArm[2] = { -1, -1 };                  // upperarm_l/_r (the shoulder), looked up with m_limb
+    float m_obstacleTop = 0.0f;                        // y of the top of what a vault goes over (contactIk, gripEdge)
+    bool m_obstacleTopOk = false;
+    float m_contactSince[4] = { 0, 0, 0, 0 };         // seconds a limb has been wanted on something (its contact window), 0: not wanted
+    bool m_contactArrived[4] = { false, false, false, false }; // it has reached it once in this window: the approach is not a miss
     float m_heldKg = 1.5f;                   // bug 218-34: the held item's weight (setHeldWeight)
     int m_holdSide = 1;                      // task 175b: the hand hold() carries in (0 left, 1 right)
     kke::EquipSlot holdSlot() const { return m_holdSide == 0 ? kke::EquipSlot::LeftHand : kke::EquipSlot::RightHand; }

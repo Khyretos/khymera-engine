@@ -290,6 +290,37 @@ TEST(MotionVerifier, TheToesBendSoTheTipsStayOutOfTheGround) {
     }
 }
 
+// Task 46b: hands and feet on their contacts. A hand given a target 3 cm from its wrist and one 9 cm from it: the report counts the
+// frames, gives the mean and the worst distance, and only the 9 cm one is a Reach violation (past the 4 cm tolerance).
+TEST(MotionVerifier, HandsOnTheirContactsAreMeasuredInCentimetres) {
+    if (ual().bones.empty()) GTEST_SKIP() << "assets/animations/UAL1_Standard.fbx missing";
+    using K = kke::MotionVerifier::Kind;
+    const kke::Pose rest = restPose();
+    const int hand = bone("hand_l");
+    ASSERT_GE(hand, 0);
+    const glm::vec3 wrist(kke::poseToModel(ual(), rest)[size_t(hand)][3]);
+    kke::MotionVerifier v(ual(), &ual());
+    kke::MotionVerifier::Frame f = standing(rest);
+    kke::MotionVerifier::Target t;
+    t.side = 0;
+    t.tolerance = 0.04f;
+    t.what = "ledge top";
+    t.point = wrist + glm::vec3(0.0f, 0.03f, 0.0f);
+    f.handTargets = { t };
+    v.feed(f);
+    EXPECT_FALSE(has(v.report(), K::Reach)) << v.report().text();
+    t.point = wrist + glm::vec3(0.0f, 0.09f, 0.0f);
+    f.handTargets = { t };
+    v.feed(f);
+    const auto r = v.report();
+    EXPECT_EQ(r.contactFrames[0], 2u);
+    EXPECT_EQ(r.contactFrames[1], 0u);
+    EXPECT_NEAR(r.contactMean[0], 0.06f, 0.002f);
+    EXPECT_NEAR(r.contactWorst[0], 0.09f, 0.002f);
+    EXPECT_TRUE(has(r, K::Reach, "hand_l to ledge top")) << r.text();
+    EXPECT_NE(r.text().find("hands on their contacts: 2 frames, mean 6.0 cm, worst 9.0 cm"), std::string::npos) << r.text();
+}
+
 // Walk start (2026-11-25): the body gets its pace at once (a key press: no ramp), from standing and as spawned.
 TEST(MotionVerifier, WalkStartKeepsAFootDown) {
     if (ual().bones.empty()) GTEST_SKIP() << "assets/animations/UAL1_Standard.fbx missing";

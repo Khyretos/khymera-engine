@@ -346,6 +346,9 @@ int MotionVerifier::feed(const Frame& fr) {
             if (b < 0) continue;
             const float tol = t.tolerance >= 0.0f ? t.tolerance : L.reach;
             const float d = glm::length(world(b) - t.point);
+            ++m_contactN[list];
+            m_contactSum[list] += double(d);
+            m_contactWorst[list] = std::max(m_contactWorst[list], d);
             const std::string limb = list == 0 ? (t.side == 0 ? "hand_l" : "hand_r") : (t.side == 0 ? "foot_l" : "foot_r");
             if (d > tol) flag(Kind::Reach, limb + (t.what.empty() ? "" : " to " + t.what), d - tol, tol, "m");
         }
@@ -588,6 +591,11 @@ MotionVerifier::Report MotionVerifier::report() const {
     r.violations = m_v;
     r.speedKept = m_keptFrames ? m_keptSum / double(m_keptFrames) : 1.0;
     r.speedKeptMin = m_keptMin;
+    for (int k = 0; k < 2; ++k) {
+        r.contactFrames[k] = m_contactN[k];
+        r.contactMean[k] = m_contactN[k] ? static_cast<float>(m_contactSum[k] / double(m_contactN[k])) : 0.0f;
+        r.contactWorst[k] = m_contactWorst[k];
+    }
     if (m_gaps > 1) {
         const double mean = m_gapSum / double(m_gaps);
         const double var = std::max(0.0, m_gapSq / double(m_gaps) - mean * mean);
@@ -614,6 +622,13 @@ std::string MotionVerifier::Report::text() const {
     std::snprintf(kept, sizeof(kept), "; fluidity: the hips kept %.0f%% of the pace (least %.0f%%), steps %.0f%% even over %llu", 100.0 * speedKept,
                   100.0 * double(speedKeptMin), 100.0 * double(stepEvenness), static_cast<unsigned long long>(steps));
     o << kept;
+    for (int k = 0; k < 2; ++k)
+        if (contactFrames[k]) {
+            char c[160];
+            std::snprintf(c, sizeof(c), "; %s on their contacts: %llu frames, mean %.1f cm, worst %.1f cm", k == 0 ? "hands" : "feet", static_cast<unsigned long long>(contactFrames[k]),
+                          double(contactMean[k]) * 100.0, double(contactWorst[k]) * 100.0);
+            o << c;
+        }
     for (const Violation& v : violations) {
         char buf[160];
         std::snprintf(buf, sizeof(buf), "\n  %-8s %-34s %5llu frames (first %llu), worst %.3g %s past %.3g at frame %llu", kindName(v.kind), v.part.c_str(),
