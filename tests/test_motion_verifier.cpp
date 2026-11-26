@@ -516,3 +516,53 @@ TEST(MotionSuite, TheWalkDemoStairsDownKeepEachFootNearItsTread) {
         }
     }
 }
+
+// R11 (Kees 2026-11-26: "nothing passes through walls, everything reacts"): a forearm through a wall fails; the same body
+// standing on the floor next to the wall, a hand on it, is clean (the lines are cut 3 cm short at both ends).
+TEST(MotionVerifier, ALimbThroughAWallFailsAndOneOnItDoesNot) {
+    if (ual().bones.empty()) GTEST_SKIP() << "assets/animations/UAL1_Standard.fbx missing";
+    using K = kke::MotionVerifier::Kind;
+    const kke::Pose rest = restPose();
+    const std::vector<glm::mat4> model = kke::poseToModel(ual(), rest);
+    const glm::vec3 elbow(model[size_t(bone("lowerarm_r"))][3]), wrist(model[size_t(bone("hand_r"))][3]);
+    const glm::vec3 along = glm::normalize(wrist - elbow);
+    // A wall 6 cm thick, square to the forearm: through its middle, or with its face 1 cm past the wrist.
+    auto wall = [&](glm::vec3 centre) {
+        return [centre, along](const glm::vec3& a, const glm::vec3& b, float& fraction) {
+            const float da = glm::dot(a - centre, along), db = glm::dot(b - centre, along), h = 0.03f;
+            if (std::abs(da) <= h) { fraction = 0.0f; return true; } // starts inside
+            const float face = da < 0.0f ? -h : h;
+            if ((da - face) * (db - face) > 0.0f) return false;       // never reaches the near face
+            fraction = (da - face) / (da - db);
+            return true;
+        };
+    };
+    // And the floor under the feet: everything below y = 0.
+    auto floorAnd = [](auto other) {
+        return [other](const glm::vec3& a, const glm::vec3& b, float& fraction) {
+            float best = 2.0f, f = 1.0f;
+            if (other(a, b, f)) best = f;
+            if (a.y <= 0.0f) best = 0.0f;
+            else if (b.y < 0.0f) best = std::min(best, a.y / (a.y - b.y));
+            fraction = std::min(best, 1.0f);
+            return best <= 1.0f;
+        };
+    };
+    {
+        kke::MotionVerifier v(ual(), &ual());
+        kke::MotionVerifier::Frame f = standing(rest);
+        f.solid = floorAnd(wall(0.5f * (elbow + wrist)));
+        v.feed(f);
+        const auto r = v.report();
+        std::printf("[ verify ] forearm through a wall: %s\n", r.text().c_str());
+        EXPECT_TRUE(has(r, K::Through, "lowerarm_r in a wall")) << r.text();
+        EXPECT_FALSE(has(r, K::Through, "calf")) << "standing on the floor is not in it";
+    }
+    {
+        kke::MotionVerifier v(ual(), &ual());
+        kke::MotionVerifier::Frame f = standing(rest);
+        f.solid = floorAnd(wall(wrist + along * 0.04f)); // the hand against the wall
+        v.feed(f);
+        EXPECT_FALSE(has(v.report(), K::Through)) << v.report().text();
+    }
+}

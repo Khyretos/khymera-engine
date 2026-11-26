@@ -47,7 +47,7 @@ namespace kke {
 class MotionVerifier {
 public:
     // What a violation is about: a joint past its range, an overlap, a grip, a reach, the balance, both feet up, footing, fluidity, a twitch.
-    enum class Kind { Joint, Overlap, Grip, Reach, Balance, Airborne, Footing, Fluidity, Twitch, Floating, ToeTip, Socket, Count };
+    enum class Kind { Joint, Overlap, Grip, Reach, Balance, Airborne, Footing, Fluidity, Twitch, Floating, ToeTip, Socket, Through, Count };
     // The kind's name as the report prints it.
     static const char* kindName(Kind k);
 
@@ -78,6 +78,11 @@ public:
         float soleDown = 0.03f;      // m: a sole this close to the ground is down (with a ground query)
         float sink = 0.03f;          // m a sole (heel or ball) may be under the ground under it (with a ground query)
         float tipSink = 0.015f;      // m a toe tip may be under the ground under it (task 46)
+        // R11 (Kees 2026-11-26: "nothing passes through walls, everything reacts"): a limb or a held item in the world's
+        // solid geometry (with a solid query). Each bone of an arm or a leg, and each held capsule's line, is cut this
+        // much short at both ends (a hand on a wall or a foot on the floor touches it, it isn't in it) ...
+        float throughTrim = 0.03f;   // m
+        float through = 0.02f;       // ... and may then be this far into a solid at most (m)
         float toeTip = 0.4f;         // the toe tip lies this share of the ankle-to-ball length past the ball (FootPlacer's tipLength)
         float fluidSpeed = 1.0f;     // m/s: from here on the body is going somewhere and must keep going (fluidity)
         float speedDip = 0.25f;      // share of the pace the hips may fall behind it (smoothed over 0.1 s)
@@ -113,6 +118,9 @@ public:
         std::string what;          // "sledgehammer": in the report
     };
     using GroundQuery = std::function<bool(const glm::vec3& from, glm::vec3& hit, glm::vec3& normal)>;
+    // R11: whether the straight line from `from` to `to` (world) meets solid geometry, and where (0..1 along it). The
+    // verifier asks both ways: a line that goes in and out again gives how much of it is inside.
+    using SolidQuery = std::function<bool(const glm::vec3& from, const glm::vec3& to, float& fraction)>;
 
     // This frame's body and what it should do.
     struct Frame {
@@ -130,6 +138,7 @@ public:
         std::vector<Target> handTargets, footTargets; // IK targets
         std::vector<Capsule> held;      // what the hands hold, world capsules
         int heldBy = -1;                // the hand holding `held` (-1 both): its own hand and forearm may touch it
+        SolidQuery solid;               // the world's walls and floors (R11 Through; none: not checked)
         std::string context;            // "run start", "swing 3": in the report
     };
 

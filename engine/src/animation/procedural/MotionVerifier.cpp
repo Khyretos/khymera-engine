@@ -60,6 +60,9 @@ std::string tuneFor(MotionVerifier::Kind kind, const std::string& part) {
         return "avoid (BodyAvoid: margin, swivel), arm (ArmLimits), the hand's target (it is inside the body)";
     case MotionVerifier::Kind::Grip:
         return "the grip on the item (player.hold grip/support, interactions.json grab point), arm (ArmLimits: the hand can't get there)";
+    case MotionVerifier::Kind::Through:
+        if (has("held")) return "the swing's path and the item's turn (keepHeldOutOfBody for walls too), the body stepping back from the wall";
+        return "the limb's IK against the world (CharacterIk hand/foot probes), BodyAvoid for walls, the body's distance to the wall (capsule radius)";
     case MotionVerifier::Kind::Socket:
         return "the hand's grip on the item must stay put: the item follows the hands (or the hands their sockets), no grip that slides along the handle";
     case MotionVerifier::Kind::Reach:
@@ -142,6 +145,7 @@ const char* MotionVerifier::kindName(Kind k) {
     case Kind::Floating: return "floating";
     case Kind::ToeTip: return "toe tip";
     case Kind::Socket: return "socket";
+    case Kind::Through: return "through";
     default: return "?";
     }
 }
@@ -332,6 +336,40 @@ int MotionVerifier::feed(const Frame& fr) {
                 const float o = capsuleOverlap(fr.held[hI], caps[y], push);
                 if (o > L.heldOverlap) flag(Kind::Overlap, std::string("held item in ") + bodyPartName(py), o - L.heldOverlap, L.heldOverlap, "m");
             }
+        }
+    }
+
+    // R11: limbs and what the hands hold never in a wall or the floor. Each line cut short at both ends, asked both ways:
+    // the share between the two hits is inside the solid (a thin wall crossed, or an end buried in it).
+    if (fr.solid) {
+        auto inside = [&](glm::vec3 a, glm::vec3 b) {
+            const float len = glm::length(b - a);
+            if (len <= 2.0f * L.throughTrim + 1e-3f) return 0.0f;
+            const glm::vec3 d = (b - a) / len;
+            a += d * L.throughTrim;
+            b -= d * L.throughTrim;
+            const float l = len - 2.0f * L.throughTrim;
+            float f1 = 1.0f, f2 = 1.0f;
+            const bool in1 = fr.solid(a, b, f1), in2 = fr.solid(b, a, f2);
+            if (!in1 && !in2) return 0.0f;
+            if (in1 && in2) return std::max(0.0f, l * (1.0f - std::clamp(f1, 0.0f, 1.0f) - std::clamp(f2, 0.0f, 1.0f)));
+            return l * (1.0f - std::clamp(in1 ? f1 : f2, 0.0f, 1.0f)); // one end is in it: from the hit to that end
+        };
+        auto check = [&](int from, int to, const char* name, const char* side) {
+            if (from < 0 || to < 0) return;
+            const float d = inside(world(from), world(to));
+            if (d > L.through) flag(Kind::Through, std::string(name) + side + " in a wall", d - L.through, L.through, "m");
+        };
+        for (int i = 0; i < 2; ++i) {
+            const char* side = i == 0 ? "_l" : "_r";
+            check(m_upperArm[i], m_lowerArm[i], "upperarm", side);
+            check(m_lowerArm[i], m_hand[i], "lowerarm", side);
+            check(m_thigh[i], m_calf[i], "thigh", side);
+            check(m_calf[i], m_foot[i], "calf", side);
+        }
+        for (const Capsule& c : fr.held) {
+            const float d = inside(c.a, c.b);
+            if (d > L.through) flag(Kind::Through, "held item in a wall", d - L.through, L.through, "m");
         }
     }
 
