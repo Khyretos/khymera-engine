@@ -575,6 +575,24 @@ void EditorModule::assistantPanel() {
     const bool running = s.process != nullptr;
     gui::beginDisabled(running);
     ui::fieldLabel("Model");
+    // The model's server, beside its name: yellow while asked, green when it answered, red when it did not, white with no
+    // model to ask. The words are on hover. Never greyed while a task runs.
+    gui::endDisabled();
+    {
+        using L = AssistantState::Link;
+        const bool none = s.models.empty(), ok = s.link == L::Connected, checking = s.link == L::Checking || s.link == L::Unknown;
+        const std::string name = none ? std::string() : s.models[size_t(std::clamp(s.model, 0, int(s.models.size()) - 1))];
+        gui::alignTextToFramePadding();
+        gui::textColored(gui::toVec4(ui::colour(none ? ui::Colour::Mist : ok ? ui::Colour::Good : checking ? ui::Colour::Warn : ui::Colour::Bad)), "%s",
+                         ui::utf8(tb::PlugConnected).s);
+        const std::string said = none ? std::string("No model is set up yet.")
+                                 : ok ? "Connected to " + name + "."
+                                 : checking ? "Checking whether " + name + " answers..."
+                                            : "Not connected to " + name + ": the setup card below says what to do.";
+        ui::tip(said.c_str());
+        gui::sameLine();
+    }
+    gui::beginDisabled(running);
     // The buttons after it; in a narrow panel they go on the next line, so the model's name still shows.
     // Floating (its tab dragged out): a button puts it back at the lower right, where it was.
     gui::dock::Window self;
@@ -989,17 +1007,6 @@ void EditorModule::assistantPanel() {
         for (std::string part; std::getline(list, part, ',');)
             if (!part.empty()) off.push_back(part);
         const float right = gui::cursorScreenPos().x + gui::contentRegionAvail().x;
-        { // the model's server: a dot, green when it answered; the words on hover
-            using L = AssistantState::Link;
-            const bool ok = s.link == L::Connected, checking = s.link == L::Checking || s.link == L::Unknown;
-            const std::string name = s.models.empty() ? std::string("no model") : s.models[size_t(std::clamp(s.model, 0, int(s.models.size()) - 1))];
-            gui::alignTextToFramePadding();
-            gui::textColored(gui::toVec4(ui::colour(ok ? ui::Colour::Good : checking ? ui::Colour::Warn : ui::Colour::Bad)), "%s",
-                             ui::utf8(tb::PlugConnected).s);
-            const std::string said = ok ? "Connected to " + name + "." : checking ? "Checking whether " + name + " answers..."
-                                                                       : "Not connected to " + name + ": the setup card above says what to do.";
-            ui::tip(said.c_str());
-        }
         for (size_t i = 0; i < s.capabilities.size(); ++i) {
             const AssistantState::Capability& c = s.capabilities[i];
             const bool on = std::find(off.begin(), off.end(), c.id) == off.end();
@@ -1007,18 +1014,21 @@ void EditorModule::assistantPanel() {
             const ui::Icon icon = c.kind == "engine" ? tb::Tool : c.kind == "manual" ? tb::Book : c.kind == "web" ? tb::World : c.kind == "skills" ? tb::Bulb : tb::Server;
             const std::string label = std::string(ui::utf8(icon).s) + (c.count > 0 ? " " + std::to_string(c.count) : std::string()) +
                                       (c.ok ? "" : " !") + "##pill" + std::to_string(i);
-            {
+            if (i > 0) {
                 gui::sameLine();
                 if (gui::cursorScreenPos().x + gui::calcTextSize(label.c_str(), nullptr, true).x + fs * 2.2f > right) gui::newLine();
             }
             gui::pushStyleVar(gui::StyleVar::FrameRounding, gui::frameHeight() * 0.75f);
             gui::pushStyleVar(gui::StyleVar::FramePadding, glm::vec2(fs * 0.8f, fs * 0.35f)); // roomy, easy to hit
-            gui::pushStyleColor(gui::StyleColor::Button, !on    ? ui::colour(ui::Colour::Slate, 0.25f)
-                                                         : c.ok ? ui::colour(ui::Colour::Violet, 0.75f)
-                                                                : ui::colour(ui::Colour::Bad, 0.55f));
+            // Orange means on (docs/editor-ui-guidelines.md "Orange means state"); the words stay white.
+            const ui::Colour state = !on ? ui::Colour::Slate : c.ok ? ui::Colour::Orange : ui::Colour::Bad;
+            gui::pushStyleColor(gui::StyleColor::Button, ui::colour(state, on ? 0.45f : 0.25f));
+            gui::pushStyleColor(gui::StyleColor::ButtonHovered, ui::colour(state, on ? 0.60f : 0.40f));
+            gui::pushStyleColor(gui::StyleColor::ButtonActive, ui::colour(state, 0.75f));
+            gui::pushStyleColor(gui::StyleColor::Border, ui::colour(state, on ? 1.0f : 0.5f));
             gui::pushStyleColor(gui::StyleColor::Text, ui::colour(on ? ui::Colour::Mist : ui::Colour::Muted));
             const bool clicked = gui::button(label.c_str());
-            gui::popStyleColor(2);
+            gui::popStyleColor(5);
             gui::popStyleVar(2);
             ui::tip((c.label + "\n" + c.why + (on ? "\nOn: click to leave it out." : "\nOff: click to use it again.")).c_str());
             if (clicked) {
