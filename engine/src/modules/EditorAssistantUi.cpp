@@ -701,7 +701,7 @@ void EditorModule::assistantPanel() {
     }
     // The conversation. Below it: the box, then the pills (their rows counted, so the box stays in view).
     const float pillRows = s.capabilities.empty() ? 0.0f : std::ceil(float(s.capabilities.size()) / 6.0f); // icons: several to a row
-    const float inputH = gui::textLineHeightWithSpacing() * 3.5f + fs + pillRows * (gui::frameHeightWithSpacing() + fs * 0.4f) +
+    const float inputH = gui::textLineHeightWithSpacing() * 3.5f + fs + pillRows * (gui::frameHeightWithSpacing() + fs * 0.4f) + fs * 0.9f +
                          (s.attachments.empty() ? 0.0f : gui::frameHeightWithSpacing());
     gui::beginChild("##chat", glm::vec2(0.0f, -inputH), gui::ChildFlags::Borders);
     if (s.lines.empty() && !running) {
