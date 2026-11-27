@@ -164,6 +164,17 @@ void EditorModule::throttleWhenIdle() {
 void EditorModule::frameStart(const UpdateContext& ctx) {
     trackNotes();
     throttleWhenIdle();
+    // Edit mode never keeps the mouse: a game that grabbed it (a click before the view was there, a menu closing, a
+    // script) gives it back, and has it again with Game input or the editor closed (Kees 2026-11-27: "my mouse is lost").
+    if (m_app) {
+        if (m_open && !m_gameInput && !m_flying && m_app->window().mouseCaptured()) {
+            m_app->window().setMouseCaptured(false);
+            m_gameHadMouse = true;
+        } else if (m_gameHadMouse && (!m_open || m_gameInput)) {
+            m_app->window().setMouseCaptured(true);
+            m_gameHadMouse = false;
+        }
+    }
     // See-through walls belong to the game: not drawn from the editor's free camera unless the toolbar says so.
     if (m_app) m_app->lighting().cutoutsPaused = m_open && m_freeCam && !m_prefs.seeThroughInEditor;
     // What the editor placed holds still while it is open: a dynamic prefab falls in Play (ScriptPrefabBodies.cpp).

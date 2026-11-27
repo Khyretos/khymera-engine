@@ -1483,6 +1483,7 @@ private:
     // A window left open for hours then keeps no core or GPU busy. KKE_EDITOR_IDLE_FPS (default 10, 0 = off) and KKE_EDITOR_IDLE_AFTER (seconds, 120).
     double m_lastInputAt = 0.0; // steady-clock seconds of the last input event
     bool m_idleCapped = false;
+    bool m_gameHadMouse = false; // Edit mode took the captured mouse back from the game
     float m_idleSavedLimit = 0.0f;
     // Called every frame: applies or lifts the idle frame cap by the rule above.
     void throttleWhenIdle();
