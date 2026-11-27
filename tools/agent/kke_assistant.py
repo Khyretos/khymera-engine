@@ -647,17 +647,34 @@ def api_problems(lua, project=None):
     import difflib
     lua = re.sub(r"--[^\n]*", "", lua)  # a call named in a comment is not a call
     api, out = api_index(), []
-    own = pathlib.Path(project).name if project else ""
+    own = {pathlib.Path(project).name} if project else set()
+    scripts = []
+    if project:
+        try:  # a copy of a game runs that game's program: its id is "local.<game>.<name>"
+            ident = str(json.loads((pathlib.Path(project) / "game.json").read_text(encoding="utf-8")).get("id", "")).split(".")
+            own.update(ident[1:2] if ident[:1] == ["local"] else [])
+        except (OSError, ValueError, AttributeError):
+            pass
+        scripts = [f.read_text(encoding="utf-8", errors="replace") for f in (pathlib.Path(project) / "scripts").glob("*.lua")]
     hooks = hook_names()
-    own_events = set(re.findall(r"hook\.Run\(\s*[\"']([^\"']+)[\"']", lua))  # a script may fire its own event
+    game_cpp = "".join(f.read_text(encoding="utf-8", errors="replace") for g in own for f in (ROOT / "games" / g / "src").glob("*.cpp"))
+    mine_text = "\n".join([lua, *scripts])
+    # A script may fire its own event, or hear another script's of the same game.
+    own_events = set(re.findall(r"hook\.Run\(\s*[\"']([^\"']+)[\"']", mine_text))
+    own_events |= {n for n in re.findall(r"hook\.Add\(\s*[\"']([^\"']+)[\"']", lua) if f'"{n}"' in game_cpp}  # the game's own C++ fires it
     for name in dict.fromkeys(re.findall(r"hook\.Add\(\s*[\"']([^\"']+)[\"']", lua)):
         if hooks and name not in hooks and name not in own_events:
             out.append({"call": f'hook.Add("{name}")', "problem": f'there is no engine event "{name}" (unless a script fires it with hook.Run): it never runs. To notice the player reaching something, use a '
                                                                    '"Think" hook and compare distances every frame',
                         "did_you_mean": difflib.get_close_matches(name, sorted(hooks), n=4, cutoff=0.3) or ["Init", "Think", "Tick", "Contact"]})
-    for ns, fn in sorted(set(re.findall(r"\b([a-z]\w*)\.(\w+)\s*[({\"]", lua))):
+    code = re.sub(r"\"(?:\\.|[^\"\\\n])*\"|'(?:\\.|[^'\\\n])*'", '""', lua)  # "cb.hud" as a name is not a call
+    for ns, fn in sorted(set(re.findall(r"(?<![.\w])([a-z]\w*)\.(\w+)\s*[({\"]", code))):  # shared.cb.x( is the scripts' own
         if ns not in api:
             continue
+        if scripts and re.search(rf"^\s*(?:local\s+)?(?:function\s+{ns}[.:]|{ns}\s*=)", mine_text, re.M):
+            continue  # the scripts' own table of that name
+        if re.search(rf"\b(?:if|and)\s+{ns}\.{fn}\s+(?:then|and)\b", code):
+            continue  # asked for first: skipped where it is missing
         funcs = api[ns]
         if fn not in funcs:
             out.append({"call": f"{ns}.{fn}", "problem": f"{ns}.{fn} is not in the API reference (docs/api/lua/{ns}.yaml): do not guess a name, look it up with `docs`",
@@ -667,7 +684,7 @@ def api_problems(lua, project=None):
         m = re.match(r"games/(\w+)/(.+?)(?::\d+)?$", funcs[fn])
         mine = ROOT / "games" / "template" / m.group(2) if m else None
         # Only when the starter game has the same file and does NOT register this name (player.position is there, player.speedScale is not).
-        if m and m.group(1) not in ("template", own) and mine.is_file() and f'"{fn}"' not in mine.read_text(encoding="utf-8", errors="replace"):
+        if m and m.group(1) not in {"template", *own} and mine.is_file() and f'"{fn}"' not in mine.read_text(encoding="utf-8", errors="replace"):
             out.append({"call": f"{ns}.{fn}", "problem": f"{ns}.{fn} exists only in the game '{m.group(1)}' (its own C++), not in the engine or the starter game: "
                                                          "it will fail here. Say so, or use something that is in every game."})
     return out
