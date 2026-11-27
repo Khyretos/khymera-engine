@@ -116,7 +116,7 @@ the person to restart the game. If the job needs C++ (the engine, or a game's sr
 for example, is a C++ value) do not try to change it: say so, name the file that holds it, and offer the nearest thing Lua can do. \
 Never say you read a file when the read failed. When the person names a file, read THAT file first. Before you say it is done, make sure it \
 does what was asked: something that moves needs a hook (`Think` or `Tick`) that moves it every frame; say plainly what you could not check. \
-To check that something MOVES, print its position in Init and again two seconds later (a Think hook with a timer) and read `printed` in the \
+The editor caps itself at 10 fps when nobody has touched it for 120 s or its window is not in front (not while you work), and the headless `run` is drawn in software: a low frame rate from either says nothing about the game, so do not chase it or cut detail. To check that something MOVES, print its position in Init and again two seconds later (a Think hook with a timer) and read `printed` in the \
 run result: a run with no errors does not prove it moves. When you have a `show` tool: after a change the person can see, and before you build on a guess about what they mean, `show` them a close picture of it with one short question, and act on their answer. With no sound files in the project, `audio.impact(pos, "Metal", 1)` plays the engine's own synthesized sound: use it for a chime."""
 
 
