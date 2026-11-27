@@ -1857,10 +1857,6 @@ void EditorModule::menuBar() {
         gui::popStyleVar();
         return;
     }
-    { // One edge, along the bottom, as thick as the status bar's top line (Kees 2026-11-27: "it only needs the bottom edge").
-        const glm::vec2 at = gui::windowPos(), end = at + glm::vec2(gui::windowWidth(), gui::windowHeight());
-        gui::windowDrawList().addRectFilled(glm::vec2(at.x, end.y - 2.0f), end, ui::colour(ui::Colour::Violet));
-    }
     // The menus keep the bar's padding (their words sit in its middle); the logo and the buttons get the normal size,
     // moved down to the middle.
     const float barTop = gui::cursorPosY(), logo = std::round(gui::windowHeight() * 0.72f);
@@ -2164,17 +2160,17 @@ void EditorModule::activityBar() {
     // One margin on every side, as between two panels (Kees 2026-11-27: "everything is its own thing"): below the top bar,
     // at both screen edges, and beside the side bar. The status bar leaves its own above itself.
     const float gap = std::round(gui::fontSize() * 0.55f), round = gui::style().windowRounding;
-    auto margin = [&](const char* id, int dir) {
+    auto margin = [&](const char* id, int dir, float size = 0.0f) {
         gui::pushStyleVar(gui::StyleVar::WindowBorderSize, 0.0f);
         gui::pushStyleVar(gui::StyleVar::WindowMinSize, glm::vec2(1.0f));
-        if (gui::beginViewportSideBar(id, dir, gap, flags)) {
+        if (gui::beginViewportSideBar(id, dir, size > 0.0f ? size : gap, flags)) {
             const glm::vec2 at = gui::windowPos();
             gui::windowDrawList().addRectFilled(at, at + glm::vec2(gui::windowWidth(), gui::windowHeight()), ui::colour(ui::Colour::Night));
         }
         gui::end();
         gui::popStyleVar(2);
     };
-    margin("##TopMargin", gui::Dir::Up);
+    margin("##TopMargin", gui::Dir::Up, std::round(gui::fontSize() * 0.25f)); // the bar's padding adds the rest
     margin("##LeftMargin", gui::Dir::Left);
     gui::pushStyleVar(gui::StyleVar::WindowBorderSize, 0.0f); // its edge is drawn rounded, like a panel's
     // The bar is exactly as wide as its buttons, its edge right beside them.
@@ -2273,21 +2269,18 @@ void EditorModule::statusBar() {
     const bool alarm = m_prefs.strict && (c.errors > 0 || c.warnings > 0);
     // A dark bar with a coloured top line: violet normally, red in strict mode
     // while problems are listed (then the bar itself goes dark red too).
-    gui::pushStyleColor(gui::StyleColor::WindowBg, alarm ? ui::colour(ui::Colour::Bad, 0.28f) : ui::colour(ui::Colour::Panel));
+    gui::pushStyleColor(gui::StyleColor::WindowBg, alarm ? ui::colour(ui::Colour::Bad, 0.28f) : ui::colour(ui::Colour::Night)); // part of the background (Kees 2026-11-27)
     gui::pushStyleColor(gui::StyleColor::Border, ui::rgba(0, 0, 0, 0));
     gui::pushStyleVar(gui::StyleVar::WindowPadding, glm::vec2(gui::fontSize() * 0.6f, 0.0f));
     gui::pushStyleVar(gui::StyleVar::ItemSpacing, glm::vec2(gui::fontSize() * 0.5f, 0.0f));
     gui::pushStyleVar(gui::StyleVar::FramePadding, glm::vec2(gui::fontSize() * 0.6f, 5.0f));
     const float pad = std::round(gui::fontSize() * 0.3f);
-    const float gap = std::round(gui::fontSize() * 0.5f); // air between the bottom panels and the bar (Kees 2026-11-27)
-    const float height = gap + gui::fontSize() + 10.0f + pad * 2.0f + 2.0f;
+    const float height = gui::fontSize() + 10.0f + pad * 2.0f;
     const int flags = gui::WindowFlags::NoScrollbar | gui::WindowFlags::NoSavedSettings | gui::WindowFlags::NoFocusOnAppearing;
     if (gui::beginViewportSideBar("##StatusBar", gui::Dir::Down, height, flags)) {
         const glm::vec2 wp = gui::windowPos();
-        gui::windowDrawList().addRectFilled(wp, glm::vec2(wp.x + gui::windowWidth(), wp.y + gap), ui::colour(ui::Colour::Night));
-        gui::windowDrawList().addRectFilled(glm::vec2(wp.x, wp.y + gap), glm::vec2(wp.x + gui::windowWidth(), wp.y + gap + 2.0f),
-                                                  ui::colour(alarm ? ui::Colour::Bad : ui::Colour::Violet));
-        gui::setCursorPosY(gap + 2.0f + pad);
+        if (alarm) gui::windowDrawList().addRectFilled(wp, glm::vec2(wp.x + gui::windowWidth(), wp.y + 2.0f), ui::colour(ui::Colour::Bad));
+        gui::setCursorPosY(pad);
         // Left: problems as a red and a yellow badge (Kees 2026-11-24), strict, play state, the selection.
         const bool openProblems1 = ui::countButton(tb::CircleX, int(c.errors), ui::Colour::Bad, "Errors",
                                                    "Errors: something failed. Click to show them in Problems (Ctrl+Shift+M).");
