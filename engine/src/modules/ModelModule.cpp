@@ -908,7 +908,7 @@ void ModelModule::setVisible(InstanceId id, bool visible) {
 // orange fighter lost an arm) nor what one holds (setSeeThrough off).
 bool ModelModule::mayHide(const Instance& inst) const { return inst.seeThrough && inst.skinned.empty() && (inst.layers & m_seeThroughLayers) != 0u; }
 glm::vec2 ModelModule::keepOf(const Instance& inst, glm::vec2 keep) const {
-    if (inst.opacity < 1.0f) keep.y = std::min(keep.y, inst.opacity); // see-through: only that share of the dither
+    if (inst.opacity < 1.0f) return { 0.0f, 8.0f + inst.opacity }; // see-through: the shaders take the share (model_main.glsl)
     return mayHide(inst) ? keep : lodKeepNoCutout(keep);
 }
 

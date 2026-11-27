@@ -54,6 +54,21 @@ void main() {
     }
     float lodDither = lodDitherThreshold(ivec2(gl_FragCoord.xy));
     float keepTop = fragKeep.y > 3.0 ? fragKeep.y - 4.0 : fragKeep.y; // kke::lodKeepNoCutout's mark comes off
+    if (fragKeep.y > 7.0) { // a see-through copy: the same samples as model_main.glsl
+        float fade = fragKeep.y - 8.0;
+        int samples = clamp(kSamples, 1, 16);
+        keepTop = samples == 1 ? fade : 2.0;
+        if (samples > 1 && fade < 1.0) {
+            int covered = min(samples, int(floor(fade * float(samples) + lodDither)));
+            if (covered <= 0) discard;
+            uint fullMask = (1u << uint(samples)) - 1u;
+            uint mask = (1u << uint(covered)) - 1u;
+            uint turn = uint((int(gl_FragCoord.x) ^ (int(gl_FragCoord.y) * 3)) & (samples - 1));
+            mask = ((mask << turn) | (mask >> (uint(samples) - turn))) & fullMask;
+            sampleKeep &= int(mask);
+            if (sampleKeep == 0) discard;
+        }
+    }
     if (lodDither < fragKeep.x || lodDither >= keepTop) discard;
     gl_SampleMask[0] = sampleKeep & gl_SampleMaskIn[0];
 }
