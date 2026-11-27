@@ -595,6 +595,7 @@ def file_answer(project, wait=600.0):
                     f.unlink(missing_ok=True)
                     return said
             time.sleep(0.2)
+        emit("unanswered", id=count[0], minutes=round(wait / 60))  # the panel takes the question away
         return None
 
     def answer(question):

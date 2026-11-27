@@ -295,6 +295,10 @@ void readEvents(AssistantState& s) {
                 }
             }
             else if (type == "error") s.lines.push_back({ Line::Kind::Error, j.value("text", std::string()), {} });
+            else if (type == "unanswered") {
+                if (s.askId == j.value("id", 0)) s.askId = 0;
+                s.lines.push_back({ Line::Kind::Error, "No answer in " + std::to_string(j.value("minutes", 10)) + " minutes, so it counted as no: " + s.askText, {} });
+            }
             else if (type == "ask" || type == "picture") {
                 s.askId = j.value("id", 0);
                 s.askText = j.value("text", std::string());
