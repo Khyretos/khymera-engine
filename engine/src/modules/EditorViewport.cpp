@@ -645,13 +645,13 @@ void EditorModule::sceneToolbar() {
     gui::sameLine();
     ui::pushIconTint(ui::colour(ui::Colour::Teal));
     bool free = m_freeCam;
-    if (ui::toggle(tb::Camera, m_freeCam ? "Free camera##cam" : "Game camera##cam", &free, m_freeCam ? "Free camera" : "Game camera",
+    if (ui::toggle(tb::Camera, m_barLevel >= 3 ? "##cam" : m_freeCam ? "Free camera##cam" : "Game camera##cam", &free, m_freeCam ? "Free camera" : "Game camera",
                    "Which camera the scene view draws from: the game's, or the editor's own free camera (the game's stays where the game put it). Hold the "
                    "right mouse button over the scene to fly: W A S D, Q down, E up, Shift faster, the wheel sets the speed. The middle button drags the view."))
         setFreeCamera(free);
     if (m_freeCam) { // a game's see-through walls: off in this camera unless switched on here
         gui::sameLine();
-        if (ui::toggle(m_prefs.seeThroughInEditor ? tb::Eye : tb::EyeOff, "See-through##editor", &m_prefs.seeThroughInEditor, "See-through",
+        if (ui::toggle(m_prefs.seeThroughInEditor ? tb::Eye : tb::EyeOff, m_barLevel >= 2 ? "##editorSeeThrough" : "See-through##editor", &m_prefs.seeThroughInEditor, "See-through",
                        "The game's see-through walls (what is between its camera and the player is hidden) in the editor's free camera too. "
                        "Off: walls stay solid here; the game camera and Play always show the effect."))
             keepPrefs();
@@ -666,7 +666,7 @@ void EditorModule::sceneToolbar() {
     gui::sameLine();
     ui::pushIconTint(ui::colour(m_gameInput ? ui::Colour::Good : ui::Colour::Mist));
     bool game = m_gameInput;
-    if (ui::toggle(tb::Keyboard, m_gameInput ? "Game input##input" : "Edit##input", &game,
+    if (ui::toggle(tb::Keyboard, m_barLevel >= 2 ? "##input" : m_gameInput ? "Game input##input" : "Edit##input", &game,
                    m_gameInput ? "Game input: the game has the mouse and keys" : "Edit: the editor has the mouse over the scene",
                    "Edit: clicks in the scene view pick, the handles move things, the right mouse button flies. Game input: the game gets the mouse and the "
                    "keys, to play it; the tools wait.",
@@ -677,17 +677,12 @@ void EditorModule::sceneToolbar() {
     ui::popIconTint();
     // While the game runs and the editor has the keys, say how to hand them over (lessons thread: game keys did nothing
     // and nothing said why).
-    // Shown only when it fits on the bar's line whole (it never wraps under the bar).
-    static constexpr const char* kPlayHint = "Ctrl+G: play here";
-    if (!m_gameInput && m_app && !m_app->isPaused()) {
+    // The first thing to go when the bar is short of room (m_barLevel).
+    if (!m_gameInput && m_app && !m_app->isPaused() && m_barLevel == 0) {
         gui::sameLine();
-        if (gui::contentRegionAvail().x > gui::calcTextSize(kPlayHint).x + gui::fontSize()) {
-            gui::textDisabled("%s", kPlayHint);
-            ui::tip("The editor has the mouse and keys now. Ctrl+G (or the Edit button) hands them to the game in this view; F5 plays it "
-                    "in the whole window, and F2 brings the editor back.");
-        } else {
-            gui::newLine();
-        }
+        gui::textDisabled("Ctrl+G: play here");
+        ui::tip("The editor has the mouse and keys now. Ctrl+G (or the Edit button) hands them to the game in this view; F5 plays it "
+                "in the whole window, and F2 brings the editor back.");
     }
 }
 

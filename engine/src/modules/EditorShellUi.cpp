@@ -1753,7 +1753,8 @@ void EditorModule::playControls() {
     {
         // The big one: the game on its own, as a player sees it.
         const Tint t(ui::Colour::Good);
-        if (ui::button(tb::PlayerPlay, "Play", "Play the game on its own (F5): the editor steps aside and the game gets the whole window, the mouse and the keys. F2 brings the editor back."))
+        const bool words = m_tab != Tab::Scene || m_barLevel < 2;
+        if (ui::button(tb::PlayerPlay, words ? "Play" : "##playGame", "Play the game on its own (F5): the editor steps aside and the game gets the whole window, the mouse and the keys. F2 brings the editor back."))
             playGame();
     }
     gui::sameLine();
@@ -3601,19 +3602,25 @@ void EditorModule::centre() {
             }
         } else if (m_tab == Tab::Scene) {
             // The scene toolbar (Godot's): tools, camera, play.
+            const uint64_t key = uint64_t(size.x) << 4 | uint64_t(m_freeCam) << 3 | uint64_t(m_gameInput) << 2 | uint64_t(m_app->isPaused()) << 1 | uint64_t(fs > 0.0f);
+            if (key != m_barKey) m_barKey = key, m_barLevel = 0;
             sceneToolbar();
             gui::sameLine();
             gui::textDisabled("|");
             gui::sameLine();
             playControls();
             gui::sameLine();
-            gui::textColored(colourVec(m_app->isPaused() ? ui::Colour::Warn : ui::Colour::Good), m_app->isPaused() ? "paused" : "running");
-            gui::sameLine();
+            if (m_barLevel < 2) { // the pause button shows it too
+                gui::textColored(colourVec(m_app->isPaused() ? ui::Colour::Warn : ui::Colour::Good), m_app->isPaused() ? "paused" : "running");
+                gui::sameLine();
+            }
             gui::textDisabled("|");
             gui::sameLine();
             bool shown = gameUiShown();
             if (ui::toggle(tb::Eye, "##sceneui", &shown, "Show game UI: the game's RmlUi pages (menus, HUD) over the game. Off: the game alone. The UI view edits them."))
                 setGameUiShown(shown);
+            // The last button ran past the edge: the next frame squeezes one step more.
+            if (gui::itemRectMax().x > pos.x + size.x - fs * 0.3f && m_barLevel < 3) ++m_barLevel;
         } else if (m_tab == Tab::Ui) {
             uiToolbar();
             gui::sameLine();

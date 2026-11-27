@@ -506,6 +506,10 @@ private:
     void startPlaying(); // the game really runs: unpaused, and past its title menu (Ctrl+G and F5; b62 "Ctrl+G play" left it paused)
     void playHint(); // "Playing: F2 for the editor", for a few seconds after playGame()
     uint64_t m_playHintUntil = 0; // SDL ticks (ms)
+    // How far the strip over the game is squeezed so its last button still shows: 0 whole, 1 without the hint, 2 also
+    // without most words, 3 icons only. Measured as drawn; back to 0 when the width or what it shows changes.
+    int m_barLevel = 0;
+    uint64_t m_barKey = 0;
     void activityBar();
     void statusBar();
     void sideBar(const std::vector<Item>& items);
