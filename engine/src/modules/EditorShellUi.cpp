@@ -2275,12 +2275,12 @@ void EditorModule::statusBar() {
     gui::pushStyleVar(gui::StyleVar::ItemSpacing, glm::vec2(gui::fontSize() * 0.5f, 0.0f));
     gui::pushStyleVar(gui::StyleVar::FramePadding, glm::vec2(gui::fontSize() * 0.6f, 5.0f));
     const float pad = std::round(gui::fontSize() * 0.3f);
-    const float height = gui::fontSize() + 10.0f + pad * 2.0f;
+    const float height = gui::fontSize() + 10.0f + pad; // no margin of its own above: the panels' margin is enough (Kees 2026-11-27)
     const int flags = gui::WindowFlags::NoScrollbar | gui::WindowFlags::NoSavedSettings | gui::WindowFlags::NoFocusOnAppearing;
     if (gui::beginViewportSideBar("##StatusBar", gui::Dir::Down, height, flags)) {
         const glm::vec2 wp = gui::windowPos();
         if (alarm) gui::windowDrawList().addRectFilled(wp, glm::vec2(wp.x + gui::windowWidth(), wp.y + 2.0f), ui::colour(ui::Colour::Bad));
-        gui::setCursorPosY(pad);
+        gui::setCursorPosY(alarm ? 2.0f : 0.0f);
         // Left: problems as a red and a yellow badge (Kees 2026-11-24), strict, play state, the selection.
         const bool openProblems1 = ui::countButton(tb::CircleX, int(c.errors), ui::Colour::Bad, "Errors",
                                                    "Errors: something failed. Click to show them in Problems (Ctrl+Shift+M).");
