@@ -865,7 +865,7 @@ def chat_file(project):
 
 def load_chat(project):
     try:
-        return json.loads(chat_file(project).read_text(encoding="utf-8"))
+        return trim_chat(json.loads(chat_file(project).read_text(encoding="utf-8")))
     except (OSError, ValueError):
         return []
 
@@ -873,7 +873,20 @@ def load_chat(project):
 def save_chat(project, messages):
     f = chat_file(project)
     f.parent.mkdir(parents=True, exist_ok=True)
-    f.write_text(json.dumps(messages[-200:], ensure_ascii=False, indent=1), encoding="utf-8")
+    f.write_text(json.dumps(trim_chat(messages), ensure_ascii=False, indent=1), encoding="utf-8")
+
+
+def trim_chat(messages, keep=200):
+    """The newest `keep` messages, still a conversation a model server takes: no tool answer without its call, and a
+    user message first (a long task's own words, else a note that earlier ones are left out)."""
+    cut = max(0, len(messages) - keep)
+    while cut < len(messages) and messages[cut].get("role") == "tool":
+        cut += 1
+    kept = messages[cut:]
+    if kept and kept[0].get("role") != "user":
+        asked = next((m for m in reversed(messages[:cut]) if m.get("role") == "user" and not m.get("_internal")), None)
+        kept = [asked or {"role": "user", "_internal": True, "content": "(The earlier conversation is left out.)"}] + kept
+    return kept
 
 
 def transcribe(cfg, audio):

@@ -621,7 +621,7 @@ void drawMarkdown(const std::string& text) {
             // A table row: collected until the table ends, then drawn as a grid (drawTable).
             table.push_back(line);
             continue;
-        } else if (line.empty()) {
+        } else if (line.find_first_not_of(" \t") == std::string::npos) { // blank, with or without spaces on it
             flush();
             gui::dummy(glm::vec2(0, fs * 0.4f));
         } else {
