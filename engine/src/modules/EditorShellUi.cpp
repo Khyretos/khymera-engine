@@ -2148,10 +2148,28 @@ void EditorModule::activityBar() {
     gui::pushStyleVar(gui::StyleVar::WindowPadding, glm::vec2(0, 0));
     gui::pushStyleVar(gui::StyleVar::ItemSpacing, glm::vec2(0, 0));
     const int flags = gui::WindowFlags::NoScrollbar | gui::WindowFlags::NoSavedSettings | gui::WindowFlags::NoFocusOnAppearing;
+    // One margin on every side, as between two panels (Kees 2026-11-27: "everything is its own thing"): below the top bar,
+    // at both screen edges, and beside the side bar. The status bar leaves its own above itself.
+    const float gap = std::round(gui::fontSize() * 0.55f), round = gui::style().windowRounding;
+    auto margin = [&](const char* id, int dir) {
+        gui::pushStyleVar(gui::StyleVar::WindowBorderSize, 0.0f);
+        gui::pushStyleVar(gui::StyleVar::WindowMinSize, glm::vec2(1.0f));
+        if (gui::beginViewportSideBar(id, dir, gap, flags)) {
+            const glm::vec2 at = gui::windowPos();
+            gui::windowDrawList().addRectFilled(at, at + glm::vec2(gui::windowWidth(), gui::windowHeight()), ui::colour(ui::Colour::Night));
+        }
+        gui::end();
+        gui::popStyleVar(2);
+    };
+    margin("##TopMargin", gui::Dir::Up);
+    margin("##LeftMargin", gui::Dir::Left);
+    gui::pushStyleVar(gui::StyleVar::WindowBorderSize, 0.0f); // its edge is drawn rounded, like a panel's
     // The bar is exactly as wide as its buttons, its edge right beside them.
     if (gui::beginViewportSideBar("##ActivityBar", gui::Dir::Left, side, flags)) {
-        const glm::vec2 barAt = gui::windowPos(); // its own shade, so the margin beside it reads as outside it
-        gui::windowDrawList().addRectFilled(barAt, glm::vec2(barAt.x + side, barAt.y + gui::windowHeight()), ui::colour(ui::Colour::Panel, 0.55f));
+        const glm::vec2 barAt = gui::windowPos(), barEnd = barAt + glm::vec2(side, gui::windowHeight()); // its own shade
+        gui::windowDrawList().addRectFilled(barAt, barEnd, ui::colour(ui::Colour::Panel, 0.55f), round);
+        gui::windowDrawList().addRect(barAt, barEnd, gui::colorU32(gui::StyleColor::Border), round);
+        gui::setCursorPosY(round); // the first and last button inside the rounded corners
         // The Systems icon carries the problem count, red with errors, amber with only warnings.
         const log::ProblemCounts c = log::problemCounts();
         char badge[16] = {};
@@ -2196,7 +2214,7 @@ void EditorModule::activityBar() {
             }
         }
         // The manual, the welcome page and the settings at the bottom.
-        const float bottom = gui::windowHeight() - side * 3.0f;
+        const float bottom = gui::windowHeight() - side * 3.0f - round;
         if (gui::cursorPosY() < bottom) gui::setCursorPosY(bottom);
         if (activityButton(tb::Book, "manual", m_tab == Tab::Manual, ui::Colour::Lilac, "Manual",
                            "The engine's manual, here in the editor: every page, with a search. Help > Manual (Shift+F1) opens it in the web browser.",
@@ -2217,16 +2235,9 @@ void EditorModule::activityBar() {
     }
     gui::end();
     gui::popStyleVar(2);
-    // The margin to the panels, outside the bar (Kees 2026-11-27: "the black should be outside of the bar").
-    gui::pushStyleVar(gui::StyleVar::WindowBorderSize, 0.0f);
-    gui::pushStyleVar(gui::StyleVar::WindowPadding, glm::vec2(0.0f));
-    gui::pushStyleVar(gui::StyleVar::WindowMinSize, glm::vec2(1.0f));
-    if (gui::beginViewportSideBar("##ActivityMargin", gui::Dir::Left, std::round(gui::fontSize() * 0.55f), flags)) {
-        const glm::vec2 at = gui::windowPos();
-        gui::windowDrawList().addRectFilled(at, at + glm::vec2(gui::windowWidth(), gui::windowHeight()), ui::colour(ui::Colour::Night));
-    }
-    gui::end();
-    gui::popStyleVar(3);
+    gui::popStyleVar(); // the bar's own border
+    margin("##ActivityMargin", gui::Dir::Left); // outside the bar (Kees 2026-11-27)
+    margin("##RightMargin", gui::Dir::Right);
     gui::popStyleColor();
 }
 
