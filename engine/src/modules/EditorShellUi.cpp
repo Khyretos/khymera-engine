@@ -234,19 +234,16 @@ bool activityButton(ui::Icon icon, const char* id, bool active, ui::Colour hue, 
     const bool pressed = gui::invisibleButton(label.c_str(), glm::vec2(side, side));
     const bool hovered = gui::isItemHovered();
     gui::DrawList dl = gui::windowDrawList();
+    // Square, from one edge of the bar to the other, just inside its line (Kees 2026-11-27: "make it squared and align
+    // with the right border"): the picked view in a soft orange with an orange mark down its left.
+    const glm::vec2 lo(at.x + 1.0f, at.y), hi(at.x + side - 1.0f, at.y + side);
     if (active) {
-        // Inside the bar's rounded edge, never over it: a soft orange square and an orange mark down its left (Kees
-        // 2026-11-27: "orange highlighting on the left side", "inside of the limits of the bar").
-        const float inset = std::round(side * 0.1f), mark = std::max(3.0f, std::round(side * 0.07f));
-        const glm::vec2 lo(at.x + inset, at.y + inset), hi(at.x + side - inset, at.y + side - inset);
-        dl.addRectFilled(lo, hi, ui::colour(ui::Colour::Orange, 0.20f), std::round(side * 0.12f));
-        dl.addRectFilled(glm::vec2(at.x + 2.0f, lo.y), glm::vec2(at.x + 2.0f + mark, hi.y), ui::colour(ui::Colour::Orange), mark * 0.5f);
+        dl.addRectFilled(lo, hi, ui::colour(ui::Colour::Orange, 0.20f));
+        dl.addRectFilled(lo, glm::vec2(lo.x + std::max(3.0f, std::round(side * 0.07f)), hi.y), ui::colour(ui::Colour::Orange));
     } else if (hovered) {
-        // Under the mouse: a soft square behind the icon and a hand pointer, so it reads as a button (b43 crawl: only the
+        // Under the mouse: a faint square behind the icon and a hand pointer, so it reads as a button (b43 crawl: only the
         // icon's grey got a little lighter).
-        const float inset = std::round(side * 0.1f);
-        dl.addRectFilled(glm::vec2(at.x + inset, at.y + inset), glm::vec2(at.x + side - inset, at.y + side - inset), ui::colour(ui::Colour::Panel),
-                         std::round(side * 0.12f));
+        dl.addRectFilled(lo, hi, ui::colour(ui::Colour::Orange, 0.10f));
         gui::setMouseCursor(gui::Cursor::Hand);
     }
     // Tabler icons from the bar's own font, drawn at the size they were baked
