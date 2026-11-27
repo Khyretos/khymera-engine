@@ -2148,9 +2148,9 @@ void EditorModule::activityBar() {
     gui::pushStyleVar(gui::StyleVar::WindowPadding, glm::vec2(0, 0));
     gui::pushStyleVar(gui::StyleVar::ItemSpacing, glm::vec2(0, 0));
     const int flags = gui::WindowFlags::NoScrollbar | gui::WindowFlags::NoSavedSettings | gui::WindowFlags::NoFocusOnAppearing;
-    // A gap between the bar and the panels beside it (Kees 2026-11-27).
-    if (gui::beginViewportSideBar("##ActivityBar", gui::Dir::Left, side + std::round(gui::fontSize() * 0.55f), flags)) {
-        const glm::vec2 barAt = gui::windowPos();
+    // The bar is exactly as wide as its buttons, its edge right beside them.
+    if (gui::beginViewportSideBar("##ActivityBar", gui::Dir::Left, side, flags)) {
+        const glm::vec2 barAt = gui::windowPos(); // its own shade, so the margin beside it reads as outside it
         gui::windowDrawList().addRectFilled(barAt, glm::vec2(barAt.x + side, barAt.y + gui::windowHeight()), ui::colour(ui::Colour::Panel, 0.55f));
         // The Systems icon carries the problem count, red with errors, amber with only warnings.
         const log::ProblemCounts c = log::problemCounts();
@@ -2217,6 +2217,16 @@ void EditorModule::activityBar() {
     }
     gui::end();
     gui::popStyleVar(2);
+    // The margin to the panels, outside the bar (Kees 2026-11-27: "the black should be outside of the bar").
+    gui::pushStyleVar(gui::StyleVar::WindowBorderSize, 0.0f);
+    gui::pushStyleVar(gui::StyleVar::WindowPadding, glm::vec2(0.0f));
+    gui::pushStyleVar(gui::StyleVar::WindowMinSize, glm::vec2(1.0f));
+    if (gui::beginViewportSideBar("##ActivityMargin", gui::Dir::Left, std::round(gui::fontSize() * 0.55f), flags)) {
+        const glm::vec2 at = gui::windowPos();
+        gui::windowDrawList().addRectFilled(at, at + glm::vec2(gui::windowWidth(), gui::windowHeight()), ui::colour(ui::Colour::Night));
+    }
+    gui::end();
+    gui::popStyleVar(3);
     gui::popStyleColor();
 }
 
