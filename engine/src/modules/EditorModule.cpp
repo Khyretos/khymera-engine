@@ -162,6 +162,12 @@ void EditorModule::throttleWhenIdle() {
 }
 
 void EditorModule::frameStart(const UpdateContext& ctx) {
+    // The editor draws through the developer UI, so it stays while the editor is open: applying the settings (the game's
+    // own menu, a script) turned it off and left the window with only the game's picture. Play gets what was asked for.
+    if (m_open && m_app && !m_app->debugUi().visible()) {
+        m_debugWasVisible = false;
+        m_app->debugUi().setVisible(true);
+    }
     trackNotes();
     throttleWhenIdle();
     if (m_app && !m_open) m_app->window().setTitleBarDrag(0); // the game's own top: no dragging there
