@@ -214,6 +214,8 @@ const std::string& pointedAt(); // the name of the control it found
 void watchControls();
 // The names of the controls drawn last frame (after watchControls()).
 const std::vector<std::string>& controlsOnScreen();
+// The last item's tooltip starts with this icon (a control the caller draws itself; the widgets here do it already).
+void tipIcon(Icon icon);
 // ImGui::SetItemTooltip with a format, counted by the tooltip audit.
 #if defined(__GNUC__) || defined(__clang__)
 // Shows a tooltip for the last item.

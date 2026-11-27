@@ -263,6 +263,7 @@ bool activityButton(ui::Icon icon, const char* id, bool active, ui::Colour hue, 
         dl.addRectFilled(bmin, glm::vec2(bmin.x + w, bmin.y + h), ui::colour(badgeColour), h * 0.5f);
         dl.addText(gui::font(), bfs, glm::vec2(std::round(bmin.x + (w - tsz.x) * 0.5f), std::round(bmin.y + 1.0f)), ui::colour(ui::Colour::Night), badge);
     }
+    ui::tipIcon(icon);
     ui::explain(what, explanation, shortcut);
     gui::popId();
     return pressed;

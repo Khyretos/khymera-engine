@@ -1045,7 +1045,8 @@ void EditorModule::assistantPanel() {
             const bool clicked = gui::button(label.c_str());
             gui::popStyleColor(5);
             gui::popStyleVar(2);
-            ui::tip((c.label + "\n" + c.why + (on ? "\nOn: click to leave it out." : "\nOff: click to use it again.")).c_str());
+            ui::tipIcon(icon);
+            ui::explain(c.label.c_str(), (c.why + (on ? "\nOn: click to leave it out." : "\nOff: click to use it again.")).c_str());
             if (clicked) {
                 if (on) off.push_back(c.id);
                 else off.erase(std::find(off.begin(), off.end(), c.id));
@@ -1080,10 +1081,10 @@ void EditorModule::assistantPanel() {
             stroke(share, fill);
             char text[320];
             std::snprintf(text, sizeof text,
-                          "Context: %dk of %dk tokens (%d%%)\nSpent in this conversation: %.1fM tokens, $%.2f\n\nThe fuller the circle, the slower and dearer each "
+                          "%dk of %dk tokens (%d%%)\nSpent in this conversation: %.1fM tokens, $%.2f\n\nThe fuller the circle, the slower and dearer each "
                           "request; + starts a new conversation and keeps this one.",
                           (s.context + 500) / 1000, (s.window + 500) / 1000, int(share * 100.0f + 0.5f), double(s.spentTokens) / 1e6, double(s.spentUsd));
-            ui::tip(text);
+            ui::explain("Context", text);
         }
     }
     s.bottomHeight = gui::cursorScreenPos().y - bottomTop;

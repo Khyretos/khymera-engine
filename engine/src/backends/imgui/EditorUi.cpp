@@ -128,6 +128,7 @@ float g_zoom = 1.0f; // the text size setting: scales the fonts and every spacin
 std::vector<uint32_t> g_iconTints; // pushIconTint's stack
 uint32_t g_forcedIcon = 0;         // forceIconColour: exactly this, in every icon theme
 bool g_flatButtons = false;        // pushFlatButtons
+ImVec4 g_themeButton;              // the theme's resting button fill (applyTheme)
 
 IconTheme g_iconTheme = IconTheme::Monochrome;
 IconOverrides g_iconOverrides;
@@ -349,6 +350,7 @@ void applyTheme() {
     c[ImGuiCol_SliderGrab] = rgba(orange, 0.85f);
     c[ImGuiCol_SliderGrabActive] = rgba(orange);
     c[ImGuiCol_Button] = rgba(l.button, l.buttonAlpha);
+    g_themeButton = c[ImGuiCol_Button];
     c[ImGuiCol_ButtonHovered] = rgba(l.buttonHovered);
     c[ImGuiCol_ButtonActive] = rgba(l.buttonActive);
     // State is orange, structure is violet (Kees 2026-11-25: "purple on purple highlighting is not really doing it ... use
@@ -682,15 +684,151 @@ bool colourEdit4(const char* id, float* rgba, int extraFlags) {
     return changed;
 }
 
+namespace {
+ImGuiID g_iconItem = 0; // the last control drawn with an icon, and the icon: its tooltip starts with it
+Icon g_itemIcon;
+
+// "Save (Ctrl+S)" -> "Save", "Ctrl+S". Only a key in brackets at the very end counts.
+std::string takeShortcut(std::string& text) {
+    std::string t = text;
+    while (!t.empty() && (t.back() == '.' || t.back() == ' ')) t.pop_back();
+    if (t.empty() || t.back() != ')') return {};
+    const size_t open = t.rfind(" (");
+    if (open == std::string::npos) return {};
+    const std::string key = t.substr(open + 2, t.size() - open - 3);
+    const bool function = key.size() >= 2 && key.size() <= 3 && key[0] == 'F' && std::isdigit(static_cast<unsigned char>(key[1]));
+    bool named = false;
+    for (const char* k : { "Space", "Enter", "Esc", "Home", "End", "Delete", "Del", "Tab" }) named = named || key == k;
+    const bool chord = key.find(' ') == std::string::npos && (key.rfind("Ctrl+", 0) == 0 || key.rfind("Shift+", 0) == 0 || key.rfind("Alt+", 0) == 0);
+    if (!function && !named && !chord) return {};
+    text = t.substr(0, open);
+    return key;
+}
+
+// A one-line tooltip's own name, when it starts with one: "Play: the paused game runs again", "Stop this answer.",
+// "New conversation. ..." give a name and the rest; a long sentence stays whole.
+void splitTip(std::string& name, std::string& text) {
+    constexpr size_t kName = 38;
+    if (const size_t line = text.find('\n'); line != std::string::npos && line <= kName) { // "Name\nwhat it does"
+        name = text.substr(0, line);
+        text.erase(0, text.find_first_not_of('\n', line));
+        return;
+    }
+    const size_t colon = text.find(": "), stop = text.find(". ");
+    if (colon != std::string::npos && colon <= kName && (stop == std::string::npos || colon < stop)) {
+        name = text.substr(0, colon);
+        text.erase(0, colon + 2);
+    } else if (stop != std::string::npos && stop <= kName) {
+        name = text.substr(0, stop);
+        text.erase(0, stop + 2);
+    } else if (text.size() <= kName && stop == std::string::npos) {
+        name = text;
+        text.clear();
+        while (!name.empty() && name.back() == '.') name.pop_back();
+    }
+    if (!name.empty() && !text.empty()) text[0] = char(std::toupper(static_cast<unsigned char>(text[0])));
+}
+
+// Every editor tooltip (Kees 2026-11-27: "start with the icon and then the name and then below the explanation, and give
+// it breathing room"): the icon in a chip, the name with its key beside it, and what it does under them.
+void drawTip(ImFont* iconFont, const char* glyph, std::string_view name, std::string_view text, std::string_view shortcut) {
+    if (!gui::beginTooltip()) return;
+    const float fs = ImGui::GetFontSize();
+    const float left = ImGui::GetCursorPosX(), wrap = left + fs * 24.0f;
+    // Its own spacing: a caller with a tight layout (the activity bar) doesn't squeeze its tooltip.
+    ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(std::round(fs * 0.5f), std::round(fs * 0.45f)));
+    const bool chip = glyph && *glyph;
+    float side = 0.0f;
+    if (chip) {
+        side = std::round(fs * 2.1f);
+        const ImVec2 at = ImGui::GetCursorScreenPos();
+        ImDrawList* dl = ImGui::GetWindowDrawList();
+        dl->AddRectFilled(at, ImVec2(at.x + side, at.y + side), colour(Colour::Violet, 0.6f), ImGui::GetStyle().FrameRounding > 0.0f ? fs * 0.5f : 0.0f);
+        ImFont* f = iconFont ? iconFont : ImGui::GetFont();
+        const float size = std::round(fs * 1.2f);
+        const ImVec2 sz = f->CalcTextSizeA(size, FLT_MAX, 0.0f, glyph);
+        dl->AddText(f, size, ImVec2(at.x + std::round((side - sz.x) * 0.5f), at.y + std::round((side - sz.y) * 0.5f)), colour(Colour::Orange), glyph);
+        ImGui::Dummy(ImVec2(side, side));
+        ImGui::SameLine(0.0f, fs * 0.7f);
+    }
+    const bool group = chip || !name.empty();
+    if (group) ImGui::BeginGroup();
+    if (!name.empty()) {
+        pushFont(font(Font::Heading));
+        if (chip) ImGui::SetCursorPosY(ImGui::GetCursorPosY() + std::max(0.0f, std::round((side - ImGui::GetFontSize()) * 0.5f)));
+        ImGui::PushTextWrapPos(wrap);
+        ImGui::TextUnformatted(name.data(), name.data() + name.size());
+        ImGui::PopTextWrapPos();
+        ImGui::PopFont();
+        if (!shortcut.empty()) {
+            // The key as a key: a small outlined cap after the name.
+            ImGui::SameLine(0.0f, fs * 0.8f);
+            const ImVec2 sz = ImGui::CalcTextSize(shortcut.data(), shortcut.data() + shortcut.size());
+            const ImVec2 pad(fs * 0.4f, fs * 0.12f);
+            if (chip) ImGui::SetCursorPosY(ImGui::GetCursorPosY() + std::max(0.0f, std::round((side - sz.y) * 0.5f - pad.y)));
+            const ImVec2 at = ImGui::GetCursorScreenPos();
+            ImDrawList* dl = ImGui::GetWindowDrawList();
+            dl->AddRect(at, ImVec2(at.x + sz.x + pad.x * 2.0f, at.y + sz.y + pad.y * 2.0f), colour(Colour::Lilac, 0.8f), ImGui::GetStyle().FrameRounding);
+            dl->AddText(ImVec2(at.x + pad.x, at.y + pad.y), colour(Colour::Lilac), shortcut.data(), shortcut.data() + shortcut.size());
+            ImGui::Dummy(ImVec2(sz.x + pad.x * 2.0f, sz.y + pad.y * 2.0f));
+        }
+    }
+    // With no name, the words themselves stand beside the icon.
+    const bool beside = name.empty() && chip;
+    if (group && !beside) ImGui::EndGroup();
+    if (!text.empty()) {
+        if (beside) ImGui::SetCursorPosY(ImGui::GetCursorPosY() + std::round(fs * 0.5f));
+        ImGui::PushStyleColor(ImGuiCol_Text, colour(Colour::Mist, name.empty() ? 1.0f : 0.82f));
+        ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(ImGui::GetStyle().ItemSpacing.x, fs * 0.3f));
+        ImGui::PushTextWrapPos(wrap);
+        ImGui::TextUnformatted(text.data(), text.data() + text.size());
+        ImGui::PopTextWrapPos();
+        ImGui::PopStyleVar();
+        ImGui::PopStyleColor();
+    }
+    if (group && beside) ImGui::EndGroup();
+    ImGui::PopStyleVar();
+    gui::endTooltip();
+}
+
+// The tooltip of the last item: with its icon when it was drawn with one, named by `label` or by its own first words.
+void drawItemTip(const char* label, const char* text) {
+    const bool icon = g_iconItem != 0 && ImGui::GetItemID() == g_iconItem && g_itemIcon.code != 0;
+    std::string name, rest = text;
+    if (label && *label) name.assign(label, ImGui::FindRenderedTextEnd(label));
+    const std::string key = takeShortcut(rest);
+    if (!name.empty()) { // a button that shows its name: the words don't say it twice
+        if (rest == name || rest == name + ".") rest.clear();
+        else if (rest.rfind(name + ": ", 0) == 0 || rest.rfind(name + ". ", 0) == 0) {
+            rest.erase(0, name.size() + 2);
+            if (!rest.empty()) rest[0] = char(std::toupper(static_cast<unsigned char>(rest[0])));
+        }
+    } else if (icon) {
+        splitTip(name, rest);
+    }
+    std::string nameKey = takeShortcut(name);
+    Utf8 g{};
+    ImFont* f = nullptr;
+    if (icon) g = utf8(g_itemIcon), f = gui::imFont(fontFor(g_itemIcon.set));
+    drawTip(f, icon ? g.s : nullptr, name, rest, key.empty() ? nameKey : key);
+}
+} // namespace
+
+void tipIcon(Icon ic) {
+    g_iconItem = ImGui::GetItemID();
+    g_itemIcon = ic;
+}
+
 void tip(const char* text) {
     IM_ASSERT(text && *text && "every editor control says what it does");
     if (text && *text) tipaudit::noteTip(), uiprobe::noteTip(text);
     pointHere(g_tipLabel, text, ImGui::GetItemRectMin(), ImGui::GetItemRectMax());
     if (g_tipLabel && *g_tipLabel) revealHere(g_tipLabel, ImGui::GetItemRectMin(), ImGui::GetItemRectMax()); // buttons and menu rows pulse too (ui::pulse)
+    const char* label = g_tipLabel;
     g_tipLabel = nullptr;
     if (g_quietTips > 0) return;
     // AllowWhenDisabled: a greyed control still says why it is greyed (U3 G93).
-    if (text && *text && ImGui::IsItemHovered(ImGuiHoveredFlags_ForTooltip | ImGuiHoveredFlags_AllowWhenDisabled)) gui::setTooltip("%s", text); // wraps (rule 7)
+    if (text && *text && ImGui::IsItemHovered(ImGuiHoveredFlags_ForTooltip | ImGuiHoveredFlags_AllowWhenDisabled)) drawItemTip(label, text); // wraps (rule 7)
 }
 
 void itemTip(const char* fmt, ...) {
@@ -701,7 +839,7 @@ void itemTip(const char* fmt, ...) {
     va_start(args, fmt);
     std::vsnprintf(buf, sizeof buf, fmt, args);
     va_end(args);
-    gui::setTooltip("%s", buf);
+    drawItemTip(nullptr, buf);
 }
 
 void hasTip() { tipaudit::noteTip(); }
@@ -961,21 +1099,11 @@ void explain(const char* what, const char* explanation, const char* shortcut) {
     }
     if (what && *what) revealHere(what, ImGui::GetItemRectMin(), ImGui::GetItemRectMax());
     if (what && *what) pointHere(what, explanation, ImGui::GetItemRectMin(), ImGui::GetItemRectMax());
-    if (!what || !*what || !ImGui::IsItemHovered(ImGuiHoveredFlags_ForTooltip) || !ImGui::BeginTooltip()) return;
-    ImGui::PushTextWrapPos(ImGui::GetFontSize() * 28.0f);
-    ImGui::TextUnformatted(what);
-    if (shortcut && *shortcut) {
-        ImGui::SameLine();
-        ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(colour(Colour::Lilac)), "%s", shortcut);
-    }
-    if (explanation && *explanation) {
-        ImGui::Separator();
-        ImGui::PushStyleColor(ImGuiCol_Text, colour(Colour::Muted));
-        ImGui::TextUnformatted(explanation);
-        ImGui::PopStyleColor();
-    }
-    ImGui::PopTextWrapPos();
-    ImGui::EndTooltip();
+    if (!what || !*what || !ImGui::IsItemHovered(ImGuiHoveredFlags_ForTooltip)) return;
+    const bool icon = g_iconItem != 0 && ImGui::GetItemID() == g_iconItem && g_itemIcon.code != 0;
+    Utf8 g{};
+    if (icon) g = utf8(g_itemIcon);
+    drawTip(icon ? gui::imFont(fontFor(g_itemIcon.set)) : nullptr, icon ? g.s : nullptr, what, explanation ? explanation : "", shortcut ? shortcut : "");
 }
 
 namespace {
@@ -1030,17 +1158,19 @@ void tabTips() {
         if (node->IsHiddenTabBar() || !(w->Active || w->WasActive)) continue;
         // Hovered the usual tooltip time, nothing dragged: the tab's own tooltip, like ui::explain draws one.
         if (hoveredTab != w->TabId || ImGui::GetTime() - hoveredSince < g->Style.HoverDelayNormal || ImGui::IsMouseDragging(ImGuiMouseButton_Left)) continue;
-        if (!ImGui::BeginTooltip()) continue;
-        ImGui::PushTextWrapPos(ImGui::GetFontSize() * 28.0f);
-        ImGui::TextUnformatted(t->what.c_str());
-        if (!t->explanation.empty()) {
-            ImGui::Separator();
-            ImGui::PushStyleColor(ImGuiCol_Text, colour(Colour::Muted));
-            ImGui::TextUnformatted(t->explanation.c_str());
-            ImGui::PopStyleColor();
+        // The tab's own icon starts its title ("<icon>  Name###Name"): the tooltip starts with it too.
+        std::string glyph;
+        if (static_cast<unsigned char>(w->Name[0]) >= 0x80)
+            if (const char* space = std::strchr(w->Name, ' ')) glyph.assign(static_cast<const char*>(w->Name), space);
+        std::string name = t->what, rest = t->explanation;
+        if (const size_t colon = name.find(": "); colon != std::string::npos) { // "Problems: what is wrong right now"
+            std::string after = name.substr(colon + 2);
+            name.erase(colon);
+            if (!after.empty()) after[0] = char(std::toupper(static_cast<unsigned char>(after[0])));
+            if (!after.empty() && after.back() != '.') after += '.';
+            rest = rest.empty() ? after : after + " " + rest;
         }
-        ImGui::PopTextWrapPos();
-        ImGui::EndTooltip();
+        drawTip(nullptr, glyph.c_str(), name, rest, {});
     }
 }
 
@@ -1066,13 +1196,45 @@ void panelEdges() {
     }
 }
 
+namespace {
+// An icon on its own needs no frame (Kees 2026-11-27: "things that are just icons don't need a border"): a fill shows
+// only when it is on (its caller's colour), pointed at or pressed. Looks that draw every edge keep theirs.
+struct IconOnly {
+    int colours = 0, vars = 0;
+    explicit IconOnly(bool on) {
+        if (!on || g_flatButtons || look().line || look().bevel) return;
+        const ImVec4 fill = ImGui::GetStyle().Colors[ImGuiCol_Button];
+        const bool resting = fill.w == 0.0f || (fill.x == g_themeButton.x && fill.y == g_themeButton.y && fill.z == g_themeButton.z && fill.w == g_themeButton.w);
+        if (resting) {
+            ImGui::PushStyleColor(ImGuiCol_Button, 0u);
+            ImGui::PushStyleColor(ImGuiCol_ButtonHovered, colour(Colour::Orange, 0.18f));
+            ImGui::PushStyleColor(ImGuiCol_ButtonActive, colour(Colour::Orange, 0.32f));
+            colours = 3;
+        }
+        ImGui::PushStyleVar(ImGuiStyleVar_FrameBorderSize, 0.0f);
+        vars = 1;
+    }
+    ~IconOnly() {
+        ImGui::PopStyleVar(vars);
+        ImGui::PopStyleColor(colours);
+    }
+    IconOnly(const IconOnly&) = delete;
+    IconOnly& operator=(const IconOnly&) = delete;
+};
+} // namespace
+
 bool button(Icon ic, const char* label, const char* tooltip) {
     pushFont(fontFor(ic.set));
     const ImGuiStyle& st = ImGui::GetStyle();
     const ImVec2 inner = contentSize(ic, label);
     ImGui::PushID(label);
-    const bool pressed = ImGui::Button("##button", ImVec2(inner.x + st.FramePadding.x * 2.0f, inner.y + st.FramePadding.y * 2.0f));
+    bool pressed = false;
+    {
+        const IconOnly plain(ImGui::FindRenderedTextEnd(label) == label);
+        pressed = ImGui::Button("##button", ImVec2(inner.x + st.FramePadding.x * 2.0f, inner.y + st.FramePadding.y * 2.0f));
+    }
     ImGui::PopID();
+    tipIcon(ic);
     overlay(ic, label, st.FramePadding.x, ImGui::GetColorU32(ImGuiCol_Text));
     ImGui::PopFont();
     g_tipLabel = label;
@@ -1091,8 +1253,13 @@ bool iconButton(Icon ic, const char* id, const char* tooltip) {
     pushFont(fontFor(ic.set));
     const float side = ImGui::GetFrameHeight();
     ImGui::PushID(id);
-    const bool pressed = ImGui::Button("##icon", ImVec2(side, side));
+    bool pressed = false;
+    {
+        const IconOnly plain(true);
+        pressed = ImGui::Button("##icon", ImVec2(side, side));
+    }
     ImGui::PopID();
+    tipIcon(ic);
     const Utf8 g = utf8(ic);
     const float w = ImGui::GetFont()->CalcTextSizeA(ImGui::GetFontSize(), FLT_MAX, 0.0f, g.s).x;
     overlay(ic, "", std::round((side - w) * 0.5f), 0);
@@ -1103,8 +1270,9 @@ bool iconButton(Icon ic, const char* id, const char* tooltip) {
 
 bool toggle(Icon ic, const char* label, bool* value, const char* tooltip) {
     const bool on = value && *value;
-    ImGui::PushStyleColor(ImGuiCol_Button, g_flatButtons ? 0u : colour(on ? Colour::Violet : Colour::Night));
     const bool iconOnly = ImGui::FindRenderedTextEnd(label) == label;
+    const bool framed = look().line || look().bevel; // these looks fill every button
+    ImGui::PushStyleColor(ImGuiCol_Button, g_flatButtons || (iconOnly && !on && !framed) ? 0u : colour(on ? Colour::Violet : Colour::Night));
     // On, the icon turns solid too (its filled twin): the state reads without its colour.
     const Icon shown = on ? filled(ic) : ic;
     const bool pressed = iconOnly ? iconButton(shown, label, tooltip) : button(shown, label, tooltip);
@@ -1150,6 +1318,7 @@ bool selectable(Icon ic, const char* label, bool selected, const char* tooltip) 
     const float shown = std::max(ImGui::GetItemRectMin().x, ImGui::GetWindowDrawList()->GetClipRectMin().x);
     overlay(ic, label, shown - ImGui::GetItemRectMin().x + std::round(ImGui::GetFontSize() * 0.2f), ImGui::GetColorU32(ImGuiCol_Text));
     ImGui::PopFont();
+    tipIcon(ic);
     g_tipLabel = label;
     tip(tooltip);
     return pressed;
@@ -1194,6 +1363,7 @@ bool menuItem(Icon ic, const char* label, const char* shortcut, bool selected, c
     const bool pressed = ImGui::MenuItem(text.c_str(), shortcut, selected);
     drawMenuIcon(ic, ImGui::GetItemRectMin(), ImGui::GetItemRectSize().y);
     ImGui::PopFont();
+    tipIcon(ic);
     g_tipLabel = label;
     tip(tooltip);
     return pressed;
@@ -1210,7 +1380,7 @@ bool beginMenu(Icon ic, const char* label, const char* tooltip) {
     const bool open = ImGui::BeginMenu(text.c_str());
     drawMenuIcon(ic, ImGui::GetItemRectMin(), ImGui::GetItemRectSize().y, row);
     ImGui::PopFont();
-    if (!open) g_tipLabel = label;
+    if (!open) tipIcon(ic), g_tipLabel = label;
     if (!open) tip(tooltip);
     return open;
 }
@@ -1355,8 +1525,12 @@ bool countButton(Icon ic, int count, Colour c, const char* id, const char* toolt
         dl->AddText(ImGui::GetFont(), size, ImVec2(x, y), colour(Colour::Muted), "0");
     }
     if (ImGui::IsItemHovered()) ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
+    tipIcon(ic);
     g_tipLabel = id;
+    ++g_quietTips; // found by its id (ui::point, the audit); the tooltip's name comes from its words, not the id
     tip(tooltip);
+    --g_quietTips;
+    if (ImGui::IsItemHovered(ImGuiHoveredFlags_ForTooltip) && tooltip && *tooltip) drawItemTip(nullptr, tooltip);
     return hit;
 }
 
@@ -1439,8 +1613,10 @@ void info(const char* what, const char* how) {
     ImGui::TextUnformatted(utf8(icons::tb::InfoCircle).s);
     ImGui::PopStyleColor();
     if (ImGui::IsItemHovered(ImGuiHoveredFlags_ForTooltip)) {
-        if (how && *how) gui::setTooltip("%s\n\n%s", what, how);
-        else gui::setTooltip("%s", what);
+        std::string name, rest = what;
+        if (how && *how) name = what, rest = how;
+        const Utf8 g = utf8(icons::tb::InfoCircle);
+        drawTip(nullptr, g.s, name, rest, {});
     }
     tipaudit::noteTip();
 }
@@ -1786,17 +1962,13 @@ bool tile(Icon ic, const char* name, const char* what, bool selected, const char
         if (more && *more && std::string_view(more) != name) said += std::string(said.empty() ? "" : said.back() == '.' ? " " : ". ") + more;
         uiprobe::noteTip(said.c_str());
     }
-    if (hovered && ImGui::IsItemHovered(ImGuiHoveredFlags_ForTooltip) && ImGui::BeginTooltip()) {
-        ImGui::PushTextWrapPos(fs * 28.0f);
-        ImGui::TextUnformatted(tooltip && *tooltip ? tooltip : name);
-        if (cut && tooltip && std::string_view(tooltip) != what) {
-            ImGui::Separator();
-            ImGui::PushStyleColor(ImGuiCol_Text, colour(Colour::Muted));
-            ImGui::TextUnformatted(what);
-            ImGui::PopStyleColor();
-        }
-        ImGui::PopTextWrapPos();
-        ImGui::EndTooltip();
+    if (hovered && ImGui::IsItemHovered(ImGuiHoveredFlags_ForTooltip)) {
+        std::string said = tooltip && *tooltip ? tooltip : "";
+        if (cut && what && said != what) said += std::string(said.empty() ? "" : "\n\n") + what;
+        if (said == name) said.clear();
+        Utf8 g{};
+        if (ic.code) g = utf8(ic);
+        drawTip(ic.code ? gui::imFont(fontFor(ic.set)) : nullptr, ic.code ? g.s : nullptr, std::string_view(name, size_t(ImGui::FindRenderedTextEnd(name) - name)), said, {});
     }
     ImGui::Dummy(ImVec2(0.0f, 2.0f)); // a hair between tiles, less than between groups
     return clicked;

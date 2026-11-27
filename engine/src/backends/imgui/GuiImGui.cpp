@@ -561,12 +561,31 @@ bool isPopupOpen(const char* id, int f) { return ImGui::IsPopupOpen(id, f); }
 // Every tooltip wraps its text at a reading width (32 font sizes, VS Code's hover width), so a long one never
 // runs off the screen (docs/editor-ui-guidelines.md rule 7).
 static float tooltipWrap() { return ImGui::GetFontSize() * 32.0f; }
+// Room to breathe and a soft edge for every tooltip (Kees 2026-11-27: "it's very tight, give it breathing room, rounded
+// borders"). The window reads these while it begins, so they are popped straight after.
+struct TooltipLook {
+    TooltipLook() {
+        const float fs = ImGui::GetFontSize();
+        const ImGuiStyle& st = ImGui::GetStyle();
+        const float round = st.FrameRounding > 0.0f ? std::round(fs * 0.7f) : 0.0f; // square looks stay square
+        ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(std::round(fs * 0.95f), std::round(fs * 0.8f)));
+        ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, round);
+        ImGui::PushStyleVar(ImGuiStyleVar_PopupRounding, round);
+        ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, std::max(1.0f, std::round(fs * 0.09f)));
+        ImGui::PushStyleVar(ImGuiStyleVar_PopupBorderSize, std::max(1.0f, std::round(fs * 0.09f)));
+    }
+    ~TooltipLook() { ImGui::PopStyleVar(5); }
+    TooltipLook(const TooltipLook&) = delete;
+    TooltipLook& operator=(const TooltipLook&) = delete;
+};
 bool beginTooltip() {
+    const TooltipLook look;
     if (!ImGui::BeginTooltip()) return false;
     ImGui::PushTextWrapPos(tooltipWrap());
     return true;
 }
 bool beginItemTooltip() {
+    const TooltipLook look;
     if (!ImGui::BeginItemTooltip()) return false;
     ImGui::PushTextWrapPos(tooltipWrap());
     return true;
@@ -575,20 +594,25 @@ void endTooltip() {
     ImGui::PopTextWrapPos();
     ImGui::EndTooltip();
 }
-void setTooltip(const char* fmt, ...) {
+static void tooltipText(const char* fmt, va_list args) {
+    const TooltipLook look;
     if (!ImGui::BeginTooltipEx(ImGuiTooltipFlags_OverridePrevious, ImGuiWindowFlags_None)) return;
     ImGui::PushTextWrapPos(tooltipWrap());
-    va_list a;
-    va_start(a, fmt);
-    ImGui::TextV(fmt, a);
-    va_end(a);
+    ImGui::TextV(fmt, args);
     ImGui::PopTextWrapPos();
     ImGui::EndTooltip();
 }
-void setItemTooltip(const char* fmt, ...) {
+void setTooltip(const char* fmt, ...) {
     va_list a;
     va_start(a, fmt);
-    ImGui::SetItemTooltipV(fmt, a);
+    tooltipText(fmt, a);
+    va_end(a);
+}
+void setItemTooltip(const char* fmt, ...) {
+    if (!ImGui::IsItemHovered(ImGuiHoveredFlags_ForTooltip)) return;
+    va_list a;
+    va_start(a, fmt);
+    tooltipText(fmt, a);
     va_end(a);
 }
 bool beginTabBar(const char* id, int f) { return ImGui::BeginTabBar(id, f); }
