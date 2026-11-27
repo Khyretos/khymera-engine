@@ -982,6 +982,8 @@ public:
     // 0 = unlimited. Sleeps at the end of each frame to hold this rate —
     // saves power/heat on laptops and handhelds; combine with VSync off.
     void setFrameRateLimit(float fps) { m_frameRateLimit = fps; }
+    // true: no background cap while the window isn't in front (the editor while its assistant measures the game).
+    void setKeepFullSpeed(bool keep) { m_keepFullSpeed = keep; }
     // The frame rate cap, 0 = unlimited.
     float frameRateLimit() const { return m_frameRateLimit; }
 
@@ -1432,6 +1434,7 @@ private:
     float m_timeScale = 1.0f; // setTimeScale()
     bool m_introEnabled = true;
     bool m_uiCapturesMouse = false;
+    bool m_keepFullSpeed = false;
     float m_frameRateLimit = 0.0f;
     bool m_sceneCovered = false;
     ResourceBudget m_budget;

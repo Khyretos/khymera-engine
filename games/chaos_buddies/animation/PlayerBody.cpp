@@ -1914,6 +1914,17 @@ void PlayerBody::poseHeld(const kke::Locomotion& loco, kke::Pose& pose) {
     const glm::vec3 z = glm::normalize(-right - y * glm::dot(-right, y));
     const glm::vec3 x = glm::cross(y, z);
     glm::mat4 itemWorld(glm::vec4(x, 0.0f), glm::vec4(y, 0.0f), glm::vec4(z, 0.0f), glm::vec4(at, 1.0f));
+    // A handle that doesn't run up the model (a hammer lying in its file, held flat into the body: Kees 2026-11-27): the
+    // item is turned so its grip stands as above, handle up and the grip's -X leading, the grip point where the hand is.
+    if (!m_held->item.grips.empty()) {
+        const glm::mat4& g = m_held->item.grips.front().frame;
+        const glm::mat3 axes(glm::normalize(glm::vec3(g[0])), glm::normalize(glm::vec3(g[1])), glm::normalize(glm::vec3(g[2])));
+        if (axes[1].y < 0.7f) {
+            const glm::mat3 turn = glm::mat3(x, y, z) * glm::transpose(axes);
+            itemWorld = glm::mat4(turn);
+            itemWorld[3] = glm::vec4(at - turn * glm::vec3(g[3]), 1.0f);
+        }
+    }
     // Taken as it stood (task 122b): it turns from there to how it is carried.
     if (m_held->fromFrame && !m_held->lowering) {
         glm::mat3 a(*m_held->fromFrame), b(itemWorld);
@@ -1922,7 +1933,7 @@ void PlayerBody::poseHeld(const kke::Locomotion& loco, kke::Pose& pose) {
             b[k] = glm::normalize(b[k]);
         }
         const glm::mat3 r = glm::mat3_cast(glm::slerp(glm::normalize(glm::quat_cast(a)), glm::normalize(glm::quat_cast(b)), t));
-        itemWorld = glm::mat4(glm::vec4(r[0], 0.0f), glm::vec4(r[1], 0.0f), glm::vec4(r[2], 0.0f), glm::vec4(at, 1.0f));
+        itemWorld = glm::mat4(glm::vec4(r[0], 0.0f), glm::vec4(r[1], 0.0f), glm::vec4(r[2], 0.0f), itemWorld[3]);
     }
     if (m_held->raise >= 1.0f) {
         m_held->from.reset();

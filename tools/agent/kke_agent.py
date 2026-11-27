@@ -447,6 +447,9 @@ def _check_game(name, frames, shots=None, extra_env=None, scripts=None, keys=Non
         raise Fail("check_game printed no result:\n" + tail(out, 20))
     r = json.loads(lines[-1])
     r["log"] = str(log)
+    if headless:
+        r["note"] = ("Drawn in software on a virtual screen: the frame rate and speed of this run say nothing about the game. "
+                     "Never cut detail because of them; measure speed in the open editor.")
     return r
 
 
@@ -504,7 +507,7 @@ def parse_env(items):
 
 
 def op_run(a):
-    """Run a project for a number of frames (fixed 1/60 s each) on a virtual screen; returns its errors, warnings, what scripts printed, and the log."""
+    """Run a project for a number of frames (fixed 1/60 s each) on a virtual screen; returns its errors, warnings, what scripts printed, and the log. The run is drawn in software, so its speed says nothing about the game."""
     shots = []
     wd = work_dir(find_project(a.name)["name"])
     for spec in filter(None, (a.shots or "").split(",")):

@@ -2212,16 +2212,17 @@ void EditorModule::statusBar() {
     // while problems are listed (then the bar itself goes dark red too).
     gui::pushStyleColor(gui::StyleColor::WindowBg, alarm ? ui::colour(ui::Colour::Bad, 0.28f) : ui::colour(ui::Colour::Panel));
     gui::pushStyleColor(gui::StyleColor::Border, ui::rgba(0, 0, 0, 0));
-    gui::pushStyleVar(gui::StyleVar::WindowPadding, glm::vec2(gui::fontSize() * 0.4f, 0.0f));
-    gui::pushStyleVar(gui::StyleVar::ItemSpacing, glm::vec2(gui::fontSize() * 0.15f, 0.0f));
-    gui::pushStyleVar(gui::StyleVar::FramePadding, glm::vec2(gui::fontSize() * 0.45f, 2.0f));
-    const float height = gui::fontSize() + 4.0f + 3.0f;
+    gui::pushStyleVar(gui::StyleVar::WindowPadding, glm::vec2(gui::fontSize() * 0.6f, 0.0f));
+    gui::pushStyleVar(gui::StyleVar::ItemSpacing, glm::vec2(gui::fontSize() * 0.5f, 0.0f));
+    gui::pushStyleVar(gui::StyleVar::FramePadding, glm::vec2(gui::fontSize() * 0.6f, 5.0f));
+    const float pad = std::round(gui::fontSize() * 0.3f);
+    const float height = gui::fontSize() + 10.0f + pad * 2.0f + 2.0f;
     const int flags = gui::WindowFlags::NoScrollbar | gui::WindowFlags::NoSavedSettings | gui::WindowFlags::NoFocusOnAppearing;
     if (gui::beginViewportSideBar("##StatusBar", gui::Dir::Down, height, flags)) {
         const glm::vec2 wp = gui::windowPos();
         gui::windowDrawList().addRectFilled(wp, glm::vec2(wp.x + gui::windowWidth(), wp.y + 2.0f),
                                                   ui::colour(alarm ? ui::Colour::Bad : ui::Colour::Violet));
-        gui::setCursorPosY(3.0f);
+        gui::setCursorPosY(2.0f + pad);
         // Left: problems as a red and a yellow badge (Kees 2026-11-24), strict, play state, the selection.
         const bool openProblems1 = ui::countButton(tb::CircleX, int(c.errors), ui::Colour::Bad, "Errors",
                                                    "Errors: something failed. Click to show them in Problems (Ctrl+Shift+M).");

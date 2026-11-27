@@ -143,6 +143,10 @@ void EditorModule::throttleWhenIdle() {
     }();
     const double now = std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count();
     if (m_lastInputAt == 0.0) m_lastInputAt = now; // opened and never touched counts from now
+    // The assistant at work counts as use: it measures the game's frame rate, so the cap must not be what it sees.
+    const bool working = assistantWorking();
+    if (working) m_lastInputAt = now;
+    m_app->setKeepFullSpeed(working);
     // Recordings and scripted runs (a fixed time step, an input tape) have no input and must run at their own speed.
     const bool scripted = dev::env("KKE_FIXED_DT") || m_app->inputTapePlaying() || dev::env("KKE_EDITOR_RUN");
     const bool idle = m_open && !scripted && idleFps > 0.0f && now - m_lastInputAt > idleAfter;

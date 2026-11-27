@@ -233,11 +233,12 @@ void applyTheme() {
     // a third off the paddings and spacing, as VS Code's and IntelliJ's
     // compact modes do; sizes of things (fonts, icons) stay.
     const bool compact = g_density == Density::Compact;
-    s.WindowPadding = compact ? ImVec2(6, 4) : ImVec2(10, 8);
-    s.FramePadding = compact ? ImVec2(6, 2) : ImVec2(8, 4);
-    s.CellPadding = compact ? ImVec2(4, 2) : ImVec2(6, 3);
-    s.ItemSpacing = compact ? ImVec2(6, 4) : ImVec2(8, 6);
-    s.ItemInnerSpacing = compact ? ImVec2(4, 3) : ImVec2(6, 4);
+    // Room to breathe (Kees 2026-11-27: bars, panel headers and separators were too tight; the assistant's pills are the measure).
+    s.WindowPadding = compact ? ImVec2(8, 6) : ImVec2(12, 10);
+    s.FramePadding = compact ? ImVec2(7, 4) : ImVec2(11, 7);
+    s.CellPadding = compact ? ImVec2(5, 3) : ImVec2(8, 5);
+    s.ItemSpacing = compact ? ImVec2(7, 5) : ImVec2(10, 8);
+    s.ItemInnerSpacing = compact ? ImVec2(5, 4) : ImVec2(8, 5);
     s.IndentSpacing = compact ? 14 : 18;
     s.ScrollbarSize = 12;
     s.ScrollbarPadding = 3; // the thin grab ImGui drew before 1.92.3 made this a setting (its default is 2)
@@ -265,7 +266,7 @@ void applyTheme() {
     // The big areas are islands with a gap of the window background between
     // them (VS Code's modern UI); the gap is the docking separator, so it is
     // also where a panel's edge is dragged.
-    s.DockingSeparatorSize = compact ? 3 : 6;
+    s.DockingSeparatorSize = compact ? 5 : 9;
     s.WindowTitleAlign = ImVec2(0.0f, 0.5f);
     s.SeparatorTextBorderSize = 2;
     if (l.square) s.WindowRounding = s.ChildRounding = s.FrameRounding = s.PopupRounding = s.ScrollbarRounding = s.GrabRounding = s.TabRounding = 0;
@@ -422,7 +423,7 @@ void setup(float scale, bool linear) {
     g_linear = linear;
     g_scale = scale;
     g_fonts.fill(nullptr);
-    const float px = std::round(15.0f * scale);
+    const float px = std::round(17.0f * scale);
     // The text face first; Noto Sans merged after fills what it lacks
     // (ImGui keeps the first font's glyph for a code point).
     const char* textFile = g_face == TextFace::Inter ? "Inter-Regular.ttf" : g_face == TextFace::FiraCode ? "FiraCode-Regular.ttf" : "NotoSans-Regular.ttf";

@@ -1213,7 +1213,7 @@ void Application::run() {
         // In the background the governor's cap wins (a paused game in
         // another window shouldn't keep a core and the GPU busy).
         float limit = m_frameRateLimit;
-        const bool background = m_window.background();
+        const bool background = m_window.background() && !m_keepFullSpeed;
         if (background && m_budget.backgroundFrameRate > 0.0f)
             limit = limit > 0.0f ? std::min(limit, m_budget.backgroundFrameRate) : m_budget.backgroundFrameRate;
         m_effectiveLimit = limit;

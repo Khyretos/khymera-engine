@@ -111,6 +111,7 @@ struct AssistantState {
     std::vector<Capability> capabilities;
     std::vector<std::string> attachments; // files dropped on the panel, sent with the next message
     glm::vec2 panelMin{0.0f}, panelMax{0.0f};
+    float pillsHeight = 0.0f; // the pill rows as last drawn: kept free below the box
     std::future<std::string> capabilityRun;
 };
 
@@ -429,6 +430,8 @@ bool EditorModule::assistantDrop(const std::string& path, const glm::vec2& at) {
     return true;
 }
 
+bool EditorModule::assistantWorking() const { return state().process != nullptr && state().askId == 0; }
+
 void EditorModule::assistantDraft(const std::string& text) {
     AssistantState& s = state();
     std::snprintf(s.input, sizeof s.input, "%s", text.c_str());
@@ -699,9 +702,9 @@ void EditorModule::assistantPanel() {
                                            j.value("group", std::string()), j.value("count", 0), j.value("ok", false) });
         }
     }
-    // The conversation. Below it: the box, then the pills (their rows counted, so the box stays in view).
-    const float pillRows = s.capabilities.empty() ? 0.0f : std::ceil(float(s.capabilities.size()) / 6.0f); // icons: several to a row
-    const float inputH = gui::textLineHeightWithSpacing() * 3.5f + fs + pillRows * (gui::frameHeightWithSpacing() + fs * 0.4f) + fs * 0.9f +
+    // The conversation. Below it: the box, then the pills (as high as they were drawn, so they stay in view at any size).
+    const float pillsH = s.pillsHeight > 0.0f ? s.pillsHeight : gui::frameHeightWithSpacing() * 2.0f;
+    const float inputH = gui::textLineHeightWithSpacing() * 3.0f + gui::style().framePadding.y * 2.0f + gui::style().itemSpacing.y * 2.0f + pillsH +
                          (s.attachments.empty() ? 0.0f : gui::frameHeightWithSpacing());
     gui::beginChild("##chat", glm::vec2(0.0f, -inputH), gui::ChildFlags::Borders);
     if (s.lines.empty() && !running) {
@@ -927,6 +930,7 @@ void EditorModule::assistantPanel() {
     gui::endGroup();
     // Pills: what is switched on for the next question. Click one to switch it off or on.
     {
+        const float pillsTop = gui::cursorScreenPos().y;
         std::vector<std::string> off;
         std::stringstream list(m_prefs.assistantOff);
         for (std::string part; std::getline(list, part, ',');)
@@ -972,6 +976,7 @@ void EditorModule::assistantPanel() {
                 keepPrefs();
             }
         }
+        s.pillsHeight = gui::cursorScreenPos().y - pillsTop;
     }
     gui::end();
     // KKE_EDITOR_ASSISTANT_SAY=<words> (pictures, tests): said once, when the panel first shows.
