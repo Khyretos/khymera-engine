@@ -357,8 +357,8 @@ void applyTheme() {
     // shades of the logo's orange to indicate and highlight"; docs/editor-ui-guidelines.md "Orange means state"): a row
     // under the mouse gets the faint shade, the picked row the middle one, a row being pressed the strong one. Violet
     // stays for bands, headers and edges, so a picked row never looks like a header. Orange against violet differs in
-    // lightness and on the blue-yellow axis, which the common colour-blindnesses keep; the picked row's bar
-    // (ui::selectedMark) marks it without colour too.
+    // lightness and on the blue-yellow axis, which the common colour-blindnesses keep, so the fill says it by itself
+    // (Kees 2026-11-27: no bar down the picked row's edge).
     c[ImGuiCol_Header] = rgba(orange, 0.34f);
     c[ImGuiCol_HeaderHovered] = rgba(orange, 0.16f);
     c[ImGuiCol_HeaderActive] = rgba(orange, 0.50f);
@@ -1321,21 +1321,11 @@ bool iconButton(Icon ic, const char* id, const char* what, const char* why, cons
     return pressed;
 }
 
-void selectedMark() {
-    // R6 (Kees 2026-11-25: "a clear selected state"): the picked row has a bright bar down its left edge besides its fill,
-    // so it is found at a glance, also in greyscale and by people who don't see the fill's colour.
-    const ImVec2 lo = ImGui::GetItemRectMin(), hi = ImGui::GetItemRectMax();
-    const float x = std::max(lo.x, ImGui::GetWindowDrawList()->GetClipRectMin().x);
-    const float w = std::max(3.0f, std::round(ImGui::GetFontSize() * 0.22f));
-    ImGui::GetWindowDrawList()->AddRectFilled(ImVec2(x, lo.y + 1.0f), ImVec2(x + w, hi.y - 1.0f), colour(Colour::Orange), w * 0.5f);
-}
-
 bool selectable(Icon ic, const char* label, bool selected, const char* tooltip) {
     pushFont(fontFor(ic.set));
     ImGui::PushID(label);
     const bool pressed = ImGui::Selectable("##row", selected, 0, ImVec2(0.0f, std::max(ImGui::GetFontSize(), ImGui::CalcTextSize(label, nullptr, true).y)));
     ImGui::PopID();
-    if (selected) selectedMark();
     // A little in from the row's edge: a list without window padding cut the icon's left side off (Kees, the Systems list).
     // A selectable's row reaches half an item spacing past where it was placed, so in a list with no padding its left
     // part is outside what is drawn (Kees 2026-11-25, Docs > Functions): the icon starts in from what shows, not the row.
@@ -1944,11 +1934,10 @@ bool tile(Icon ic, const char* name, const char* what, bool selected, const char
     const bool held = ImGui::IsItemActive();
     ImDrawList* dl = w->DrawList;
     const ImVec2 mn = pos, mx(pos.x + width, pos.y + height);
-    const uint32_t fill = selected ? colour(Colour::Violet, held ? 1.0f : 0.8f) : held ? colour(Colour::Violet, 0.7f)
+    // The open one in the picked rows' orange.
+    const uint32_t fill = selected ? colour(Colour::Orange, held ? 0.5f : 0.34f) : held ? colour(Colour::Violet, 0.7f)
                                    : hovered ? colour(Colour::Violet, 0.4f) : colour(Colour::Panel);
     dl->AddRectFilled(mn, mx, fill, st.FrameRounding);
-    // The open one: an accent bar on the leading edge (VS Code's and IntelliJ's selected-row mark).
-    if (selected) dl->AddRectFilled(mn, ImVec2(mn.x + std::max(3.0f, std::round(fs * 0.2f)), mx.y), colour(Colour::Lilac), st.FrameRounding, ImDrawFlags_RoundLeft);
     const float y = mn.y + pad;
     if (ic.code) {
         ImFont* f = gui::imFont(fontFor(ic.set));

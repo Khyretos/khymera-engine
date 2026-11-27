@@ -248,7 +248,7 @@ everything around it.
 | State | Shade | Where it comes from |
 |---|---|---|
 | Under the mouse | orange at 16 % | `ImGuiCol_HeaderHovered` |
-| Picked (selected) | orange at 34 %, plus a solid orange bar on the row's left edge | `ImGuiCol_Header`, `ui::selectedMark()` |
+| Picked (selected) | orange at 34 % | `ImGuiCol_Header` |
 | Being pressed | orange at 50 % | `ImGuiCol_HeaderActive` |
 | Keyboard focus | solid orange outline | `ImGuiCol_NavCursor` |
 | On (tick box, slider grab) | solid orange | `ImGuiCol_CheckMark`, `ImGuiCol_SliderGrab` |
@@ -259,12 +259,12 @@ everything around it.
 - Rows use `gui::selectable`, or `ui::selectable`, which fills the
   whole row from edge to edge at its full height, with the text and
   icon centred in it. Never draw a smaller highlight of your own.
-- Call `ui::selectedMark()` after a picked row. The bar shows the
-  selection without colour, so it also works in greyscale.
+- No bar down a picked row's edge (Kees 2026-11-27): the orange fill is
+  the whole mark.
 - Colour-blind safe: orange and violet differ in lightness and on the
   blue-yellow axis, which is the axis that stays with protanopia and
-  deuteranopia. The bar is the sign that needs no colour at all.
-- Orange text stays rare: the shades are for fills, bars and marks.
+  deuteranopia.
+- Orange text stays rare: the shades are for fills and marks.
   Body text stays the theme's text colour on every shade.
 - Folding arrows in trees are as big as the icons (`addArrow` at scale
   1, one font size, centred on the row) and drawn in the text colour.

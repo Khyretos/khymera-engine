@@ -235,11 +235,10 @@ bool activityButton(ui::Icon icon, const char* id, bool active, ui::Colour hue, 
     const bool hovered = gui::isItemHovered();
     gui::DrawList dl = gui::windowDrawList();
     // Square, from one edge of the bar to the other, just inside its line (Kees 2026-11-27: "make it squared and align
-    // with the right border"): the picked view in a soft orange with an orange mark down its left.
+    // with the right border"): the picked view in a soft orange, no side bar.
     const glm::vec2 lo(at.x + 1.0f, at.y), hi(at.x + side - 1.0f, at.y + side);
     if (active) {
-        dl.addRectFilled(lo, hi, ui::colour(ui::Colour::Orange, 0.20f));
-        dl.addRectFilled(lo, glm::vec2(lo.x + std::max(3.0f, std::round(side * 0.07f)), hi.y), ui::colour(ui::Colour::Orange));
+        dl.addRectFilled(lo, hi, ui::colour(ui::Colour::Orange, 0.28f));
     } else if (hovered) {
         // Under the mouse: a faint square behind the icon and a hand pointer, so it reads as a button (b43 crawl: only the
         // icon's grey got a little lighter).
@@ -2678,7 +2677,6 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
         // The row's own right-click (b35 mouse test: on a model row the menu never opened, because a context menu takes the
         // last control drawn, which on such a row is its padlock or eye button, not the row).
         const bool rowMenu = gui::isItemHovered() && gui::isMouseReleased(kke::MouseButton::Right);
-        if (selected) ui::selectedMark();
         const bool rowHovered = gui::isItemHovered();
         ui::hasTip(); // what the row is, below once its parts are drawn
         // The row draws its words itself: its name and tooltip go to the mouse tests here, on the row's own item
@@ -3376,7 +3374,6 @@ void EditorModule::filesView() {
                     inspectFile(f.path);
                 }
             }
-            if (picked) ui::selectedMark();
             ui::explain(f.name.c_str(), tip);
             if (uiprobe::active()) uiprobe::noteName(f.name.c_str());
             if (!f.folder) {

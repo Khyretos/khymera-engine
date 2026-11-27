@@ -243,8 +243,6 @@ bool toggle(Icon icon, const char* label, bool* value, const char* what, const c
 bool iconButton(Icon icon, const char* id, const char* what, const char* why, const char* shortcut = nullptr);
 // A row to pick, lit when `selected`; true when clicked.
 bool selectable(Icon icon, const char* label, bool selected, const char* tooltip);
-// The picked row's mark: a bright bar down the left edge of the last item (ui::selectable draws it itself).
-void selectedMark();
 // Whether you are in a panel (docked or floating, or a popup it opened) rather than the middle view, and how thick a
 // panel's outline is: thicker round the one you are in.
 bool panelFocused();
