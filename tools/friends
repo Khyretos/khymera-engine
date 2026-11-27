@@ -3,6 +3,7 @@
 #
 #   tools/friends build [linux windows android]   # Release builds in Docker (default: all three)
 #   tools/friends list                            # every name you can bake
+#   tools/friends gather NAME... | all            # copy the art a game names from assets/ into its own assets/
 #   tools/friends bake NAME... | all              # one .zip per name and platform, and an .apk for Android
 #   tools/friends verify NAME... | all            # unpack each download into an empty folder and check it
 #
@@ -10,8 +11,8 @@
 #   OUT=DIR                             where they go (default: dist/friends/<today>)
 #   JOBS=6                              compile jobs for build
 #
-# bake takes your latest editor changes (levels, scripts, data) straight from the game's folder. C++ changes need
-# `tools/friends build` first. These downloads hold paid art: for friends only, never upload them publicly.
+# bake packs EVERYTHING in the game's own folder, its assets/ included; nothing is picked and the game is not run.
+# What is not in the folder does not ship. C++ changes need `tools/friends build` first. These downloads hold paid art: for friends only, never upload them publicly.
 set -euo pipefail
 repo="$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)"
 cd "$repo"
@@ -63,7 +64,6 @@ names() {
 export_one() { # NAME PLATFORM
     local name="$1" plat="$2" extra=()
     if [ -f "$projects/$name/game.json" ]; then extra=(--project-folder "$projects/$name"); fi
-    if [ "$plat" = linux ]; then extra+=(--verify); fi
     python3 -I tools/packaging/export_game.py --game "$name" "${extra[@]}" --platform "$plat" --build "$repo/build-docker/$plat" \
         --trace-build "$repo/build-docker/linux" --assets --assets-dir "$repo/assets/synty" --version "$VERSION" --out "$OUT"
 }
@@ -93,7 +93,6 @@ bake() {
     local name plat log failed=0
     for name in "$@"; do
         sync_project "$name"
-        rm -f "$OUT/_traces/$name.json" "$OUT/_traces/$name.log" # record again: you may have changed the game
         for plat in $PLATFORMS; do
             log="$OUT/logs/$name-$plat.log"
             if [ "$plat" = android ] && [ ! -f "$repo/build-docker/android/android-libs/arm64-v8a/lib$name.so" ]; then
@@ -128,6 +127,8 @@ verify_linux() { # NAME
         timeout 900 xvfb-run -a -s "-screen 0 640x360x24" ./play.sh) > "$log" 2>&1 || rc=$?
     errors="$(grep -c '\]\[error\]' "$log" || true)"
     echo "$name linux: unpacked into an empty folder, 120 frames, exit $rc, $errors error lines"
+    # An asset the game asks for and the download lacks: import it into the project (tools/friends gather) and bake again.
+    grep -oE "(asset '[^']+' (isn't in any installed pack|not found)|can't (open|read) [^:]+\.(fbx|png|ogg|wav))" "$log" | sort -u | head -8 | sed "s/^/  $name linux missing: /" || true
     rm -rf "$d" 2> /dev/null || true
     [ "$rc" = 0 ] && [ "$errors" = 0 ]
 }
@@ -168,6 +169,15 @@ cmd="${1:-}"
 case "$cmd" in
 build) build "$@" ;;
 list) names ;;
+gather) # Import what each game names from the shared asset folders into its own assets/ (then bake ships the folder).
+    [ $# -gt 0 ] || die "name a game (tools/friends list), or: all"
+    if [ "$1" = all ]; then mapfile -t picked < <(names); else picked=("$@"); fi
+    for name in "${picked[@]}"; do
+        folder="games/$name"
+        [ -d "$folder" ] || folder="demos/$name"
+        [ -d "$folder" ] || folder="$projects/$name"
+        python3 -I tools/project/gather_assets.py "$folder"
+    done ;;
 bake | verify)
     [ $# -gt 0 ] || die "name a game (tools/friends list), or: all"
     if [ "$1" = all ]; then mapfile -t picked < <(names); else picked=("$@"); fi

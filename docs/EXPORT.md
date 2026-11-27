@@ -115,24 +115,22 @@ Where the file is **not** made yet, and the export says `!! LOOSE ASSETS`:
   in an app stays cooked; a web export carries no licensed pack art);
 - exports from a **downloaded or installed engine**, which has no cooking tool.
 
-## Why the folder is small enough to send
+## What goes in: your project's folder, whole
 
-The export does **not** copy your whole Synty packs. It plays the game
-for about 40 seconds on your PC (in a window you do not see), writes down
-every model, texture, animation and sound the game opens, and cooks **only
-those** into the folder. A game is typically a few hundred MB, not
-gigabytes. Models named in the game's scripts that the short run did not
-open come along too.
+With **Include assets**, the export ships **everything in the game's own
+folder**: its levels, scripts and data, and every file in its `assets/`
+(`synty/`, `animations/`, `sounds/`, `unity-store/`, `mixamo/`), cooked.
+Nothing is picked and the game is not run first. What is not in the folder
+does not go in.
 
-While it records, the game reads the whole packs (the export's packs
-folder, `KKE_RECORD_PACKS`), scripts included, so every image a model asks
-for is opened and cooked, not only what the project already holds a copy of.
+So a project holds the **specific files it uses**, copied in one by one,
+never whole packs. `python3 tools/project/gather_assets.py games/<name>`
+copies what the game names (with the models' textures), and
+`--add NAME` pulls in one more. The engine's own shared files (about 200 MB
+in each download) go in as well.
 
-If your friend sees a stand-in block or hears no sound somewhere in the
-game, that thing was not opened during the short run and was not named in
-the scripts. Run the export again with a longer recording,
-`--seconds 120`, or play the game by hand while it records
-(`docs/COOKED_ART.md` explains the trace).
+If your friend sees a stand-in block or hears no sound, that file is not in
+the project folder: add it and export again.
 
 ## One window, no black console (Windows)
 
@@ -189,10 +187,10 @@ friends directly. **Never** put it on a public download page.
 | `--platform host,linux,windows,android,appimage,msi,web` | which targets (comma list; `all` for every one) |
 | `--project-folder DIR` | the game's own folder, wherever it is (the editor passes the open project); without it the game is looked for in the engine's `games/` and `demos/` |
 | `--out DIR` | where the folders go (default `dist/export`) |
-| `--seconds N` | how long the art recording runs (default 40) |
+| `--seconds N` | not used any more (the export no longer runs the game to pick art) |
 | `--console` | Windows: the game opens a debug console with its log every time (off by default: one window, log in `logs/`) |
 | `--debug-tools` | keep the developer panels (Ctrl+`: Lua console, node viewer); a game can ask itself with `"debugTools": true` in `game.json`; the editor is never in an export |
-| `--verify` | Linux: start the finished folder on its own and fail if it opens a file outside itself, logs a warning, ships pack models its scripts do not find (`asset catalog: 0 assets`), or reports pack art missing that the `--assets` recording run found |
+| `--verify` | Linux: start the finished folder on its own and fail if it opens a file outside itself, logs a warning, ships pack models its scripts do not find (`asset catalog: 0 assets`) |
 | `--rebuild` | build the game first |
 
 Only the game goes in: `runtime/` holds the folders on the allow-list (`tools/packaging/runtime_layout.py`), never
@@ -257,7 +255,5 @@ The command prints a line saying what went wrong. The usual ones:
 
 - *"needs libXYZ.dll, which the build did not make"*: a library is missing
   from the build, tell whoever builds the engine.
-- *"the recording run opened no art"*: the packs folder is wrong. Pass
-  `--assets-dir /path/to/your/synty/packs`.
 - *"no kke_cook program"*: build once with `tools/bake --only linux` so the
   tools exist, then export again.

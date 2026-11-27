@@ -298,13 +298,20 @@ works in any shell, fish included; run them from the engine's folder.
    bash -c 'tools/friends build linux windows android'
    ```
 
-4. Bake that game with its art (your saved changes go in; no rebuild needed for them):
+4. The bake ships **everything in the game's own folder** (`games/<name>/` with its `assets/`) and nothing from
+   outside it. If you started using art from the shared packs, copy those files (not whole packs) into the game first:
+
+   ```bash
+   bash -c 'tools/friends gather chaos_buddies'
+   ```
+
+5. Bake it (your saved changes go in; no rebuild needed for them, and the game is not run):
 
    ```bash
    bash -c 'tools/friends bake chaos_buddies'
    ```
 
-5. Check the downloads: each is unpacked into an empty folder; Linux is started there on software Vulkan (nothing opens
+6. Check the downloads: each is unpacked into an empty folder; Linux is started there on software Vulkan (nothing opens
    on your screen), Windows and Android are checked for completeness (and the APK's signature):
 
    ```bash

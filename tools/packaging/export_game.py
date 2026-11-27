@@ -19,12 +19,11 @@ For one platform the result is
 
 Nothing in it points at your PC: no KKE_ASSETS_DIR, no assets/ folder, no build tree.
 
---assets: the game is run for a short while on this PC (in a hidden X display, its autopilot
-where it has one) with KKE_ASSET_TRACE and an access watch on runtime/, and only the Synty/
-animation/sound files it really opened are cooked (docs/COOKED_ART.md) into runtime/assets/.
-Models the game's scripts name but the short run did not open come along too. That is why a
-game's folder is a few hundred MB at most, not the whole packs. Cooked files only open in the
-program of the bake that cooked them: they are cooked here with that bake's own kke_cook.
+--assets: every file in the project's own assets/ pack folders (synty, animations, sounds,
+unity-store, mixamo) is cooked (docs/COOKED_ART.md) into runtime/assets/, with no recording run
+and nothing picked: if the project has it, it ships. Art from outside the project is gathered
+into it first (tools/project/gather_assets.py). Cooked files only open in the program of the bake
+that cooked them: they are cooked here with that bake's own kke_cook.
 
 --platform windows|android builds in a container (Docker, build-setup/docker-compose.yml) from
 any PC; --rebuild builds first. Paid art never goes out raw: tools/packaging/art_guard.sh and
@@ -697,6 +696,51 @@ def cook_assets(kke_cook, game, trace, assets_dir, work, say, scenes=()):
         if r.returncode != 0:
             raise ExportError(f"kke_cook (sounds) failed:\n{(r.stdout + r.stderr)[-1500:]}")
         say("  " + [x for x in r.stdout.strip().splitlines() if "sound file" in x][-1])
+    chk = subprocess.run([str(kke_cook), "--check", str(cooked)], capture_output=True, text=True)
+    if chk.returncode != 0:
+        raise ExportError("something in the cooked art is not cooked:\n" + chk.stdout[-800:])
+    return cooked
+
+
+# The folders of a project's assets/ that hold licensed art, sounds and animations: each goes in cooked, whole.
+OWN_ART_FOLDERS = ("synty", "animations", "sounds", "unity-store", "mixamo", "zips", "incoming")
+
+
+def own_art(assets):
+    """{folder: (its path, every file in it)} for the licensed folders of a project's assets/; notes (*.md) are not assets."""
+    out = {}
+    for name in OWN_ART_FOLDERS:
+        d = assets / name
+        files = sorted(p for p in d.rglob("*") if p.is_file() and p.suffix.lower() != ".md") if d.is_dir() else []
+        if files:
+            out[name] = (d, files)
+    return out
+
+
+def cook_project(kke_cook, folders, work, say):
+    """Cooks every file of the project's own_art() folders into work/_cooked (they become runtime/assets/*)."""
+    cooked = work / "_cooked"
+    if cooked.exists():
+        shutil.rmtree(cooked)
+    cooked.mkdir(parents=True)
+    for name, (root, files) in folders.items():
+        listing = work / f"{name}.trace"
+        listing.write_text("\n".join(str(p) for p in files) + "\n")
+        mapped = name == "sounds" and any((root / f"sound_events.{e}").is_file() for e in ("yaml", "yml", "json"))
+        cmd = [str(kke_cook)] + (["--sounds", str(root)] if mapped else ["--root", str(root)]) + ["--out", str(cooked / name), "--trace", str(listing)]
+        r = subprocess.run(cmd, capture_output=True, text=True)
+        if r.returncode != 0:
+            raise ExportError(f"kke_cook ({name}) failed:\n{(r.stdout + r.stderr)[-1500:]}")
+        lines = r.stdout.strip().splitlines()
+        say("  " + next((x for x in reversed(lines) if "cooked into" in x), lines[-1]))
+        # Sounds the mapping names no event for still ship: they are in the project.
+        rest = [p for p in files if mapped and not (cooked / name / p.relative_to(root)).exists() and not p.name.startswith("sound_events.")]
+        if rest:
+            listing.write_text("\n".join(str(p) for p in rest) + "\n")
+            r = subprocess.run([str(kke_cook), "--root", str(root), "--out", str(cooked / name), "--trace", str(listing)], capture_output=True, text=True)
+            if r.returncode != 0:
+                raise ExportError(f"kke_cook ({name}, files without an event) failed:\n{(r.stdout + r.stderr)[-1500:]}")
+            say(f"  and {len(rest)} more file(s) of {name}/ that no sound event names")
     chk = subprocess.run([str(kke_cook), "--check", str(cooked)], capture_output=True, text=True)
     if chk.returncode != 0:
         raise ExportError("something in the cooked art is not cooked:\n" + chk.stdout[-800:])
@@ -1575,47 +1619,22 @@ def export(build, game, out, version, plat, rebuild, say, assets=False, assets_d
         say(f"  no art packs and no sound library on this PC (looked in {ASSET_ROOT / 'assets'}): {game} is packed with its own files only")
         assets = False
     if assets:
-        assets_dir = Path(named_packs or ASSET_ROOT / "assets" / "synty")
-        if not assets_dir.is_dir():
-            if named_packs:
-                raise ExportError(f"--assets: the packs folder {assets_dir} does not exist (--assets-dir DIR)")
-            say(f"  no art packs on this PC ({assets_dir}): nothing from packs goes in; the game's own files, and any clips and sounds it uses, do")
-        if host_platform() != "linux":
-            raise ExportError("--assets records the art on a Linux PC (the one that builds the bake)")
+        # Everything in the project's own folder ships (Kees 2026-11-27): no recording run, nothing picked. Art a game uses
+        # from outside its folder is gathered into it first (tools/project/gather_assets.py, `tools/friends gather NAME`).
         tb = Path(trace_build or default_trace_build())
-        work = out / "_work" / game
+        work = out / "_work" / f"{game}-{label}"  # per platform: two exports of one game may run side by side
         work.mkdir(parents=True, exist_ok=True)
-        trace_file = work / "art.trace"
-        runtime_watch = (bin_of(tb) or tb / "bin") / "runtime"
-        cache = out / "_traces" / f"{game}.json"  # one recording serves every platform of this export
-        if cache.is_file():
-            saved = json.loads(cache.read_text())
-            trace_file.write_text("\n".join(saved["trace"]) + "\n")
-            watch = type("Watch", (), {"opened": {Path(x) for x in saved["opened"]}, "dirs_opened": {Path(x) for x in saved["dirs"]},
-                                       "reliable": saved.get("reliable", False)})()
-            say(f"using the art recording of {game} made earlier ({len(saved['trace'])} files)")
+        project = project_folder(game)
+        own = project / "assets" if project else None
+        folders = own_art(own) if own else {}
+        if not folders:
+            say(f"  {game} has no art of its own (no files in its assets/ pack folders): nothing to cook")
         else:
-            watch = trace_run(program, tb, assets_dir, seconds, say, trace_file, runtime_watch, scripts=(project_folder(game) / "scripts") if lua_only else None)
-            cache.parent.mkdir(parents=True, exist_ok=True)
-            if record_log(trace_file).is_file():
-                shutil.copy2(record_log(trace_file), cache.with_suffix(".log"))
-            cache.write_text(json.dumps({"trace": read_trace(trace_file), "opened": sorted(map(str, watch.opened)), "dirs": sorted(map(str, watch.dirs_opened)),
-                                         "reliable": getattr(watch, "reliable", True)}))
-        trace_file.touch()
-        if not read_trace(trace_file):
-            say(f"  {game} opened no pack art in its run (its own shapes, or the packs are not in {assets_dir}): only its sounds and runtime go in")
-        keep = make_prune(watch, runtime_watch) if getattr(watch, "reliable", False) else None
-        if keep is None:
-            say(f"  the recording run of {game} did not end clean: no folder of runtime/assets is cut for it")
-        cooker = matching_cooker(bin_dir, bin_of(tb))
-        if cooker:
-            scenes = sorted(p for p in getattr(watch, "opened", ()) if str(p).endswith(".scene.json"))
-            cooked = cook_assets(cooker, game, trace_file, assets_dir, work, say, scenes)
-        elif needs_cooker(game) and has_art_to_cook(trace_file, assets_dir):
-            raise ExportError("this copy of the engine has no art cooking tool (tools/kke_cook), so the packs' art can't go inside: untick "
-                              "'Include assets', or export from an engine built from source (docs/COOKED_ART.md)")
-        else:
-            say(f"  no art cooking tool in this copy of the engine, and {game} lists no art packs: it is packed with its own files only")
+            cooker = matching_cooker(bin_dir, bin_of(tb))
+            if not cooker:
+                raise ExportError("this copy of the engine has no art cooking tool (tools/kke_cook), so the project's art can't go inside: "
+                                  "untick 'Include assets', or export from an engine built from source (docs/COOKED_ART.md)")
+            cooked = cook_project(cooker, folders, work, say)
     if plat == "android":
         if lua_only:
             raise ExportError(f"an Android app of {game} is not made yet: it is a project of scripts and data (it runs in {program}), and the APK packer takes programs only")
@@ -1636,9 +1655,9 @@ def export(build, game, out, version, plat, rebuild, say, assets=False, assets_d
     overlay_project_files(folder, game, say, runtime_game=program, replace=lua_only)
     if cooked is not None:
         shutil.copytree(cooked, folder / "runtime" / "assets", dirs_exist_ok=True, symlinks=True)
-    left = art_left_behind(folder, game, out / "_work" / game / "art.trace" if assets else None)
+    left = art_left_behind(folder, game)
     if left and assets:  # asked for, and not there
-        raise ExportError(left + " (the recording opened it, but none of it was cooked in: see the lines above)")
+        raise ExportError(left + " (it is in the project, but none of it was cooked in: see the lines above)")
     if left:  # left out on purpose (a game to publish): said where it cannot be missed
         say(f"!! WITHOUT ITS ART: {left}. To send it with the art, tick 'Include assets' (--assets)")
     # Project isolation (docs/ISOLATION.md): this program reads only its own runtime/ folder.
@@ -1681,7 +1700,7 @@ def export(build, game, out, version, plat, rebuild, say, assets=False, assets_d
     arc = archive(folder, plat, label)
     size = sum(p.stat().st_size for p in folder.rglob("*") if p.is_file())
     if assets:  # the cooked copies in _work are inside the folder now
-        shutil.rmtree(out / "_work" / game, ignore_errors=True)
+        shutil.rmtree(out / "_work" / f"{game}-{label}", ignore_errors=True)
     say(f"done: {folder} ({size // (1024 * 1024)} MB), {arc} ({arc.stat().st_size // (1024 * 1024)} MB packed)")
     return {"ok": True, "folder": str(folder), "archive": str(arc), "files": len(files), "bytes": size}
 
@@ -1696,7 +1715,7 @@ def main(argv=None):
     ap.add_argument("--rebuild", action="store_true", help="build the game's target first")
     ap.add_argument("--platform", default="host",
                     help="host: the build this PC runs (default; its folder is this-pc/); linux, windows, android (built in Docker from any PC); appimage (one file, from the Linux folder) and msi (a Windows installer, from the Windows folder); a comma list, e.g. host,windows,msi; or all")
-    ap.add_argument("--assets", action="store_true", help="put the art and sounds this game opens inside it, cooked (private: for friends)")
+    ap.add_argument("--assets", action="store_true", help="put every asset in the project's own assets/ folder inside it, cooked (private: for friends)")
     ap.add_argument("--loose-assets", action="store_true", help="leave the game's pictures, models and sounds as separate files anyone can open (only when their licences allow that; cooked pack art stays cooked). Default: one sealed file, runtime/assets.kkpack")
     ap.add_argument("--assets-dir", default=None, help="the Synty packs folder (default: $KKE_ASSETS_DIR, else assets/synty)")
     ap.add_argument("--seconds", type=int, default=40, help="how long the art recording run lasts (default 40)")
