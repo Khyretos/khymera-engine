@@ -34,6 +34,7 @@ Python 3 standard library only (simple_yaml.py reads a .yaml config; PyYAML is u
 """
 
 import argparse
+import datetime
 import json
 import os
 import pathlib
@@ -919,6 +920,20 @@ def to_anthropic(messages):
     return system, out
 
 
+def note_usage(reply):
+    """The tokens each Claude request used, one line a request, so a person can see what a task cost."""
+    if not reply.get("usage"):
+        return
+    try:
+        log = pathlib.Path.home() / ".cache" / "kke" / "assistant-usage.jsonl"
+        log.parent.mkdir(parents=True, exist_ok=True)
+        with log.open("a", encoding="utf-8") as f:
+            f.write(json.dumps({"time": datetime.datetime.now().isoformat(timespec="seconds"), "model": reply.get("model"),
+                                "stop": reply.get("stop_reason"), "usage": reply["usage"]}) + "\n")
+    except OSError:
+        pass
+
+
 def ask_anthropic(model, key, messages, specs):
     system, msgs = to_anthropic(messages)
     body = {"model": model.get("model") or "claude-opus-5-5", "max_tokens": int(model.get("maxTokens", 16000)), "messages": msgs}
@@ -940,6 +955,7 @@ def ask_anthropic(model, key, messages, specs):
         body["fallbacks"] = "default"
         headers["anthropic-beta"] = "server-side-fallback-2026-07-01"
     r = post(endpoint(model, "/messages"), body, key, float(model.get("timeout", 300)), headers=headers)
+    note_usage(r)
     blocks = r.get("content") or []
     if r.get("stop_reason") == "refusal":
         return {"role": "assistant", "content": "The model declined this request; try saying it another way."}
