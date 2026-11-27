@@ -86,6 +86,9 @@ public:
     // Bug 218-34: what the held item weighs, kg (Lua: player.hold{kg}): the body shifts its weight
     // against it (CharacterIk::holdSteady). Default 1.5 kg.
     void setHeldWeight(float kg) { m_heldKg = std::max(0.0f, kg); }
+    // How the held item's handle leans while carried low, degrees from straight up toward forward: 0 upright (a
+    // lantern), about 125 forward and down (a tool at the side, the arm hanging). Lua: player.hold{low, restTilt}.
+    void setRestTilt(float degrees) { m_restTilt = std::clamp(degrees, 0.0f, 170.0f); }
     // The motion verifier on or off (KKE_VERIFY_MOTION=1 turns it on at the start), and what it
     // found so far (kke::MotionVerifier::Report::text / json). Lua: player.verifyMotion(on),
     // player.motionReport([json]).
@@ -363,6 +366,7 @@ private:
     bool m_obstacleTopOk = false;
     float m_contactSince[4] = { 0, 0, 0, 0 };         // seconds a limb has been wanted on something (its contact window), 0: not wanted
     bool m_contactArrived[4] = { false, false, false, false }; // it has reached it once in this window: the approach is not a miss
+    float m_restTilt = 0.0f;                 // setRestTilt
     float m_heldKg = 1.5f;                   // bug 218-34: the held item's weight (setHeldWeight)
     int m_holdSide = 1;                      // task 175b: the hand hold() carries in (0 left, 1 right)
     kke::EquipSlot holdSlot() const { return m_holdSide == 0 ? kke::EquipSlot::LeftHand : kke::EquipSlot::RightHand; }

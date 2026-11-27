@@ -96,6 +96,9 @@ public:
     // TASKS 1.30 (engine bug 218-34): what the held item weighs, kg (Lua: player.hold{kg}): the
     // body leans against it and the arm stops swinging (CharacterIk::holdSteady). Default 1.5 kg.
     void setHeldWeight(float kg) { m_heldKg = std::max(0.0f, kg); }
+    // How the held item's handle leans while carried low, degrees from straight up toward forward: 0 upright (a
+    // lantern), about 125 forward and down (a tool at the side, the arm hanging). Lua: player.hold{low, restTilt}.
+    void setRestTilt(float degrees) { m_restTilt = std::clamp(degrees, 0.0f, 170.0f); }
     // TASKS 1.42: the motion verifier on or off (KKE_VERIFY_MOTION=1 turns it on at the start), and what it
     // found so far (kke::MotionVerifier::Report::text / json). Lua: player.verifyMotion(on), player.motionReport([json]).
     void verifyMotion(bool on);
@@ -327,6 +330,7 @@ private:
     std::optional<glm::vec3> m_carryBox; // carryBox(): the crate in both arms (Chaos Buddies)
     float m_carryHalf = 0.45f;
     float m_carryKg = 8.0f;  // carryBox(): the crate's weight, half in each hand (holdSteady)
+    float m_restTilt = 0.0f;                 // setRestTilt
     float m_heldKg = 1.5f;   // setHeldWeight(): the one-hand item's weight (holdSteady)
     glm::vec3 m_carryFacing{0.0f, 0.0f, 1.0f};
     int m_crawlBone[4] = { -2, -2, -2, -2 };

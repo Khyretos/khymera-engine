@@ -94,6 +94,9 @@ public:
     // Bug 218-34: what the held item weighs, kg (Lua: player.hold{kg}): the body shifts its weight
     // against it (CharacterIk::holdSteady). Default 1.5 kg; the sledgehammer is 5.5.
     void setHeldWeight(float kg) { m_heldKg = std::max(0.0f, kg); }
+    // How the held item's handle leans while carried low, degrees from straight up toward forward: 0 upright (a
+    // lantern), about 125 forward and down (a tool at the side, the arm hanging). Lua: player.hold{low, restTilt}.
+    void setRestTilt(float degrees) { m_restTilt = std::clamp(degrees, 0.0f, 170.0f); }
     // The engine's motion verifier (kke/MotionVerifier.h) on or off (KKE_VERIFY_MOTION=1 at the start), and
     // what it found (text or JSON). Lua: player.verifyMotion(on), player.motionReport([json]). D-51: during a
     // two-handed hold and swing it also checks both hands on the tool's grips and the tool out of the body.
@@ -398,6 +401,7 @@ private:
     bool m_verifyHavePos = false;
     double m_verifyLogClock = -1.0, m_verifyClock = 0.0;
     void verifyFrame(const kke::Locomotion& loco, kke::RigidWorld& world, const kke::Pose& pose, float dt);
+    float m_restTilt = 0.0f;                 // setRestTilt
     float m_heldKg = 1.5f;                   // bug 218-34: the held item's weight (setHeldWeight)
     int m_holdSide = 1;                      // task 175b: the hand hold() carries in (0 left, 1 right)
     kke::EquipSlot holdSlot() const { return m_holdSide == 0 ? kke::EquipSlot::LeftHand : kke::EquipSlot::RightHand; }

@@ -390,12 +390,16 @@ void PlayerModule::registerLua() {
                 radius = kke::ScriptVM::fieldNumber(L, 2, "radius", radius);
             }
             low = kke::ScriptVM::fieldBool(L, 2, "low", false);
+            const float tilt = kke::ScriptVM::fieldNumber(L, 2, "restTilt", 0.0f);
+            if (!std::isfinite(tilt)) return luaL_error(L, "player.hold: restTilt must be a number");
+            if (m_mannequin) m_mannequin->setRestTilt(tilt);
             if (m_mannequin) m_mannequin->setHeldWeight(kke::ScriptVM::fieldNumber(L, 2, "kg", 1.5f)); // bug 218-34: the body leans against it
             const std::string hand = kke::ScriptVM::fieldString(L, 2, "hand", "right");
             if (hand != "left" && hand != "right") return luaL_error(L, "player.hold: hand must be \"left\" or \"right\"");
             if (m_mannequin) m_mannequin->holdHand(hand == "left" ? 0 : 1);
         } else if (m_mannequin) {
             m_mannequin->holdHand(1);
+            m_mannequin->setRestTilt(0.0f);
         }
         if (!std::isfinite(grip) || !std::isfinite(radius)) return luaL_error(L, "player.hold: grip and radius must be numbers");
         // D-51 (Kees 18:46: "I would like to know if I can manually adjust that"): a two-handed tool's

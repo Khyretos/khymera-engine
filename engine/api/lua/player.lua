@@ -79,8 +79,9 @@ function player.held() end
 function player.heldItem() end
 
 --- Without grip, the model's first grab point in interactions.json decides where the hand holds it (place, turn and radius); grab = true prefers that grab point to a given grip. hand = "left" carries it in the left hand.
+--- low = true carries it at the side, the arm hanging; restTilt then leans its handle forward from upright, in degrees (125 = forward and down, as a tool rests).
 ---@param model integer A model id (models.load); nil puts it away
----@param opts? table {grip = 0.25, radius = 0.02, low = false, hand = "right", grab = false}
+---@param opts? table {grip = 0.25, radius = 0.02, low = false, restTilt = 0, hand = "right", grab = false}
 ---@return boolean ok true when done; false and why otherwise
 ---@return string why Why not (only with false)
 function player.hold(model, opts) end

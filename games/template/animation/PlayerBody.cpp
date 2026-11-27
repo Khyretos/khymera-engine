@@ -1819,7 +1819,8 @@ void PlayerBody::poseHeld(const kke::Locomotion& loco, kke::Pose& pose) {
     // Taken off the ground (task 122): up from where the hand took it, not from the side.
     if (m_held->from && !m_held->lowering) at = glm::mix(*m_held->from, raised, t);
     // Upright, leaning a little forward; the palm faces in (toward the left), round the handle.
-    const glm::vec3 y = glm::normalize(glm::mix(up + fwd * glm::mix(0.6f, 0.18f, t), up, lw));
+    const float lean = glm::radians(m_restTilt);
+    const glm::vec3 y = glm::normalize(glm::mix(up + fwd * glm::mix(0.6f, 0.18f, t), up * std::cos(lean) + fwd * std::sin(lean), lw));
     const glm::vec3 z = glm::normalize(-right - y * glm::dot(-right, y));
     const glm::vec3 x = glm::cross(y, z);
     glm::mat4 itemWorld(glm::vec4(x, 0.0f), glm::vec4(y, 0.0f), glm::vec4(z, 0.0f), glm::vec4(at, 1.0f));

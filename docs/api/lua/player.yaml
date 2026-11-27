@@ -209,13 +209,14 @@ functions:
   tip: Puts a model in the player's hands; nil puts it away.
   doc: |
     Without grip, the model's first grab point in interactions.json decides where the hand holds it (place, turn and radius); grab = true prefers that grab point to a given grip. hand = "left" carries it in the left hand.
+    low = true carries it at the side, the arm hanging; restTilt then leans its handle forward from upright, in degrees (125 = forward and down, as a tool rests).
   params:
   - name: model
     type: integer
     doc: A model id (models.load); nil puts it away
   - name: opts
     type: table
-    doc: '{grip = 0.25, radius = 0.02, low = false, hand = "right", grab = false}'
+    doc: '{grip = 0.25, radius = 0.02, low = false, restTilt = 0, hand = "right", grab = false}'
     optional: true
   returns:
   - name: ok
