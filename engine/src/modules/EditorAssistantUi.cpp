@@ -25,6 +25,7 @@
 #include <nlohmann/json.hpp>
 
 #include <algorithm>
+#include <array>
 #include <cctype>
 #include <chrono>
 #include <cmath>
@@ -1064,11 +1065,15 @@ void EditorModule::assistantPanel() {
             gui::DrawList dl = gui::windowDrawList();
             dl.addCircle(c, r, ui::colour(ui::Colour::Slate, 0.7f), 48, thick);
             const uint32_t fill = ui::colour(share >= 0.8f ? ui::Colour::Bad : ui::Colour::Orange);
-            const int parts = int(std::ceil(share * 48.0f));
-            for (int p = 0; p < parts; ++p) {
-                const float a0 = -glm::half_pi<float>() + glm::two_pi<float>() * share * float(p) / float(parts);
-                const float a1 = -glm::half_pi<float>() + glm::two_pi<float>() * share * float(p + 1) / float(parts);
-                dl.addLine(c + glm::vec2(std::cos(a0), std::sin(a0)) * r, c + glm::vec2(std::cos(a1), std::sin(a1)) * r, fill, thick);
+            // One smooth stroke: separate segments overlapped into a jagged ring (Kees 2026-11-27: "this circle looks weird").
+            if (share > 0.0f) {
+                std::array<gui::Vec2, 65> arc;
+                const int points = std::max(2, int(std::ceil(share * 64.0f)) + 1);
+                for (int p = 0; p < points; ++p) {
+                    const float a = -glm::half_pi<float>() + glm::two_pi<float>() * share * float(p) / float(points - 1);
+                    arc[size_t(p)] = c + glm::vec2(std::cos(a), std::sin(a)) * r;
+                }
+                dl.addPolyline(arc.data(), points, fill, thick, share >= 1.0f ? int(gui::DrawFlags::Closed) : 0);
             }
             char text[320];
             std::snprintf(text, sizeof text,
