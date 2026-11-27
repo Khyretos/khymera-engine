@@ -34,6 +34,7 @@ Python 3 standard library only (simple_yaml.py reads a .yaml config; PyYAML is u
 """
 
 import argparse
+import base64
 import datetime
 import itertools
 import json
@@ -227,7 +228,8 @@ def post(url, body, key, timeout, content_type="application/json", headers=None)
     try:
         with urllib.request.urlopen(req, timeout=timeout) as r:
             if isinstance(body, dict) and body.get("stream") and "text/event-stream" in str(r.headers.get("Content-Type", "")):
-                return read_stream(r, lambda kind, text: emit(kind, text=text) if text else None)
+                reader = read_openai_stream if url.endswith("/chat/completions") else read_stream
+                return reader(r, lambda kind, text: emit(kind, text=text) if text else None)
             return json.loads(r.read().decode("utf-8", errors="replace"))
     except urllib.error.HTTPError as e:
         detail = e.read().decode("utf-8", errors="replace")[:400]
@@ -901,6 +903,36 @@ def transcribe(cfg, audio):
 ANTHROPIC_VERSION = "2026-10-21"
 
 
+PICTURE_LIMIT = 3_700_000  # bytes of one PNG the model is sent (the API takes about 5 MB once encoded)
+
+
+def image_block(path):
+    try:
+        data = pathlib.Path(path).read_bytes()
+    except OSError:
+        return None
+    if not data.startswith(b"\x89PNG") or len(data) > PICTURE_LIMIT:
+        return None
+    return {"type": "image", "source": {"type": "base64", "media_type": "image/png", "data": base64.b64encode(data).decode()}}
+
+
+def keep_pictures(result, project, call_id):
+    """The PNG files a tool's answer names (shot, run with shots, live shot), copied beside the chat so they stay as they
+    were when the model saw them."""
+    found = re.findall(r'[^"\\]+?\.png', json.dumps(result, ensure_ascii=False))
+    kept = []
+    for i, raw in enumerate(dict.fromkeys(found)):
+        p = pathlib.Path(raw) if os.path.isabs(raw) else ROOT / raw
+        if not p.is_file() or p.stat().st_size > PICTURE_LIMIT or len(kept) >= 3:
+            continue
+        into = chat_file(project).parent / "shots"
+        into.mkdir(parents=True, exist_ok=True)
+        dst = into / f"{re.sub(r'[^A-Za-z0-9_-]', '', str(call_id))[-24:] or 'shot'}-{i}.png"
+        shutil.copy2(p, dst)
+        kept.append(str(dst))
+    return kept
+
+
 def to_anthropic(messages):
     system, out = "", []
     for m in messages:
@@ -924,6 +956,9 @@ def to_anthropic(messages):
             out.append({"role": "assistant", "content": blocks or [{"type": "text", "text": "(nothing)"}]})
         elif role == "tool":
             block = {"type": "tool_result", "tool_use_id": m.get("tool_call_id", ""), "content": str(m.get("content") or "")}
+            pictures = [b for b in (image_block(p) for p in m.get("_images") or []) if b]
+            if pictures:
+                block["content"] = [{"type": "text", "text": block["content"] or "(no text)"}] + pictures
             if out and out[-1]["role"] == "user" and isinstance(out[-1]["content"], list):
                 out[-1]["content"].append(block)  # all results of one step in one message
             else:
@@ -976,6 +1011,43 @@ def read_stream(lines, on_delta):
     return message
 
 
+def read_openai_stream(lines, on_delta):
+    """A streamed chat completion put back together as a whole answer; the text is passed on as it arrives, anything a
+    thinking model writes before </think> kept back."""
+    message, calls, text, shown = {"role": "assistant"}, {}, "", 0
+    finished = False
+    for raw in lines:
+        line = raw.decode("utf-8", errors="replace").strip()
+        if not line.startswith("data:"):
+            continue
+        data = line[5:].strip()
+        if data == "[DONE]":
+            finished = True
+            break
+        choice = (json.loads(data).get("choices") or [{}])[0]
+        d = choice.get("delta") or {}
+        if d.get("content"):
+            text += d["content"]
+            thinking = text.lstrip().startswith("<think>") and "</think>" not in text
+            visible = "" if thinking else text.split("</think>")[-1]
+            if len(visible) > shown:
+                on_delta("delta", visible[shown:])
+                shown = len(visible)
+        for c in d.get("tool_calls") or []:
+            at = calls.setdefault(c.get("index", 0), {"id": "", "type": "function", "function": {"name": "", "arguments": ""}})
+            at["id"] = c.get("id") or at["id"]
+            f = c.get("function") or {}
+            at["function"]["name"] += f.get("name") or ""
+            at["function"]["arguments"] += f.get("arguments") or ""
+        finished = finished or bool(choice.get("finish_reason"))
+    if not finished:
+        raise Fail("the answer stopped half way; try again")
+    message["content"] = text
+    if calls:
+        message["tool_calls"] = [calls[i] for i in sorted(calls)]
+    return {"choices": [{"message": message}]}
+
+
 def note_usage(reply):
     """The tokens each Claude request used, one line a request, so a person can see what a task cost."""
     if not reply.get("usage"):
@@ -996,6 +1068,8 @@ def ask_anthropic(model, key, messages, specs):
     if specs:
         body["tools"] = [{"name": s["function"]["name"], "description": s["function"]["description"],
                           "input_schema": s["function"]["parameters"]} for s in specs]
+        if model.get("webSearch"):  # Anthropic searches the web itself; the answer cites what it read
+            body["tools"].append({"type": "web_search_20260209", "name": "web_search", "max_uses": 5})
     if system:
         body["system"] = system
     effort = str(model.get("effort") or "").lower()
@@ -1021,13 +1095,17 @@ def ask_anthropic(model, key, messages, specs):
     if r.get("stop_reason") == "refusal":
         return {"role": "assistant", "content": "The model declined this request; try saying it another way."}
     text = "".join(b.get("text", "") for b in blocks if b.get("type") == "text")
+    for b in blocks:  # what Anthropic ran for it, shown with the other steps
+        if b.get("type") == "server_tool_use" and b.get("name") == "web_search":
+            emit("tool", name="web_search", args=b.get("input") or {})
     calls = [{"id": b.get("id"), "type": "function", "function": {"name": b.get("name"), "arguments": json.dumps(b.get("input") or {})}}
              for b in blocks if b.get("type") == "tool_use"]
-    return {"role": "assistant", "content": text, "tool_calls": calls, "_anthropic": blocks, "_usage": r.get("usage")}
+    return {"role": "assistant", "content": text, "tool_calls": calls, "_anthropic": blocks, "_usage": r.get("usage"),
+            "_pause": r.get("stop_reason") == "pause_turn"}
 
 
 def ask_openai(model, key, messages, specs):
-    clean = [{k: v for k, v in m.items() if not k.startswith("_")} for m in messages]  # no other provider's raw blocks
+    clean = [{k: v for k, v in m.items() if not k.startswith("_")} for m in messages]  # pictures go to Claude only  # no other provider's raw blocks
     body = {"model": model.get("model") or model.get("name"), "messages": clean, "temperature": float(model.get("temperature", 0.2))}
     if specs:
         body["tools"] = specs
@@ -1037,6 +1115,8 @@ def ask_openai(model, key, messages, specs):
         # Qwen3 and other thinking models on vLLM, OVMS or llama.cpp: no thinking first (it can take minutes and eat
         # every token before the answer). OpenAI's own API doesn't take the field, so it isn't sent there.
         body["chat_template_kwargs"] = {"enable_thinking": False}
+    if model.get("stream", True):
+        body["stream"] = True
     r = post(endpoint(model, "/chat/completions"), body, key, float(model.get("timeout", 300)))
     msg = (r.get("choices") or [{}])[0].get("message") or {}
     if isinstance(msg.get("content"), str) and "</think>" in msg["content"]:
@@ -1084,6 +1164,9 @@ def tool_status(cfg, project=None, timeout=6):
     MCP server (asked now: connected with how many tools, or why not)."""
     out = [{"id": "engine", "label": "Engine tools", "ok": True, "why": f"{len(TOOLS) - len(MANUAL_TOOLS)} tools: read and change the project, run it, work in the editor"},
            {"id": "manual", "label": "Manual", "ok": True, "why": "searches the engine's manual and lessons"}]
+    claude = any(m.get("provider") == "anthropic" for m in cfg.get("models") or [])
+    out.append({"id": "web", "label": "Web search", "ok": claude, "why": "Claude searches the web itself (billed by Anthropic per search); "
+                "not available to your own server's models" if claude else "needs a Claude model, or a search MCP server"})
     skills = sorted(list_skills(project))
     out.append({"id": "skills", "label": f"Skills {len(skills)}", "ok": bool(skills), "why": ", ".join(skills) or "none found"})
     for spec in mcp_specs(cfg):
@@ -1110,6 +1193,8 @@ def turn(cfg, model, said, project, live_port, steps=None, answer=None, max_cost
     budget = request_budget(model)
     guard = Guard(project, str(cfg.get("confirm", "ask")), answer)
     off = set(off)
+    if model.get("provider") == "anthropic" and "web" not in off:
+        model = {**model, "webSearch": True}
     servers = [McpServer(s) if s.get("command") else McpHttpServer(s) for s in mcp_specs(cfg) if str(s.get("name") or "MCP") not in off]
     extra, owner = [], {}
     for s in servers:
@@ -1158,9 +1243,12 @@ def turn(cfg, model, said, project, live_port, steps=None, answer=None, max_cost
             if msg.get("_usage"):
                 spent += request_cost(model, msg.pop("_usage"))
                 emit("cost", usd=round(spent, 4), steps=n_step + 1)
+            paused = bool(msg.pop("_pause", False))
             calls = msg.get("tool_calls") or []
             history.append({k: v for k, v in {"role": "assistant", "content": msg.get("content") or "", "tool_calls": calls or None,
                                               "_anthropic": msg.get("_anthropic")}.items() if v is not None})
+            if paused and not calls:
+                continue  # a long web search: the same request goes on
             if not calls:
                 said_back = (msg.get("content") or "").strip()
                 if not said_back and not nudged:
@@ -1219,7 +1307,12 @@ def turn(cfg, model, said, project, live_port, steps=None, answer=None, max_cost
                 if len(text) > cap:
                     text = text[:cap] + f"... ({len(text) - cap} more characters cut)"
                 emit("result", name=name, ok=ok, text=text[:600])
-                history.append({"role": "tool", "tool_call_id": c.get("id", name), "name": name, "content": text})
+                entry = {"role": "tool", "tool_call_id": c.get("id", name), "name": name, "content": text}
+                if ok and name in ("shot", "run", "live") and model.get("provider") == "anthropic":
+                    pictures = keep_pictures(result, project, c.get("id", name))
+                    if pictures:
+                        entry["_images"] = pictures
+                history.append(entry)
         else:
             # Out of steps: one more question with no tools, so the person gets what was done and what is open instead of a bare "stopped".
             history.append({"role": "user", "_internal": True, "content": "You are out of steps. In a few plain sentences: what you changed (file names), what works, "

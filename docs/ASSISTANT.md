@@ -325,3 +325,12 @@ API reference (`docs/api/lua/*.yaml`) comes back with the nearest real names, an
 the script's own and the headless renderer's, with a hint for the usual Lua messages (a nil global, a function that does not exist).
 
 `assistant_trial.py --repeat 3` runs every ask three times and counts the passes: one run of a small model is noise.
+
+## What the panel shows and sets
+
+- **Pills** under the text box: the engine's tools, the manual, the skills, web search (Claude models only) and each MCP
+  server in your config, with whether it answered. Click a pill to leave it out of the next question.
+- **Steps**: how many requests one task may make; 0 means no limit. **Spend cap**: stop a task at this cost in dollars;
+  0 means off. In the config: `maxSteps`, `maxCostUSD`.
+- Claude models see the pictures their `shot` and `run` tools take, stream their answers and notes, and reuse cached
+  request starts. Every request's tokens are logged in `~/.cache/kke/assistant-usage.jsonl`.
