@@ -831,6 +831,11 @@ void PlayerModule::setCaptured(bool on) {
     m_app->window().setMouseCaptured(on);
 }
 
+// The editor's Play: player 1's mouse turns the camera at once (Esc lets it go).
+void PlayerModule::playStarted() {
+    if (inputPlayer == 0 && m_loco && !m_mouseFreed) setCaptured(true);
+}
+
 // Clicking the view grabs the mouse (so it can turn the camera); Esc lets
 // it go.
 void PlayerModule::onInput(const kke::InputEvent& e) {

@@ -957,6 +957,9 @@ void EditorModule::setOpen(bool open) {
         m_panning = false;
         m_mouseHeld = 0;
         m_sceneUi = glm::vec4(0.0f);
+        // The game has the window: it takes the mouse now, not after a first click (2026-11-27). A menu keeps it free.
+        if (auto* shell = m_app->getModule<GameShellModule>(); !shell || !shell->menuOpen())
+            for (Module* m : m_app->modules()) m->playStarted();
     }
     if (open && m_app) m_app->debugUi().setVisible(true); // the panels draw through the developer UI
 }

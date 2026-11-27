@@ -280,6 +280,10 @@ public:
     // before update()/fixedUpdate() of that frame, module by module in init order (UiModule hands them to the UI library).
     virtual void onInput(const InputEvent& /*event*/) {}
 
+    // The editor's Play (Play, F5, F2) gave the game the whole window: a mouse-look game takes the mouse here, so the
+    // camera follows it without a click first. Not called while a menu is up.
+    virtual void playStarted() {}
+
     // Whether Application calls this module's renderUi(). Lets a game
     // hide engine debug panels it doesn't want on screen (the sandbox
     // keeps Physics/Camera/Stats behind one toggle) without every module

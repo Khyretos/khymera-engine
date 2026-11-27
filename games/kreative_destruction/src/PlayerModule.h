@@ -47,6 +47,7 @@ public:
     void render(const kke::RenderContext& ctx) override;
     void renderShadow(const kke::ShadowRenderContext& ctx) override;
     void onInput(const kke::InputEvent& event) override;
+    void playStarted() override;
 
     glm::vec3 spawn{0.0f, 0.1f, 6.0f};
 
