@@ -334,3 +334,8 @@ the script's own and the headless renderer's, with a hint for the usual Lua mess
   0 means off. In the config: `maxSteps`, `maxCostUSD`.
 - Claude models see the pictures their `shot` and `run` tools take, stream their answers and notes, and reuse cached
   request starts. Every request's tokens are logged in `~/.cache/kke/assistant-usage.jsonl`.
+
+**Pictures as proof.** With the editor open, the assistant can put a picture in the chat with a short question (its
+`show` tool): you answer **Yes**, or **No** with a few words about what is different, and it goes on from your answer.
+Click a picture to see it big. Asking "show me" gets one at any time.
+

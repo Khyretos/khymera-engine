@@ -42,6 +42,8 @@
 
 namespace kke {
 
+bool editorImageSize(const std::string& path, int& width, int& height); // EditorTwoDTools.cpp
+
 namespace tb = ui::icons::tb;
 namespace tbf = ui::icons::tbf;
 namespace fs = std::filesystem;
@@ -54,7 +56,7 @@ constexpr int kMicRate = 16000; // what speech servers want
 
 // One line of the conversation as the panel shows it.
 struct Line {
-    enum class Kind { You, Heard, Reply, Progress, Tool, Result, Error } kind;
+    enum class Kind { You, Heard, Reply, Progress, Tool, Result, Error, Picture } kind; // Picture: text the file, detail the question
     std::string text, detail;
     bool ok = true;
     bool streaming = false; // still growing: the model's words arrive piece by piece
@@ -87,6 +89,9 @@ struct AssistantState {
     int focusFrames = 0; // after docking: make its tab the one shown
     int askId = 0;       // the assistant waits for a yes or no (a whole file replaced, a new game)
     std::string askText;
+    bool askPicture = false; // the question is about the picture above: Yes / No with a few words
+    char why[512] = {};
+    std::string enlarged;    // the picture shown big (a click on it)
     std::future<std::string> setupRun; // setUp's model list, read on a worker: the editor never waits for Python
     std::future<std::string> testRun;  // the Test connection button's answer (kke_assistant.py --test), read on a worker
     std::unique_ptr<platform::Process> popOut; // the chat in its own window (Pop out); the panel waits while it runs
@@ -112,6 +117,7 @@ struct AssistantState {
     std::vector<std::string> attachments; // files dropped on the panel, sent with the next message
     glm::vec2 panelMin{0.0f}, panelMax{0.0f};
     float pillsHeight = 0.0f; // the pill rows as last drawn: kept free below the box
+    float askHeight = 0.0f;   // the same for a question waiting for an answer, above the box
     std::future<std::string> capabilityRun;
 };
 
@@ -122,7 +128,7 @@ std::string stepWords(const std::string& tool) {
         { "docs", "Looking up the manual" }, { "lessons", "Looking up lessons" }, { "files", "Listing files" }, { "project", "Looking at the project" },
         { "projects", "Listing projects" }, { "run", "Running the game" }, { "shot", "Taking a picture" }, { "live", "Working in the editor" },
         { "assets", "Searching the asset packs" }, { "import_asset", "Importing assets" }, { "skill", "Reading a skill" },
-        { "web_search", "Searching the web" }, { "web_fetch", "Reading a web page" } };
+        { "show", "Showing you a picture" }, { "web_search", "Searching the web" }, { "web_fetch", "Reading a web page" } };
     for (const auto& [name, words] : kWords)
         if (tool == name) return words;
     return tool;
@@ -174,6 +180,7 @@ void loadHistory(AssistantState& s) {
             if (!m.value("_internal", false)) s.lines.push_back({ Line::Kind::You, text, {} }); // the helper's own reminders stay out
         }
         else if (role == "assistant" && !text.empty()) s.lines.push_back({ Line::Kind::Reply, text, {} });
+        else if (role == "tool" && !m.value("_shown", std::string()).empty()) s.lines.push_back({ Line::Kind::Picture, m.value("_shown", std::string()), {} });
         else if (role == "tool") s.lines.push_back({ Line::Kind::Tool, m.value("name", std::string("tool")), {} });
     }
     s.scrollDown = true;
@@ -286,9 +293,14 @@ void readEvents(AssistantState& s) {
                 }
             }
             else if (type == "error") s.lines.push_back({ Line::Kind::Error, j.value("text", std::string()), {} });
-            else if (type == "ask") {
+            else if (type == "ask" || type == "picture") {
                 s.askId = j.value("id", 0);
                 s.askText = j.value("text", std::string());
+                s.askPicture = type == "picture";
+                if (s.askPicture) {
+                    s.why[0] = '\0';
+                    s.lines.push_back({ Line::Kind::Picture, j.value("path", std::string()), s.askText });
+                }
             }
             else if (type == "tool") {
                 std::string args;
@@ -299,7 +311,7 @@ void readEvents(AssistantState& s) {
                 if (tool == "point" && j.contains("args") && j["args"].is_object())
                     args = j["args"].value("control", std::string()) + kPointSplit + j["args"].value("note", std::string());
                 s.lines.push_back({ Line::Kind::Tool, tool, args });
-            } else if (type == "result") {
+            } else if (type == "result" && j.value("name", std::string()) != "show") { // the picture and your answer say it
                 s.lines.push_back({ Line::Kind::Result, j.value("name", std::string()), j.value("text", std::string()), j.value("ok", true) });
             }
             s.scrollDown = true;
@@ -705,7 +717,8 @@ void EditorModule::assistantPanel() {
     // The conversation. Below it: the box, then the pills (as high as they were drawn, so they stay in view at any size).
     const float pillsH = s.pillsHeight > 0.0f ? s.pillsHeight : gui::frameHeightWithSpacing() * 2.0f;
     const float inputH = gui::textLineHeightWithSpacing() * 3.0f + gui::style().framePadding.y * 2.0f + gui::style().itemSpacing.y * 2.0f + pillsH +
-                         (s.attachments.empty() ? 0.0f : gui::frameHeightWithSpacing());
+                         (s.attachments.empty() ? 0.0f : gui::frameHeightWithSpacing()) +
+                         (s.askId > 0 && running ? (s.askHeight > 0.0f ? s.askHeight : gui::frameHeightWithSpacing() * 4.0f) : 0.0f);
     gui::beginChild("##chat", glm::vec2(0.0f, -inputH), gui::ChildFlags::Borders);
     if (s.lines.empty() && !running) {
         ui::emptyState(tb::Robot, "Make the game together",
@@ -796,6 +809,30 @@ void EditorModule::assistantPanel() {
                 }
             }
             break;
+        case Line::Kind::Picture: {
+            // What the assistant shows as proof: as wide as the chat allows; a click shows it big.
+            if (const gui::TextureId tex = gui::imageFile(l.text)) {
+                int w = 16, h = 9;
+                if (!editorImageSize(l.text, w, h) || w <= 0 || h <= 0) { w = 16; h = 9; }
+                const float wide = std::max(fs * 8.0f, gui::contentRegionAvail().x);
+                gui::image(tex, glm::vec2(wide, wide * float(h) / float(w)));
+                ui::tip("Click to see it big.");
+                if (gui::isItemClicked()) {
+                    s.enlarged = l.text;
+                    gui::openPopup("##assistantPicture");
+                }
+                if (s.enlarged == l.text && gui::beginPopup("##assistantPicture")) {
+                    const glm::vec2 room = gui::displaySize() * 0.85f;
+                    const float k = std::min(room.x / float(w), room.y / float(h));
+                    gui::image(tex, glm::vec2(float(w), float(h)) * k);
+                    if (gui::isItemClicked()) gui::closeCurrentPopup();
+                    gui::endPopup();
+                }
+            } else {
+                gui::textDisabled("A picture that is gone: %s", l.text.c_str());
+            }
+            break;
+        }
         case Line::Kind::Tool:
             if (const size_t split = l.detail.find(kPointSplit); l.text == "point" && split != std::string::npos) { // pointed: show it again
                 const std::string control = l.detail.substr(0, split), note = l.detail.substr(split + 1);
@@ -849,7 +886,22 @@ void EditorModule::assistantPanel() {
     }
     gui::endChild();
     // The assistant asks before a big change; nothing happens until you answer.
-    if (s.askId > 0 && running) {
+    const float askTop = gui::cursorScreenPos().y;
+    if (s.askId > 0 && running && s.askPicture) {
+        ui::message(ui::Colour::Warn, s.askText.c_str());
+        auto reply = [&](const std::string& words) {
+            kke::isolation::ofstream(s.project / ".kke" / "assistant" / ("answer-" + std::to_string(s.askId))) << words;
+            const bool yes = words == "yes";
+            s.lines.push_back({ Line::Kind::You, yes ? std::string("Yes, that's it.") : "No. " + std::string(s.why), {} });
+            s.askId = 0;
+            s.scrollDown = true;
+        };
+        gui::setNextItemWidth(-1.0f);
+        const bool sent = gui::inputTextWithHint("##why", "If not: what is different?", s.why, sizeof s.why, gui::InputTextFlags::EnterReturnsTrue);
+        if (ui::button(tb::Check, "Yes", "This is what you meant: it goes on from here.")) reply("yes");
+        gui::sameLine();
+        if (ui::button(tb::X, "No", "Not what you meant: it is told, with the words in the box above.") || (sent && s.why[0])) reply("no " + std::string(s.why));
+    } else if (s.askId > 0 && running) {
         ui::message(ui::Colour::Warn, s.askText.c_str());
         auto answer = [&](const char* word) {
             kke::isolation::ofstream(s.project / ".kke" / "assistant" / ("answer-" + std::to_string(s.askId))) << word;
@@ -860,6 +912,7 @@ void EditorModule::assistantPanel() {
         gui::sameLine();
         if (ui::button(tb::X, "Refuse", "It does not make this change and is told you said no.")) answer("no");
     }
+    s.askHeight = gui::cursorScreenPos().y - askTop;
     // Files dropped on the panel wait here for the next message; click one to take it off.
     for (size_t i = 0; i < s.attachments.size(); ++i) {
         if (i > 0) gui::sameLine();

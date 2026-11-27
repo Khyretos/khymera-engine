@@ -117,7 +117,7 @@ for example, is a C++ value) do not try to change it: say so, name the file that
 Never say you read a file when the read failed. When the person names a file, read THAT file first. Before you say it is done, make sure it \
 does what was asked: something that moves needs a hook (`Think` or `Tick`) that moves it every frame; say plainly what you could not check. \
 To check that something MOVES, print its position in Init and again two seconds later (a Think hook with a timer) and read `printed` in the \
-run result: a run with no errors does not prove it moves. With no sound files in the project, `audio.impact(pos, "Metal", 1)` plays the engine's own synthesized sound: use it for a chime."""
+run result: a run with no errors does not prove it moves. When you have a `show` tool: after a change the person can see, and before you build on a guess about what they mean, `show` them a close picture of it with one short question, and act on their answer. With no sound files in the project, `audio.impact(pos, "Metal", 1)` plays the engine's own synthesized sound: use it for a chime."""
 
 
 class Fail(Exception):
@@ -436,6 +436,38 @@ SKILL_SPEC = {"type": "function", "function": {
     "parameters": {"type": "object", "properties": {"name": {"type": "string", "description": "the skill's name, from the list"}}, "required": ["name"]}}}
 
 
+SHOW_SPEC = {"type": "function", "function": {
+    "name": "show", "description": "Show the person a picture in the chat with a yes/no question, and wait for their answer. Use it as proof of anything "
+    "they can see, and when you are unsure you both mean the same thing.",
+    "parameters": {"type": "object", "properties": {
+        "question": {"type": "string", "description": "one short question about the picture, e.g. 'Is this how the hammer should be held?'"},
+        "path": {"type": "string", "description": "a picture you took (shot, live shot, run); left out: a picture of the open editor now"}},
+        "required": ["question"]}}}
+
+
+def show_picture(project, args, live_port, show, call_id):
+    """The `show` tool: the picture goes into the chat (a copy kept beside it) and the person answers yes or no."""
+    path = str(args.get("path") or "")
+    if path:
+        p = pathlib.Path(path) if os.path.isabs(path) else ROOT / path
+        if not p.is_file() and project:
+            p = pathlib.Path(project) / path
+        source = {"picture": str(p)}
+    else:
+        source = kke_agent.call("live", what="shot", port=live_port)
+    kept = keep_pictures(source, project, call_id)
+    if not kept:
+        raise Fail("show: no picture to show (give the path of a PNG you took, or leave it out for a picture of the open editor)")
+    said = show(kept[0], str(args.get("question") or "Is this what you meant?"))
+    out = {"ok": True, "picture": kept[0]}
+    if said is None:
+        return {**out, "answer": "none: they have not answered; say what you showed and ask them in your reply"}
+    word, _, comment = said.partition(" ")
+    if word.lower() == "yes":
+        return {**out, "answer": "yes: that is what they want"}
+    return {**out, "answer": "no: that is not it", "their_words": comment.strip() or "(nothing; ask what is different)"}
+
+
 class Guard:
     """What keeps the assistant inside the game (docs/ASSISTANT.md "What keeps it safe"):
     - it changes files only inside the open project's folder, never the engine, another project, the project's
@@ -533,19 +565,25 @@ def file_answer(project, wait=600.0):
     """Asks through the editor's panel: an `ask` event, then the panel writes yes or no to answer-<n> (Allow / Refuse)."""
     count = [0]
 
-    def answer(question):
+    def asked(kind, **fields):
         count[0] += 1
         f = pathlib.Path(project).resolve() / ".kke" / "assistant" / f"answer-{count[0]}"
+        f.parent.mkdir(parents=True, exist_ok=True)
         f.unlink(missing_ok=True)
-        emit("ask", id=count[0], text=question)
+        emit(kind, id=count[0], **fields)
         end = time.monotonic() + wait
         while time.monotonic() < end:
             if f.is_file():
-                said = f.read_text(encoding="utf-8").strip().lower()
-                f.unlink(missing_ok=True)
-                return said == "yes"
+                said = f.read_text(encoding="utf-8").strip()
+                if said:  # the panel may still be writing
+                    f.unlink(missing_ok=True)
+                    return said
             time.sleep(0.2)
-        return False
+        return None
+
+    def answer(question):
+        return (asked("ask", text=question) or "").lower() == "yes"
+    answer.show = lambda path, question: asked("picture", path=path, text=question)
     return answer
 
 
@@ -1342,7 +1380,8 @@ def turn(cfg, model, said, project, live_port, steps=None, answer=None, max_cost
         system += ("\nThe editor is open on this project: check your work there with `live` (shot, problems, log, lua), which is "
                    "immediate and uses the real graphics card. A saved script is applied by itself. Use `run` only for a fresh start: it "
                    "plays the game in software on a hidden screen and takes minutes.")
-    specs = tool_specs(extra, live=bool(live_port)) + ([SKILL_SPEC] if skills else [])
+    show = getattr(answer, "show", None)  # only the editor's panel can put a picture in front of the person
+    specs = tool_specs(extra, live=bool(live_port)) + ([SKILL_SPEC] if skills else []) + ([SHOW_SPEC] if show and project and live_port else [])
     dropped = (MANUAL_TOOLS if "manual" in off else set()) | (set(TOOLS) - MANUAL_TOOLS if "engine" in off else set())
     specs = [s for s in specs if s["function"]["name"] not in dropped]
     try:
@@ -1401,6 +1440,8 @@ def turn(cfg, model, said, project, live_port, steps=None, answer=None, max_cost
                 try:
                     if name == "skill":
                         result = read_skill(project, str(args.get("name", "")))
+                    elif name == "show" and show:
+                        result = show_picture(project, args, live_port, show, c.get("id", name))
                     else:
                         result = owner[name].call(name, args) if name in owner else run_engine_tool(name, args, project, live_port, guard)
                     ok = bool(result.get("ok", True))
@@ -1432,7 +1473,9 @@ def turn(cfg, model, said, project, live_port, steps=None, answer=None, max_cost
                     text = text[:cap] + f"... ({len(text) - cap} more characters cut)"
                 emit("result", name=name, ok=ok, text=text[:600])
                 entry = {"role": "tool", "tool_call_id": c.get("id", name), "name": name, "content": text}
-                if ok and name in ("shot", "run", "live") and model.get("provider") == "anthropic":
+                if ok and name == "show":
+                    entry["_shown"] = str(result.get("picture", ""))  # the panel draws it again when the chat is opened
+                if ok and name in ("shot", "run", "live", "show") and model.get("provider") == "anthropic":
                     pictures = keep_pictures(result, project, c.get("id", name))
                     if pictures:
                         entry["_images"] = pictures
