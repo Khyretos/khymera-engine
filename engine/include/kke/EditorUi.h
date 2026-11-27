@@ -157,6 +157,9 @@ void popIconTint();
 // Draws icons in exactly `colour`, whatever the icon theme, until forceIconColour(0): for a colour that is the message
 // (the assistant's connection: green, yellow, red).
 void forceIconColour(uint32_t colour);
+// A bar of bare icons: buttons with no box or edge, a faint orange one under the pointer, until popFlatButtons().
+void pushFlatButtons();
+void popFlatButtons();
 // In a menu bar: the items after this sit on a line whose top is `y` (window coordinates).
 void startLineAt(float y);
 

@@ -2085,8 +2085,9 @@ void EditorModule::menuBar() {
     }
     // Undo, redo and save, then the command centre in the middle: a search
     // box that opens the palette, with play, pause and step beside it.
-    gui::separator();
+    gui::dummy(glm::vec2(gui::fontSize() * 0.5f, 0.0f)); // no divider between the menus and the buttons (Kees 2026-11-27)
     gui::popStyleVar();
+    ui::pushFlatButtons(); // bare icons, as the status bar's, with an orange touch under the pointer
     ui::startLineAt(barTop + std::round((gui::windowHeight() - gui::frameHeight()) * 0.5f)); // the buttons in the bar's middle
     {
         const std::string undoWhat = "Undo " + m_undo.undoLabel(), redoWhat = "Redo " + m_undo.redoLabel();
@@ -2125,7 +2126,7 @@ void EditorModule::menuBar() {
     }
     const std::string centre = boxText(shownName == gameName(app) ? shownName : shownName + "...");
     gui::pushStyleColor(gui::StyleColor::Button, ui::colour(ui::Colour::Panel));
-    gui::pushStyleColor(gui::StyleColor::ButtonHovered, ui::colour(ui::Colour::Violet, 0.6f));
+    gui::pushStyleColor(gui::StyleColor::ButtonHovered, ui::colour(ui::Colour::Orange, 0.18f));
     gui::pushStyleVar(gui::StyleVar::FrameRounding, fs * 0.4f);
     if (gui::button(centre.c_str(), glm::vec2(boxW, 0.0f))) runCommand("palette.goto");
     gui::popStyleVar();
@@ -2135,8 +2136,9 @@ void EditorModule::menuBar() {
                 "commands only.",
                 "Ctrl+P");
     // Layout toggles on the right, as in VS Code's title bar.
-    const float w = side * 6.0f + gui::style().itemSpacing.x * 6.0f + gui::fontSize();
-    gui::setCursorPosX(std::max(gui::cursorPosX(), gui::windowWidth() - w));
+    const float w = side * 6.0f + gui::style().itemSpacing.x * 5.0f + gui::fontSize() + gui::style().itemSpacing.x;
+    const float edge = std::round(gui::fontSize() * 0.55f); // the same margin as the panels' from the window's edge
+    gui::setCursorPosX(std::max(gui::cursorPosX(), gui::windowWidth() - w - edge));
     const Tint layoutTint(ui::Colour::Slate);
     ui::toggle(m_prefs.showSideBar ? tb::LayoutSidebar : tb::LayoutSidebarInactive, "##sidebar", &m_prefs.showSideBar, "Side bar", "Show or hide the side bar on the left (scene tree, files, search). Hiding it gives the scene view more room.", "Ctrl+B");
     ui::toggle(m_prefs.showPanel ? tb::LayoutBottombar : tb::LayoutBottombarInactive, "##panel", &m_prefs.showPanel, "Bottom panel", "Show or hide the bottom panel (Problems, Output, the script console). Hiding it gives the scene view more room.", "Ctrl+J");
@@ -2150,6 +2152,7 @@ void EditorModule::menuBar() {
     if (ui::iconButton(tb::Minus, "winmin", "Minimise the editor's window.")) app.window().minimize();
     if (ui::iconButton(tb::Square, "winmax", "Maximise the window, or put it back.")) app.window().toggleMaximize();
     if (ui::iconButton(tb::X, "winclose", "Close the editor (as the window's close button).")) app.window().postQuit();
+    ui::popFlatButtons();
     gui::endMainMenuBar();
 }
 

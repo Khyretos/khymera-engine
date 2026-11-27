@@ -127,6 +127,7 @@ float g_barIconPx = 16.0f;
 float g_zoom = 1.0f; // the text size setting: scales the fonts and every spacing (Settings > Text size)
 std::vector<uint32_t> g_iconTints; // pushIconTint's stack
 uint32_t g_forcedIcon = 0;         // forceIconColour: exactly this, in every icon theme
+bool g_flatButtons = false;        // pushFlatButtons
 
 IconTheme g_iconTheme = IconTheme::Monochrome;
 IconOverrides g_iconOverrides;
@@ -591,6 +592,18 @@ std::string title(Icon ic, const char* name) {
 
 void pushIconTint(uint32_t tint) { g_iconTints.push_back(tint); }
 void forceIconColour(uint32_t colour) { g_forcedIcon = colour; }
+void pushFlatButtons() {
+    ImGui::PushStyleColor(ImGuiCol_Button, 0u);
+    ImGui::PushStyleColor(ImGuiCol_ButtonHovered, colour(Colour::Orange, 0.18f));
+    ImGui::PushStyleColor(ImGuiCol_ButtonActive, colour(Colour::Orange, 0.32f));
+    ImGui::PushStyleVar(ImGuiStyleVar_FrameBorderSize, 0.0f);
+    g_flatButtons = true;
+}
+void popFlatButtons() {
+    g_flatButtons = false;
+    ImGui::PopStyleVar();
+    ImGui::PopStyleColor(3);
+}
 // SetCursorPosY alone does nothing inside a menu bar: its items take the line's top (IsSameLine), so the line starts anew.
 void startLineAt(float y) {
     ImGui::SetCursorPosY(y);
@@ -1089,8 +1102,7 @@ bool iconButton(Icon ic, const char* id, const char* tooltip) {
 
 bool toggle(Icon ic, const char* label, bool* value, const char* tooltip) {
     const bool on = value && *value;
-    if (on) ImGui::PushStyleColor(ImGuiCol_Button, colour(Colour::Violet));
-    else ImGui::PushStyleColor(ImGuiCol_Button, colour(Colour::Night));
+    ImGui::PushStyleColor(ImGuiCol_Button, g_flatButtons ? 0u : colour(on ? Colour::Violet : Colour::Night));
     const bool iconOnly = ImGui::FindRenderedTextEnd(label) == label;
     // On, the icon turns solid too (its filled twin): the state reads without its colour.
     const Icon shown = on ? filled(ic) : ic;
