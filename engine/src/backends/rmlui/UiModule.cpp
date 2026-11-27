@@ -814,7 +814,12 @@ void UiModule::renderUi() {
             m_allocFrames = 0;
         }
     }
-    m_app->setUiCapturesMouse(m_state->context->IsMouseInteracting() || m_state->draggingSlider || m_state->draggingPanel);
+    // A page's own see-through <body> is not a control: a full-screen HUD that forgot pointer-events: none must not
+    // swallow the click that lets the game grab the mouse. A body that paints something (a menu's backdrop) still does.
+    const Rml::Element* hover = m_state->context->GetHoverElement();
+    const bool bareBody = hover && hover == hover->GetOwnerDocument() && hover->GetComputedValues().background_color().alpha == 0 &&
+        !hover->GetComputedValues().has_decorator();
+    m_app->setUiCapturesMouse((m_state->context->IsMouseInteracting() && !bareBody) || m_state->draggingSlider || m_state->draggingPanel);
 }
 
 void UiModule::onSettingsChanged(const EngineSettings& settings) {

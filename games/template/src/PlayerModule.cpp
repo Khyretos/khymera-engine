@@ -506,7 +506,7 @@ void PlayerModule::setCaptured(bool on) {
 // it go.
 void PlayerModule::onInput(const kke::InputEvent& e) {
     if (inputPlayer != 0) return; // the mouse is player 1's to grab and let go
-    if (e.type == kke::EventType::MouseDown && !m_captured && !m_app->toolsCaptureMouse() && !m_app->uiCapturesMouse() && e.button == kke::MouseButton::Left)
+    if (e.type == kke::EventType::MouseDown && !m_app->window().mouseCaptured() && !m_app->toolsCaptureMouse() && !m_app->uiCapturesMouse() && e.button == kke::MouseButton::Left)
         setCaptured(true);
     if (e.type == kke::EventType::KeyDown && !e.repeat && e.key == kke::Key::Escape) setCaptured(false);
 }
