@@ -2157,20 +2157,19 @@ void EditorModule::activityBar() {
     gui::pushStyleVar(gui::StyleVar::WindowPadding, glm::vec2(0, 0));
     gui::pushStyleVar(gui::StyleVar::ItemSpacing, glm::vec2(0, 0));
     const int flags = gui::WindowFlags::NoScrollbar | gui::WindowFlags::NoSavedSettings | gui::WindowFlags::NoFocusOnAppearing;
-    // One margin on every side, as between two panels (Kees 2026-11-27: "everything is its own thing"): below the top bar,
-    // at both screen edges, and beside the side bar. The status bar leaves its own above itself.
+    // One margin as between two panels at both screen edges and beside the side bar (Kees 2026-11-27: "everything is its own
+    // thing"). None under the top bar or above the status bar: their own flat strips already keep them apart.
     const float gap = std::round(gui::fontSize() * 0.55f), round = gui::style().windowRounding;
-    auto margin = [&](const char* id, int dir, float size = 0.0f) {
+    auto margin = [&](const char* id, int dir) {
         gui::pushStyleVar(gui::StyleVar::WindowBorderSize, 0.0f);
         gui::pushStyleVar(gui::StyleVar::WindowMinSize, glm::vec2(1.0f));
-        if (gui::beginViewportSideBar(id, dir, size > 0.0f ? size : gap, flags)) {
+        if (gui::beginViewportSideBar(id, dir, gap, flags)) {
             const glm::vec2 at = gui::windowPos();
             gui::windowDrawList().addRectFilled(at, at + glm::vec2(gui::windowWidth(), gui::windowHeight()), ui::colour(ui::Colour::Night));
         }
         gui::end();
         gui::popStyleVar(2);
     };
-    margin("##TopMargin", gui::Dir::Up, std::round(gui::fontSize() * 0.25f)); // the bar's padding adds the rest
     margin("##LeftMargin", gui::Dir::Left);
     gui::pushStyleVar(gui::StyleVar::WindowBorderSize, 0.0f); // its edge is drawn rounded, like a panel's
     // The bar is exactly as wide as its buttons, its edge right beside them.
