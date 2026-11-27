@@ -16,7 +16,8 @@ namespace kke {
 
 // Puts `rig`'s see-through circle in `lighting` for `player` (0 to 3; clamped).
 inline void showThroughWalls(Lighting& lighting, int player, const CameraRig& rig) {
-    const CameraRig::Cutout c = rig.cutout();
+    CameraRig::Cutout c = rig.cutout();
+    if (lighting.cutoutsPaused) c.radius = c.screenShare = c.outside = 0.0f; // the editor's free camera: nothing hidden
     const int last = int(lighting.cutouts.size()) - 1;
     lighting.cutouts[size_t(std::clamp(player, 0, last))] = { c.point, c.radius, c.screenShare, c.outside };
     // Which layers it may hide (CameraRig::Settings::seeThroughLayers): only while it is on.

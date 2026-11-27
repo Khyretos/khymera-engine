@@ -26,6 +26,7 @@
 #include <algorithm>
 #include <cctype>
 #include <chrono>
+#include <cmath>
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
@@ -53,9 +54,10 @@ constexpr int kMicRate = 16000; // what speech servers want
 
 // One line of the conversation as the panel shows it.
 struct Line {
-    enum class Kind { You, Heard, Reply, Tool, Result, Error } kind;
+    enum class Kind { You, Heard, Reply, Progress, Tool, Result, Error } kind;
     std::string text, detail;
     bool ok = true;
+    bool streaming = false; // still growing: the model's words arrive piece by piece
 };
 // A point tool call keeps the control and its note in `detail`, split by this, for its Show me button.
 constexpr char kPointSplit = '\x1f';
@@ -97,7 +99,29 @@ struct AssistantState {
     enum class Link { Unknown, Checking, Connected, Missing } link = Link::Unknown;
     std::string linkWhy;       // plain words, never the server's address
     int pingedModel = -1;      // the model the answer is about (picking another asks again)
+    bool modelPicked = false;  // the remembered model (prefs) has been selected in the new list
+    float cost = 0.0f;         // dollars the running (or last) task has cost
+    int steps = 0;             // requests it has made
+    // The pills under the text box: what the assistant has to work with (kke_assistant.py --tools, on a worker).
+    struct Capability {
+        std::string id, label, why;
+        bool ok = true;
+    };
+    std::vector<Capability> capabilities;
+    std::future<std::string> capabilityRun;
 };
+
+// What a tool call is doing, in plain words, for the chat's step list.
+std::string stepWords(const std::string& tool) {
+    static const std::pair<const char*, const char*> kWords[] = {
+        { "read", "Reading" }, { "write", "Writing" }, { "edit", "Editing" }, { "append", "Adding to" }, { "find", "Searching" },
+        { "docs", "Looking up the manual" }, { "lessons", "Looking up lessons" }, { "files", "Listing files" }, { "project", "Looking at the project" },
+        { "projects", "Listing projects" }, { "run", "Running the game" }, { "shot", "Taking a picture" }, { "live", "Working in the editor" },
+        { "assets", "Searching the asset packs" }, { "import_asset", "Importing assets" }, { "skill", "Reading a skill" } };
+    for (const auto& [name, words] : kWords)
+        if (tool == name) return words;
+    return tool;
+}
 
 AssistantState& state() {
     static AssistantState s;
@@ -141,7 +165,9 @@ void loadHistory(AssistantState& s) {
         if (!m.is_object()) continue;
         const std::string role = m.value("role", std::string());
         const std::string text = m.contains("content") && m["content"].is_string() ? m["content"].get<std::string>() : std::string();
-        if (role == "user") s.lines.push_back({ Line::Kind::You, text, {} });
+        if (role == "user") {
+            if (!m.value("_internal", false)) s.lines.push_back({ Line::Kind::You, text, {} }); // the helper's own reminders stay out
+        }
         else if (role == "assistant" && !text.empty()) s.lines.push_back({ Line::Kind::Reply, text, {} });
         else if (role == "tool") s.lines.push_back({ Line::Kind::Tool, m.value("name", std::string("tool")), {} });
     }
@@ -211,7 +237,10 @@ bool setUpDone(AssistantState& s) {
         for (const auto& m : j["models"])
             if (m.is_object()) s.models.push_back(m.value("name", std::string("model")));
         s.setupError.clear();
-        startPing(s);
+        s.modelPicked = false;
+        std::vector<std::string> ask = { "--tools" };
+        if (!s.project.empty()) ask.insert(ask.end(), { "--project", s.project.string() });
+        s.capabilityRun = std::async(std::launch::async, [repo = s.repo, ask] { return runIn(repo, ask, 6000); });
     } else if (j.is_object() && j.value("type", "") == "error") {
         s.setupError = j.value("text", std::string("the assistant's config could not be read"));
     } else {
@@ -232,7 +261,25 @@ void readEvents(AssistantState& s) {
             if (!j.is_object()) continue;
             const std::string type = j.value("type", std::string());
             if (type == "heard") s.lines.push_back({ Line::Kind::Heard, j.value("text", std::string()), {} });
-            else if (type == "reply") s.lines.push_back({ Line::Kind::Reply, j.value("text", std::string()), {} });
+            else if (type == "delta" || type == "progress") { // words as they arrive: they grow the last line of their kind
+                const Line::Kind kind = type == "delta" ? Line::Kind::Reply : Line::Kind::Progress;
+                if (s.lines.empty() || !s.lines.back().streaming || s.lines.back().kind != kind) {
+                    s.lines.push_back({ kind, {}, {} });
+                    s.lines.back().streaming = true;
+                }
+                s.lines.back().text += j.value("text", std::string());
+            } else if (type == "cost") {
+                s.cost = j.value("usd", 0.0f);
+                s.steps = j.value("steps", 0);
+            } else if (type == "reply") {
+                const std::string text = j.value("text", std::string());
+                if (!s.lines.empty() && s.lines.back().streaming && s.lines.back().kind == Line::Kind::Reply) { // the same words, whole
+                    s.lines.back().text = text;
+                    s.lines.back().streaming = false;
+                } else {
+                    s.lines.push_back({ Line::Kind::Reply, text, {} });
+                }
+            }
             else if (type == "error") s.lines.push_back({ Line::Kind::Error, j.value("text", std::string()), {} });
             else if (type == "ask") {
                 s.askId = j.value("id", 0);
@@ -294,6 +341,11 @@ void EditorModule::assistantStart(const std::string& said, const std::string& au
     else args.insert(args.end(), { "--say", said });
     if (!s.project.empty()) args.insert(args.end(), { "--project", s.project.string(), "--ask-panel" });
     if (s.model >= 0 && s.model < int(s.models.size())) args.insert(args.end(), { "--model", s.models[size_t(s.model)] });
+    args.insert(args.end(), { "--steps", std::to_string(m_prefs.assistantSteps) });
+    if (m_prefs.assistantSpendCap > 0) args.insert(args.end(), { "--max-cost", std::to_string(m_prefs.assistantSpendCap) });
+    if (!m_prefs.assistantOff.empty()) args.insert(args.end(), { "--off", m_prefs.assistantOff });
+    s.cost = 0.0f;
+    s.steps = 0;
     if (s.alone && s.editorPort != 0) args.insert(args.end(), { "--live", std::to_string(s.editorPort) });
     else if (auto* live = m_app ? m_app->getModule<LiveLinkModule>() : nullptr; live && live->port() != 0)
         args.insert(args.end(), { "--live", std::to_string(live->port()) });
@@ -476,6 +528,12 @@ void EditorModule::assistantPanel() {
         s.scrollDown = true;
     }
     // The model, a new conversation, the config.
+    if (!s.modelPicked && !s.models.empty()) { // the one picked last time
+        s.modelPicked = true;
+        const auto at = std::find(s.models.begin(), s.models.end(), m_prefs.assistantModel);
+        s.model = at == s.models.end() ? 0 : int(at - s.models.begin());
+        startPing(s);
+    }
     const bool running = s.process != nullptr;
     gui::beginDisabled(running);
     ui::fieldLabel("Model");
@@ -489,7 +547,11 @@ void EditorModule::assistantPanel() {
     gui::setNextItemWidth(narrowRow ? -1.0f : -buttonsW);
     if (gui::beginCombo("##Model", s.models.empty() ? "none" : s.models[size_t(std::clamp(s.model, 0, int(s.models.size()) - 1))].c_str())) {
         for (int i = 0; i < int(s.models.size()); ++i)
-            if (gui::selectable(s.models[size_t(i)].c_str(), i == s.model)) s.model = i;
+            if (gui::selectable(s.models[size_t(i)].c_str(), i == s.model)) {
+                s.model = i;
+                m_prefs.assistantModel = s.models[size_t(i)];
+                keepPrefs();
+            }
         gui::endCombo();
     }
     if (s.model != s.pingedModel && !s.pingRun.valid()) startPing(s); // another model: is its server up?
@@ -596,8 +658,36 @@ void EditorModule::assistantPanel() {
     } else if (!s.config.empty() && s.config.filename() == "assistant.example.yaml") {
         ui::hint("Using the example config (Ollama on this PC). To set your own: docs/setup/assistant-frontier.md (a hosted AI, easy) or docs/setup/assistant-local.md (advanced).");
     }
-    // The conversation.
-    const float inputH = gui::textLineHeightWithSpacing() * 3.5f + fs;
+    // How far one task may go: steps and money, kept with the editor's preferences.
+    {
+        ui::fieldLabel("Steps");
+        gui::setNextItemWidth(fs * 4.5f);
+        bool changed = gui::dragInt("##steps", &m_prefs.assistantSteps, 0.5f, 0, 1000, m_prefs.assistantSteps == 0 ? "no limit" : "%d");
+        ui::explain("Steps", "How many requests one task may make to the model before it stops. 0: no limit (press Stop to end it).");
+        gui::sameLine();
+        gui::textDisabled("Spend cap");
+        gui::sameLine();
+        gui::setNextItemWidth(fs * 4.0f);
+        changed |= gui::dragInt("##cap", &m_prefs.assistantSpendCap, 0.2f, 0, 1000, m_prefs.assistantSpendCap == 0 ? "off" : "$%d");
+        ui::explain("Spend cap", "Stop a task once it has cost this many dollars (paid models only). 0: off.");
+        if (changed) keepPrefs();
+        if (s.cost > 0.0f) {
+            gui::sameLine();
+            gui::textDisabled("$%.2f, %d steps", double(s.cost), s.steps);
+        }
+    }
+    if (s.capabilityRun.valid() && s.capabilityRun.wait_for(std::chrono::seconds(0)) == std::future_status::ready) {
+        std::istringstream rows(s.capabilityRun.get());
+        s.capabilities.clear();
+        for (std::string row; std::getline(rows, row);) {
+            const nlohmann::json j = nlohmann::json::parse(row, nullptr, false);
+            if (j.is_object() && j.value("type", "") == "capability")
+                s.capabilities.push_back({ j.value("id", std::string()), j.value("label", std::string()), j.value("why", std::string()), j.value("ok", false) });
+        }
+    }
+    // The conversation. Below it: the box, then the pills (their rows counted, so the box stays in view).
+    const float pillRows = s.capabilities.empty() ? 0.0f : std::ceil(float(s.capabilities.size()) / 3.0f);
+    const float inputH = gui::textLineHeightWithSpacing() * 3.5f + fs + pillRows * gui::frameHeightWithSpacing();
     gui::beginChild("##chat", glm::vec2(0.0f, -inputH), gui::ChildFlags::Borders);
     if (s.lines.empty() && !running) {
         ui::emptyState(tb::Robot, "Make the game together",
@@ -610,23 +700,61 @@ void EditorModule::assistantPanel() {
         }
     }
     gui::pushTextWrapPos(0.0f);
+    const auto isStep = [](const Line& l) { return (l.kind == Line::Kind::Tool && l.text != "point") || (l.kind == Line::Kind::Result && l.detail != "allowed" && l.detail != "refused"); };
+    bool stepsOpen = false;
     for (size_t i = 0; i < s.lines.size(); ++i) {
         const Line& l = s.lines[i];
         gui::pushId(int(i));
+        // A run of tool calls folds into one row ("5 steps: Reading game.lua"), as chat apps show their work.
+        if (isStep(l) && (i == 0 || !isStep(s.lines[i - 1]))) {
+            int calls = 0;
+            const Line* last = nullptr;
+            for (size_t k = i; k < s.lines.size() && isStep(s.lines[k]); ++k)
+                if (s.lines[k].kind == Line::Kind::Tool) {
+                    ++calls;
+                    last = &s.lines[k];
+                }
+            std::string what = last ? stepWords(last->text) + (last->detail.empty() ? std::string() : "  " + last->detail.substr(0, 60)) : std::string("results");
+            gui::pushStyleColor(gui::StyleColor::Text, gui::toVec4(ui::colour(ui::Colour::Muted)));
+            stepsOpen = gui::treeNodeEx("steps", gui::TreeNodeFlags::SpanAvailWidth, "%d step%s: %s", calls, calls == 1 ? "" : "s", what.c_str());
+            gui::popStyleColor();
+            if (stepsOpen) gui::treePop();
+        }
+        if (isStep(l) && !stepsOpen) {
+            gui::popId();
+            continue;
+        }
+        const bool newSpeaker = i == 0 || s.lines[i - 1].kind == Line::Kind::You || s.lines[i - 1].kind == Line::Kind::Heard;
         switch (l.kind) {
         case Line::Kind::You:
-        case Line::Kind::Heard:
-            gui::dummy(glm::vec2(0.0f, fs * 0.3f));
-            ui::icon(l.kind == Line::Kind::You ? tb::UserCircle : tb::Microphone, ui::colour(ui::Colour::Lilac));
-            gui::sameLine();
-            gui::textColored(gui::toVec4(ui::colour(ui::Colour::Lilac)), "%s", l.kind == Line::Kind::You ? "You" : "You (spoken)");
+        case Line::Kind::Heard: {
+            // The person's words: a tinted bubble set to the right.
+            gui::dummy(glm::vec2(0.0f, fs * 0.4f));
+            const float inset = gui::contentRegionAvail().x * 0.14f;
+            gui::indent(inset);
+            gui::pushStyleColor(gui::StyleColor::ChildBg, gui::toVec4(ui::colour(ui::Colour::Violet, 0.35f)));
+            gui::beginChild("##you", glm::vec2(0.0f, 0.0f), gui::ChildFlags::Borders | gui::ChildFlags::AutoResizeY);
+            if (l.kind == Line::Kind::Heard) ui::icon(tb::Microphone, ui::colour(ui::Colour::Lilac));
+            gui::pushTextWrapPos(0.0f);
             markdownView(l.text); // the ask the editor writes (Ctrl+I, a picked line) has a code fence: drawn as code, not raw ``` marks
+            gui::popTextWrapPos();
+            gui::endChild();
+            gui::popStyleColor();
+            gui::unindent(inset);
+            break;
+        }
+        case Line::Kind::Progress: // its notes between tool calls, quieter than the answer
+            gui::pushStyleColor(gui::StyleColor::Text, gui::toVec4(ui::colour(ui::Colour::Mist, 0.8f)));
+            markdownView(l.text);
+            gui::popStyleColor();
             break;
         case Line::Kind::Reply:
-            gui::dummy(glm::vec2(0.0f, fs * 0.3f));
-            ui::icon(tb::Robot, ui::colour(ui::Colour::Orange));
-            gui::sameLine();
-            gui::textColored(gui::toVec4(ui::colour(ui::Colour::Orange)), "Assistant");
+            gui::dummy(glm::vec2(0.0f, fs * 0.4f));
+            if (newSpeaker) {
+                ui::icon(tb::Robot, ui::colour(ui::Colour::Orange));
+                gui::sameLine();
+                gui::textColored(gui::toVec4(ui::colour(ui::Colour::Orange)), "Assistant");
+            }
             markdownView(l.text); // **bold**, lists, `code` and fences drawn as such (b60 download test: raw ** marks)
             // The manual pages it names (docs/....md): one click opens each in the Manual tab.
             {
@@ -710,7 +838,7 @@ void EditorModule::assistantPanel() {
         s.focusInput = false;
     }
     const bool enter = gui::inputTextMultiline("##say", s.input, sizeof s.input, glm::vec2(-fs * 2.6f, gui::textLineHeightWithSpacing() * 3.0f),
-                                               gui::InputTextFlags::EnterReturnsTrue | gui::InputTextFlags::CtrlEnterForNewLine);
+                                               gui::InputTextFlags::EnterReturnsTrue | gui::InputTextFlags::CtrlEnterForNewLine | gui::InputTextFlags::WordWrap);
     ui::explain("Say", "What you want, in your own words. Enter sends; Ctrl+Enter starts a new line.");
     gui::endDisabled();
     gui::sameLine();
@@ -760,6 +888,39 @@ void EditorModule::assistantPanel() {
     }
     gui::endDisabled();
     gui::endGroup();
+    // Pills: what is switched on for the next question. Click one to switch it off or on.
+    {
+        std::vector<std::string> off;
+        std::stringstream list(m_prefs.assistantOff);
+        for (std::string part; std::getline(list, part, ',');)
+            if (!part.empty()) off.push_back(part);
+        const float right = gui::cursorScreenPos().x + gui::contentRegionAvail().x;
+        for (size_t i = 0; i < s.capabilities.size(); ++i) {
+            const AssistantState::Capability& c = s.capabilities[i];
+            const bool on = std::find(off.begin(), off.end(), c.id) == off.end();
+            const std::string label = std::string(on ? (c.ok ? "" : "! ") : "off: ") + c.label + "##pill" + std::to_string(i);
+            if (i > 0) {
+                gui::sameLine();
+                if (gui::cursorScreenPos().x + gui::calcTextSize(label.c_str(), nullptr, true).x + fs * 1.6f > right) gui::newLine();
+            }
+            gui::pushStyleVar(gui::StyleVar::FrameRounding, gui::frameHeight() * 0.5f);
+            gui::pushStyleColor(gui::StyleColor::Button, !on    ? ui::colour(ui::Colour::Slate, 0.25f)
+                                                         : c.ok ? ui::colour(ui::Colour::Violet, 0.75f)
+                                                                : ui::colour(ui::Colour::Bad, 0.55f));
+            gui::pushStyleColor(gui::StyleColor::Text, ui::colour(on ? ui::Colour::Mist : ui::Colour::Muted));
+            const bool clicked = gui::smallButton(label.c_str());
+            gui::popStyleColor(2);
+            gui::popStyleVar();
+            ui::tip((c.why + (on ? "\nOn: click to leave it out." : "\nOff: click to use it again.")).c_str());
+            if (clicked) {
+                if (on) off.push_back(c.id);
+                else off.erase(std::find(off.begin(), off.end(), c.id));
+                m_prefs.assistantOff.clear();
+                for (const std::string& o : off) m_prefs.assistantOff += (m_prefs.assistantOff.empty() ? "" : ",") + o;
+                keepPrefs();
+            }
+        }
+    }
     gui::end();
     // KKE_EDITOR_ASSISTANT_SAY=<words> (pictures, tests): said once, when the panel first shows.
     if (!s.envSaid) {

@@ -241,6 +241,21 @@ TEST(ScriptVM, ReloadReplacesAScriptsHooksAndTimers) {
     std::remove(path.c_str());
 }
 
+TEST(ScriptVM, AScriptLoadedAfterInitGetsItsInitAtOnce) {
+    ScriptVM vm;
+    ASSERT_TRUE(vm.runString(R"(shared.n = 0 hook.Add("Init", "first", function() shared.n = shared.n + 1 end))", "first.lua"));
+    vm.callHook("Init");
+    const std::string path = writeTemp("kke_late_init_test.lua", R"(hook.Add("Init", "late", function() shared.n = shared.n + 10 end))");
+    ASSERT_TRUE(vm.runFile(path)); // new while the game runs: only its own Init
+    ASSERT_TRUE(vm.runString("a = shared.n"));
+    EXPECT_EQ(globalNumber(vm, "a"), 11.0);
+    std::ofstream(path) << R"(hook.Add("Init", "late", function() shared.n = shared.n + 100 end))";
+    ASSERT_TRUE(vm.reloadFile(path)); // saved again: applied again
+    ASSERT_TRUE(vm.runString("b = shared.n"));
+    EXPECT_EQ(globalNumber(vm, "b"), 111.0);
+    std::remove(path.c_str());
+}
+
 TEST(ScriptVM, BoundFunctionsAndVec) {
     ScriptVM vm;
     glm::vec3 got(0.0f);

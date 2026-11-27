@@ -307,7 +307,9 @@ private:
     std::deque<Fn> m_functions; // stable addresses: Lua holds pointers to these
     std::vector<ApiFunction> m_apiFunctions;
     std::vector<ApiEvent> m_apiEvents;
-    int m_runHookRef = -1, m_timersRef = -1, m_unloadRef = -1, m_envRef = -1;
+    int m_runHookRef = -1, m_timersRef = -1, m_unloadRef = -1, m_envRef = -1, m_runOfRef = -1;
+    bool m_initFired = false; // Init has run: a script loaded or reloaded from now on gets its own Init at once
+    void lateInit(const std::string& source);
     // Finished coroutines kept for the next call (registry refs): making one
     // per call was most of a hook call's cost (docs/OPTIMIZATION.md #55).
     std::vector<int> m_idleThreads;

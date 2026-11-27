@@ -229,6 +229,9 @@ struct Lighting {
     // them (game.json "collisionLayers"). 0: nothing is hidden. A draw on one of these layers is marked
     // (kSeeThroughMark); every other draw, and every character, is never hidden. kke::showThroughWalls sets it.
     uint32_t seeThroughLayers = 0;
+    // The see-through is a gameplay effect: the editor sets this while its own free camera draws the scene, and
+    // kke::showThroughWalls then hides nothing (the toolbar's "See-through" switch turns it on there too).
+    bool cutoutsPaused = false;
     // Added to a lit mesh draw's metallic (DynamicMeshRenderer::draw) to mark it as one the see-through may hide;
     // cube.frag and glow.frag take it off again. Metallic itself is 0..1.
     static constexpr float kSeeThroughMark = 2.0f;

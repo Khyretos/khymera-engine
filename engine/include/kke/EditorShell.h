@@ -43,6 +43,11 @@ struct Prefs {
     bool showSideBar = true, showInspector = true, showPanel = true;
     bool showProject = true; // the Project panel: the game's folder, under the side bar
     bool showAssistant = true; // the AI assistant, at the lower right under the inspector
+    std::string assistantModel;     // the model picked in the Assistant panel ("": the config's first)
+    int assistantSteps = 0;         // requests one assistant task may make; 0 = no limit
+    int assistantSpendCap = 0;      // dollars one task may cost before it stops; 0 = no cap
+    std::string assistantOff;       // the pills switched off, comma separated: engine, manual, skills, MCP server names
+    bool seeThroughInEditor = false; // the game's see-through walls in the editor's free camera too
     bool sceneView = true;      // the game draws in its own view between the panels (false: the whole window, under them)
     int activity = 0;           // the side bar's view (EditorModule's Activity)
     // The scene view (phase 2): the grid on the ground, snapping while a

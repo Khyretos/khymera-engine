@@ -160,6 +160,8 @@ void EditorModule::throttleWhenIdle() {
 void EditorModule::frameStart(const UpdateContext& ctx) {
     trackNotes();
     throttleWhenIdle();
+    // See-through walls belong to the game: not drawn from the editor's free camera unless the toolbar says so.
+    if (m_app) m_app->lighting().cutoutsPaused = m_open && m_freeCam && !m_prefs.seeThroughInEditor;
     // What the editor placed holds still while it is open: a dynamic prefab falls in Play (ScriptPrefabBodies.cpp).
     if (auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr) scripts->setEditing(m_open);
     // The game's title and pause menus are the player's, never drawn over the editor (a project opens in edit mode).

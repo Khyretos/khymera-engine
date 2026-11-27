@@ -215,7 +215,7 @@ def all_projects():
     opened = os.environ.get("KKE_OPEN_PROJECT")
     if opened:
         o = pathlib.Path(opened).resolve()
-        if o.is_dir() and ROOT in o.parents and all(d.resolve() != o for _k, d in dirs):
+        if o.is_dir() and all(d.resolve() != o for _k, d in dirs):  # also one in the person's own projects folder
             dirs.append(("game", o))
     for kind, d in dirs:
         if not d.is_dir() or not ((d / "game.json").exists() or (d / "CMakeLists.txt").exists()):
@@ -256,6 +256,11 @@ def need_program(p):
 def find_project(name):
     """A project by folder name or target, with or without _demo."""
     ps = all_projects()
+    if name and os.path.isabs(name):  # the project's folder, as the assistant is given it
+        want = pathlib.Path(name).resolve()
+        for p in ps:
+            if (ROOT / p["dir"]).resolve() == want:
+                return p
     # Its folder name first, then the program it builds (a Lua-only project only borrows its host's).
     for test in (lambda p: p["name"] in (name, name + "_demo"), lambda p: p["target"] == name and not p["scripts"]):
         for p in ps:
@@ -433,6 +438,8 @@ def _check_game(name, frames, shots=None, extra_env=None, scripts=None, keys=Non
     if headless:
         cmd += ["--headless"]
     env = dict(os.environ)
+    if p["scripts"]:  # a Lua-only project (a New project, a copy): its own assets and data come from its folder
+        env["KKE_PROJECT_DIR"] = str((ROOT / p["dir"]).resolve())
     env.update(extra_env or {})
     code, out = sh(cmd, env=env)
     lines = [ln for ln in out.splitlines() if ln.startswith("{")]
@@ -983,6 +990,22 @@ def op_assets(a):
     return {"folders": folders, "hint": "docs/ASSETS.md says what each holds; ./kke assets '*.glb' finds files"}
 
 
+def op_import_asset(a):
+    """Copy one model (with its textures) or animation from the shared asset folders (assets/synty and the others) into a
+    project's own assets/, so the game can load it: a game only loads, and an export only ships, what is in its folder."""
+    p = find_project(a.project) if a.project else None
+    if not p:
+        raise Fail("import_asset: say which project (its name or folder)")
+    folder = (ROOT / p["dir"]).resolve()
+    done = []
+    for name in [n for n in a.names.replace(",", " ").split() if n]:
+        code, out = sh([sys.executable, str(ROOT / "tools" / "project" / "gather_assets.py"), str(folder), "--add", name])
+        lines = [ln for ln in out.splitlines() if ln.strip()]
+        done.append({"name": name, "ok": code == 0 and not any(ln.startswith("not found") for ln in lines), "report": lines[:12]})
+    return {"ok": bool(done) and all(d["ok"] for d in done), "imported": done, "into": str(folder / "assets"),
+            "use": "load it with models.load(\"<Pack>/<Name>\"); in a running game call models.rescan() first"}
+
+
 DOC_ROOTS = ("AGENTS.md", "README.md", "docs", "games", "demos", "tools/README.md")
 # The Lua API the manual is built from (TD-20): one yaml file a table, what each function does; so a function that is only
 # in Lua (no page of docs/*.md names it) is found by its name or by what it does.
@@ -1302,6 +1325,8 @@ OPS = {
                      arg("key", help="the key, as for get"),
                      arg("value", nargs="?", help="the new value: JSON (3, true, [1,2]) or text"),
                      arg("--delete", action="store_true", help="remove the key instead")]),
+    "import_asset": (op_import_asset, [arg("names", help="model or animation names, pack-qualified, space separated: 'POLYGON_NatureBiomes_AlpineMountain/SM_Env_Pine_01 ...'"),
+                                       arg("project", nargs="?", help="the project's name or folder (default: the open one)")]),
     "assets": (op_assets, [arg("pattern", nargs="?", help="find files: '*Knight*', '*.glb', 'assets/animations/*'"),
                            arg("--limit", type=int, default=200, help="at most this many")]),
     "docs": (op_docs, [arg("words", help="what to look for, e.g. 'voxel minecraft' or 'how to add a sound'"),

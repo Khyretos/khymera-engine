@@ -35,6 +35,7 @@ Python 3 standard library only (simple_yaml.py reads a .yaml config; PyYAML is u
 
 import argparse
 import datetime
+import itertools
 import json
 import os
 import pathlib
@@ -67,7 +68,8 @@ TOOLS = {
     "find": "Find text in the engine's files; answers with file and line.",
     "docs": "Search the manual: how to do something, which function to use.",
     "lessons": "Fixes and settings that worked before, for how things look, move or sound.",
-    "assets": "Find models, animations, textures and sounds by name pattern.",
+    "assets": "Find models, animations, textures and sounds by name pattern, in the shared asset folders (assets/).",
+    "import_asset": "Copy models (with textures) from the shared packs into the open project, so the game can load them.",
     "write": "Write a whole file in the project (Lua, JSON, UI).",
     "edit": "Replace one exact piece of text in a project file with another.",
     "append": "Add text at the end of a project file.",
@@ -88,6 +90,7 @@ TOOLS = {
 }
 EDITOR_ONLY = {"live", "add", "component", "point", "goto", "manual", "highlight", "pulse", "suggest"}  # need the open editor (its live link)
 WRITERS = {"write", "edit", "append", "set"}
+IMPORTERS = {"import_asset"}  # change the project's assets/: the running game reads its asset list again afterwards
 RESULT_CAP = 4000  # characters of one tool answer the model sees
 SYSTEM = """You are the AI assistant inside the Kreative Kompas Engine editor. You help one person make their game, \
 talking in short plain sentences. You can act: read and change the game's files, run it, take pictures, and work in \
@@ -104,7 +107,11 @@ Link manual pages as docs/... paths: the editor opens them in its Manual tab. Ga
 never change the engine itself. The project: {project}; its name for tools such as run, project and files is `{name}`. \
 Other games in the project list are only examples to read, never to change. To add behaviour, write a NEW Lua file in the \
 project's scripts/ folder with `write` (every scripts/*.lua runs, so a new file is the safe way); to change what is there, `edit` it. \
-Look things up briefly (a few calls), then do the work. If the job needs C++ (the engine, or a game's src/ folder: how fast the player walks, \
+Look things up briefly (a few calls), then do the work. \
+Art packs live in the engine's assets/synty/<Pack>/ (find files with `assets`, e.g. '*SM_Env_Pine*'). A game can only \
+load files inside its own assets/ folder: copy the ones you need with `import_asset` (names as Pack/Name, never a whole \
+pack), then use models.load("Pack/Name"). Scripts apply as soon as they are saved, their Init hook included: never ask \
+the person to restart the game. If the job needs C++ (the engine, or a game's src/ folder: how fast the player walks, \
 for example, is a C++ value) do not try to change it: say so, name the file that holds it, and offer the nearest thing Lua can do. \
 Never say you read a file when the read failed. When the person names a file, read THAT file first. Before you say it is done, make sure it \
 does what was asked: something that moves needs a hook (`Think` or `Tick`) that moves it every frame; say plainly what you could not check. \
@@ -219,6 +226,8 @@ def post(url, body, key, timeout, content_type="application/json", headers=None)
         req.add_header("Authorization", f"Bearer {key}")
     try:
         with urllib.request.urlopen(req, timeout=timeout) as r:
+            if isinstance(body, dict) and body.get("stream") and "text/event-stream" in str(r.headers.get("Content-Type", "")):
+                return read_stream(r, lambda kind, text: emit(kind, text=text) if text else None)
             return json.loads(r.read().decode("utf-8", errors="replace"))
     except urllib.error.HTTPError as e:
         detail = e.read().decode("utf-8", errors="replace")[:400]
@@ -707,6 +716,8 @@ def run_engine_tool(name, args, project, live_port, guard=None):
     if name not in TOOLS:
         raise Fail(f"no tool '{name}'")
     args = own_paths(project, own_project_name(project, args))
+    if name == "import_asset" and project:
+        args = {**args, "project": str(pathlib.Path(project).resolve())}  # only ever into the open project
     if project and name in ("run", "shot", "log", "verify") and isinstance(args.get("name"), str) and args["name"] != pathlib.Path(project).name:
         # Trial 3 (speed): the model ran the registered demo "walk_demo", saw no error from ITS script and told the person the change worked.
         raise Fail(f"{name}: '{args['name']}' is another game. Your open project is `{pathlib.Path(project).name}`: use that name, so you test your own changes.")
@@ -920,6 +931,51 @@ def to_anthropic(messages):
     return system, out
 
 
+PROGRESS_MODELS = {"claude-opus-5-5", "claude-sonnet-5-5", "claude-fable-5-2"}
+
+
+def read_stream(lines, on_delta):
+    """A streamed Messages answer (server-sent events) put back together as the whole message; on_delta(kind, text) gets
+    each piece of text as it arrives (kind "delta": the answer, "progress": its notes between tool calls)."""
+    message, blocks, partial = {}, {}, {}
+    for raw in lines:
+        line = raw.decode("utf-8", errors="replace").strip()
+        if not line.startswith("data:"):
+            continue
+        e = json.loads(line[5:].strip() or "{}")
+        kind = e.get("type")
+        if kind == "message_start":
+            message = e.get("message") or {}
+        elif kind == "content_block_start":
+            blocks[e["index"]] = dict(e.get("content_block") or {})
+        elif kind == "content_block_delta":
+            b, d = blocks[e["index"]], e.get("delta") or {}
+            if d.get("type") == "text_delta":
+                b["text"] = b.get("text", "") + d.get("text", "")
+                on_delta("delta", d.get("text", ""))
+            elif d.get("type") == "input_json_delta":
+                partial[e["index"]] = partial.get(e["index"], "") + d.get("partial_json", "")
+            elif d.get("type") == "thinking_delta":
+                b["thinking"] = b.get("thinking", "") + d.get("thinking", "")
+                on_delta("progress", d.get("thinking", ""))
+            elif d.get("type") == "signature_delta":
+                b["signature"] = b.get("signature", "") + d.get("signature", "")
+        elif kind == "content_block_stop" and e.get("index") in partial:
+            try:
+                blocks[e["index"]]["input"] = json.loads(partial[e["index"]] or "{}")
+            except ValueError as x:
+                raise Fail("the model's tool call was cut off; try again") from x
+        elif kind == "message_delta":
+            message.update(e.get("delta") or {})
+            message["usage"] = {**(message.get("usage") or {}), **(e.get("usage") or {})}
+        elif kind == "error":
+            raise Fail(f"the model server said: {(e.get('error') or {}).get('message', 'an error')}")
+    if "stop_reason" not in message or not message.get("stop_reason"):
+        raise Fail("the answer stopped half way; try again")
+    message["content"] = [blocks[i] for i in sorted(blocks)]
+    return message
+
+
 def note_usage(reply):
     """The tokens each Claude request used, one line a request, so a person can see what a task cost."""
     if not reply.get("usage"):
@@ -954,6 +1010,11 @@ def ask_anthropic(model, key, messages, specs):
         # When a safety check declines a request, the API answers it with another model in the same call.
         body["fallbacks"] = "default"
         headers["anthropic-beta"] = "server-side-fallback-2026-07-01"
+    body["cache_control"] = {"type": "ephemeral"}  # the unchanged start of each request is read from the cache
+    if str(body["model"]) in PROGRESS_MODELS and model.get("showProgress", True):
+        body["thinking"] = {"type": "adaptive", "display": "updates"}  # its notes between tool calls, shown in the chat
+        headers["anthropic-beta"] = ",".join(filter(None, [headers.get("anthropic-beta"), "thinking-display-updates-2026-08-18"]))
+    body["stream"] = True
     r = post(endpoint(model, "/messages"), body, key, float(model.get("timeout", 300)), headers=headers)
     note_usage(r)
     blocks = r.get("content") or []
@@ -962,7 +1023,7 @@ def ask_anthropic(model, key, messages, specs):
     text = "".join(b.get("text", "") for b in blocks if b.get("type") == "text")
     calls = [{"id": b.get("id"), "type": "function", "function": {"name": b.get("name"), "arguments": json.dumps(b.get("input") or {})}}
              for b in blocks if b.get("type") == "tool_use"]
-    return {"role": "assistant", "content": text, "tool_calls": calls, "_anthropic": blocks}
+    return {"role": "assistant", "content": text, "tool_calls": calls, "_anthropic": blocks, "_usage": r.get("usage")}
 
 
 def ask_openai(model, key, messages, specs):
@@ -991,11 +1052,65 @@ def thinks(model):
     return "api.openai.com" in endpoint(model, "")
 
 
-def turn(cfg, model, said, project, live_port, steps=24, answer=None):
+def step_limit(cfg, model, asked=None):
+    """How many requests one turn may make: --steps, else the model's or the config's maxSteps (default 24); 0 = no limit."""
+    for v in (asked, model.get("maxSteps"), cfg.get("maxSteps")):
+        if v is not None and str(v) != "":
+            return max(0, int(v))
+    return 24
+
+
+PRICES = {"claude-opus-5-5": (4.0, 20.0, 0.20), "claude-sonnet-5-5": (2.0, 10.0, 0.10)}  # $ per million: input, output, cache read
+
+
+def request_cost(model, usage):
+    """What one Claude request cost in dollars, from its usage; 0 for a model with no price known (config: price: {input, output, cacheRead})."""
+    p = model.get("price") or {}
+    base = PRICES.get(str(model.get("model") or ""), (0.0, 0.0, 0.0))
+    inp, out, read = float(p.get("input", base[0])), float(p.get("output", base[1])), float(p.get("cacheRead", base[2]))
+    return (usage.get("input_tokens", 0) * inp + usage.get("output_tokens", 0) * out + (usage.get("cache_read_input_tokens") or 0) * read
+            + (usage.get("cache_creation_input_tokens") or 0) * inp * 1.25) / 1e6
+
+
+MANUAL_TOOLS = {"docs", "lessons"}
+
+
+def mcp_specs(cfg):
+    return [s for s in cfg.get("mcpServers") or [] if s.get("command") or s.get("url") or s.get("urlFile")]
+
+
+def tool_status(cfg, project=None, timeout=6):
+    """What the assistant has to work with, for the panel's pills: the engine's own tools, the manual, the skills and each
+    MCP server (asked now: connected with how many tools, or why not)."""
+    out = [{"id": "engine", "label": "Engine tools", "ok": True, "why": f"{len(TOOLS) - len(MANUAL_TOOLS)} tools: read and change the project, run it, work in the editor"},
+           {"id": "manual", "label": "Manual", "ok": True, "why": "searches the engine's manual and lessons"}]
+    skills = sorted(list_skills(project))
+    out.append({"id": "skills", "label": f"Skills {len(skills)}", "ok": bool(skills), "why": ", ".join(skills) or "none found"})
+    for spec in mcp_specs(cfg):
+        name = str(spec.get("name") or "MCP")
+        srv = None
+        try:
+            spec = {**spec, "timeout": timeout}
+            srv = McpServer(spec) if spec.get("command") else McpHttpServer(spec)
+            srv.start()
+            out.append({"id": name, "label": name, "ok": True, "why": f"MCP server: {len(srv.tools)} tools: " + ", ".join(t["name"] for t in srv.tools)[:300]})
+        except Exception as e:  # noqa: BLE001  (one server's trouble is that pill's text)
+            out.append({"id": name, "label": name, "ok": False, "why": plain_error(e, "MCP server")})
+        finally:
+            if srv:
+                srv.stop()
+    return out
+
+
+def turn(cfg, model, said, project, live_port, steps=None, answer=None, max_cost=None, off=()):
+    steps = step_limit(cfg, model, steps)
+    cap = float(max_cost if max_cost is not None else cfg.get("maxCostUSD") or 0)  # 0 = no cap
+    spent = 0.0
     key = secret(model)
     budget = request_budget(model)
     guard = Guard(project, str(cfg.get("confirm", "ask")), answer)
-    servers = [McpServer(s) if s.get("command") else McpHttpServer(s) for s in cfg.get("mcpServers") or [] if s.get("command") or s.get("url") or s.get("urlFile")]
+    off = set(off)
+    servers = [McpServer(s) if s.get("command") else McpHttpServer(s) for s in mcp_specs(cfg) if str(s.get("name") or "MCP") not in off]
     extra, owner = [], {}
     for s in servers:
         try:
@@ -1014,27 +1129,35 @@ def turn(cfg, model, said, project, live_port, steps=24, answer=None):
     system = SYSTEM.format(project=project or "none open", name=pathlib.Path(project).name if project else "none") + (f"\nRules:\n{rules}" if rules else "")
     history = load_chat(project)
     history.append({"role": "user", "content": said})
-    skills = list_skills(project)
+    skills = {} if "skills" in off else list_skills(project)
     if skills:
         system += "\nSkills (read the one that fits with `skill` before the work):\n" + "\n".join(
             f"- {n}: {s['description']}" for n, s in sorted(skills.items()))
     specs = tool_specs(extra, live=bool(live_port)) + ([SKILL_SPEC] if skills else [])
+    dropped = (MANUAL_TOOLS if "manual" in off else set()) | (set(TOOLS) - MANUAL_TOOLS if "engine" in off else set())
+    specs = [s for s in specs if s["function"]["name"] not in dropped]
     try:
         nudged = False
         wrote = False
         written, insisted = set(), False
-        for n_step in range(steps):
-            if n_step == steps - 3 and written and not insisted:
+        for n_step in (range(steps) if steps else itertools.count()):
+            if cap and spent >= cap:
+                emit("reply", text=f"I stopped at your spending limit: this task cost about ${spent:.2f}. Say go on to continue, or raise the limit.")
+                break
+            if steps and n_step == steps - 3 and written and not insisted:
                 left = still_broken(project, written)
                 if left:
                     insisted = True
-                    history.append({"role": "user", "content": "Three steps left. " + "; ".join(left) + ". It will fail in this game: fix it now, or take it out, "
+                    history.append({"role": "user", "_internal": True, "content": "Three steps left. " + "; ".join(left) + ". It will fail in this game: fix it now, or take it out, "
                                                                "then answer."})
-            if n_step == 6 and not wrote:
-                history.append({"role": "user", "content": "You have looked enough. If I asked for a change, make it now: `write` a new file in the "
+            if steps and n_step == 6 and not wrote:
+                history.append({"role": "user", "_internal": True, "content": "You have looked enough. If I asked for a change, make it now: `write` a new file in the "
                                                            "project's scripts/ folder, or `edit` one. If I only asked a question, answer it."})
             messages = fit([{"role": "system", "content": system}] + history, budget - len(json.dumps(specs)))
             msg = (ask_anthropic if model.get("provider") == "anthropic" else ask_openai)(model, key, messages, specs)
+            if msg.get("_usage"):
+                spent += request_cost(model, msg.pop("_usage"))
+                emit("cost", usd=round(spent, 4), steps=n_step + 1)
             calls = msg.get("tool_calls") or []
             history.append({k: v for k, v in {"role": "assistant", "content": msg.get("content") or "", "tool_calls": calls or None,
                                               "_anthropic": msg.get("_anthropic")}.items() if v is not None})
@@ -1044,13 +1167,13 @@ def turn(cfg, model, said, project, live_port, steps=24, answer=None):
                     # An empty answer (a thinking model that spent its tokens, or one that stopped after its tools):
                     # ask once more for the words, so the person never gets silence.
                     nudged = True
-                    history.append({"role": "user", "content": "Now tell me in a few plain sentences what you did and what you found."})
+                    history.append({"role": "user", "_internal": True, "content": "Now tell me in a few plain sentences what you did and what you found."})
                     continue
                 left = [] if insisted else still_broken(project, written)
                 if left:
                     # About to say "done" with a call in its file that will fail (run 6: a speed edit left player.speedScale in game.lua): once, back to work.
                     insisted = True
-                    history.append({"role": "user", "content": "Before you answer: " + "; ".join(left) + ". It will fail in this game. Fix the file now "
+                    history.append({"role": "user", "_internal": True, "content": "Before you answer: " + "; ".join(left) + ". It will fail in this game. Fix the file now "
                                                                "(or take the call out), then tell me plainly what works and what does not."})
                     continue
                 emit("reply", text=said_back or "The model gave no answer. Try again, or pick another model in the panel.")
@@ -1069,6 +1192,11 @@ def turn(cfg, model, said, project, live_port, steps=24, answer=None):
                     else:
                         result = owner[name].call(name, args) if name in owner else run_engine_tool(name, args, project, live_port, guard)
                     ok = bool(result.get("ok", True))
+                    if ok and name in IMPORTERS and live_port:
+                        try:
+                            kke_agent.call("live", what="lua", arg="models.rescan()", port=live_port)  # the running game sees the new files
+                        except (Fail, kke_agent.Fail):
+                            pass
                     if ok and project and name in WRITERS:
                         wrote = True
                         problem = lua_problem(project, name, args)
@@ -1094,7 +1222,7 @@ def turn(cfg, model, said, project, live_port, steps=24, answer=None):
                 history.append({"role": "tool", "tool_call_id": c.get("id", name), "name": name, "content": text})
         else:
             # Out of steps: one more question with no tools, so the person gets what was done and what is open instead of a bare "stopped".
-            history.append({"role": "user", "content": "You are out of steps. In a few plain sentences: what you changed (file names), what works, "
+            history.append({"role": "user", "_internal": True, "content": "You are out of steps. In a few plain sentences: what you changed (file names), what works, "
                                                        "what does not or is not checked, and what I should ask next."})
             try:
                 msg = (ask_anthropic if model.get("provider") == "anthropic" else ask_openai)(
@@ -1117,6 +1245,10 @@ def main(argv=None):
     ap.add_argument("--project", default=os.environ.get("KKE_PROJECT_DIR", ""), help="the project's folder (the chat is kept there)")
     ap.add_argument("--model", default="", help="the model's name in the config (default: the first chat model)")
     ap.add_argument("--live", type=int, default=0, help="the open editor's live link port, for the live tool")
+    ap.add_argument("--steps", type=int, help="how many requests this turn may make; 0 = no limit (default: the config's maxSteps, else 24)")
+    ap.add_argument("--max-cost", type=float, help="stop when this turn has cost this many dollars; 0 = no cap")
+    ap.add_argument("--off", default="", help="what to leave out this turn, comma separated: engine, manual, skills, MCP server names")
+    ap.add_argument("--tools", action="store_true", help="say what the assistant has to work with (one tool event each), MCP servers asked now")
     ap.add_argument("--models", action="store_true", help="list the config's models as JSON")
     ap.add_argument("--check", action="store_true", help="ask the model one short question")
     ap.add_argument("--test", action="store_true", help="test every connection the config names (models, speech, MCP) and say what is wrong in plain words")
@@ -1148,6 +1280,11 @@ def main(argv=None):
                 f.rename(f.with_name(f"chat-{time.strftime('%Y%m%d-%H%M%S')}.json"))
             emit("done")
             return 0
+        if a.tools:
+            for t in tool_status(cfg, a.project):
+                emit("capability", **t)
+            emit("done")
+            return 0
         if a.test:
             for r in test_connection(cfg, a.project):
                 emit("test", **r)
@@ -1172,7 +1309,8 @@ def main(argv=None):
         if not said.strip():
             raise Fail("nothing was said")
         answer = (lambda q: True) if a.yes else file_answer(a.project) if a.ask_panel and a.project else terminal_answer if sys.stdin.isatty() else None
-        turn(cfg, model, said.strip(), a.project, a.live, answer=answer)
+        turn(cfg, model, said.strip(), a.project, a.live, steps=a.steps, answer=answer, max_cost=a.max_cost,
+             off=[x.strip() for x in a.off.split(",") if x.strip()])
     except Fail as e:
         emit("error", text=str(e))
         emit("done")

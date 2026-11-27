@@ -218,7 +218,15 @@ getmetatable("").__metatable = "string"
 -- timer with its script, and how often each event ran.
 local function listing() return hooks, timers, fired, now, firedBy end
 
-return hook.Run, tick, unload, V, count, envFor, listing
+-- The hooks one script added for an event, run once: a script loaded or reloaded after Init gets its Init now, so what
+-- it sets up (sky, sounds, spawned things) applies at once, without restarting the game (ScriptVM::runFile).
+local function runOf(event, source)
+  for _, h in ipairs(hooks[event] or {}) do
+    if h.source == source then call(h.source, h.fn) end
+  end
+end
+
+return hook.Run, tick, unload, V, count, envFor, listing, runOf
 )LUA";
 
 // The VM is the user data of the allocator it gave lua_newstate (allocate
@@ -399,12 +407,13 @@ ScriptVM::ScriptVM(const Limits& limits) : m_limits(limits) {
     lua_pushcfunction(m_L, luaSetCurrent);
     lua_pushcfunction(m_L, luaGetCurrent);
     lua_pushboolean(m_L, m_limits.isolateScripts);
-    if (lua_pcall(m_L, 6, 7, 0) != LUA_OK) {
+    if (lua_pcall(m_L, 6, 8, 0) != LUA_OK) {
         reportError("engine", lua_tostring(m_L, -1));
         lua_pop(m_L, 1);
         return;
     }
-    // Stack: runHook, tick, unload, V, count, envFor, listing
+    // Stack: runHook, tick, unload, V, count, envFor, listing, runOf
+    m_runOfRef = luaL_ref(m_L, LUA_REGISTRYINDEX);
     lua_setfield(m_L, LUA_REGISTRYINDEX, "kke.listing");
     m_envRef = luaL_ref(m_L, LUA_REGISTRYINDEX);
     lua_setfield(m_L, LUA_REGISTRYINDEX, "kke.hookCount");
@@ -660,7 +669,17 @@ bool ScriptVM::runFile(const std::string& path) {
     }
     std::stringstream ss;
     ss << in.rdbuf();
-    return runChunk(ss.str(), path, path);
+    const bool ok = runChunk(ss.str(), path, path);
+    if (ok) lateInit(path);
+    return ok;
+}
+
+void ScriptVM::lateInit(const std::string& source) {
+    if (!m_initFired || m_runOfRef < 0) return; // Init has not run yet: this script's runs with everyone's
+    lua_rawgeti(m_L, LUA_REGISTRYINDEX, m_runOfRef);
+    lua_pushstring(m_L, "Init");
+    lua_pushstring(m_L, source.c_str());
+    resume(2, 0, "");
 }
 
 bool ScriptVM::runString(const std::string& code, const std::string& source) { return runChunk(code, source, source); }
@@ -679,7 +698,9 @@ void ScriptVM::unload(const std::string& source) {
 bool ScriptVM::reloadString(const std::string& code, const std::string& source) {
     unload(source);
     m_stopped.erase(std::remove(m_stopped.begin(), m_stopped.end(), source), m_stopped.end());
-    return runString(code, source);
+    const bool ok = runString(code, source);
+    if (ok) lateInit(source);
+    return ok;
 }
 
 bool ScriptVM::reloadFile(const std::string& path) {
@@ -689,6 +710,7 @@ bool ScriptVM::reloadFile(const std::string& path) {
 }
 
 void ScriptVM::beginHook(const std::string& event) {
+    if (event == "Init") m_initFired = true;
     lua_rawgeti(m_L, LUA_REGISTRYINDEX, m_runHookRef);
     lua_pushstring(m_L, event.c_str());
 }

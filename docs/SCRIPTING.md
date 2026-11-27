@@ -276,7 +276,7 @@ hook.Add("CameraDone", "my.id", function() end)  -- a camera.path (not a looping
 hook.Add("NetMessage", "my.id", function(name, data, from) end) -- net.send from another machine
 hook.Add("InputStyle", "my.id", function(style) end) -- the player switched devices ("xbox", "keyboard", "touch"...): redo prompts built with input.promptText
 hook.Add("Settings", "my.id", function(key) end)  -- the player changed a setting in the Settings menu ("graphics.bloom", your own key; "" after Defaults)
-hook.Add("Init", "my.id", function() end)         -- once, after all scripts loaded
+hook.Add("Init", "my.id", function() end)         -- once, after all scripts loaded; a script added or saved while the game runs gets its Init at once
 hook.Add("Shutdown", "my.id", function() end)
 hook.Remove("Think", "my.id")
 hook.Run("MyEvent", ...)                          -- your own events between scripts

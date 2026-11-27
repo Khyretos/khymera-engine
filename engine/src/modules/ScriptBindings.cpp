@@ -354,6 +354,12 @@ void ScriptModule::bindModels() {
     if (!models) return;
     ScriptVM& vm = *m_vm;
 
+    // models.rescan(): the asset list is read again (files were just copied into the game's assets/).
+    vm.registerFunction("models", "rescan", [this](lua_State*) {
+        rescanCatalog();
+        return 0;
+    });
+
     // models.load(name) -> model id, or nil + reason. `name` is an asset
     // from an installed pack ("SM_Prop_Crate_01"), the same from one pack
     // when several have it ("POLYGON_NatureBiomes_AridDesert/SM_Env_Rock_01",

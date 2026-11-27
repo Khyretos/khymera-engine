@@ -9,6 +9,14 @@ doc: |
   parts (scale = 2). Instances placed by a script can be moved in the editor; the saved edit wins.
 page: docs/SCRIPTING.md
 functions:
+- name: rescan
+  tip: Reads the asset list again, after files were copied into the game's assets/.
+  doc: |
+    The list of assets is read once when the game starts. After copying models into the game's own assets/ while it
+    runs (the editor's assistant does this), call it so models.load finds them.
+  params: []
+  returns: []
+  example: models.rescan()
 - name: load
   tip: Loads a model by asset name or game file; returns its id, or nil and why.
   doc: |

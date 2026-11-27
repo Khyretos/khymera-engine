@@ -642,6 +642,13 @@ void EditorModule::sceneToolbar() {
                    "Which camera the scene view draws from: the game's, or the editor's own free camera (the game's stays where the game put it). Hold the "
                    "right mouse button over the scene to fly: W A S D, Q down, E up, Shift faster, the wheel sets the speed. The middle button drags the view."))
         setFreeCamera(free);
+    if (m_freeCam) { // a game's see-through walls: off in this camera unless switched on here
+        gui::sameLine();
+        if (ui::toggle(m_prefs.seeThroughInEditor ? tb::Eye : tb::EyeOff, "See-through##editor", &m_prefs.seeThroughInEditor, "See-through",
+                       "The game's see-through walls (what is between its camera and the player is hidden) in the editor's free camera too. "
+                       "Off: walls stay solid here; the game camera and Play always show the effect."))
+            keepPrefs();
+    }
     gui::sameLine();
     gui::beginDisabled(!m_hasSelection);
     if (ui::iconButton(tb::Target, "##frame", "Frame selection", "Flies the free camera to the selection so that it fills the view.", "F")) frameSelection();
