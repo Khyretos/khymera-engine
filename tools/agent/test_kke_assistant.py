@@ -343,6 +343,16 @@ class Pills(unittest.TestCase):
         self.assertEqual(groups[:4], ["engine", "manual", "web", "skills"])
 
 
+class ShowTest(unittest.TestCase):
+    def test_a_shown_picture_is_kept_once_and_the_answer_comes_back(self):
+        with tempfile.TemporaryDirectory() as d:
+            pic = pathlib.Path(d) / "a.png"
+            pic.write_bytes(b"\x89PNG fake")
+            r = kke_assistant.show_picture(d, {"path": str(pic), "question": "This?"}, None, lambda p, q: "no lower", "call1")
+            self.assertEqual((r["answer"], r["their_words"]), ("no: that is not it", "lower"))
+            self.assertEqual(kke_assistant.keep_pictures(r, d, "call1"), [r["picture"]])  # again, as the loop does for the model
+
+
 if __name__ == "__main__":
     unittest.main()
 

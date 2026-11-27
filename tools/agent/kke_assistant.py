@@ -1055,7 +1055,8 @@ def keep_pictures(result, project, call_id):
         into = chat_file(project).parent / "shots"
         into.mkdir(parents=True, exist_ok=True)
         dst = into / f"{re.sub(r'[^A-Za-z0-9_-]', '', str(call_id))[-24:] or 'shot'}-{i}.png"
-        shutil.copy2(p, dst)
+        if p.resolve() != dst.resolve():  # `show` names the kept copy itself
+            shutil.copy2(p, dst)
         kept.append(str(dst))
     return kept
 
