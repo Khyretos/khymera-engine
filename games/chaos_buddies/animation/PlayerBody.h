@@ -267,7 +267,10 @@ public:
     // Task 175: a swing on the arms' layer (spine up; the legs keep walking): the clip whose name
     // holds `clip`, at `rate`, mirrored (the other side, or a left hand). False without that clip.
     // It hands the arms back by itself when it has played; endStrike() stops it early (a feint, a hit).
-    bool strike(const std::string& clip, float rate = 1.0f, bool mirror = false, float fade = 0.06f, float hitAt = 0.0f);
+    // `mask`: the bones the clip moves, with everything under them (an arm-only slap: {"clavicle_r"}, the head stays
+    // where the walk has it). Empty: the whole upper body. False when the body has none of them.
+    bool strike(const std::string& clip, float rate = 1.0f, bool mirror = false, float fade = 0.06f, float hitAt = 0.0f,
+                const std::vector<std::string>& mask = {});
     void endStrike(float fade = 0.1f);
     bool striking() const { return m_strike != nullptr; }
     // The human speed limits on the layers (task 122b): unlimited(seconds) for a superpower move.

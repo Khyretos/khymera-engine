@@ -316,10 +316,10 @@ bool PlayerModule::aimedSwing(float seconds, float hitAt, const glm::vec3& targe
     return ok;
 }
 
-bool PlayerModule::strike(const std::vector<std::string>& clips, float rate, bool mirror, float hitAt) {
+bool PlayerModule::strike(const std::vector<std::string>& clips, float rate, bool mirror, float hitAt, const std::vector<std::string>& mask) {
     if (!m_mannequin || !m_mannequin->loaded()) return false;
     for (const std::string& n : clips)
-        if (m_mannequin->strike(n, rate, mirror, 0.06f, hitAt)) return true;
+        if (m_mannequin->strike(n, rate, mirror, 0.06f, hitAt, mask)) return true;
     return false;
 }
 
@@ -1357,14 +1357,23 @@ void PlayerModule::registerGesturesLua() {
         float rate = 1.0f;
         bool mirror = false;
         float hitAt = 0.0f;
+        std::vector<std::string> mask; // mask = {"clavicle_r"}: only those bones (and under them) take the clip
         if (lua_istable(L, 2)) {
+            lua_getfield(L, 2, "mask");
+            if (lua_istable(L, -1))
+                for (lua_Integer i = 1; i <= luaL_len(L, -1); ++i) {
+                    lua_rawgeti(L, -1, i);
+                    if (const char* b = lua_tostring(L, -1)) mask.emplace_back(b);
+                    lua_pop(L, 1);
+                }
+            lua_pop(L, 1);
             rate = kke::ScriptVM::fieldNumber(L, 2, "rate", rate);
             mirror = kke::ScriptVM::fieldBool(L, 2, "mirror", false);
             hitAt = kke::ScriptVM::fieldNumber(L, 2, "hitAt", 0.0f);
         }
         if (!std::isfinite(rate) || rate <= 0.0f) return luaL_error(L, "player.strike: rate must be above 0");
         if (!std::isfinite(hitAt) || hitAt < 0.0f) return luaL_error(L, "player.strike: hitAt must be 0 or more seconds");
-        lua_pushboolean(L, strike(names, rate, mirror, hitAt) ? 1 : 0);
+        lua_pushboolean(L, strike(names, rate, mirror, hitAt, mask) ? 1 : 0);
         return 1;
     });
     // player.endStrike(): the swing stops and the arms go back to the walk (a feint, a hit taken).

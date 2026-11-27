@@ -177,10 +177,10 @@ function player.stow(on) end
 ---@return boolean stowed true while stowed
 function player.stowed() end
 
---- The first name that is a clip plays. hitAt (seconds) sets the clip's rate so the weapon hand is fastest then: pass combat's windup + active / 2 and the blade is in the target while combat tests the hit. rate is the fallback.
+--- The first name that is a clip plays. hitAt (seconds) sets the clip's rate so the weapon hand is fastest then: pass combat's windup + active / 2 and the blade is in the target while combat tests the hit. rate is the fallback. mask lists the bones the clip moves, with everything under them: {"clavicle_r"} swings the right arm only and the head stays where the walk has it; without it the whole upper body takes the clip.
 ---@param clips string A clip name or a list of names (table)
----@param opts? table {rate = 1, mirror = false, hitAt = 0}
----@return boolean ok true when a clip played
+---@param opts? table {rate = 1, mirror = false, hitAt = 0, mask = {"clavicle_r"}, face = Vec}
+---@return boolean ok true when a clip played (false too when the body has none of the mask's bones)
 function player.strike(clips, opts) end
 
 --- At most 60 s.

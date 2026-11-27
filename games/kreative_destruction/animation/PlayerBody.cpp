@@ -811,12 +811,15 @@ int PlayerBody::leadFoot(const kke::Pose& pose) const {
     return ahead[0] >= ahead[1] ? 0 : 1;
 }
 
-bool PlayerBody::strike(const std::string& name, float rate, bool mirror, float fade, float hitAt) {
+bool PlayerBody::strike(const std::string& name, float rate, bool mirror, float fade, float hitAt, const std::vector<std::string>& mask) {
     if (!m_player || name.empty()) return false;
     const int c = m_player->findClip(mirror ? name + "_Mirrored" : name);
     if (c < 0) return false;
     kke::AnimState* s = m_player->clipState(c);
     if (!s) return false;
+    kke::BoneMask bones = kke::boneMask(m_rig, mask.empty() ? std::vector<std::string>{ "spine_01" } : mask);
+    if (std::none_of(bones.begin(), bones.end(), [](float w) { return w > 0.0f; })) return false;
+    m_player->layer(1).mask = std::move(bones);
     s->loop = false;
     kke::AnimPlay how;
     how.layer = 1;

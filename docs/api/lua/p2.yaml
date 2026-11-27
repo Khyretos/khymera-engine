@@ -227,6 +227,26 @@ functions:
     doc: The scale now
   source: games/chaos_buddies/src/Versus.cpp:227
   stability: experimental
+- name: reach
+  tip: The second player's hand goes out to a point and back.
+  doc: |
+    As player.reach; the hand holds out for `hold` seconds. Call it again with a new point to move the hand along a path.
+  params:
+  - name: pos
+    type: Vec
+    doc: World point
+  - name: opts
+    type: table
+    doc: '{hand = "left" or "right", hold = 0.6}'
+    optional: true
+  returns:
+  - name: ok
+    type: boolean
+    doc: true when started
+  errors_seen:
+  - 'p2.reach: pos must be a Vec'
+  source: games/chaos_buddies/src/Versus.cpp:121
+  stability: experimental
 - name: strike
   tip: Plays a swing clip on the second player's arms; true when one played.
   doc: |
@@ -237,7 +257,7 @@ functions:
     doc: A list of clip names (or one name)
   - name: opts
     type: table
-    doc: '{rate = 1}: play speed'
+    doc: '{rate = 1, mirror = false, hitAt = 0, mask = {"clavicle_r"}, face = Vec}, as player.strike'
     optional: true
   returns:
   - name: ok

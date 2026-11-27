@@ -501,19 +501,19 @@ functions:
 - name: strike
   tip: Plays a swing clip on the arms; true when one played.
   doc: |
-    The first name that is a clip plays. hitAt (seconds) sets the clip's rate so the weapon hand is fastest then: pass combat's windup + active / 2 and the blade is in the target while combat tests the hit. rate is the fallback.
+    The first name that is a clip plays. hitAt (seconds) sets the clip's rate so the weapon hand is fastest then: pass combat's windup + active / 2 and the blade is in the target while combat tests the hit. rate is the fallback. mask lists the bones the clip moves, with everything under them: {"clavicle_r"} swings the right arm only and the head stays where the walk has it; without it the whole upper body takes the clip.
   params:
   - name: clips
     type: string
     doc: A clip name or a list of names (table)
   - name: opts
     type: table
-    doc: '{rate = 1, mirror = false, hitAt = 0}'
+    doc: '{rate = 1, mirror = false, hitAt = 0, mask = {"clavicle_r"}, face = Vec}'
     optional: true
   returns:
   - name: ok
     type: boolean
-    doc: true when a clip played
+    doc: true when a clip played (false too when the body has none of the mask's bones)
   errors_seen:
   - 'player.strike: rate must be above 0'
   - 'player.strike: hitAt must be 0 or more seconds'

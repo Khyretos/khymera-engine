@@ -236,7 +236,22 @@ void VersusModule::registerLua() {
         lua_pushnumber(L, lua_Number(m_p2->speedScale()));
         return 1;
     });
-    // p2.strike({clips...} [, {rate, face}]) -> true when a clip played
+    // p2.reach(pos, {hand = "left"|"right", hold = 0.6}) -> true: as player.reach
+    vm.registerFunction("p2", "reach", [this](lua_State* L) {
+        const glm::vec3 at = kke::ScriptVM::toVec3(L, 1, glm::vec3(NAN));
+        if (!std::isfinite(at.x) || !std::isfinite(at.y) || !std::isfinite(at.z)) return luaL_error(L, "p2.reach: pos must be a Vec");
+        int hand = -1;
+        float holdFor = 0.6f;
+        if (lua_istable(L, 2)) {
+            lua_getfield(L, 2, "hand");
+            if (const char* h = lua_tostring(L, -1)) hand = std::string(h) == "left" ? 0 : (std::string(h) == "right" ? 1 : -1);
+            lua_pop(L, 1);
+            holdFor = kke::ScriptVM::fieldNumber(L, 2, "hold", holdFor);
+        }
+        lua_pushboolean(L, in() && m_p2->reach(at, hand, std::isfinite(holdFor) ? holdFor : 0.6f));
+        return 1;
+    });
+    // p2.strike({clips...} [, {rate, mirror, hitAt, mask, face}]) -> true when a clip played
     vm.registerFunction("p2", "strike", [this](lua_State* L) {
         std::vector<std::string> clips;
         if (lua_istable(L, 1)) {
@@ -249,13 +264,26 @@ void VersusModule::registerLua() {
             clips.emplace_back(lua_tostring(L, 1));
         }
         const float rate = lua_istable(L, 2) ? kke::ScriptVM::fieldNumber(L, 2, "rate", 1.0f) : 1.0f;
+        const float hitAt = lua_istable(L, 2) ? std::max(0.0f, kke::ScriptVM::fieldNumber(L, 2, "hitAt", 0.0f)) : 0.0f;
+        const bool mirror = lua_istable(L, 2) && kke::ScriptVM::fieldBool(L, 2, "mirror", false);
+        std::vector<std::string> mask;
+        if (lua_istable(L, 2)) {
+            lua_getfield(L, 2, "mask");
+            if (lua_istable(L, -1))
+                for (lua_Integer i = 1; i <= 16; ++i) {
+                    lua_rawgeti(L, -1, i);
+                    if (lua_type(L, -1) == LUA_TSTRING) mask.emplace_back(lua_tostring(L, -1));
+                    lua_pop(L, 1);
+                }
+            lua_pop(L, 1);
+        }
         if (in() && lua_istable(L, 2)) { // face = a direction: the body turns to it (a strike at the crosshair)
             lua_getfield(L, 2, "face");
             const bool hasFace = !lua_isnil(L, -1);
             lua_pop(L, 1);
             if (hasFace) m_p2->faceFor(kke::ScriptVM::fieldVec3(L, 2, "face", glm::vec3(0.0f)), 0.35f);
         }
-        lua_pushboolean(L, in() && m_p2->strike(clips, rate));
+        lua_pushboolean(L, in() && m_p2->strike(clips, rate, mirror, hitAt, mask));
         return 1;
     });
     // p2.aim(on): player 2 aims over the shoulder (as player.aim)

@@ -83,7 +83,8 @@ public:
     void setCrouch(bool on) { m_crouchToggle = on; }
     int posture() const { return m_posture; } // 0 standing, 1 crouching, 2 crawling
     // A swing on the arms, as player.strike: the first of `clips` that is a clip plays.
-    bool strike(const std::vector<std::string>& clips, float rate = 1.0f, bool mirror = false, float hitAt = 0.0f);
+    bool strike(const std::vector<std::string>& clips, float rate = 1.0f, bool mirror = false, float hitAt = 0.0f,
+                const std::vector<std::string>& mask = {});
     void endStrike();
     kke::ModelModule::InstanceId bodyInstance() const;  // the mannequin (0 without it)
     kke::ModelModule::InstanceId heldInstance() const;  // what the hand carries (0: nothing)

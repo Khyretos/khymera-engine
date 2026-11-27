@@ -72,6 +72,12 @@ function p2.position() end
 ---@return boolean pressed true on the frame it went down
 function p2.pressed(action) end
 
+--- As player.reach; the hand holds out for `hold` seconds. Call it again with a new point to move the hand along a path.
+---@param pos Vec World point
+---@param opts? table {hand = "left" or "right", hold = 0.6}
+---@return boolean ok true when started
+function p2.reach(pos, opts) end
+
 --- For player 2. A slide is a crouch pressed at sprint speed (the engine's Locomotion slide). Chaos Buddies' slide slaps read it (slap.lua).
 ---@return string state "slide", "slidejump" or nil
 function p2.slide() end
@@ -83,7 +89,7 @@ function p2.speedScale(scale) end
 
 --- Takes the first usable clip name from the list (up to 16).
 ---@param clips table A list of clip names (or one name)
----@param opts? table {rate = 1}: play speed
+---@param opts? table {rate = 1, mirror = false, hitAt = 0, mask = {"clavicle_r"}, face = Vec}, as player.strike
 ---@return boolean ok true when a clip played
 function p2.strike(clips, opts) end
 
