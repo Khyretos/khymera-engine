@@ -91,6 +91,8 @@ void EditorModule::setFreeCamera(bool on) {
 }
 
 void EditorModule::setGameInput(bool on) {
+    // In the game you see it through its own camera; back to editing, through the editor's free one (2026-11-27).
+    if (on != m_gameInput) setFreeCamera(!on);
     m_gameInput = on;
     if (on) {
         stopFlying();

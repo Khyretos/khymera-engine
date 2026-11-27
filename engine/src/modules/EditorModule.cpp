@@ -938,6 +938,10 @@ void EditorModule::setOpen(bool open) {
             }
     }
     if (open && !wasOpen) m_redockAfterPlay = 4;
+    // Back from Play: the editor's free camera, where it was (or where the game's looked, the first time), so editing
+    // doesn't move the game's view. The Game camera button switches back.
+    if (open && !wasOpen && m_played && !m_gameInput) setFreeCamera(true);
+    if (!open && wasOpen) m_played = true;
     // The modules a view hid (syncView: the Code view hides all but the Lua console) are the game's again in Play, the
     // game's own UI among them: Play from the Code view showed no coin line and no credit (G71). Opening the editor
     // again hides them as the view wants.
