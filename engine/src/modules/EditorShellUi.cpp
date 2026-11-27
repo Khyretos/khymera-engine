@@ -3574,7 +3574,10 @@ void EditorModule::centre() {
     // top only (square at the bottom, so no corner cuts the game), and no line of its own between them.
     const bool framed = m_tab == Tab::Scene;
     const float frameRound = gui::style().windowRounding;
-    const uint32_t frameLine = gui::colorU32(gui::StyleColor::Border);
+    // You are in the middle view when no panel is: its edge is the panels' orange one then.
+    const bool inView = framed && !ui::panelFocused();
+    const uint32_t frameLine = inView ? ui::colour(ui::Colour::Orange) : gui::colorU32(gui::StyleColor::Border);
+    const float frameWidth = ui::panelEdgeWidth(inView), frameInset = ui::panelEdgeWidth(true); // the same room either way: the game doesn't resize
     if (framed) gui::pushStyleVar(gui::StyleVar::WindowBorderSize, 0.0f);
     gui::pushStyleColor(gui::StyleColor::WindowBg, framed ? 0u : ui::colour(ui::Colour::Night));
     const int flags = gui::WindowFlags::NoDecoration | gui::WindowFlags::NoDocking | gui::WindowFlags::NoSavedSettings | gui::WindowFlags::NoMove |
@@ -3583,8 +3586,9 @@ void EditorModule::centre() {
         if (framed) {
             gui::windowDrawList().addRectFilled(pos, pos + glm::vec2(size.x, stripH), ui::colour(ui::Colour::Night), frameRound, gui::DrawFlags::RoundTop);
             // The frame's part over the toolbar; the same outline under every window draws the rest round the game.
-            gui::windowDrawList().addRect(pos, pos + size, frameLine, frameRound, 1.0f, gui::DrawFlags::RoundTop);
-            gui::backgroundDrawList().addRect(pos, pos + size, frameLine, frameRound, 1.0f, gui::DrawFlags::RoundTop);
+            const glm::vec2 lo = pos + glm::vec2(frameWidth * 0.5f), hi = pos + size - glm::vec2(frameWidth * 0.5f);
+            gui::windowDrawList().addRect(lo, hi, frameLine, frameRound, frameWidth, gui::DrawFlags::RoundTop);
+            gui::backgroundDrawList().addRect(lo, hi, frameLine, frameRound, frameWidth, gui::DrawFlags::RoundTop);
         }
         if (m_tab == Tab::Welcome || m_tab == Tab::Settings || m_tab == Tab::Projects || m_tab == Tab::Manual) {
             if (gui::beginTabBar("##pageTab")) {
@@ -3628,7 +3632,7 @@ void EditorModule::centre() {
     gui::popStyleVar(framed ? 3 : 2);
     // The game draws in the space left under the strip: its own view, at
     // that size, instead of under the panels (Settings: "Game in its own view").
-    m_sceneUi = m_tab == Tab::Scene ? glm::vec4(pos.x + 1.0f, pos.y + stripH, size.x - 2.0f, size.y - stripH - 1.0f) : glm::vec4(0.0f); // inside the frame
+    m_sceneUi = m_tab == Tab::Scene ? glm::vec4(pos.x + frameInset, pos.y + stripH, size.x - frameInset * 2.0f, size.y - stripH - frameInset) : glm::vec4(0.0f); // inside the frame
     // The blueprint layout (task 158-4): the game in the top-left quarter, the plans in the rest (EditorBuilderUi.cpp).
     m_planArea = m_prefs.blueprint ? m_sceneUi : glm::vec4(0.0f);
     if (m_prefs.blueprint && m_tab == Tab::Scene) m_sceneUi = glm::vec4(m_sceneUi.x, m_sceneUi.y, std::floor(m_sceneUi.z * 0.5f), std::floor(m_sceneUi.w * 0.5f));

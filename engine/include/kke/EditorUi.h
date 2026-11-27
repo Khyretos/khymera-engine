@@ -245,6 +245,10 @@ bool iconButton(Icon icon, const char* id, const char* what, const char* why, co
 bool selectable(Icon icon, const char* label, bool selected, const char* tooltip);
 // The picked row's mark: a bright bar down the left edge of the last item (ui::selectable draws it itself).
 void selectedMark();
+// Whether you are in a panel (docked or floating, or a popup it opened) rather than the middle view, and how thick a
+// panel's outline is: thicker round the one you are in.
+bool panelFocused();
+float panelEdgeWidth(bool focused);
 // An edge round every docked panel (call after the panels of the frame): brighter round the one with the focus.
 void panelEdges();
 bool treeNode(Icon icon, const char* label, bool defaultOpen, const char* tooltip); // TreePop() when true

@@ -1174,24 +1174,48 @@ void tabTips() {
     }
 }
 
+namespace {
+// The window with the keyboard focus is `w` or inside it (a child of it, or a popup it opened).
+bool focusIsIn(const ImGuiWindow* w) {
+    for (const ImGuiWindow* f = ImGui::GetCurrentContext()->NavWindow; f; f = f->ParentWindow)
+        if (f == w) return true;
+    return false;
+}
+} // namespace
+
+float panelEdgeWidth(bool focused) { return std::max(1.0f, std::round(ImGui::GetFontSize() * (focused ? 0.13f : 0.08f))); }
+
+bool panelFocused() {
+    ImGuiContext* g = ImGui::GetCurrentContext();
+    if (!g) return false;
+    for (const ImGuiWindow* f = g->NavWindow; f; f = f->ParentWindow)
+        if (f->DockIsActive || (!f->ParentWindow && !(f->Flags & (ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_Popup | ImGuiWindowFlags_Tooltip | ImGuiWindowFlags_DockNodeHost))))
+            return true;
+    return false;
+}
+
 void panelEdges() {
     // R6 (Kees 2026-11-25: "screens look bland, give them borders and lines"): each docked panel, its tabs included, is
-    // outlined, a brighter edge round the panel that has the focus, so where one part ends and the next starts is plain.
+    // outlined, and the one you are in has a thicker orange edge (Kees 2026-11-27: the lighter purple didn't stand out).
     ImGuiContext* g = ImGui::GetCurrentContext();
     if (!g) return;
-    const float t = std::max(1.0f, std::round(ImGui::GetFontSize() * 0.08f));
     for (ImGuiWindow* w : g->Windows) {
         ImGuiDockNode* node = w->DockNode;
-        // One outline a panel, drawn by the tab in front (a docked window that was drawn this frame).
-        if (!node || !w->DockIsActive || !w->DockTabIsVisible || w->Hidden) continue; // (a docked window is a child of its host)
-        if (w->LastFrameActive != g->FrameCount) continue;
-        const ImVec2 lo = node->Pos, hi = ImVec2(node->Pos.x + node->Size.x, node->Pos.y + node->Size.y);
-        const bool focused = g->NavWindow && g->NavWindow->RootWindowDockTree == w->RootWindowDockTree &&
-                             (g->NavWindow == w || g->NavWindow->RootWindow == w);
+        // One outline a panel, drawn by the tab in front (a docked window that was drawn this frame); a floating panel's
+        // own, when you are in it.
+        const bool docked = node && w->DockIsActive && w->DockTabIsVisible; // (a docked window is a child of its host)
+        const bool floating = !node && !w->ParentWindow && !(w->Flags & (ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_Popup | ImGuiWindowFlags_Tooltip | ImGuiWindowFlags_DockNodeHost));
+        if ((!docked && !floating) || w->Hidden || w->LastFrameActive != g->FrameCount) continue;
+        const bool focused = focusIsIn(w);
+        if (floating && !focused) continue;
+        const ImVec2 lo = docked ? node->Pos : w->Pos;
+        const ImVec2 size = docked ? node->Size : w->Size;
+        const ImVec2 hi(lo.x + size.x, lo.y + size.y);
+        const float t = panelEdgeWidth(focused);
         ImDrawList* dl = w->DrawList;
         dl->PushClipRect(lo, hi, false);
         dl->AddRect(ImVec2(lo.x + t * 0.5f, lo.y + t * 0.5f), ImVec2(hi.x - t * 0.5f, hi.y - t * 0.5f),
-                    colour(focused ? Colour::Lilac : Colour::Violet, focused ? 1.0f : 0.8f), g->Style.WindowRounding, t);
+                    colour(focused ? Colour::Orange : Colour::Violet, focused ? 1.0f : 0.8f), g->Style.WindowRounding, t);
         dl->PopClipRect();
     }
 }
