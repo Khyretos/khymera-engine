@@ -445,6 +445,22 @@ SHOW_SPEC = {"type": "function", "function": {
         "required": ["question"]}}}
 
 
+DELETE_SPEC = {"type": "function", "function": {
+    "name": "delete_file", "description": "Delete a file of the open project (after the person's yes; Undo brings it back).",
+    "parameters": {"type": "object", "properties": {"path": {"type": "string", "description": "the file, inside the open project"}}, "required": ["path"]}}}
+
+
+def delete_file(guard, project, args):
+    """The `delete_file` tool: only a file of the open project, only after a yes, kept for Undo first."""
+    args = own_paths(project, dict(args))
+    path = guard.target("delete_file", args)
+    if not path.is_file():
+        raise Fail(f"delete_file: no such file: {args.get('path')}")
+    guard.before("delete_file", args)
+    path.unlink()
+    return {"ok": True, "deleted": str(path.relative_to(guard.project)), "note": "Undo (the panel's button) brings it back"}
+
+
 def show_picture(project, args, live_port, show, call_id):
     """The `show` tool: the picture goes into the chat (a copy kept beside it) and the person answers yes or no."""
     path = str(args.get("path") or "")
@@ -538,13 +554,13 @@ class Guard:
             if args.get("what") == "shot" and args.get("arg"):
                 self.target("live shot", {"path": args["arg"]})
             return
-        if name not in WRITERS:
+        if name not in WRITERS and name != "delete_file":
             return
         p = self.target(name, args)
         existed = p.is_file()
-        big = (name == "write" and existed) or (name == "set" and args.get("delete"))
+        big = (name == "write" and existed) or (name == "set" and args.get("delete")) or name == "delete_file"
         if self.confirm == "always" or (self.confirm == "ask" and big):
-            what = "Replace the whole of" if name == "write" else "Delete a key in" if big else f"{name.capitalize()}"
+            what = "Delete" if name == "delete_file" else "Replace the whole of" if name == "write" else "Delete a key in" if big else f"{name.capitalize()}"
             self.ask(f"{what} {p.relative_to(self.project).as_posix()}?")
         if p in self.saved:
             return
@@ -1394,7 +1410,7 @@ def turn(cfg, model, said, project, live_port, steps=None, answer=None, max_cost
                    "immediate and uses the real graphics card. A saved script is applied by itself. Use `run` only for a fresh start: it "
                    "plays the game in software on a hidden screen and takes minutes.")
     show = getattr(answer, "show", None)  # only the editor's panel can put a picture in front of the person
-    specs = tool_specs(extra, live=bool(live_port)) + ([SKILL_SPEC] if skills else []) + ([SHOW_SPEC] if show and project and live_port else [])
+    specs = tool_specs(extra, live=bool(live_port)) + ([SKILL_SPEC] if skills else []) + ([DELETE_SPEC] if project else []) + ([SHOW_SPEC] if show and project and live_port else [])
     dropped = (MANUAL_TOOLS if "manual" in off else set()) | (set(TOOLS) - MANUAL_TOOLS if "engine" in off else set())
     specs = [s for s in specs if s["function"]["name"] not in dropped]
     try:
@@ -1454,6 +1470,8 @@ def turn(cfg, model, said, project, live_port, steps=None, answer=None, max_cost
                 try:
                     if name == "skill":
                         result = read_skill(project, str(args.get("name", "")))
+                    elif name == "delete_file" and project:
+                        result = delete_file(guard, project, args)
                     elif name == "show" and show:
                         result = show_picture(project, args, live_port, show, c.get("id", name))
                     else:

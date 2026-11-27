@@ -433,7 +433,7 @@ functions:
   example: terrain.paint(Vec(5, 0, 8), 2.5, "dirt")
 - name: layer
   tip: Renames, recolours or textures a layer (texture false goes back to the pattern).
-  doc: texture is an image in the game's folder repeated every scale metres, times tint.
+  doc: texture is an image in the scripts' folder, the project's folder or its assets/ (for imported packs, synty/<Pack>/Textures/...), repeated every scale metres, times tint.
   params:
   - name: layer
     type: string|integer

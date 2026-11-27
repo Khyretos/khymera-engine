@@ -258,7 +258,8 @@ def copy_pack_look(root, model, dest, dry, done):
     for dp, dn, fn in os.walk(pack):
         for f in sorted(fn):
             stem, ext = os.path.splitext(f.lower())
-            if ext in TEX and (f.lower() in wanted or ("textures" in parts(os.path.relpath(dp, pack)) and ATLAS.search(stem))):
+            # The pack's atlas sits directly in Textures/; the _Texture_01 files below it (Terrain/...) are not wanted unasked.
+            if ext in TEX and (f.lower() in wanted or (os.path.basename(dp).lower() == "textures" and ATLAS.search(stem))):
                 take.append(os.path.join(dp, f))
     out = []
     for hit in take:

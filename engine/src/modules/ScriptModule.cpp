@@ -381,6 +381,11 @@ void ScriptModule::init(Application& app) {
     m_terrain = std::make_unique<ScriptTerrain>(&app, world);
     // terrain.create{image = ...}: next to the scripts, then in the game's folder.
     m_terrain->searchDirs.push_back(m_dir);
+    // ...and the project's own folder and its assets/ (imported pictures: terrain.layer{texture = "synty/<Pack>/..."}).
+    if (const std::filesystem::path up = std::filesystem::path(m_dir).parent_path(); !up.empty()) {
+        m_terrain->searchDirs.push_back(up);
+        m_terrain->searchDirs.push_back(up / "assets");
+    }
     if (const char* base = kke::runtimeBasePath()) m_terrain->searchDirs.push_back(base);
 #if KKE_ENABLE_NET
     if (auto* net = app.getModule<NetModule>()) m_authority = net->authority();

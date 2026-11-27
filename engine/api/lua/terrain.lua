@@ -78,7 +78,7 @@ function terrain.info() end
 ---@return boolean hole Over a hole
 function terrain.isHole(x, z) end
 
---- texture is an image in the game's folder repeated every scale metres, times tint.
+--- texture is an image in the scripts' folder, the project's folder or its assets/ (for imported packs, synty/<Pack>/Textures/...), repeated every scale metres, times tint.
 ---@param layer string|integer A layer
 ---@param look table {name, color, texture, scale, tint, roughness}
 function terrain.layer(layer, look) end

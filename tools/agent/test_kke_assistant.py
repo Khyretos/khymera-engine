@@ -353,6 +353,23 @@ class ShowTest(unittest.TestCase):
             self.assertEqual(kke_assistant.keep_pictures(r, d, "call1"), [r["picture"]])  # again, as the loop does for the model
 
 
+class DeleteTest(unittest.TestCase):
+    def test_delete_needs_a_yes_stays_in_the_project_and_can_be_undone(self):
+        with tempfile.TemporaryDirectory() as d:
+            f = pathlib.Path(d) / "scripts" / "old.lua"
+            f.parent.mkdir()
+            f.write_text("x = 1")
+            with self.assertRaises(kke_assistant.Fail):
+                kke_assistant.delete_file(kke_assistant.Guard(d, "ask", lambda q: False), d, {"path": str(f)})
+            with self.assertRaises(kke_assistant.Fail):
+                kke_assistant.delete_file(kke_assistant.Guard(d, "ask", lambda q: True), d, {"path": "/etc/hostname"})
+            self.assertTrue(f.is_file())
+            kke_assistant.delete_file(kke_assistant.Guard(d, "ask", lambda q: True), d, {"path": str(f)})
+            self.assertFalse(f.exists())
+            kke_assistant.undo_last(d)
+            self.assertEqual(f.read_text(), "x = 1")
+
+
 if __name__ == "__main__":
     unittest.main()
 
