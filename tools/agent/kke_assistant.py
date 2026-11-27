@@ -1160,9 +1160,15 @@ def ask_anthropic(model, key, messages, specs):
         body["fallbacks"] = "default"
         headers["anthropic-beta"] = "server-side-fallback-2026-07-01"
     body["cache_control"] = {"type": "ephemeral"}  # the unchanged start of each request is read from the cache
-    if str(body["model"]) in PROGRESS_MODELS and model.get("showProgress", True):
-        body["thinking"] = {"type": "adaptive", "display": "updates"}  # its notes between tool calls, shown in the chat
-        headers["anthropic-beta"] = ",".join(filter(None, [headers.get("anthropic-beta"), "thinking-display-updates-2026-08-18"]))
+    if str(body["model"]) in PROGRESS_MODELS:
+        # A kept chat is not always the one the model thought in (trimmed, another engine version's instructions, another
+        # model in between): thinking that no longer belongs is dropped by the server instead of refusing the request.
+        body["thinking"] = {"type": "adaptive", "block_binding": {"prefix_mismatch_behavior": "drop_block"}}
+        betas = ["thinking-binding-controls-2026-08-01"]
+        if model.get("showProgress", True):
+            body["thinking"]["display"] = "updates"  # its notes between tool calls, shown in the chat
+            betas.append("thinking-display-updates-2026-08-18")
+        headers["anthropic-beta"] = ",".join(filter(None, [headers.get("anthropic-beta"), *betas]))
     body["stream"] = True
     r = post(endpoint(model, "/messages"), body, key, float(model.get("timeout", 300)), headers=headers)
     note_usage(r)
