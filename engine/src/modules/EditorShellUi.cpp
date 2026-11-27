@@ -1849,9 +1849,16 @@ void EditorModule::menuBar() {
     Application& app = *m_app;
     // As high as the status bar (Kees 2026-11-27: "the top bar looks very tight"): a taller bar, its items centred in it.
     gui::pushStyleVar(gui::StyleVar::FramePadding, glm::vec2(gui::style().framePadding.x, std::round(gui::fontSize() * 0.65f)));
-    if (!gui::beginMainMenuBar()) {
+    gui::pushStyleVar(gui::StyleVar::WindowBorderSize, 0.0f);
+    const bool shown = gui::beginMainMenuBar();
+    gui::popStyleVar();
+    if (!shown) {
         gui::popStyleVar();
         return;
+    }
+    { // One edge, along the bottom, as thick as the status bar's top line (Kees 2026-11-27: "it only needs the bottom edge").
+        const glm::vec2 at = gui::windowPos(), end = at + glm::vec2(gui::windowWidth(), gui::windowHeight());
+        gui::windowDrawList().addRectFilled(glm::vec2(at.x, end.y - 2.0f), end, ui::colour(ui::Colour::Violet));
     }
     // The menus keep the bar's padding (their words sit in its middle); the logo and the buttons get the normal size,
     // moved down to the middle.
