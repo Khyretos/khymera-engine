@@ -954,7 +954,7 @@ void EditorModule::onInput(const InputEvent& e) {
         else setOpen(!m_open);
     }
     // A file dropped on the window while the editor is open: imported into the game (task 66, EditorImportUi.cpp).
-    if (m_open && e.type == EventType::FileDropped) queueImport(e.text, true, glm::vec2(e.x, e.y));
+    if (m_open && e.type == EventType::FileDropped && !assistantDrop(e.text, glm::vec2(e.x, e.y))) queueImport(e.text, true, glm::vec2(e.x, e.y));
 }
 
 std::string EditorModule::rowTitle(const Item& item, const Mood& mood) {

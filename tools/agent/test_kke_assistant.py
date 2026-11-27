@@ -1,5 +1,6 @@
 """tools/agent/kke_assistant.py: one turn with a model that asks for tools, the request budget, the project fence, speech."""
 import io
+import contextlib
 import json
 import pathlib
 import sys
@@ -330,6 +331,16 @@ class Assistant(unittest.TestCase):
         self.assertEqual(kke_assistant.pick_model(cfg, "")["provider"], "ollama")
         self.assertEqual(kke_assistant.endpoint(kke_assistant.pick_model(cfg, ""), "/chat/completions"),
                          "http://localhost:11434/v1/chat/completions")
+
+
+class Pills(unittest.TestCase):
+    def test_the_pills_list_every_capability(self):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            for t in kke_assistant.tool_status({"models": [{"provider": "anthropic"}]}):
+                kke_assistant.emit("capability", **t)
+        groups = [json.loads(line)["group"] for line in out.getvalue().splitlines()]
+        self.assertEqual(groups[:4], ["engine", "manual", "web", "skills"])
 
 
 if __name__ == "__main__":

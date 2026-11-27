@@ -417,6 +417,7 @@ public:
     // The AI assistant (task 227c, EditorAssistantUi.cpp, docs/ASSISTANT.md): a chat in the right side bar with your own
     // model, which makes the game with you through the engine's tools (tools/agent/kke_assistant.py, one run per turn).
     void showAssistant();
+    bool assistantDrop(const std::string& path, const glm::vec2& at); // a file let go over the Assistant panel: attached
     // Puts text in the chat's box (not sent) and shows the chat with the keyboard in the box: Ctrl+L in the Code view.
     void assistantDraft(const std::string& text);
     // Shows a manual page in the Manual tab by its docs path ("docs/LEVEL.md", "docs/manual/editor.md#2d"). False when the

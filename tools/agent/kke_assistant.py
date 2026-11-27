@@ -903,6 +903,65 @@ def transcribe(cfg, audio):
 ANTHROPIC_VERSION = "2026-10-21"
 
 
+TEXT_LIMIT = 100_000  # characters of one attached text file the model is sent
+IMAGE_TYPES = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp", ".gif": "image/gif"}
+VIDEO_TYPES = {".mp4", ".webm", ".mkv", ".mov", ".avi"}
+
+
+def keep_attachments(paths, project):
+    """The files the person attached, copied beside the chat (so they stay as they were). A video becomes up to six
+    pictures from it (needs ffmpeg). Answers (files to send, notes for the person)."""
+    into = chat_file(project).parent / "attachments" / time.strftime("%Y%m%d-%H%M%S")
+    kept, notes = [], []
+    for raw in paths:
+        p = pathlib.Path(os.path.expanduser(raw))
+        if not p.is_file():
+            notes.append(f"{p.name}: no such file")
+            continue
+        into.mkdir(parents=True, exist_ok=True)
+        if p.suffix.lower() in VIDEO_TYPES:
+            ffmpeg, probe = shutil.which("ffmpeg"), shutil.which("ffprobe")
+            if not ffmpeg or not probe:
+                notes.append(f"{p.name}: a video needs ffmpeg on this PC to be turned into pictures")
+                continue
+            r = subprocess.run([probe, "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(p)], capture_output=True, text=True)
+            length = float(r.stdout.strip() or 0) or 6.0
+            for i in range(6):
+                frame = into / f"{p.stem}-at-{length * (i + 0.5) / 6:.1f}s.png"
+                subprocess.run([ffmpeg, "-loglevel", "error", "-y", "-ss", f"{length * (i + 0.5) / 6:.2f}", "-i", str(p), "-frames:v", "1",
+                                "-vf", "scale='min(1280,iw)':-2", str(frame)], capture_output=True)
+                if frame.is_file():
+                    kept.append(str(frame))
+            continue
+        dst = into / p.name
+        shutil.copy2(p, dst)
+        kept.append(str(dst))
+    return kept, notes
+
+
+def attachment_blocks(paths):
+    """What each attached file is to Claude: a picture, a PDF document, or its text."""
+    out = []
+    for raw in paths:
+        p = pathlib.Path(raw)
+        try:
+            data = p.read_bytes()
+        except OSError:
+            out.append({"type": "text", "text": f"(the attached file {p.name} is gone)"})
+            continue
+        kind = p.suffix.lower()
+        if kind in IMAGE_TYPES and len(data) <= PICTURE_LIMIT:
+            out += [{"type": "text", "text": f"Attached picture {p.name}:"},
+                    {"type": "image", "source": {"type": "base64", "media_type": IMAGE_TYPES[kind], "data": base64.b64encode(data).decode()}}]
+        elif kind == ".pdf" and len(data) <= 20_000_000:
+            out.append({"type": "document", "title": p.name, "source": {"type": "base64", "media_type": "application/pdf", "data": base64.b64encode(data).decode()}})
+        elif b"\x00" not in data[:4000]:
+            out.append({"type": "text", "text": f"Attached file {p.name} (kept at {p}):\n" + data.decode("utf-8", errors="replace")[:TEXT_LIMIT]})
+        else:
+            out.append({"type": "text", "text": f"Attached file {p.name} ({len(data)} bytes, kept at {p}): not a kind you can look at directly."})
+    return out
+
+
 PICTURE_LIMIT = 3_700_000  # bytes of one PNG the model is sent (the API takes about 5 MB once encoded)
 
 
@@ -940,7 +999,9 @@ def to_anthropic(messages):
         if role == "system":
             system += (("\n\n" if system else "") + str(m.get("content") or ""))
         elif role == "user":
-            out.append({"role": "user", "content": str(m.get("content") or "")})
+            text = str(m.get("content") or "")
+            files = m.get("_attach") or []
+            out.append({"role": "user", "content": attachment_blocks(files) + [{"type": "text", "text": text}] if files else text})
         elif role == "assistant":
             if m.get("_anthropic"):  # Claude's own blocks, thinking included, sent back unchanged
                 out.append({"role": "assistant", "content": m["_anthropic"]})
@@ -1070,6 +1131,7 @@ def ask_anthropic(model, key, messages, specs):
                           "input_schema": s["function"]["parameters"]} for s in specs]
         if model.get("webSearch"):  # Anthropic searches the web itself; the answer cites what it read
             body["tools"].append({"type": "web_search_20260209", "name": "web_search", "max_uses": 5})
+            body["tools"].append({"type": "web_fetch_20260209", "name": "web_fetch", "max_uses": 5})  # reads a page the person names
     if system:
         body["system"] = system
     effort = str(model.get("effort") or "").lower()
@@ -1096,16 +1158,33 @@ def ask_anthropic(model, key, messages, specs):
         return {"role": "assistant", "content": "The model declined this request; try saying it another way."}
     text = "".join(b.get("text", "") for b in blocks if b.get("type") == "text")
     for b in blocks:  # what Anthropic ran for it, shown with the other steps
-        if b.get("type") == "server_tool_use" and b.get("name") == "web_search":
-            emit("tool", name="web_search", args=b.get("input") or {})
+        if b.get("type") == "server_tool_use" and b.get("name") in ("web_search", "web_fetch"):
+            emit("tool", name=b["name"], args=b.get("input") or {})
     calls = [{"id": b.get("id"), "type": "function", "function": {"name": b.get("name"), "arguments": json.dumps(b.get("input") or {})}}
              for b in blocks if b.get("type") == "tool_use"]
     return {"role": "assistant", "content": text, "tool_calls": calls, "_anthropic": blocks, "_usage": r.get("usage"),
             "_pause": r.get("stop_reason") == "pause_turn"}
 
 
+def with_files_as_text(model, m):
+    """An OpenAI-compatible message with its attached files: text files inline, pictures for a model with `vision: true`."""
+    files = m.get("_attach")
+    if not files:
+        return m
+    parts, pictures = [], []
+    for b in attachment_blocks(files):
+        if b["type"] == "text":
+            parts.append(b["text"])
+        elif b["type"] == "image" and model.get("vision"):
+            pictures.append({"type": "image_url", "image_url": {"url": f"data:{b['source']['media_type']};base64,{b['source']['data']}"}})
+        else:
+            parts.append("(an attached picture or PDF this model cannot read: pick a Claude model for it)")
+    text = "\n\n".join(parts + [str(m.get("content") or "")])
+    return {**m, "content": [{"type": "text", "text": text}] + pictures if pictures else text}
+
+
 def ask_openai(model, key, messages, specs):
-    clean = [{k: v for k, v in m.items() if not k.startswith("_")} for m in messages]  # pictures go to Claude only  # no other provider's raw blocks
+    clean = [{k: v for k, v in with_files_as_text(model, m).items() if not k.startswith("_")} for m in messages]  # tool pictures go to Claude only  # no other provider's raw blocks
     body = {"model": model.get("model") or model.get("name"), "messages": clean, "temperature": float(model.get("temperature", 0.2))}
     if specs:
         body["tools"] = specs
@@ -1162,13 +1241,14 @@ def mcp_specs(cfg):
 def tool_status(cfg, project=None, timeout=6):
     """What the assistant has to work with, for the panel's pills: the engine's own tools, the manual, the skills and each
     MCP server (asked now: connected with how many tools, or why not)."""
-    out = [{"id": "engine", "label": "Engine tools", "ok": True, "why": f"{len(TOOLS) - len(MANUAL_TOOLS)} tools: read and change the project, run it, work in the editor"},
-           {"id": "manual", "label": "Manual", "ok": True, "why": "searches the engine's manual and lessons"}]
+    own = len(TOOLS) - len(MANUAL_TOOLS)
+    out = [{"id": "engine", "label": "Engine tools", "group": "engine", "count": own, "ok": True, "why": f"{own} tools: read and change the project, run it, work in the editor"},
+           {"id": "manual", "label": "Manual", "group": "manual", "count": 0, "ok": True, "why": "searches the engine's manual and lessons"}]
     claude = any(m.get("provider") == "anthropic" for m in cfg.get("models") or [])
-    out.append({"id": "web", "label": "Web search", "ok": claude, "why": "Claude searches the web itself (billed by Anthropic per search); "
+    out.append({"id": "web", "label": "Web search", "group": "web", "count": 0, "ok": claude, "why": "Claude searches the web itself (billed by Anthropic per search); "
                 "not available to your own server's models" if claude else "needs a Claude model, or a search MCP server"})
     skills = sorted(list_skills(project))
-    out.append({"id": "skills", "label": f"Skills {len(skills)}", "ok": bool(skills), "why": ", ".join(skills) or "none found"})
+    out.append({"id": "skills", "label": "Skills", "group": "skills", "count": len(skills), "ok": bool(skills), "why": ", ".join(skills) or "none found"})
     for spec in mcp_specs(cfg):
         name = str(spec.get("name") or "MCP")
         srv = None
@@ -1176,16 +1256,16 @@ def tool_status(cfg, project=None, timeout=6):
             spec = {**spec, "timeout": timeout}
             srv = McpServer(spec) if spec.get("command") else McpHttpServer(spec)
             srv.start()
-            out.append({"id": name, "label": name, "ok": True, "why": f"MCP server: {len(srv.tools)} tools: " + ", ".join(t["name"] for t in srv.tools)[:300]})
+            out.append({"id": name, "label": name, "group": "mcp", "count": len(srv.tools), "ok": True, "why": f"MCP server: {len(srv.tools)} tools: " + ", ".join(t["name"] for t in srv.tools)[:300]})
         except Exception as e:  # noqa: BLE001  (one server's trouble is that pill's text)
-            out.append({"id": name, "label": name, "ok": False, "why": plain_error(e, "MCP server")})
+            out.append({"id": name, "label": name, "group": "mcp", "count": 0, "ok": False, "why": plain_error(e, "MCP server")})
         finally:
             if srv:
                 srv.stop()
     return out
 
 
-def turn(cfg, model, said, project, live_port, steps=None, answer=None, max_cost=None, off=()):
+def turn(cfg, model, said, project, live_port, steps=None, answer=None, max_cost=None, off=(), attach=()):
     steps = step_limit(cfg, model, steps)
     cap = float(max_cost if max_cost is not None else cfg.get("maxCostUSD") or 0)  # 0 = no cap
     spent = 0.0
@@ -1201,7 +1281,8 @@ def turn(cfg, model, said, project, live_port, steps=None, answer=None, max_cost
         try:
             s.start()
         except Fail as e:
-            emit("error", text=str(e))
+            if "key file" not in str(e):  # a server waiting for its key already shows so on its pill
+                emit("error", text=str(e))
             continue
         for t in s.tools:
             if t["name"] in TOOLS or t["name"] in owner:
@@ -1213,11 +1294,18 @@ def turn(cfg, model, said, project, live_port, steps=None, answer=None, max_cost
         os.environ["KKE_OPEN_PROJECT"] = str(pathlib.Path(project).resolve())  # the engine's tools know the open project by its folder name
     system = SYSTEM.format(project=project or "none open", name=pathlib.Path(project).name if project else "none") + (f"\nRules:\n{rules}" if rules else "")
     history = load_chat(project)
-    history.append({"role": "user", "content": said})
+    files, notes = keep_attachments(attach, project) if attach else ([], [])
+    for n in notes:
+        emit("error", text=n)
+    history.append({"role": "user", "content": said, **({"_attach": files} if files else {})})
     skills = {} if "skills" in off else list_skills(project)
     if skills:
         system += "\nSkills (read the one that fits with `skill` before the work):\n" + "\n".join(
             f"- {n}: {s['description']}" for n, s in sorted(skills.items()))
+    if live_port:
+        system += ("\nThe editor is open on this project: check your work there with `live` (shot, problems, log, lua), which is "
+                   "immediate and uses the real graphics card. A saved script is applied by itself. Use `run` only for a fresh start: it "
+                   "plays the game in software on a hidden screen and takes minutes.")
     specs = tool_specs(extra, live=bool(live_port)) + ([SKILL_SPEC] if skills else [])
     dropped = (MANUAL_TOOLS if "manual" in off else set()) | (set(TOOLS) - MANUAL_TOOLS if "engine" in off else set())
     specs = [s for s in specs if s["function"]["name"] not in dropped]
@@ -1340,6 +1428,7 @@ def main(argv=None):
     ap.add_argument("--live", type=int, default=0, help="the open editor's live link port, for the live tool")
     ap.add_argument("--steps", type=int, help="how many requests this turn may make; 0 = no limit (default: the config's maxSteps, else 24)")
     ap.add_argument("--max-cost", type=float, help="stop when this turn has cost this many dollars; 0 = no cap")
+    ap.add_argument("--attach", action="append", default=[], help="a file to show the model with this message (picture, PDF, text, video); repeat for more")
     ap.add_argument("--off", default="", help="what to leave out this turn, comma separated: engine, manual, skills, MCP server names")
     ap.add_argument("--tools", action="store_true", help="say what the assistant has to work with (one tool event each), MCP servers asked now")
     ap.add_argument("--models", action="store_true", help="list the config's models as JSON")
@@ -1403,7 +1492,7 @@ def main(argv=None):
             raise Fail("nothing was said")
         answer = (lambda q: True) if a.yes else file_answer(a.project) if a.ask_panel and a.project else terminal_answer if sys.stdin.isatty() else None
         turn(cfg, model, said.strip(), a.project, a.live, steps=a.steps, answer=answer, max_cost=a.max_cost,
-             off=[x.strip() for x in a.off.split(",") if x.strip()])
+             off=[x.strip() for x in a.off.split(",") if x.strip()], attach=a.attach)
     except Fail as e:
         emit("error", text=str(e))
         emit("done")
