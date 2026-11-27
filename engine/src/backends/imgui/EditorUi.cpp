@@ -223,6 +223,23 @@ ImFont* addIcons(const char* file, float px, const ImWchar* ranges) {
     return ImGui::GetIO().Fonts->AddFontFromFileTTF((std::string(kDir) + file).c_str(), px, &cfg);
 }
 
+// The arrow at a panel group's corner (ImGui's own menu only hid its tab bar, which looked like nothing happening:
+// Kees 2026-11-27): the group's panels to bring forward, then float or close the one in front.
+void panelMenu(ImGuiContext* ctx, ImGuiDockNode* node, ImGuiTabBar* tabBar) {
+    IM_UNUSED(ctx);
+    ImGuiTabItem* front = nullptr;
+    for (ImGuiTabItem& tab : tabBar->Tabs) {
+        if (tab.Window == nullptr) continue;
+        if (tab.ID == tabBar->SelectedTabId) front = &tab;
+        if (ImGui::Selectable(ImGui::TabBarGetTabName(tabBar, &tab), tab.ID == tabBar->SelectedTabId)) ImGui::TabBarQueueFocus(tabBar, &tab);
+    }
+    if (!front || !front->Window) return;
+    ImGui::Separator();
+    if (ImGui::MenuItem("Float this panel")) ImGui::DockContextQueueUndockWindow(ImGui::GetCurrentContext(), front->Window);
+    if (ImGui::MenuItem("Close this panel", nullptr, false, front->Window->HasCloseButton)) ImGui::TabBarCloseTab(tabBar, front);
+    IM_UNUSED(node);
+}
+
 // Writes the theme into ImGui's style, from a fresh style each time so a
 // change of theme while the editor runs leaves nothing of the last one.
 void applyTheme() {
@@ -423,6 +440,7 @@ void setup(float scale, bool linear) {
     g_linear = linear;
     g_scale = scale;
     g_fonts.fill(nullptr);
+    ImGui::GetCurrentContext()->DockNodeWindowMenuHandler = &panelMenu;
     const float px = std::round(17.0f * scale);
     // The text face first; Noto Sans merged after fills what it lacks
     // (ImGui keeps the first font's glyph for a code point).

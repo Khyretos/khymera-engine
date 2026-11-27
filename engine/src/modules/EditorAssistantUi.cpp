@@ -107,6 +107,7 @@ struct AssistantState {
     bool modelPicked = false;  // the remembered model (prefs) has been selected in the new list
     float cost = 0.0f;         // dollars the running (or last) task has cost
     int steps = 0;             // requests it has made
+    int context = 0, window = 0; // tokens the last request read, and the most the model can (0: not known)
     // The pills under the text box: what the assistant has to work with (kke_assistant.py --tools, on a worker).
     struct Capability {
         std::string id, label, why, kind;
@@ -116,8 +117,7 @@ struct AssistantState {
     std::vector<Capability> capabilities;
     std::vector<std::string> attachments; // files dropped on the panel, sent with the next message
     glm::vec2 panelMin{0.0f}, panelMax{0.0f};
-    float pillsHeight = 0.0f; // the pill rows as last drawn: kept free below the box
-    float askHeight = 0.0f;   // the same for a question waiting for an answer, above the box
+    float bottomHeight = 0.0f; // everything under the chat as last drawn (question, files, box, pills): kept free
     std::future<std::string> capabilityRun;
 };
 
@@ -283,6 +283,8 @@ void readEvents(AssistantState& s) {
             } else if (type == "cost") {
                 s.cost = j.value("usd", 0.0f);
                 s.steps = j.value("steps", 0);
+                s.context = j.value("context", 0);
+                s.window = j.value("window", 0);
             } else if (type == "reply") {
                 const std::string text = j.value("text", std::string());
                 if (!s.lines.empty() && s.lines.back().streaming && s.lines.back().kind == Line::Kind::Reply) { // the same words, whole
@@ -574,22 +576,29 @@ void EditorModule::assistantPanel() {
     }
     const bool running = s.process != nullptr;
     gui::beginDisabled(running);
-    ui::fieldLabel("Model");
-    // The model's server, beside its name: yellow while asked, green when it answered, red when it did not, white with no
-    // model to ask. The words are on hover. Never greyed while a task runs.
+    // One row (Kees 2026-11-27): the connection, the model, then the buttons.
+    gui::pushStyleVar(gui::StyleVar::ItemSpacing, glm::vec2(fs * 0.3f, gui::style().itemSpacing.y));
+    // The model's server: yellow while asked, green when it answered, red when it did not, white with no model to ask. A
+    // click tests every connection. Never greyed while a task runs.
     gui::endDisabled();
     {
         using L = AssistantState::Link;
         const bool none = s.models.empty(), ok = s.link == L::Connected, checking = s.link == L::Checking || s.link == L::Unknown;
         const std::string name = none ? std::string() : s.models[size_t(std::clamp(s.model, 0, int(s.models.size()) - 1))];
-        gui::alignTextToFramePadding();
-        gui::textColored(gui::toVec4(ui::colour(none ? ui::Colour::Mist : ok ? ui::Colour::Good : checking ? ui::Colour::Warn : ui::Colour::Bad)), "%s",
-                         ui::utf8(tb::PlugConnected).s);
-        const std::string said = none ? std::string("No model is set up yet.")
-                                 : ok ? "Connected to " + name + "."
-                                 : checking ? "Checking whether " + name + " answers..."
-                                            : "Not connected to " + name + ": the setup card below says what to do.";
-        ui::tip(said.c_str());
+        const std::string said = (none ? std::string("No model is set up yet.")
+                                  : ok ? "Connected to " + name + "."
+                                  : checking ? "Checking whether " + name + " answers..."
+                                             : "Not connected to " + name + ": the setup card below says what to do.") +
+                                 "\nClick to test each model, the speech server and each MCP server (docs/setup/assistant-frontier.md).";
+        ui::pushIconTint(ui::colour(none ? ui::Colour::Mist : ok ? ui::Colour::Good : checking ? ui::Colour::Warn : ui::Colour::Bad));
+        if (ui::iconButton(tb::PlugConnected, "testconnection", said.c_str()) && !s.testRun.valid()) {
+            std::vector<std::string> args = { "--test" };
+            if (!s.project.empty()) args.insert(args.end(), { "--project", s.project.string() });
+            s.lines.push_back({ Line::Kind::Reply, "Testing the connections...", {} });
+            s.scrollDown = true;
+            s.testRun = std::async(std::launch::async, [repo = s.repo, args] { return runIn(repo, args, 20000); });
+        }
+        ui::popIconTint();
         gui::sameLine();
     }
     gui::beginDisabled(running);
@@ -598,9 +607,8 @@ void EditorModule::assistantPanel() {
     gui::dock::Window self;
     const bool floating = !s.alone && gui::dock::window(gui::hash(kAssistant), self) && self.dockId == 0;
     if (!s.alone && !floating && self.dockId != 0) s.lastDock = self.dockId;
-    const float buttonsW = (s.alone ? 5.0f : floating ? 7.0f : 6.0f) * (gui::frameHeight() + gui::style().itemSpacing.x) + 1.0f;
-    const bool narrowRow = gui::contentRegionAvail().x - buttonsW < fs * 9.0f;
-    gui::setNextItemWidth(narrowRow ? -1.0f : -buttonsW);
+    const float buttonsW = (s.alone ? 4.0f : floating ? 6.0f : 5.0f) * (gui::frameHeight() + gui::style().itemSpacing.x) + 1.0f;
+    gui::setNextItemWidth(std::max(fs * 5.0f, gui::contentRegionAvail().x - buttonsW));
     if (gui::beginCombo("##Model", s.models.empty() ? "none" : s.models[size_t(std::clamp(s.model, 0, int(s.models.size()) - 1))].c_str())) {
         for (int i = 0; i < int(s.models.size()); ++i)
             if (gui::selectable(s.models[size_t(i)].c_str(), i == s.model)) {
@@ -613,12 +621,13 @@ void EditorModule::assistantPanel() {
     if (s.model != s.pingedModel && !s.pingRun.valid()) startPing(s); // another model: is its server up?
     ui::explain("Model", "Which of your config's models answers. Add models to the config (the gear button): Ollama on this PC, or any "
                          "OpenAI-compatible server with its address and key file.");
-    if (!narrowRow) gui::sameLine();
+    gui::sameLine();
     if (ui::iconButton(tb::Plus, "newchat", "New conversation: the old one is kept next to it (chat-<time>.json).")) {
         std::vector<std::string> args = { "--forget" };
         if (!s.project.empty()) args.insert(args.end(), { "--project", s.project.string() });
         runNow(s, args);
         s.lines.clear();
+        s.context = 0;
     }
     gui::sameLine();
     if (ui::iconButton(tb::ArrowBackUp, "undo", "Undo the assistant's last changes: every file its last turn changed goes back as it was, "
@@ -667,18 +676,6 @@ void EditorModule::assistantPanel() {
     gui::endDisabled();
     gui::sameLine();
     if (ui::iconButton(tb::Refresh, "reload", "Read the config again (after you change it).")) setUp(s, m_app);
-    gui::sameLine();
-    gui::beginDisabled(s.testRun.valid());
-    if (ui::iconButton(tb::PlugConnected, "testconnection",
-                       "Test connection: asks each model one short question, sends the speech server a second of silence and starts each MCP server, "
-                       "then says in plain words what works and what does not (docs/setup/assistant-frontier.md).")) {
-        std::vector<std::string> args = { "--test" };
-        if (!s.project.empty()) args.insert(args.end(), { "--project", s.project.string() });
-        s.lines.push_back({ Line::Kind::Reply, "Testing the connections...", {} });
-        s.scrollDown = true;
-        s.testRun = std::async(std::launch::async, [repo = s.repo, args] { return runIn(repo, args, 20000); });
-    }
-    gui::endDisabled();
     if (!s.alone) {
         gui::sameLine();
         if (ui::iconButton(tb::WindowMaximize, "popout",
@@ -692,6 +689,7 @@ void EditorModule::assistantPanel() {
                 dockAssistantBack(s.lastDock);
         }
     }
+    gui::popStyleVar();
     // Which model answers, and whether its server is there (rule R6: said in words, with a colour and an icon).
     pingDone(s);
     if (s.link == AssistantState::Link::Missing) {
@@ -732,11 +730,8 @@ void EditorModule::assistantPanel() {
                                            j.value("group", std::string()), j.value("count", 0), j.value("ok", false) });
         }
     }
-    // The conversation. Below it: the box, then the pills (as high as they were drawn, so they stay in view at any size).
-    const float pillsH = s.pillsHeight > 0.0f ? s.pillsHeight : gui::frameHeightWithSpacing() * 2.0f;
-    const float inputH = gui::textLineHeightWithSpacing() * 3.0f + gui::style().framePadding.y * 2.0f + gui::style().itemSpacing.y * 2.0f + pillsH +
-                         (s.attachments.empty() ? 0.0f : gui::frameHeightWithSpacing()) +
-                         (s.askId > 0 && running ? (s.askHeight > 0.0f ? s.askHeight : gui::frameHeightWithSpacing() * 4.0f) : 0.0f);
+    // The conversation. Below it: the box, then the pills, exactly as high as they were drawn, so no gap is left under them.
+    const float inputH = s.bottomHeight > 0.0f ? s.bottomHeight : gui::textLineHeightWithSpacing() * 3.0f + gui::frameHeightWithSpacing() * 2.0f;
     gui::beginChild("##chat", glm::vec2(0.0f, -inputH), gui::ChildFlags::Borders);
     if (s.lines.empty() && !running) {
         ui::emptyState(tb::Robot, "Make the game together",
@@ -903,8 +898,8 @@ void EditorModule::assistantPanel() {
         s.scrollDown = false;
     }
     gui::endChild();
+    const float bottomTop = gui::cursorScreenPos().y;
     // The assistant asks before a big change; nothing happens until you answer.
-    const float askTop = gui::cursorScreenPos().y;
     if (s.askId > 0 && running && s.askPicture) {
         ui::message(ui::Colour::Warn, s.askText.c_str());
         auto reply = [&](const std::string& words) {
@@ -930,7 +925,6 @@ void EditorModule::assistantPanel() {
         gui::sameLine();
         if (ui::button(tb::X, "Refuse", "It does not make this change and is told you said no.")) answer("no");
     }
-    s.askHeight = gui::cursorScreenPos().y - askTop;
     // Files dropped on the panel wait here for the next message; click one to take it off.
     for (size_t i = 0; i < s.attachments.size(); ++i) {
         if (i > 0) gui::sameLine();
@@ -1001,7 +995,6 @@ void EditorModule::assistantPanel() {
     gui::endGroup();
     // Pills: what is switched on for the next question. Click one to switch it off or on.
     {
-        const float pillsTop = gui::cursorScreenPos().y;
         std::vector<std::string> off;
         std::stringstream list(m_prefs.assistantOff);
         for (std::string part; std::getline(list, part, ',');)
@@ -1039,8 +1032,21 @@ void EditorModule::assistantPanel() {
                 keepPrefs();
             }
         }
-        s.pillsHeight = gui::cursorScreenPos().y - pillsTop;
+        // How much of the conversation the model reads now, at the end of the pills.
+        if (s.context > 0) {
+            const int share = s.window > 0 ? int(100.0 * double(s.context) / double(s.window)) : 0;
+            char text[48];
+            if (s.window > 0) std::snprintf(text, sizeof text, "%dk  %d%%", (s.context + 500) / 1000, share);
+            else std::snprintf(text, sizeof text, "%dk", (s.context + 500) / 1000);
+            gui::sameLine();
+            if (gui::cursorScreenPos().x + gui::calcTextSize(text).x + fs > right) gui::newLine();
+            gui::alignTextToFramePadding();
+            gui::textColored(gui::toVec4(ui::colour(share >= 60 ? ui::Colour::Warn : ui::Colour::Muted)), "%s", text);
+            ui::tip("The conversation the model read in its last request, in thousands of tokens (and the share of what it can read). "
+                    "Long chats cost more and answer slower: + starts a new one, and this one is kept.");
+        }
     }
+    s.bottomHeight = gui::cursorScreenPos().y - bottomTop;
     gui::end();
     // KKE_EDITOR_ASSISTANT_SAY=<words> (pictures, tests): said once, when the panel first shows.
     if (!s.envSaid) {

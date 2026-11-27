@@ -2103,7 +2103,7 @@ void EditorModule::menuBar() {
                 "commands only.",
                 "Ctrl+P");
     // Layout toggles on the right, as in VS Code's title bar.
-    const float w = side * 3.0f + gui::style().itemSpacing.x * 3.0f;
+    const float w = side * 6.0f + gui::style().itemSpacing.x * 6.0f + gui::fontSize();
     gui::setCursorPosX(std::max(gui::cursorPosX(), gui::windowWidth() - w));
     const Tint layoutTint(ui::Colour::Slate);
     ui::toggle(m_prefs.showSideBar ? tb::LayoutSidebar : tb::LayoutSidebarInactive, "##sidebar", &m_prefs.showSideBar, "Side bar", "Show or hide the side bar on the left (scene tree, files, search). Hiding it gives the scene view more room.", "Ctrl+B");
@@ -2113,6 +2113,11 @@ void EditorModule::menuBar() {
         togglePanelArea();
     }
     ui::toggle(m_showInspector ? tb::LayoutSidebarRight : tb::LayoutSidebarRightInactive, "##inspector", &m_showInspector, "Inspector", "Show or hide the inspector on the right, where the picked thing's settings are. Hiding it gives the scene view more room.", "Ctrl+Alt+B");
+    // The window's own buttons (Kees 2026-11-27): the desktop may draw none.
+    gui::dummy(glm::vec2(gui::fontSize(), 0.0f));
+    if (ui::iconButton(tb::Minus, "winmin", "Minimise the editor's window.")) app.window().minimize();
+    if (ui::iconButton(tb::Square, "winmax", "Maximise the window, or put it back.")) app.window().toggleMaximize();
+    if (ui::iconButton(tb::X, "winclose", "Close the editor (as the window's close button).")) app.window().postQuit();
     gui::endMainMenuBar();
 }
 
@@ -2122,7 +2127,8 @@ void EditorModule::activityBar() {
     gui::pushStyleVar(gui::StyleVar::WindowPadding, glm::vec2(0, 0));
     gui::pushStyleVar(gui::StyleVar::ItemSpacing, glm::vec2(0, 0));
     const int flags = gui::WindowFlags::NoScrollbar | gui::WindowFlags::NoSavedSettings | gui::WindowFlags::NoFocusOnAppearing;
-    if (gui::beginViewportSideBar("##ActivityBar", gui::Dir::Left, side, flags)) {
+    // A gap between the bar and the panels beside it (Kees 2026-11-27).
+    if (gui::beginViewportSideBar("##ActivityBar", gui::Dir::Left, side + std::round(gui::fontSize() * 0.5f), flags)) {
         // The Systems icon carries the problem count, red with errors, amber with only warnings.
         const log::ProblemCounts c = log::problemCounts();
         char badge[16] = {};
@@ -2216,13 +2222,15 @@ void EditorModule::statusBar() {
     gui::pushStyleVar(gui::StyleVar::ItemSpacing, glm::vec2(gui::fontSize() * 0.5f, 0.0f));
     gui::pushStyleVar(gui::StyleVar::FramePadding, glm::vec2(gui::fontSize() * 0.6f, 5.0f));
     const float pad = std::round(gui::fontSize() * 0.3f);
-    const float height = gui::fontSize() + 10.0f + pad * 2.0f + 2.0f;
+    const float gap = std::round(gui::fontSize() * 0.5f); // air between the bottom panels and the bar (Kees 2026-11-27)
+    const float height = gap + gui::fontSize() + 10.0f + pad * 2.0f + 2.0f;
     const int flags = gui::WindowFlags::NoScrollbar | gui::WindowFlags::NoSavedSettings | gui::WindowFlags::NoFocusOnAppearing;
     if (gui::beginViewportSideBar("##StatusBar", gui::Dir::Down, height, flags)) {
         const glm::vec2 wp = gui::windowPos();
-        gui::windowDrawList().addRectFilled(wp, glm::vec2(wp.x + gui::windowWidth(), wp.y + 2.0f),
+        gui::windowDrawList().addRectFilled(wp, glm::vec2(wp.x + gui::windowWidth(), wp.y + gap), ui::colour(ui::Colour::Night));
+        gui::windowDrawList().addRectFilled(glm::vec2(wp.x, wp.y + gap), glm::vec2(wp.x + gui::windowWidth(), wp.y + gap + 2.0f),
                                                   ui::colour(alarm ? ui::Colour::Bad : ui::Colour::Violet));
-        gui::setCursorPosY(2.0f + pad);
+        gui::setCursorPosY(gap + 2.0f + pad);
         // Left: problems as a red and a yellow badge (Kees 2026-11-24), strict, play state, the selection.
         const bool openProblems1 = ui::countButton(tb::CircleX, int(c.errors), ui::Colour::Bad, "Errors",
                                                    "Errors: something failed. Click to show them in Problems (Ctrl+Shift+M).");

@@ -1297,6 +1297,18 @@ def step_limit(cfg, model, asked=None):
 PRICES = {"claude-opus-5-5": (4.0, 20.0, 0.20), "claude-sonnet-5-5": (2.0, 10.0, 0.10)}  # $ per million: input, output, cache read
 
 
+def context_tokens(usage):
+    """How much conversation the model just read, in tokens (the panel shows it, so a long chat is seen in time)."""
+    if "prompt_tokens" in usage:
+        return int(usage.get("prompt_tokens") or 0)
+    return sum(int(usage.get(k) or 0) for k in ("input_tokens", "cache_read_input_tokens", "cache_creation_input_tokens"))
+
+
+def context_window(model):
+    """The most the model can read (config contextTokens, else what is known of it), 0 when unknown."""
+    return int(model.get("contextTokens") or (1_000_000 if str(model.get("model", "")) in PRICES else 0))
+
+
 def request_cost(model, usage):
     """What one Claude request cost in dollars, from its usage; 0 for a model with no price known (config: price: {input, output, cacheRead})."""
     p = model.get("price") or {}
@@ -1405,8 +1417,9 @@ def turn(cfg, model, said, project, live_port, steps=None, answer=None, max_cost
             messages = fit([{"role": "system", "content": system}] + history, budget - len(json.dumps(specs)))
             msg = (ask_anthropic if model.get("provider") == "anthropic" else ask_openai)(model, key, messages, specs)
             if msg.get("_usage"):
-                spent += request_cost(model, msg.pop("_usage"))
-                emit("cost", usd=round(spent, 4), steps=n_step + 1)
+                usage = msg.pop("_usage")
+                spent += request_cost(model, usage)
+                emit("cost", usd=round(spent, 4), steps=n_step + 1, context=context_tokens(usage), window=context_window(model))
             paused = bool(msg.pop("_pause", False))
             calls = msg.get("tool_calls") or []
             history.append({k: v for k, v in {"role": "assistant", "content": msg.get("content") or "", "tool_calls": calls or None,

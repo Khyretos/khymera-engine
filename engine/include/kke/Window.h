@@ -218,6 +218,9 @@ public:
     float textScale() const;
     // The window is minimised (nothing to draw).
     bool minimized() const;
+    // A title bar's buttons, for a window drawn without one (the editor on Hyprland).
+    void minimize();
+    void toggleMaximize();
     // The window has the keyboard.
     bool hasFocus() const;
     // The system's own handle for the window, for code that talks to the system beside the engine (the screen reader bridge):

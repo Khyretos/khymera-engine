@@ -173,7 +173,16 @@ Window::Window(const std::string& title, uint32_t width, uint32_t height) {
     // Nothing pins the size: open at the game's size scaled to the screen
     // (defaultWindowSize), not always at the size the game was written for.
     // A size saved in settings.json is applied afterwards and wins.
-    if (!m_pin.pinned()) {
+    // The editor opens at 1920 x 1080 (less on a smaller screen) whatever the game's own size (Kees 2026-11-27); a size
+    // saved in settings.json still wins.
+    const char* editor = std::getenv("KKE_EDITOR");
+    if (!m_pin.pinned() && editor && std::string(editor) == "1") {
+        SDL_Rect area{};
+        const SDL_DisplayID display = SDL_GetPrimaryDisplay();
+        const bool known = display && SDL_GetDisplayUsableBounds(display, &area);
+        width = static_cast<uint32_t>(known ? std::min(1920, area.w) : 1920);
+        height = static_cast<uint32_t>(known ? std::min(1080, area.h) : 1080);
+    } else if (!m_pin.pinned()) {
         SDL_Rect area{};
         const SDL_DisplayID display = SDL_GetPrimaryDisplay();
         if (display && SDL_GetDisplayUsableBounds(display, &area)) {
@@ -796,6 +805,16 @@ Window::Frame Window::frame() const {
 }
 
 bool Window::minimized() const { return m_window && (SDL_GetWindowFlags(m_window) & SDL_WINDOW_MINIMIZED) != 0; }
+
+void Window::minimize() {
+    if (m_window) SDL_MinimizeWindow(m_window);
+}
+
+void Window::toggleMaximize() {
+    if (!m_window) return;
+    if (SDL_GetWindowFlags(m_window) & SDL_WINDOW_MAXIMIZED) SDL_RestoreWindow(m_window);
+    else SDL_MaximizeWindow(m_window);
+}
 
 bool Window::textInputActive() const { return m_window && SDL_TextInputActive(m_window); }
 
