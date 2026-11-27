@@ -1821,9 +1821,10 @@ void kompasLogo(float size, int colours) {
                 break;
             }
         const char* base = runtimeBasePath();
-        if (const gui::TextureId id = gui::imageFile(std::string(base ? base : "") + "assets/branding/logo-" + std::to_string(pick) + ".png")) {
+        const bool inColour = colours > 0 || (colours < 0 && ui::iconTheme() == ui::IconTheme::Colourful);
+        if (const gui::TextureId id = gui::imageFile(std::string(base ? base : "") + (inColour ? "assets/branding/logo-" : "assets/branding/logo-mono-") + std::to_string(pick) + ".png")) {
             const glm::vec2 corner = glm::floor(at + glm::vec2((size - drawn) * 0.5f));
-            gui::windowDrawList().addImage(id, corner, corner + glm::vec2(drawn));
+            gui::windowDrawList().addImage(id, corner, corner + glm::vec2(drawn), glm::vec2(0.0f), glm::vec2(1.0f), inColour ? 0xFFFFFFFFu : gui::colorU32(gui::StyleColor::Text));
             return;
         }
     }
@@ -1846,8 +1847,19 @@ void kompasLogo(float size, int colours) {
 
 void EditorModule::menuBar() {
     Application& app = *m_app;
-    if (!gui::beginMainMenuBar()) return;
-    editor::kompasLogo(std::round(gui::frameHeight()), -1); // whole pixels: a size made for it is drawn 1:1
+    // As high as the status bar (Kees 2026-11-27: "the top bar looks very tight"): a taller bar, its items centred in it.
+    gui::pushStyleVar(gui::StyleVar::FramePadding, glm::vec2(gui::style().framePadding.x, std::round(gui::fontSize() * 0.65f)));
+    if (!gui::beginMainMenuBar()) {
+        gui::popStyleVar();
+        return;
+    }
+    // The menus keep the bar's padding (their words sit in its middle); the logo and the buttons get the normal size,
+    // moved down to the middle.
+    const float barTop = gui::cursorPosY(), logo = std::round(gui::windowHeight() * 0.72f);
+    gui::beginGroup(); // the group starts at the bar's top, so the menus after it stay level
+    gui::setCursorPosY(barTop + std::round((gui::windowHeight() - logo) * 0.5f));
+    editor::kompasLogo(logo, 0); // monochrome; whole pixels: a size made for it is drawn 1:1
+    gui::endGroup();
     ui::explain("Kreative Kompas editor", "The editor runs on top of the game: F2 shows and hides it, and the game keeps running underneath.");
     auto item = [this](const char* id) {
         const editor::Command* c = m_commands.find(id);
@@ -2063,6 +2075,8 @@ void EditorModule::menuBar() {
     // Undo, redo and save, then the command centre in the middle: a search
     // box that opens the palette, with play, pause and step beside it.
     gui::separator();
+    gui::popStyleVar();
+    ui::startLineAt(barTop + std::round((gui::windowHeight() - gui::frameHeight()) * 0.5f)); // the buttons in the bar's middle
     {
         const std::string undoWhat = "Undo " + m_undo.undoLabel(), redoWhat = "Redo " + m_undo.redoLabel();
         gui::beginDisabled(!m_undo.canUndo());
@@ -2084,14 +2098,21 @@ void EditorModule::menuBar() {
     }
     sceneBadge();
     const float fs = gui::fontSize();
-    const float boxW = std::min(fs * 26.0f, gui::windowWidth() * 0.32f);
+    const float boxW = std::min(fs * 28.0f, gui::windowWidth() * 0.32f);
     const float side = gui::frameHeight();
     const float startX = std::max(gui::cursorPosX() + fs, (gui::windowWidth() - boxW) * 0.5f - side * 3.5f);
     gui::setCursorPosX(startX);
     playControls();
     gui::dummy(glm::vec2(fs * 0.5f, 0.0f));
     // The command centre.
-    const std::string centre = std::string(ui::utf8(tb::Search).s) + "  Search " + gameName(app) + " and the editor   (Ctrl+P)";
+    std::string shownName = gameName(app);
+    auto boxText = [&](const std::string& n) { return std::string(ui::utf8(tb::Search).s) + "  Search " + n + "   (Ctrl+P)"; };
+    while (shownName.size() > 4 && gui::calcTextSize(boxText(shownName + "...").c_str()).x > boxW - fs * 1.5f) {
+        do shownName.pop_back();
+        while (!shownName.empty() && (static_cast<unsigned char>(shownName.back()) & 0xC0) == 0x80);
+        if (!shownName.empty() && static_cast<unsigned char>(shownName.back()) >= 0xC0) shownName.pop_back();
+    }
+    const std::string centre = boxText(shownName == gameName(app) ? shownName : shownName + "...");
     gui::pushStyleColor(gui::StyleColor::Button, ui::colour(ui::Colour::Panel));
     gui::pushStyleColor(gui::StyleColor::ButtonHovered, ui::colour(ui::Colour::Violet, 0.6f));
     gui::pushStyleVar(gui::StyleVar::FrameRounding, fs * 0.4f);
@@ -2128,7 +2149,9 @@ void EditorModule::activityBar() {
     gui::pushStyleVar(gui::StyleVar::ItemSpacing, glm::vec2(0, 0));
     const int flags = gui::WindowFlags::NoScrollbar | gui::WindowFlags::NoSavedSettings | gui::WindowFlags::NoFocusOnAppearing;
     // A gap between the bar and the panels beside it (Kees 2026-11-27).
-    if (gui::beginViewportSideBar("##ActivityBar", gui::Dir::Left, side + std::round(gui::fontSize() * 0.5f), flags)) {
+    if (gui::beginViewportSideBar("##ActivityBar", gui::Dir::Left, side + std::round(gui::fontSize() * 0.55f), flags)) {
+        const glm::vec2 barAt = gui::windowPos();
+        gui::windowDrawList().addRectFilled(barAt, glm::vec2(barAt.x + side, barAt.y + gui::windowHeight()), ui::colour(ui::Colour::Panel, 0.55f));
         // The Systems icon carries the problem count, red with errors, amber with only warnings.
         const log::ProblemCounts c = log::problemCounts();
         char badge[16] = {};

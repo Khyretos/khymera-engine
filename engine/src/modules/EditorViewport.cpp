@@ -563,6 +563,11 @@ void EditorModule::sceneToolbar() {
         if (ui::toggle(icon, id, &on, what, why, key)) setTool(t);
         gui::sameLine();
     };
+    // One spacing between every button and round every divider (Kees 2026-11-27: "make the spacing consistent").
+    gui::pushStyleVar(gui::StyleVar::ItemSpacing, glm::vec2(std::round(gui::fontSize() * 0.35f), gui::style().itemSpacing.y));
+    struct PopSpacing {
+        ~PopSpacing() { gui::popStyleVar(); }
+    } popSpacing;
     gui::beginDisabled(m_gameInput);
     ui::pushIconTint(ui::colour(ui::Colour::Lilac));
     toolButton(tb::ListDetails, "##select", Tool::Select, "Select", "Click in the scene view to pick what is there. No handles: nothing moves by accident.", "Q");
@@ -584,7 +589,7 @@ void EditorModule::sceneToolbar() {
                       double(m_prefs.snapMove), double(m_prefs.snapAngle), double(m_prefs.snapScale));
         if (ui::toggle(tb::Magnet, "##snap", &m_prefs.snap, "Snapping", why)) editor::savePrefs(m_prefs);
     }
-    gui::sameLine(0.0f, 0.0f);
+    gui::sameLine();
     if (ui::iconButton(tb::ChevronDown, "##snapSteps", "Snapping steps", "Sets how far one snap step moves (in metres), turns (in degrees) or scales (in percent) when you drag a handle, so a move lands on round numbers. Pick the step size in the list.")) gui::openPopup("##snapStepsPopup");
     if (gui::beginPopup("##snapStepsPopup")) {
         bool changed = false;

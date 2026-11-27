@@ -21,6 +21,7 @@
 #include "kke/RuntimeFolder.h"
 #include "kke/modules/ScriptModule.h"
 
+#include <glm/gtc/constants.hpp>
 #include <nlohmann/json.hpp>
 
 #include <algorithm>
@@ -108,6 +109,8 @@ struct AssistantState {
     float cost = 0.0f;         // dollars the running (or last) task has cost
     int steps = 0;             // requests it has made
     int context = 0, window = 0; // tokens the last request read, and the most the model can (0: not known)
+    double spentTokens = 0.0;    // every token this conversation has used, and what it cost (kept beside the chat)
+    float spentUsd = 0.0f;
     // The pills under the text box: what the assistant has to work with (kke_assistant.py --tools, on a worker).
     struct Capability {
         std::string id, label, why, kind;
@@ -168,6 +171,13 @@ std::string runNow(const AssistantState& s, std::vector<std::string> args) { ret
 
 void loadHistory(AssistantState& s) {
     s.lines.clear();
+    if (std::ifstream totals(s.project / ".kke" / "assistant" / "totals.json"); totals)
+        if (const nlohmann::json t = nlohmann::json::parse(totals, nullptr, false); t.is_object()) {
+            s.context = t.value("context", 0);
+            s.window = t.value("window", 0);
+            s.spentTokens = t.value("tokens", 0.0);
+            s.spentUsd = t.value("usd", 0.0f);
+        }
     std::ifstream in(s.project / ".kke" / "assistant" / "chat.json");
     if (!in) return;
     const nlohmann::json j = nlohmann::json::parse(in, nullptr, false);
@@ -285,6 +295,8 @@ void readEvents(AssistantState& s) {
                 s.steps = j.value("steps", 0);
                 s.context = j.value("context", 0);
                 s.window = j.value("window", 0);
+                s.spentTokens = j.value("spentTokens", s.spentTokens);
+                s.spentUsd = j.value("spentUsd", s.spentUsd);
             } else if (type == "reply") {
                 const std::string text = j.value("text", std::string());
                 if (!s.lines.empty() && s.lines.back().streaming && s.lines.back().kind == Line::Kind::Reply) { // the same words, whole
@@ -594,15 +606,17 @@ void EditorModule::assistantPanel() {
                                   : checking ? "Checking whether " + name + " answers..."
                                              : "Not connected to " + name + ": the setup card below says what to do.") +
                                  "\nClick to test each model, the speech server and each MCP server (docs/setup/assistant-frontier.md).";
-        ui::pushIconTint(ui::colour(none ? ui::Colour::Mist : ok ? ui::Colour::Good : checking ? ui::Colour::Warn : ui::Colour::Bad));
-        if (ui::iconButton(tb::PlugConnected, "testconnection", said.c_str()) && !s.testRun.valid()) {
+        // The state's colour in every icon theme: the monochrome theme draws other icons white (Kees 2026-11-27).
+        ui::forceIconColour(ui::colour(none || (s.link == L::Missing && s.linkWhy.empty()) ? ui::Colour::Mist : ok ? ui::Colour::Good : checking ? ui::Colour::Warn : ui::Colour::Bad));
+        const bool test = ui::iconButton(tb::PlugConnected, "testconnection", said.c_str());
+        ui::forceIconColour(0);
+        if (test && !s.testRun.valid()) {
             std::vector<std::string> args = { "--test" };
             if (!s.project.empty()) args.insert(args.end(), { "--project", s.project.string() });
             s.lines.push_back({ Line::Kind::Reply, "Testing the connections...", {} });
             s.scrollDown = true;
             s.testRun = std::async(std::launch::async, [repo = s.repo, args] { return runIn(repo, args, 20000); });
         }
-        ui::popIconTint();
         gui::sameLine();
     }
     gui::beginDisabled(running);
@@ -632,6 +646,8 @@ void EditorModule::assistantPanel() {
         runNow(s, args);
         s.lines.clear();
         s.context = 0;
+        s.spentTokens = 0.0;
+        s.spentUsd = 0.0f;
     }
     gui::sameLine();
     if (ui::iconButton(tb::ArrowBackUp, "undo", "Undo the assistant's last changes: every file its last turn changed goes back as it was, "
@@ -1036,18 +1052,30 @@ void EditorModule::assistantPanel() {
                 keepPrefs();
             }
         }
-        // How much of the conversation the model reads now, at the end of the pills.
-        if (s.context > 0) {
-            const int share = s.window > 0 ? int(100.0 * double(s.context) / double(s.window)) : 0;
-            char text[48];
-            if (s.window > 0) std::snprintf(text, sizeof text, "%dk  %d%%", (s.context + 500) / 1000, share);
-            else std::snprintf(text, sizeof text, "%dk", (s.context + 500) / 1000);
+        // How full the model's context is, at the end of the pills: a circle that fills; the numbers on hover.
+        if (s.context > 0 || s.spentTokens > 0) {
+            const float side = gui::frameHeight(), r = std::round(side * 0.34f), thick = std::max(3.0f, std::round(r * 0.35f));
             gui::sameLine();
-            if (gui::cursorScreenPos().x + gui::calcTextSize(text).x + fs > right) gui::newLine();
-            gui::alignTextToFramePadding();
-            gui::textColored(gui::toVec4(ui::colour(share >= 60 ? ui::Colour::Warn : ui::Colour::Muted)), "%s", text);
-            ui::tip("The conversation the model read in its last request, in thousands of tokens (and the share of what it can read). "
-                    "Long chats cost more and answer slower: + starts a new one, and this one is kept.");
+            if (gui::cursorScreenPos().x + side > right) gui::newLine();
+            const glm::vec2 at = gui::cursorScreenPos();
+            gui::dummy(glm::vec2(side, side));
+            const float share = s.window > 0 ? std::clamp(float(s.context) / float(s.window), 0.0f, 1.0f) : 0.0f;
+            const glm::vec2 c = at + glm::vec2(side * 0.5f);
+            gui::DrawList dl = gui::windowDrawList();
+            dl.addCircle(c, r, ui::colour(ui::Colour::Slate, 0.7f), 48, thick);
+            const uint32_t fill = ui::colour(share >= 0.8f ? ui::Colour::Bad : ui::Colour::Orange);
+            const int parts = int(std::ceil(share * 48.0f));
+            for (int p = 0; p < parts; ++p) {
+                const float a0 = -glm::half_pi<float>() + glm::two_pi<float>() * share * float(p) / float(parts);
+                const float a1 = -glm::half_pi<float>() + glm::two_pi<float>() * share * float(p + 1) / float(parts);
+                dl.addLine(c + glm::vec2(std::cos(a0), std::sin(a0)) * r, c + glm::vec2(std::cos(a1), std::sin(a1)) * r, fill, thick);
+            }
+            char text[320];
+            std::snprintf(text, sizeof text,
+                          "Context: %dk of %dk tokens (%d%%)\nSpent in this conversation: %.1fM tokens, $%.2f\n\nThe fuller the circle, the slower and dearer each "
+                          "request; + starts a new conversation and keeps this one.",
+                          (s.context + 500) / 1000, (s.window + 500) / 1000, int(share * 100.0f + 0.5f), double(s.spentTokens) / 1e6, double(s.spentUsd));
+            ui::tip(text);
         }
     }
     s.bottomHeight = gui::cursorScreenPos().y - bottomTop;

@@ -16,6 +16,7 @@
 #include <array>
 #include <cstdarg>
 #include <cstdio>
+#include <map>
 #include <vector>
 #include <cfloat>
 #include <cmath>
@@ -125,6 +126,7 @@ TextFace g_face = TextFace::Inter;
 float g_barIconPx = 16.0f;
 float g_zoom = 1.0f; // the text size setting: scales the fonts and every spacing (Settings > Text size)
 std::vector<uint32_t> g_iconTints; // pushIconTint's stack
+uint32_t g_forcedIcon = 0;         // forceIconColour: exactly this, in every icon theme
 
 IconTheme g_iconTheme = IconTheme::Monochrome;
 IconOverrides g_iconOverrides;
@@ -132,6 +134,7 @@ Density g_density = Density::Normal;
 
 // The icon colour now, faded like text inside BeginDisabled().
 uint32_t iconTint() {
+    if (g_forcedIcon) return ImGui::GetColorU32(ImGui::ColorConvertU32ToFloat4(g_forcedIcon));
     const uint32_t c = g_iconTints.empty() ? colour(Colour::Orange) : g_iconTints.back();
     return ImGui::GetColorU32(ImGui::ColorConvertU32ToFloat4(iconColour(c)));
 }
@@ -223,6 +226,8 @@ ImFont* addIcons(const char* file, float px, const ImWchar* ranges) {
     return ImGui::GetIO().Fonts->AddFontFromFileTTF((std::string(kDir) + file).c_str(), px, &cfg);
 }
 
+std::map<ImGuiID, float> g_minimised, g_restore; // panel groups shrunk to their titles: dock node -> the height before
+
 // The arrow at a panel group's corner (ImGui's own menu only hid its tab bar, which looked like nothing happening:
 // Kees 2026-11-27): the group's panels to bring forward, then float or close the one in front.
 void panelMenu(ImGuiContext* ctx, ImGuiDockNode* node, ImGuiTabBar* tabBar) {
@@ -235,9 +240,33 @@ void panelMenu(ImGuiContext* ctx, ImGuiDockNode* node, ImGuiTabBar* tabBar) {
     }
     if (!front || !front->Window) return;
     ImGui::Separator();
+    // Minimise: the group shrinks to its tab titles, its neighbour above or below taking the room; Restore gives it back.
+    const bool stacked = node->ParentNode && node->ParentNode->SplitAxis == ImGuiAxis_Y;
+    if (const auto at = g_minimised.find(node->ID); at != g_minimised.end()) {
+        if (ImGui::MenuItem("Restore")) {
+            g_restore[node->ID] = at->second;
+            g_minimised.erase(at);
+        }
+    } else if (ImGui::MenuItem("Minimise", nullptr, false, stacked)) {
+        g_minimised[node->ID] = node->Size.y;
+    }
     if (ImGui::MenuItem("Float this panel")) ImGui::DockContextQueueUndockWindow(ImGui::GetCurrentContext(), front->Window);
     if (ImGui::MenuItem("Close this panel", nullptr, false, front->Window->HasCloseButton)) ImGui::TabBarCloseTab(tabBar, front);
-    IM_UNUSED(node);
+}
+
+// Before the dock space lays itself out each frame: the minimised groups keep the height of their tab bar.
+void keepMinimised(ImGuiContext* ctx, ImGuiContextHook*) {
+    for (const auto& [id, height] : g_minimised)
+        if (ImGuiDockNode* n = ImGui::DockContextFindNodeByID(ctx, id)) {
+            n->Size.y = n->SizeRef.y = ImGui::GetFrameHeight() + ImGui::GetStyle().TabBarBorderSize; // the lock takes Size
+            n->WantLockSizeOnce = true;
+        }
+    for (const auto& [id, height] : g_restore)
+        if (ImGuiDockNode* n = ImGui::DockContextFindNodeByID(ctx, id)) {
+            n->Size.y = n->SizeRef.y = height;
+            n->WantLockSizeOnce = true;
+        }
+    g_restore.clear();
 }
 
 // Writes the theme into ImGui's style, from a fresh style each time so a
@@ -441,6 +470,10 @@ void setup(float scale, bool linear) {
     g_scale = scale;
     g_fonts.fill(nullptr);
     ImGui::GetCurrentContext()->DockNodeWindowMenuHandler = &panelMenu;
+    ImGuiContextHook hook;
+    hook.Type = ImGuiContextHookType_NewFramePost;
+    hook.Callback = &keepMinimised;
+    ImGui::AddContextHook(ImGui::GetCurrentContext(), &hook);
     const float px = std::round(17.0f * scale);
     // The text face first; Noto Sans merged after fills what it lacks
     // (ImGui keeps the first font's glyph for a code point).
@@ -557,6 +590,12 @@ std::string title(Icon ic, const char* name) {
 }
 
 void pushIconTint(uint32_t tint) { g_iconTints.push_back(tint); }
+void forceIconColour(uint32_t colour) { g_forcedIcon = colour; }
+// SetCursorPosY alone does nothing inside a menu bar: its items take the line's top (IsSameLine), so the line starts anew.
+void startLineAt(float y) {
+    ImGui::SetCursorPosY(y);
+    ImGui::GetCurrentWindow()->DC.IsSameLine = false;
+}
 void popIconTint() {
     IM_ASSERT(!g_iconTints.empty() && "popIconTint without pushIconTint");
     if (!g_iconTints.empty()) g_iconTints.pop_back();

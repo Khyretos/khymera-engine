@@ -1326,6 +1326,22 @@ def context_window(model):
     return int(model.get("contextTokens") or (1_000_000 if str(model.get("model", "")) in PRICES else 0))
 
 
+def add_totals(project, usage, usd, context, window):
+    """The conversation's running count (<project>/.kke/assistant/totals.json): tokens, dollars, and the context now."""
+    if not project:
+        return {}
+    f = chat_file(project).parent / "totals.json"
+    try:
+        t = json.loads(f.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        t = {}
+    out = int(usage.get("completion_tokens", usage.get("output_tokens", 0)) or 0)
+    t = {"tokens": int(t.get("tokens", 0)) + context + out, "usd": float(t.get("usd", 0.0)) + usd, "context": context, "window": window}
+    f.parent.mkdir(parents=True, exist_ok=True)
+    f.write_text(json.dumps(t), encoding="utf-8")
+    return t
+
+
 def request_cost(model, usage):
     """What one Claude request cost in dollars, from its usage; 0 for a model with no price known (config: price: {input, output, cacheRead})."""
     p = model.get("price") or {}
@@ -1435,8 +1451,11 @@ def turn(cfg, model, said, project, live_port, steps=None, answer=None, max_cost
             msg = (ask_anthropic if model.get("provider") == "anthropic" else ask_openai)(model, key, messages, specs)
             if msg.get("_usage"):
                 usage = msg.pop("_usage")
-                spent += request_cost(model, usage)
-                emit("cost", usd=round(spent, 4), steps=n_step + 1, context=context_tokens(usage), window=context_window(model))
+                one = request_cost(model, usage)
+                spent += one
+                total = add_totals(project, usage, one, context_tokens(usage), context_window(model))
+                emit("cost", usd=round(spent, 4), steps=n_step + 1, context=context_tokens(usage), window=context_window(model),
+                     spentTokens=total.get("tokens", 0), spentUsd=round(total.get("usd", 0.0), 4))
             paused = bool(msg.pop("_pause", False))
             calls = msg.get("tool_calls") or []
             history.append({k: v for k, v in {"role": "assistant", "content": msg.get("content") or "", "tool_calls": calls or None,
@@ -1572,6 +1591,7 @@ def main(argv=None):
             f = chat_file(a.project)
             if f.is_file():
                 f.rename(f.with_name(f"chat-{time.strftime('%Y%m%d-%H%M%S')}.json"))
+            f.with_name("totals.json").unlink(missing_ok=True)  # the new conversation counts from nothing
             emit("done")
             return 0
         if a.tools:

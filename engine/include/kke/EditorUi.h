@@ -154,6 +154,11 @@ std::string title(Icon icon, const char* name);
 void pushIconTint(uint32_t tint);
 // Goes back to the icon colour pushed before (orange when none).
 void popIconTint();
+// Draws icons in exactly `colour`, whatever the icon theme, until forceIconColour(0): for a colour that is the message
+// (the assistant's connection: green, yellow, red).
+void forceIconColour(uint32_t colour);
+// In a menu bar: the items after this sit on a line whose top is `y` (window coordinates).
+void startLineAt(float y);
 
 // The icon alone, inline, in its font and orange (or `tint`).
 void icon(Icon icon, uint32_t tint = 0);
