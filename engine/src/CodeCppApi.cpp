@@ -6351,6 +6351,7 @@ constexpr ApiEntry kEntries[] = {
     { "lastWait", "float lastWait() const { return m_lastWait; }", "s the last shot waited (a log, the tests)", "kke/GunAim.h" },
     { "late", "uint64_t late() const { return m_late; }", "arrived after their turn", "kke/voice/JitterBuffer.h" },
     { "lateFilesArrived", "unsigned lateFilesArrived()", "Files that arrive after the game started.", "kke/LateFiles.h" },
+    { "lateInit", "void lateInit(const std::string& source)", "", "kke/ScriptVM.h" },
     { "latest", "float latest(Channel c) const { return m_samples.empty() ? 0.0f : m_samples.back()[c]; }", "The newest sample of a channel (0 with none).", "kke/EditorLook.h" },
     { "latest", "float latest(size_t channel) const { return m_samples.empty() ? 0.0f : m_samples.back()[channel]; }", "The newest sample of a channel (0 with none).", "kke/EditorLook.h" },
     { "launch", "void launch(int h, int target, const glm::vec2& aim, float reach)", "Starts hand h toward `target` (or a throw at nothing) while the body hangs from the other hand, paying its stamina.", "kke/Climber.h" },
