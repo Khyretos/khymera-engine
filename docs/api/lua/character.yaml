@@ -25,6 +25,7 @@ functions:
     - {name: height, type: number, optional: true, default: "1.8", doc: "Feet to head in metres"}
     - {name: stepUp, type: number, optional: true, default: "0.35", doc: "The highest step it walks up, metres"}
     - {name: maxSlope, type: number, optional: true, default: "50", doc: "The steepest slope it walks up, degrees"}
+    - {name: solid, type: boolean, optional: true, default: "true", doc: "Players and other solid characters bump into it; false lets them walk through (a ghost)"}
   returns: [{name: id, type: integer, doc: "For the other character functions"}]
 - name: move
   tip: Sets how fast it walks (horizontal, m/s) until the next call; jump is optional.

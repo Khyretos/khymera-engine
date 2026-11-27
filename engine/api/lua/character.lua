@@ -37,7 +37,7 @@ function character.position(id) end
 function character.remove(id) end
 
 --- The feet start at pos; give it a moment to settle on the ground (a few frames) before reading grounded.
----@param opts {pos?: Vec, radius?: number, height?: number, stepUp?: number, maxSlope?: number} The character
+---@param opts {pos?: Vec, radius?: number, height?: number, stepUp?: number, maxSlope?: number, solid?: boolean} The character
 ---@return integer id For the other character functions
 function character.spawn(opts) end
 

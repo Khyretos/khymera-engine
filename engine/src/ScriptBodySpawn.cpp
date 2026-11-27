@@ -145,6 +145,11 @@ RigidWorld::CharacterDesc readCharacter(lua_State* L, int at) {
     d.height = std::max(ScriptVM::fieldNumber(L, at, "height", d.height), 2.0f * d.radius + 0.1f);
     d.stepUp = std::clamp(ScriptVM::fieldNumber(L, at, "stepUp", d.stepUp), 0.0f, 1.0f);
     d.maxSlopeDegrees = std::clamp(ScriptVM::fieldNumber(L, at, "maxSlope", d.maxSlopeDegrees), 1.0f, 89.0f);
+    // A character is a body others bump into (players, other characters that say so too) unless the script says not:
+    // an enemy you walk through is a bug, not a default (2026-11-27).
+    lua_getfield(L, at, "solid");
+    d.solidToCharacters = lua_isnoneornil(L, -1) || lua_toboolean(L, -1) != 0;
+    lua_pop(L, 1);
     lua_getfield(L, at, "pos");
     if (lua_istable(L, -1)) d.position = ScriptVM::toVec3(L, -1);
     lua_pop(L, 1);

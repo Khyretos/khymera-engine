@@ -9332,7 +9332,7 @@ constexpr ApiEntry kEntries[] = {
     { "Readback", "kke::rhi::Memory::Readback", "One of kke::rhi::Memory: Where a buffer lives: Upload is CPU-written memory the GPU reads (data that changes every frame); Device is GPU memory, filled once whe", "kke/rhi/Device.h" },
     { "Readback", "struct kke::Readback", "", "kke/modules/ThumbnailModule.h" },
     { "readBits", "uint32_t readBits(int count)", "Reads `count` bits as a number.", "kke/net/BitStream.h" },
-    { "readCharacter", "RigidWorld::CharacterDesc readCharacter(lua_State* L, int at)", "character.spawn{pos, radius, height, stepUp, maxSlope} and character.move(id, velocity, jump): one reading for the game's scripts and the dedicated server's ...", "kke/ScriptBodySpawn.h" },
+    { "readCharacter", "RigidWorld::CharacterDesc readCharacter(lua_State* L, int at)", "character.spawn{pos, radius, height, stepUp, maxSlope, solid} and character.move(id, velocity, jump): one reading for the game's scripts and the dedicated server's ...", "kke/ScriptBodySpawn.h" },
     { "readCharacterInput", "RigidWorld::CharacterInput readCharacterInput(lua_State* L, int at)", "The speed to walk at (y ignored) and whether to jump.", "kke/ScriptBodySpawn.h" },
     { "readDevices", "void readDevices(float dt)", "Lists the connected pads and keyboards/mice; controllers that came or went join or leave.", "kke/modules/LobbyModule.h" },
     { "readFile", "[[nodiscard]] bool readFile(const std::string& path, std::string& text, bool* exists = nullptr)", "true and `text` when the file is there and readable; false otherwise (`exists` says which: a missing file is usually fine, an unreadable one isn't).", "kke/server/ServerFiles.h" },
