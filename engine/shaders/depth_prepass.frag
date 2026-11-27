@@ -59,7 +59,7 @@ void main() {
         int samples = clamp(kSamples, 1, 16);
         keepTop = samples == 1 ? fade : 2.0;
         if (samples > 1 && fade < 1.0) {
-            int covered = min(samples, int(floor(fade * float(samples) + lodDither)));
+            int covered = fade <= 0.0 ? 0 : clamp(int(floor(fade * float(samples) + 0.5)), 1, samples - 1);
             if (covered <= 0) discard;
             uint fullMask = (1u << uint(samples)) - 1u;
             uint mask = (1u << uint(covered)) - 1u;

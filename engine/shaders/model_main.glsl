@@ -107,7 +107,7 @@ void main() {
     bool seeThrough = fragKeep.y < 3.0;
     vec2 keep = seeThrough ? fragKeep : vec2(fragKeep.x, fragKeep.y - 4.0);
     // A see-through copy (ModelModule::setOpacity) comes as keep.y = 8 + opacity. With MSAA it covers that share of each
-    // pixel's samples, the remainder dithered below a sample, so it blends smoothly; else it takes whole pixels (Kees
+    // pixel's samples (steps of one sample), so it shows no pattern; without MSAA it takes whole pixels (Kees
     // 2026-11-27: "I can visibly see squares").
     float fade = fragKeep.y > 7.0 ? fragKeep.y - 8.0 : 1.0;
     if (fade < 1.0) keep = vec2(0.0, 2.0);
@@ -163,7 +163,8 @@ void main() {
         if (samples == 1) {
             keep = vec2(0.0, fade);
         } else {
-            int covered = min(samples, int(floor(fade * float(samples) + lodDitherThreshold(ivec2(gl_FragCoord.xy)))));
+            // The same share in every pixel, so there is no pattern at all; the share moves in steps of one sample.
+            int covered = fade <= 0.0 ? 0 : clamp(int(floor(fade * float(samples) + 0.5)), 1, samples - 1);
             if (covered <= 0) discard;
             uint fullMask = (1u << uint(samples)) - 1u;
             uint mask = (1u << uint(covered)) - 1u;
