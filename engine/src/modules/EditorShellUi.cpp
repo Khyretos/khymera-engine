@@ -235,8 +235,12 @@ bool activityButton(ui::Icon icon, const char* id, bool active, ui::Colour hue, 
     const bool hovered = gui::isItemHovered();
     gui::DrawList dl = gui::windowDrawList();
     if (active) {
-        dl.addRectFilled(at, glm::vec2(at.x + side, at.y + side), ui::colour(ui::Colour::Panel));
-        dl.addRectFilled(at, glm::vec2(at.x + std::round(side * 0.06f), at.y + side), ui::colour(hue));
+        // Inside the bar's rounded edge, never over it: a soft orange square and an orange mark down its left (Kees
+        // 2026-11-27: "orange highlighting on the left side", "inside of the limits of the bar").
+        const float inset = std::round(side * 0.1f), mark = std::max(3.0f, std::round(side * 0.07f));
+        const glm::vec2 lo(at.x + inset, at.y + inset), hi(at.x + side - inset, at.y + side - inset);
+        dl.addRectFilled(lo, hi, ui::colour(ui::Colour::Orange, 0.20f), std::round(side * 0.12f));
+        dl.addRectFilled(glm::vec2(at.x + 2.0f, lo.y), glm::vec2(at.x + 2.0f + mark, hi.y), ui::colour(ui::Colour::Orange), mark * 0.5f);
     } else if (hovered) {
         // Under the mouse: a soft square behind the icon and a hand pointer, so it reads as a button (b43 crawl: only the
         // icon's grey got a little lighter).
