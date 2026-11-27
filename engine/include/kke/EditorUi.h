@@ -160,6 +160,8 @@ void forceIconColour(uint32_t colour);
 // A bar of bare icons: buttons with no box or edge, a faint orange one under the pointer, until popFlatButtons().
 void pushFlatButtons();
 void popFlatButtons();
+// The pointer is on the current window (a bar) but on none of its buttons, fields or menus.
+bool pointerOnEmptyBar();
 // In a menu bar: the items after this sit on a line whose top is `y` (window coordinates).
 void startLineAt(float y);
 

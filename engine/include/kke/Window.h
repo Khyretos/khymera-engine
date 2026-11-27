@@ -221,6 +221,9 @@ public:
     // A title bar's buttons, for a window drawn without one (the editor on Hyprland).
     void minimize();
     void toggleMaximize();
+    // A press in the top `height` window points moves the window (a title bar drawn by the program); 0: none. Set it
+    // each frame the pointer is on an empty part of that bar, as the system asks when the button goes down.
+    void setTitleBarDrag(int height) { m_titleDrag = height; }
     // The window has the keyboard.
     bool hasFocus() const;
     // The system's own handle for the window, for code that talks to the system beside the engine (the screen reader bridge):
@@ -299,6 +302,7 @@ private:
     void loadVulkanLibrary();
     [[nodiscard]] bool open(GpuBackend backend);
 
+    int m_titleDrag = 0; // setTitleBarDrag
     SDL_Window* m_window = nullptr;
     struct AppliedMode {
         bool set = false, fullscreen = false, exclusive = false;

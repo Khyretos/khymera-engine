@@ -164,6 +164,7 @@ void EditorModule::throttleWhenIdle() {
 void EditorModule::frameStart(const UpdateContext& ctx) {
     trackNotes();
     throttleWhenIdle();
+    if (m_app && !m_open) m_app->window().setTitleBarDrag(0); // the game's own top: no dragging there
     // Edit mode never keeps the mouse: a game that grabbed it (a click before the view was there, a menu closing, a
     // script) gives it back, and has it again with Game input or the editor closed (Kees 2026-11-27: "my mouse is lost").
     if (m_app) {

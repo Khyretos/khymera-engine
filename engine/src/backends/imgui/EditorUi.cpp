@@ -599,6 +599,7 @@ void pushFlatButtons() {
     ImGui::PushStyleVar(ImGuiStyleVar_FrameBorderSize, 0.0f);
     g_flatButtons = true;
 }
+bool pointerOnEmptyBar() { return ImGui::IsWindowHovered() && !ImGui::IsAnyItemHovered() && !ImGui::IsAnyItemActive(); }
 void popFlatButtons() {
     g_flatButtons = false;
     ImGui::PopStyleVar();

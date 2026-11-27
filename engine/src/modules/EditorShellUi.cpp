@@ -2150,6 +2150,8 @@ void EditorModule::menuBar() {
     if (ui::iconButton(tb::Square, "winmax", "Maximise the window, or put it back.")) app.window().toggleMaximize();
     if (ui::iconButton(tb::X, "winclose", "Close the editor (as the window's close button).")) app.window().postQuit();
     ui::popFlatButtons();
+    // Dragging an empty part of the bar moves the window (Kees 2026-11-27: "the top bar is not draggable").
+    app.window().setTitleBarDrag(ui::pointerOnEmptyBar() ? int(gui::windowHeight()) : 0);
     gui::endMainMenuBar();
 }
 

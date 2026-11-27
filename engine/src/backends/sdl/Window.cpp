@@ -223,6 +223,13 @@ bool Window::openNextBackend() {
     return false;
 }
 
+namespace {
+SDL_HitTestResult SDLCALL titleBarHit(SDL_Window*, const SDL_Point* at, void* height) {
+    const int top = *static_cast<const int*>(height);
+    return top > 0 && at && at->y >= 0 && at->y < top ? SDL_HITTEST_DRAGGABLE : SDL_HITTEST_NORMAL;
+}
+} // namespace
+
 bool Window::open(GpuBackend backend) {
     if (m_window) {
         SDL_DestroyWindow(m_window);
@@ -250,6 +257,9 @@ bool Window::open(GpuBackend backend) {
         return false;
     }
     m_backend = backend;
+    // The editor's top bar moves the window (setTitleBarDrag). Wayland starts a compositor move, so a floating window follows.
+    if (!SDL_SetWindowHitTest(m_window, titleBarHit, &m_titleDrag))
+        log::get("Window")->info("no window dragging from the title bar here ({})", SDL_GetError());
     setIconFromPng(kEngineIconPng, kEngineIconPngSize);
     return true;
 }
