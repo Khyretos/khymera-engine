@@ -92,6 +92,9 @@ struct AssistantState {
     int askId = 0;       // the assistant waits for a yes or no (a whole file replaced, a new game)
     std::string askText;
     bool askPicture = false; // the question is about the picture above: Yes / No with a few words
+    bool askRestart = false; // the question is whether the editor may restart: Restart now / Not now
+    bool restartAfter = false; // "Restart now": once this turn has ended
+    bool restartNow = false;   // it has: the editor restarts this frame
     char why[512] = {};
     std::string enlarged;    // the picture shown big (a click on it)
     std::future<std::string> setupRun; // setUp's model list, read on a worker: the editor never waits for Python
@@ -132,7 +135,7 @@ std::string stepWords(const std::string& tool) {
         { "docs", "Looking up the manual" }, { "lessons", "Looking up lessons" }, { "files", "Listing files" }, { "project", "Looking at the project" },
         { "projects", "Listing projects" }, { "run", "Running the game" }, { "shot", "Taking a picture" }, { "live", "Working in the editor" },
         { "assets", "Searching the asset packs" }, { "import_asset", "Importing assets" }, { "skill", "Reading a skill" },
-        { "show", "Showing you a picture" }, { "delete_file", "Deleting a file" }, { "web_search", "Searching the web" }, { "web_fetch", "Reading a web page" } };
+        { "show", "Showing you a picture" }, { "restart_editor", "Asking to restart the editor" }, { "delete_file", "Deleting a file" }, { "web_search", "Searching the web" }, { "web_fetch", "Reading a web page" } };
     for (const auto& [name, words] : kWords)
         if (tool == name) return words;
     return tool;
@@ -313,9 +316,11 @@ void readEvents(AssistantState& s) {
                 const char* meant = s.askPicture ? " minutes. It was not taken as a no; answer in your next message: " : " minutes, so it counted as no: ";
                 s.lines.push_back({ Line::Kind::Error, "No answer in " + std::to_string(j.value("minutes", 10)) + meant + s.askText, {} });
             }
-            else if (type == "ask" || type == "picture") {
+            else if (type == "ask" || type == "picture" || type == "restart") {
                 s.askId = j.value("id", 0);
                 s.askText = j.value("text", std::string());
+                s.askRestart = type == "restart";
+                if (s.askRestart) s.askText = "Restart the editor now? " + s.askText;
                 s.askPicture = type == "picture";
                 if (s.askPicture) {
                     s.why[0] = '\0';
@@ -340,6 +345,9 @@ void readEvents(AssistantState& s) {
     int code = 0;
     if (s.process->finished(&code)) {
         s.process.reset();
+        s.restartNow = s.restartAfter && code == 0; // the chat is saved: the helper has ended
+        if (s.restartAfter && code != 0) s.lines.push_back({ Line::Kind::Error, "The editor was not restarted: the task ended with an error.", {} });
+        s.restartAfter = false;
         s.askId = 0;
         s.pending.clear();
         log::get("Editor")->info("assistant turn finished ({})", code);
@@ -382,6 +390,7 @@ void EditorModule::assistantStart(const std::string& said, const std::string& au
         attached += (attached.empty() ? "" : ", ") + fs::path(file).filename().string();
     }
     if (!s.project.empty()) args.insert(args.end(), { "--project", s.project.string(), "--ask-panel" });
+    if (!s.alone) args.emplace_back("--can-restart"); // the popped-out chat is another program: it can't restart the editor
     if (s.model >= 0 && s.model < int(s.models.size())) args.insert(args.end(), { "--model", s.models[size_t(s.model)] });
     args.insert(args.end(), { "--steps", std::to_string(m_prefs.assistantSteps) });
     if (m_prefs.assistantSpendCap > 0) args.insert(args.end(), { "--max-cost", std::to_string(m_prefs.assistantSpendCap) });
@@ -462,6 +471,40 @@ bool EditorModule::assistantDrop(const std::string& path, const glm::vec2& at) {
     return true;
 }
 
+std::string EditorModule::unsavedWork() const {
+    const std::pair<bool, const char*> kinds[] = { { graphUnsaved(), "node graph" },       { uiPagesUnsaved(), "UI page" },
+                                                   { clipEditsDirty(), "animation clip" }, { m_moodEdited, "mood" },
+                                                   { clothEditsDirty(), "cloth" },         { hairEditsDirty(), "hair" },
+                                                   { zonesDirty(), "zone" },               { wiresDirty(), "wire" },
+                                                   { levelDirty(), "level" },              { thingsDirty(), "things" },
+                                                   { m_interactDirty, "interaction" } };
+    std::string out;
+    for (const auto& [dirty, name] : kinds)
+        if (dirty) out += (out.empty() ? "" : ", ") + std::string(name);
+    return out;
+}
+
+bool EditorModule::restartEditor(const std::filesystem::path& project, std::string* why) {
+    if (!m_app) return false;
+    // What can be saved is saved (the scene's edits and the code tabs); anything else left unsaved keeps the window open.
+    if (m_undo.dirty() && !save(why)) return false;
+    if (!saveAllCode(why)) return false;
+    if (const std::string left = unsavedWork(); !left.empty()) {
+        if (why) *why = "save your " + left + " first, then ask again.";
+        return false;
+    }
+    auto* live = m_app->getModule<LiveLinkModule>();
+    const uint16_t port = live ? live->port() : 0;
+    if (live) live->releasePort();
+    if (!projects::reopen(project, port, why)) {
+        if (live) live->takePortBack();
+        return false;
+    }
+    log::get("Editor")->info("assistant: restarting the editor on {}", project.string());
+    m_app->window().postQuit();
+    return true;
+}
+
 bool EditorModule::assistantWorking() const { return state().process != nullptr && state().askId == 0; }
 
 void EditorModule::assistantDraft(const std::string& text) {
@@ -508,6 +551,11 @@ void EditorModule::dockAssistantBack(unsigned lastDock) {
 void EditorModule::assistantPanel() {
     AssistantState& s = state();
     readEvents(s); // a turn keeps going with the panel closed
+    if (s.restartNow) {
+        s.restartNow = false;
+        std::string why;
+        if (!restartEditor(s.project, &why)) s.lines.push_back({ Line::Kind::Error, "The editor was not restarted: " + why, {} });
+    }
     if (!m_prefs.showAssistant) return;
     // G88: docked under the inspector, it hides with it (Ctrl+Alt+B gives the column to the main view) and is back,
     // with the conversation, when the inspector shows again. Floating, it stays.
@@ -936,6 +984,19 @@ void EditorModule::assistantPanel() {
         if (ui::button(tb::Check, "Yes", "This is what you meant: it goes on from here.")) reply("yes");
         gui::sameLine();
         if (ui::button(tb::X, "No", "Not what you meant: it is told, with the words in the box above.") || (sent && s.why[0])) reply("no " + std::string(s.why));
+    } else if (s.askId > 0 && running && s.askRestart) {
+        ui::message(ui::Colour::Warn, s.askText.c_str());
+        auto answer = [&](bool yes) {
+            kke::isolation::ofstream(s.project / ".kke" / "assistant" / ("answer-" + std::to_string(s.askId))) << (yes ? "yes" : "no");
+            s.lines.push_back({ Line::Kind::You, yes ? std::string("Restart now.") : std::string("Not now."), {} });
+            s.restartAfter = yes;
+            s.askId = 0;
+            s.scrollDown = true;
+        };
+        if (ui::button(tb::Refresh, "Restart now", "The editor saves, closes and opens this project again once the assistant has finished its answer. The conversation is kept."))
+            answer(true);
+        gui::sameLine();
+        if (ui::button(tb::X, "Not now", "Keep the editor open; it is told, and says what waits for the next start.")) answer(false);
     } else if (s.askId > 0 && running) {
         ui::message(ui::Colour::Warn, s.askText.c_str());
         auto answer = [&](const char* word) {

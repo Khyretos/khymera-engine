@@ -1056,6 +1056,19 @@ bool EditorModule::saveCode(std::string* message) {
     return true;
 }
 
+bool EditorModule::saveAllCode(std::string* message) {
+    if (!m_code) return true;
+    const int front = m_code->current;
+    bool ok = true;
+    for (int i = 0; ok && i < int(m_code->files.size()); ++i)
+        if (m_code->files[size_t(i)].dirty()) {
+            m_code->current = i;
+            ok = saveCode(message);
+        }
+    m_code->current = front;
+    return ok;
+}
+
 bool EditorModule::codeDirty() const {
     if (!m_code) return false;
     for (const CodeFile& f : m_code->files)

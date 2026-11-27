@@ -394,6 +394,8 @@ void EditorModule::uiToolbar() {
 
 // ---------------------------------------------------------------- save
 
+bool EditorModule::uiPagesUnsaved() const { return m_uiTab && !m_uiTab->pending.empty(); }
+
 bool EditorModule::saveUi(std::string* message) {
     if (askOwnCopyFirst(message)) return false;
     if (!m_uiTab || m_uiTab->pending.empty()) {

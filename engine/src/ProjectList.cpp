@@ -491,16 +491,56 @@ bool open(const Project& project, std::string* error) {
     return true;
 }
 
-bool openLauncher(std::string* error) {
+namespace {
+// This program's own file ("" when it can't be found). One replaced while it runs (a rebuild) is the new file.
+std::filesystem::path selfProgram() {
     std::filesystem::path self;
-    std::error_code ec;
 #ifdef _WIN32
     wchar_t buf[4096];
     const unsigned long n = GetModuleFileNameW(nullptr, buf, 4096);
     if (n > 0 && n < 4096) self = std::filesystem::path(std::wstring(buf, n));
 #else
-    self = std::filesystem::read_symlink("/proc/self/exe", ec);
+    std::error_code ec;
+    std::string path = std::filesystem::read_symlink("/proc/self/exe", ec).string();
+    if (constexpr std::string_view gone = " (deleted)"; path.ends_with(gone)) path.erase(path.size() - gone.size());
+    self = path;
 #endif
+    return self;
+}
+} // namespace
+
+bool reopen(const std::filesystem::path& projectDir, uint16_t livePort, std::string* error) {
+    const std::filesystem::path self = selfProgram();
+    std::error_code ec;
+    if (self.empty() || !std::filesystem::is_regular_file(self, ec)) {
+        if (error) *error = "this program's file was not found";
+        return false;
+    }
+    platform::ProcessSpec spec;
+    spec.args = { self.string() };
+    spec.workingFolder = self.parent_path().string();
+    spec.detached = true;
+    spec.setEnvironment = { { "KKE_EDITOR", "1" } };
+    if (livePort) spec.setEnvironment.emplace_back("KKE_LIVE", std::to_string(livePort));
+    if (!projectDir.empty()) {
+        spec.setEnvironment.emplace_back("KKE_PROJECT_DIR", projectDir.string());
+        const std::filesystem::path logs = projectDir / "logs";
+        std::filesystem::create_directories(logs, ec); // R7 allowed: the logs folder of the open project
+        if (!ec) spec.outputFile = (logs / "editor-run.log").string();
+    }
+    spec.unsetEnvironment = { "KKE_EDITOR_PAGE", "KKE_OPEN" };
+    spec.unsetEnvironment.insert(spec.unsetEnvironment.end(), std::begin(kRunOnlyEnvironment), std::end(kRunOnlyEnvironment));
+    std::string why;
+    if (!platform::Process::start(spec, &why)) {
+        if (error) *error = "can't start " + spec.args[0] + ": " + why;
+        return false;
+    }
+    return true;
+}
+
+bool openLauncher(std::string* error) {
+    std::filesystem::path self = selfProgram();
+    std::error_code ec;
     if (self.empty()) {
         if (error) *error = "this program's file was not found";
         return false;

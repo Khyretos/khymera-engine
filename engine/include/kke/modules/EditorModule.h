@@ -446,6 +446,12 @@ public:
     static bool assistantAlone(); // this program is the popped-out chat (KKE_EDITOR_PAGE=assistant): no menus or bars
     // Pop out: starts the chat in a window of its own (KKE_EDITOR_PAGE=assistant).
     void popOutAssistant();
+    // Saves, starts this program again on `project` and closes this window (the assistant's "Restart now"). False and why.
+    bool restartEditor(const std::filesystem::path& project, std::string* why);
+    bool saveAllCode(std::string* message);  // every code tab with unsaved changes
+    std::string unsavedWork() const;         // what else is unsaved, in words ("" : nothing)
+    bool graphUnsaved() const;
+    bool uiPagesUnsaved() const;
     // The installer screen (EditorInstallerUi.cpp): a download's first start (KKE_INSTALLER=1) shows it instead of the editor.
     [[nodiscard]] bool installerActive();
     // Draws the installer screen; true while it is shown.

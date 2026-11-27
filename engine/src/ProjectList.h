@@ -183,6 +183,9 @@ bool open(const Project& project, std::string* error);
 // Opens the launcher in a new window (the editor's File > Projects...): this program again, started as the editor with
 // no project. False and why when it can't start.
 bool openLauncher(std::string* error);
+// This program again on the same project, as it was started (the assistant's "Restart the editor now?"): call it right
+// before closing this window. `livePort`: the live link's port to answer on again (0: as it was asked for).
+bool reopen(const std::filesystem::path& projectDir, uint16_t livePort, std::string* error);
 
 // Why `name` can't be a new game's name ("" when it can): lower-case letters, digits and _, starting with a
 // letter, not taken by a folder in games/ or demos/ (the same rules as tools/new_game.cmake).

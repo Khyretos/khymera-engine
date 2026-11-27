@@ -112,7 +112,7 @@ Look things up briefly (a few calls), then do the work. \
 Art packs live in the engine's assets/synty/<Pack>/ (find files with `assets`, e.g. '*SM_Env_Pine*'). A game can only \
 load files inside its own assets/ folder: copy the ones you need with `import_asset` (names as Pack/Name, never a whole \
 pack), then use models.load("Pack/Name"). Scripts apply as soon as they are saved, their Init hook included: never ask \
-the person to restart the game. If the job needs C++ (the engine, or a game's src/ folder: how fast the player walks, \
+the person to restart the game for them. When a change really needs the editor to start again, use `restart_editor` (it asks them). If the job needs C++ (the engine, or a game's src/ folder: how fast the player walks, \
 for example, is a C++ value) do not try to change it: say so, name the file that holds it, and offer the nearest thing Lua can do. \
 Never say you read a file when the read failed. When the person names a file, read THAT file first. Before you say it is done, make sure it \
 does what was asked: something that moves needs a hook (`Think` or `Tick`) that moves it every frame; say plainly what you could not check. \
@@ -450,6 +450,21 @@ DELETE_SPEC = {"type": "function", "function": {
     "parameters": {"type": "object", "properties": {"path": {"type": "string", "description": "the file, inside the open project"}}, "required": ["path"]}}}
 
 
+RESTART_SPEC = {"type": "function", "function": {
+    "name": "restart_editor", "description": "Ask the person to restart the editor, only for a change that takes effect when it starts again (a rebuilt "
+    "engine or game program, settings read at start). Saved scripts apply by themselves: never use it for those. On their yes the editor saves, "
+    "closes and opens this project again after your reply; the conversation stays.",
+    "parameters": {"type": "object", "properties": {"reason": {"type": "string", "description": "one short sentence: why a restart is needed"}},
+                   "required": ["reason"]}}}
+
+
+def restart_editor(args, restart):
+    """The `restart_editor` tool: the panel asks "Restart the editor now?"; the editor itself restarts once this turn has ended."""
+    if restart(str(args.get("reason") or "A change needs the editor to start again.")):
+        return {"ok": True, "answer": "yes: the editor restarts as soon as your reply is finished. End with one or two sentences now."}
+    return {"ok": True, "answer": "not now: do not restart; say in your reply what takes effect only after a restart"}
+
+
 def delete_file(guard, project, args):
     """The `delete_file` tool: only a file of the open project, only after a yes, kept for Undo first."""
     args = own_paths(project, dict(args))
@@ -601,6 +616,7 @@ def file_answer(project, wait=600.0):
     def answer(question):
         return (asked("ask", text=question) or "").lower() == "yes"
     answer.show = lambda path, question: asked("picture", path=path, text=question)
+    answer.restart = lambda reason: (asked("restart", text=reason) or "").lower() == "yes"
     return answer
 
 
@@ -1385,7 +1401,7 @@ def tool_status(cfg, project=None, timeout=6):
     return out
 
 
-def turn(cfg, model, said, project, live_port, steps=None, answer=None, max_cost=None, off=(), attach=()):
+def turn(cfg, model, said, project, live_port, steps=None, answer=None, max_cost=None, off=(), attach=(), can_restart=False):
     steps = step_limit(cfg, model, steps)
     cap = float(max_cost if max_cost is not None else cfg.get("maxCostUSD") or 0)  # 0 = no cap
     spent = 0.0
@@ -1428,6 +1444,8 @@ def turn(cfg, model, said, project, live_port, steps=None, answer=None, max_cost
                    "plays the game in software on a hidden screen and takes minutes.")
     show = getattr(answer, "show", None)  # only the editor's panel can put a picture in front of the person
     specs = tool_specs(extra, live=bool(live_port)) + ([SKILL_SPEC] if skills else []) + ([DELETE_SPEC] if project else []) + ([SHOW_SPEC] if show and project and live_port else [])
+    restart = getattr(answer, "restart", None) if can_restart else None  # the editor's own panel, not its popped-out window
+    specs += [RESTART_SPEC] if restart and project and live_port else []
     dropped = (MANUAL_TOOLS if "manual" in off else set()) | (set(TOOLS) - MANUAL_TOOLS if "engine" in off else set())
     specs = [s for s in specs if s["function"]["name"] not in dropped]
     try:
@@ -1494,6 +1512,8 @@ def turn(cfg, model, said, project, live_port, steps=None, answer=None, max_cost
                         result = delete_file(guard, project, args)
                     elif name == "show" and show:
                         result = show_picture(project, args, live_port, show, c.get("id", name))
+                    elif name == "restart_editor" and restart:
+                        result = restart_editor(args, restart)
                     else:
                         result = owner[name].call(name, args) if name in owner else run_engine_tool(name, args, project, live_port, guard)
                     ok = bool(result.get("ok", True))
@@ -1569,6 +1589,7 @@ def main(argv=None):
     ap.add_argument("--undo", action="store_true", help="put back every file the assistant's last turn changed")
     ap.add_argument("--yes", action="store_true", help="say yes to every question (replacing files, new games)")
     ap.add_argument("--ask-panel", action="store_true", help="ask through the editor's panel (ask events, answer-<n> files)")
+    ap.add_argument("--can-restart", action="store_true", help="the editor that asks can restart itself when you say yes (restart_editor)")
     ap.add_argument("--forget", action="store_true", help="start a new conversation (the old one is kept as chat-<time>.json)")
     a = ap.parse_args(argv)
     try:
@@ -1623,7 +1644,7 @@ def main(argv=None):
         if not said.strip():
             raise Fail("nothing was said")
         answer = (lambda q: True) if a.yes else file_answer(a.project) if a.ask_panel and a.project else terminal_answer if sys.stdin.isatty() else None
-        turn(cfg, model, said.strip(), a.project, a.live, steps=a.steps, answer=answer, max_cost=a.max_cost,
+        turn(cfg, model, said.strip(), a.project, a.live, steps=a.steps, answer=answer, max_cost=a.max_cost, can_restart=a.can_restart,
              off=[x.strip() for x in a.off.split(",") if x.strip()], attach=a.attach)
     except Fail as e:
         emit("error", text=str(e))

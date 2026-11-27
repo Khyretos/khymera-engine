@@ -340,6 +340,8 @@ bool writeFile(const std::filesystem::path& to, const std::string& text, std::st
 
 // ---------------------------------------------------------------- state, opening and saving
 
+bool EditorModule::graphUnsaved() const { return m_graphView && m_graphView->dirty; }
+
 GraphViewState& EditorModule::graphView() const {
     if (!m_graphView) m_graphView = std::make_shared<GraphViewState>();
     return *m_graphView;

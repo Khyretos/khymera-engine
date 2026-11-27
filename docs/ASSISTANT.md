@@ -339,3 +339,9 @@ the script's own and the headless renderer's, with a hint for the usual Lua mess
 `show` tool): you answer **Yes**, or **No** with a few words about what is different, and it goes on from your answer.
 Click a picture to see it big. Asking "show me" gets one at any time.
 
+**Restarting the editor.** Saved scripts apply by themselves. When a change only takes effect on the next start (a rebuilt
+game program, a setting read at start), the assistant says why and asks **Restart the editor now?** On **Restart now**
+it finishes its answer, the editor saves the scene and code tabs, closes and opens the same project again, and the
+conversation is still there. Other unsaved work (a node graph, a clip, a level) keeps the editor open and says so.
+The popped-out chat window can't restart the editor.
+

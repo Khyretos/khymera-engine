@@ -554,6 +554,16 @@ class NestedProjectName(unittest.TestCase):
 
 
 class WriteCheckUsesTheModelsPath(unittest.TestCase):
+    def test_restart_asks_the_person_and_only_then_says_yes(self):
+        asked = []
+        def person(reason):
+            asked.append(reason)
+            return len(asked) == 1
+        yes = kke_assistant.restart_editor({"reason": "The game program was rebuilt."}, person)
+        self.assertEqual(asked, ["The game program was rebuilt."])
+        self.assertTrue(yes["answer"].startswith("yes"))
+        self.assertTrue(kke_assistant.restart_editor({}, person)["answer"].startswith("not now"))
+
     def test_lua_check_and_api_check_run_for_a_path_spelled_with_the_project_name(self):
         import tempfile
         with tempfile.TemporaryDirectory(dir=kke_assistant.ROOT / "tools" / "agent") as tmp:
