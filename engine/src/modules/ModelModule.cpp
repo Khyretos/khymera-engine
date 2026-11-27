@@ -748,7 +748,7 @@ void ModelModule::refreshDrawEntry(Instance& inst) {
     const bool loose = !inst.skinned.empty() || !inst.deformed.empty() || !inst.worldOverride.empty();
     // What buildBatches' accept() takes: a shown, rigid, not toon copy. A model with impostor cards stays on the
     // CPU path (its own switch sizes and the card level are not in gpu_cull.comp yet).
-    const bool gpu = inst.visible && !loose && !inst.toon && !m_models.at(inst.model)->impostor;
+    const bool gpu = inst.visible && !loose && !inst.toon && inst.opacity >= 1.0f && !m_models.at(inst.model)->impostor;
     m_drawGroups.setFlags(&inst, static_cast<uint8_t>((inst.visible ? kDrawShown : 0) | (loose ? kDrawLoose : 0) | (gpu ? kDrawGpu : 0)));
     if (!loose) {
         const ModelData& d = m_models.at(inst.model)->data;
@@ -907,7 +907,10 @@ void ModelModule::setVisible(InstanceId id, bool visible) {
 // Only a copy on a see-through layer may be hidden; never a character (a skinned copy: Kees 2026-11-26, the dungeon's
 // orange fighter lost an arm) nor what one holds (setSeeThrough off).
 bool ModelModule::mayHide(const Instance& inst) const { return inst.seeThrough && inst.skinned.empty() && (inst.layers & m_seeThroughLayers) != 0u; }
-glm::vec2 ModelModule::keepOf(const Instance& inst, glm::vec2 keep) const { return mayHide(inst) ? keep : lodKeepNoCutout(keep); }
+glm::vec2 ModelModule::keepOf(const Instance& inst, glm::vec2 keep) const {
+    if (inst.opacity < 1.0f) keep.y = std::min(keep.y, inst.opacity); // see-through: only that share of the dither
+    return mayHide(inst) ? keep : lodKeepNoCutout(keep);
+}
 
 void ModelModule::setLayers(InstanceId id, uint32_t layers) {
     auto it = m_instances.find(id);
@@ -987,6 +990,17 @@ void ModelModule::setTint(InstanceId id, const glm::vec3& tint) {
         it->second.tint = tint;
         syncGpuSlot(it->second);
     }
+}
+
+bool ModelModule::setOpacity(InstanceId id, float opacity) {
+    auto it = m_instances.find(id);
+    if (it == m_instances.end()) return false;
+    opacity = std::clamp(opacity, 0.0f, 1.0f);
+    if (it->second.opacity == opacity) return true;
+    const bool path = (it->second.opacity < 1.0f) != (opacity < 1.0f);
+    it->second.opacity = opacity;
+    if (path) refreshDrawEntry(it->second); // see-through copies stay on the CPU path
+    return true;
 }
 
 uint32_t ModelModule::layers(InstanceId id) const {

@@ -179,6 +179,12 @@ function models.move(inst, pos, yaw, scale) end
 ---@return string name The name now
 function models.name(inst, name) end
 
+--- Draws that share of the instance's pixels in a fine pattern, so 0.5 looks half see-through; its shadow stays.
+--- Works on any model, also one the game made, such as player.body(). Call it every frame to pulse; set 1 to end.
+---@param inst InstanceId Any model instance
+---@param a number 0 to 1
+function models.opacity(inst, a) end
+
 --- Plays one of the model's clips (models.clips lists them; numbers start at 1). For blending,
 --- layers and events, see anim.* (docs/ANIMATION.md).
 ---@param inst InstanceId An instance this script spawned
@@ -196,6 +202,10 @@ function models.position(inst) end
 --- Removes the instance (and the creature, if ai.* drove it). The model stays loaded. Given a list, it removes them all in one pass, which is much faster than one call each when there are hundreds (taking a level down).
 ---@param inst InstanceId|InstanceId[] An instance this script spawned, or a list of them
 function models.remove(inst) end
+
+--- The list of assets is read once when the game starts. After copying models into the game's own assets/ while it
+--- runs (the editor's assistant does this), call it so models.load finds them.
+function models.rescan() end
 
 --- The source model's clips (a BVH motion capture, another skeleton) made for the target's
 --- skeleton, matched by bone name, and cleaned on the way: flips fixed, optional smoothing,

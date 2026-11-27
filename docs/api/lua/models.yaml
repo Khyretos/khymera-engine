@@ -162,6 +162,17 @@ functions:
   - {name: color, type: Color, optional: true, doc: "Default Vec(1, 1, 1): no tint"}
   returns: []
   errors: ["not a model spawned by a script"]
+- name: opacity
+  tip: Makes an instance see-through (1 is solid, 0 is gone).
+  doc: |
+    Draws that share of the instance's pixels in a fine pattern, so 0.5 looks half see-through; its shadow stays.
+    Works on any model, also one the game made, such as player.body(). Call it every frame to pulse; set 1 to end.
+  params:
+  - {name: inst, type: InstanceId, doc: "Any model instance"}
+  - {name: a, type: number, doc: "0 to 1"}
+  returns: []
+  errors: ["there is no model", "a number from 0 to 1"]
+  example: models.opacity(player.body(), 0.5)
 - name: texture
   tip: Draws an instance with another texture (a recoloured atlas); nil puts its own back.
   doc: |

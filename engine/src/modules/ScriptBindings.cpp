@@ -848,6 +848,14 @@ void ScriptModule::bindModels() {
     // models.texture(inst [, file]) -> true, or false + why: another texture in place of the instance's
     // albedo textures (a pack's recoloured atlas, a file in the game's folder); nil or "" = its own.
     // For this run only: the editor's Surfaces section keeps one (task 158-7).
+    // models.opacity(inst, a): 1 solid .. 0 gone. Any model, also one the game made (player.body()): it only looks.
+    vm.registerFunction("models", "opacity", [models](lua_State* L) {
+        const auto id = ModelModule::InstanceId(checkId(L, 1, "models.opacity"));
+        const lua_Number a = luaL_checknumber(L, 2);
+        if (!std::isfinite(a)) return luaL_error(L, "models.opacity: a number from 0 to 1");
+        if (!models->setOpacity(id, static_cast<float>(a))) return luaL_error(L, "models.opacity: there is no model %d", int(id));
+        return 0;
+    });
     vm.registerFunction("models", "texture", [this, models, owned](lua_State* L) {
         const auto inst = owned(L, 1, "models.texture");
         const std::string file = lua_isstring(L, 2) ? lua_tostring(L, 2) : "";

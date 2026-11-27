@@ -138,6 +138,8 @@ bool Prefs::fromJson(const std::string& text, Prefs& out, std::string* error) {
         using T = std::decay_t<decltype(value)>;
         if constexpr (std::is_same_v<T, bool>) {
             if (it->is_boolean()) value = it->template get<bool>();
+        } else if constexpr (std::is_same_v<T, std::string>) {
+            if (it->is_string()) value = it->template get<std::string>();
         } else {
             if (it->is_number()) value = it->template get<T>();
         }

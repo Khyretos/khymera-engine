@@ -159,6 +159,9 @@ public:
     void setPointShadowCaster(InstanceId instance, bool casts);
     // Multiplies the material color (e.g. to tell identical dummies apart).
     void setTint(InstanceId instance, const glm::vec3& tint);
+    // 1 solid .. 0 gone: drawn with that share of its pixels (a dither, no sorting), e.g. a character just respawned.
+    // False when there is no such instance.
+    bool setOpacity(InstanceId instance, float opacity);
     // The layers a copy is on, as setLayers gave them (kke/Layers.h bits; 0: none, also for one that isn't there). For
     // everything that picks by layer with one AND besides physics (which keeps its own copy on the body): forces, triggers.
     uint32_t layers(InstanceId instance) const;
@@ -651,6 +654,7 @@ private:
         rhi::BindGroup textureOverride{};
         std::string textureOverridePath;
         bool toon = false;  // setToon
+        float opacity = 1.0f; // setOpacity
         float outline = 0.0f;
         // Shared poses (setSharedPose): a follower is drawn from its leader,
         // a hidden instance playing the clip for every follower on it.
