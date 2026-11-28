@@ -154,6 +154,14 @@ class Assistant(unittest.TestCase):
         self.assertNotIn("add", names)
         self.assertNotIn("component", names)
 
+    def test_transcribe_only_says_what_was_heard_and_asks_no_model(self):
+        wav = pathlib.Path(self.tmp.name) / "box.wav"
+        wav.write_bytes(b"RIFF0000WAVE")
+        code, events = self.run_main("--audio", str(wav), "--transcribe-only")
+        self.assertEqual(code, 0)
+        self.assertEqual(events, [{"type": "heard", "text": "add a jump pad"}, {"type": "done"}])
+        self.assertEqual(len(FakeModel.seen), 1)
+
     def test_speech_is_transcribed_first(self):
         wav = pathlib.Path(self.tmp.name) / "said.wav"
         wav.write_bytes(b"RIFF....WAVEfmt ")

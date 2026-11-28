@@ -264,6 +264,7 @@ The panel runs one command per turn. You can run it too:
 ```bash
 python3 tools/agent/kke_assistant.py --say "what is my game missing?" --project games/my_game
 python3 tools/agent/kke_assistant.py --audio said.wav --project games/my_game
+python3 tools/agent/kke_assistant.py --audio said.wav --transcribe-only       # only say what was heard, no turn
 python3 tools/agent/kke_assistant.py --models      # the config's models
 python3 tools/agent/kke_assistant.py --check       # one short question: is the model reachable?
 python3 tools/agent/kke_assistant.py --undo --project games/my_game   # put back the last turn's changes

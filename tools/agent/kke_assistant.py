@@ -1736,6 +1736,8 @@ def main(argv=None):
     ap.add_argument("--say", help="what you say")
     ap.add_argument("--say-file", default="", help="a UTF-8 text file with what you say (any length), added after --say")
     ap.add_argument("--audio", help="a .wav of what you say: transcribed by the config's speech server first")
+    ap.add_argument("--transcribe-only", action="store_true",
+                    help="with --audio: only say what was heard (the editor puts it in the box), no turn")
     ap.add_argument("--project", default=os.environ.get("KKE_PROJECT_DIR", ""), help="the project's folder (the chat is kept there)")
     ap.add_argument("--model", default="", help="the model's name in the config (default: the first chat model)")
     ap.add_argument("--live", type=int, default=0, help="the open editor's live link port, for the live tool")
@@ -1806,6 +1808,9 @@ def main(argv=None):
         if a.audio:
             said = transcribe(cfg, a.audio)
             emit("heard", text=said)
+            if a.transcribe_only:
+                emit("done")
+                return 0
         if not said.strip():
             raise Fail("nothing was said")
         answer = (lambda q: True) if a.yes else file_answer(a.project) if a.ask_panel and a.project else terminal_answer if sys.stdin.isatty() else None
