@@ -545,6 +545,14 @@ void ScriptModule::init(Application& app) {
 #endif
     m_behavior.bind(*m_vm);
     m_fsm.bind(*m_vm);
+    // fsm.create("name") finds the State Machine panel's saves: <project>/animation, then <game>/animation
+    m_fsm.machineFolders = [this] {
+        std::vector<std::filesystem::path> folders;
+        for (const std::string& f : { projectFolder(), gameFolder() })
+            if (!f.empty() && std::find(folders.begin(), folders.end(), std::filesystem::path(f) / "animation") == folders.end())
+                folders.push_back(std::filesystem::path(f) / "animation");
+        return folders;
+    };
     // A machine with a model plays each state's anim on it (the clip of that name).
     m_fsm.playAnimation = [&app](uint64_t instance, const fsm::State& state) {
         auto* models = app.getModule<ModelModule>();

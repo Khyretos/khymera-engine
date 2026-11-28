@@ -1,0 +1,104 @@
+{
+  "name": "rival",
+  "initial": "Fetch",
+  "states": [
+    {
+      "name": "Fetch"
+    },
+    {
+      "name": "Carry"
+    },
+    {
+      "name": "Buy"
+    },
+    {
+      "name": "Break"
+    },
+    {
+      "name": "Plant"
+    },
+    {
+      "name": "Wait"
+    },
+    {
+      "name": "Stunned"
+    }
+  ],
+  "transitions": [
+    {
+      "from": "Fetch",
+      "event": "grabbed",
+      "to": "Carry"
+    },
+    {
+      "from": "Fetch",
+      "event": "can_buy",
+      "to": "Buy"
+    },
+    {
+      "from": "Fetch",
+      "event": "crates_waiting",
+      "to": "Break"
+    },
+    {
+      "from": "Carry",
+      "event": "dropped_home",
+      "to": "Fetch"
+    },
+    {
+      "from": "Carry",
+      "event": "lost_crate",
+      "to": "Fetch"
+    },
+    {
+      "from": "Buy",
+      "event": "ordered",
+      "to": "Break"
+    },
+    {
+      "from": "Buy",
+      "event": "cant_buy",
+      "to": "Fetch"
+    },
+    {
+      "from": "Break",
+      "event": "got_c4",
+      "to": "Plant"
+    },
+    {
+      "from": "Break",
+      "event": "wrong_item",
+      "to": "Fetch"
+    },
+    {
+      "from": "Break",
+      "event": "nothing_left",
+      "to": "Fetch"
+    },
+    {
+      "from": "Plant",
+      "event": "thrown",
+      "to": "Wait"
+    },
+    {
+      "from": "Plant",
+      "event": "no_target",
+      "to": "Fetch"
+    },
+    {
+      "from": "Wait",
+      "event": "detonated",
+      "to": "Fetch"
+    },
+    {
+      "from": "Stunned",
+      "event": "recovered",
+      "to": "Fetch"
+    },
+    {
+      "from": "*",
+      "event": "hit",
+      "to": "Stunned"
+    }
+  ]
+}

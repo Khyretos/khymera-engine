@@ -3,12 +3,16 @@
 
 #include "kke/ScriptVM.h"
 #include "kke/Concat.h"
+#include "kke/Log.h"
 
 #include <lua.h>
 
 #include <nlohmann/json.hpp>
 
 #include <cmath>
+#include <filesystem>
+#include <fstream>
+#include <sstream>
 #include <utility>
 
 namespace kke {
@@ -420,7 +424,77 @@ void ScriptStateMachine::release(const std::string& source) {
     }
 }
 
+std::shared_ptr<ScriptStateMachine::LuaDef> ScriptStateMachine::fromFile(const std::string& name, std::string& error) {
+    if (name.empty() || name.find_first_of("/\\.") != std::string::npos) return nullptr; // a plain name only
+    const std::vector<std::filesystem::path> folders = machineFolders ? machineFolders() : std::vector<std::filesystem::path>{};
+    for (const std::filesystem::path& folder : folders) {
+        const std::filesystem::path path = folder / (name + ".fsm.json");
+        std::error_code ec;
+        if (!std::filesystem::is_regular_file(path, ec)) continue;
+        std::ifstream in(path, std::ios::binary);
+        std::stringstream text;
+        text << in.rdbuf();
+        lua_State* L = m_vm ? m_vm->state() : nullptr;
+        if (!L) return nullptr;
+        const std::string body = text.str();
+        lua_pushlstring(L, body.data(), body.size());
+        auto def = build(L, -1, "", error);
+        lua_pop(L, 1);
+        if (!def) {
+            error = path.string() + ": " + error;
+            return nullptr;
+        }
+        def->def->setName(name);
+        m_files[name] = { path, std::filesystem::last_write_time(path, ec) };
+        return def;
+    }
+    return nullptr;
+}
+
+void ScriptStateMachine::reloadFiles() {
+    for (auto& [name, file] : m_files) {
+        std::error_code ec;
+        const auto written = std::filesystem::last_write_time(file.path, ec);
+        if (ec || written == file.written) continue;
+        file.written = written;
+        std::string error;
+        const std::shared_ptr<LuaDef> old = m_defs[name];
+        std::shared_ptr<LuaDef> def = fromFile(name, error);
+        if (!def) {
+            log::get("Script")->warn("fsm: {} changed but doesn't load ({}); its machines keep the old one", name, error);
+            continue;
+        }
+        m_defs[name] = def;
+        int moved = 0;
+        for (auto& [id, m] : m_machines) {
+            if (m->def != old || m->busy) continue;
+            // the same state when the new machine has it, else its start
+            const std::vector<StateId> leaves = m->sm->activeLeaves();
+            const std::string where = leaves.empty() ? std::string() : m->sm->definition().state(leaves.front()).name;
+            auto board = m->sm->blackboard();
+            m->def = def;
+            m->sm = std::make_unique<fsm::StateMachine>(def->def, &m->hooks);
+            m->sm->owner = uint64_t(m->thing);
+            m->sm->blackboard() = board;
+            makeHooks(*m);
+            std::string err;
+            run(*m, nullptr, [&] {
+                m->sm->start();
+                const StateId s = where.empty() ? fsm::kNoState : def->def->find(where);
+                if (s != fsm::kNoState && s != fsm::kRoot) m->sm->go(s);
+            }, err);
+            ++moved;
+        }
+        log::get("Script")->info("fsm: {} reloaded from {}, {} machine(s) go on with it", name, file.path.filename().string(), moved);
+    }
+}
+
 void ScriptStateMachine::update(float dt) {
+    m_sinceFileCheck += dt;
+    if (!m_files.empty() && m_sinceFileCheck >= 0.5f) {
+        m_sinceFileCheck = 0.0f;
+        reloadFiles();
+    }
     m_step.clear();
     for (const auto& [id, m] : m_machines)
         if (m->autoStep && !m->busy) m_step.push_back(id);
@@ -495,9 +569,18 @@ void ScriptStateMachine::bind(ScriptVM& vm) {
         if (m_machines.size() >= kMaxMachines) kke::luaError(L, "fsm.create: %d machines already (fsm.destroy the ones you don't need)", int(kMaxMachines));
         std::shared_ptr<LuaDef> def;
         if (lua_type(L, 1) == LUA_TSTRING && lua_tostring(L, 1)[0] != '{') {
-            const auto it = m_defs.find(lua_tostring(L, 1));
-            if (it == m_defs.end()) kke::luaError(L, "fsm.create: no machine called '%s' (fsm.define it first)", lua_tostring(L, 1));
-            def = it->second;
+            const std::string name = lua_tostring(L, 1);
+            const auto it = m_defs.find(name);
+            if (it != m_defs.end()) {
+                def = it->second;
+            } else {
+                // a saved machine (animation/<name>.fsm.json, the editor's)
+                std::string error;
+                def = fromFile(name, error);
+                if (!def && !error.empty()) kke::luaError(L, "fsm.create: %s", error.c_str());
+                if (!def) kke::luaError(L, "fsm.create: no machine called '%s' (fsm.define it first, or save animation/%s.fsm.json)", name.c_str(), name.c_str());
+                m_defs[name] = def;
+            }
         } else {
             if (!lua_istable(L, 1) && !lua_isstring(L, 1)) kke::luaError(L, "fsm.create: give a machine's name, a table or a JSON text");
             std::string error;

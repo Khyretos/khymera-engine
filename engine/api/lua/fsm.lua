@@ -21,6 +21,9 @@ function fsm.condition(name, fn) end
 ---@return integer n Machines
 function fsm.count() end
 
+--- A name no script defined is looked up as a saved machine: animation/<name>.fsm.json in the project or game
+--- folder (the editor's State Machine panel saves these). When that file is saved again while the game runs, its
+--- machines go on with the new one, in the same state when it still has it.
 --- thing: whose it is (StateChanged carries it). model: a model instance that plays each
 --- state's `anim`. auto = false: you step it with fsm.update; otherwise it steps every frame.
 ---@param machine string|table A name from fsm.define, a shape, or JSON text

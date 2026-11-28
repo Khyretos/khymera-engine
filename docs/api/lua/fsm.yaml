@@ -34,6 +34,9 @@ functions:
 - name: create
   tip: Makes and starts a machine, from a defined name or a shape; returns its id.
   doc: |
+    A name no script defined is looked up as a saved machine: animation/<name>.fsm.json in the project or game
+    folder (the editor's State Machine panel saves these). When that file is saved again while the game runs, its
+    machines go on with the new one, in the same state when it still has it.
     thing: whose it is (StateChanged carries it). model: a model instance that plays each
     state's `anim`. auto = false: you step it with fsm.update; otherwise it steps every frame.
   params:
@@ -47,7 +50,7 @@ functions:
     - {name: model, type: InstanceId, optional: true, doc: "Plays each state's anim"}
     - {name: auto, type: boolean, optional: true, default: "true", doc: "Steps by itself every frame"}
   returns: [{name: m, type: integer, doc: "The machine"}]
-  errors: ["no machine called (fsm.define it first)", "machines already (fsm.destroy the ones you don't need)"]
+  errors: ["no machine called (fsm.define it first, or save animation/<name>.fsm.json)", "machines already (fsm.destroy the ones you don't need)"]
   example: local door = fsm.create("door")
 - name: send
   tip: Tells a machine something happened ("open", "hit"); true when it knows the event.

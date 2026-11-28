@@ -5,6 +5,7 @@
 #include <nlohmann/json_fwd.hpp>
 
 #include <cstdint>
+#include <filesystem>
 #include <functional>
 #include <map>
 #include <memory>
@@ -45,8 +46,13 @@ public:
     void bind(ScriptVM& vm);
     // Frees the machines, definitions and functions `source` made.
     void release(const std::string& source);
-    // Steps every auto machine (ScriptModule::update, once per frame).
+    // Steps every auto machine (ScriptModule::update, once per frame), and twice a second looks whether a saved
+    // machine's file changed (the editor saved it): its machines then go on with the new one, in the same state.
     void update(float dt);
+    // Where fsm.create finds a machine by name that no script defined: <folder>/<name>.fsm.json, the State Machine
+    // panel's saves (docs/EDITOR.md "Saved machines"), the first folder that has it. ScriptModule sets the game's
+    // animation/ folders (asked each time, so they follow the open project).
+    std::function<std::vector<std::filesystem::path>()> machineFolders;
 
     // How a state's anim reaches the model (ScriptModule wires ModelModule):
     // model instance, the state (anim, loop, speed, fade).
@@ -127,6 +133,17 @@ private:
     ScriptVM* m_vm = nullptr;
     std::map<int, std::unique_ptr<Machine>> m_machines;
     std::map<std::string, std::shared_ptr<LuaDef>> m_defs;         // fsm.define'd, by name
+    // Saved machines read from a file (setMachineFolders), by name: the file and when it was written.
+    struct FileDef {
+        std::filesystem::path path;
+        std::filesystem::file_time_type written{};
+    };
+    std::map<std::string, FileDef> m_files;
+    float m_sinceFileCheck = 0.0f;
+    // A saved machine's definition read from its file (null with `error` when there is none or it doesn't build).
+    std::shared_ptr<LuaDef> fromFile(const std::string& name, std::string& error);
+    // Machines of a saved machine whose file changed go on with the new definition.
+    void reloadFiles();
     std::map<std::string, std::pair<std::string, int>> m_named;    // fsm.condition: name -> (source, ref)
     Caller* m_caller = nullptr;
     std::vector<int> m_step; // update()'s list, kept to not allocate every frame

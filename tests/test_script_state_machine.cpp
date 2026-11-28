@@ -7,6 +7,9 @@
 #include <gtest/gtest.h>
 #include <lua.h>
 
+#include <chrono>
+#include <filesystem>
+#include <fstream>
 #include <string>
 #include <vector>
 
@@ -279,4 +282,45 @@ TEST(ScriptStateMachine, TheGuardRecipeRuns) {
     EXPECT_EQ(state(), "Search");
     f.fsm.update(3.1f);
     EXPECT_EQ(state(), "Patrol.Walk");
+}
+
+// fsm.create("name") with no fsm.define finds the editor's saved machine (<folder>/<name>.fsm.json), and a save while it
+// runs moves its machines onto the new arrows in the same state (coordinator 2026-11-28: the rival's plan editable live).
+TEST(ScriptStateMachine, ASavedMachineIsFoundByNameAndItsSavesArePickedUp) {
+    const std::filesystem::path dir = std::filesystem::temp_directory_path() / "kke_fsm_saved_test";
+    std::filesystem::create_directories(dir);
+    const std::filesystem::path file = dir / "guard.fsm.json";
+    auto save = [&](const char* text) {
+        std::ofstream(file, std::ios::trunc) << text;
+        // a different write time even on a coarse file system clock
+        std::filesystem::last_write_time(file, std::filesystem::last_write_time(file) + std::chrono::seconds(2));
+    };
+    save(R"({"name":"guard","states":[{"name":"Rest"},{"name":"Chase"}],"transitions":[{"from":"Rest","event":"see","to":"Chase"}]})");
+    Fixture f;
+    f.fsm.machineFolders = [dir] { return std::vector<std::filesystem::path>{ dir / "missing", dir }; };
+    ASSERT_TRUE(f.run(R"(
+        m = fsm.create("guard")
+        fsm.send(m, "see")
+        where = fsm.state(m)
+    )")) << lastError(f.vm);
+    EXPECT_EQ(globalString(f.vm, "where"), "Chase");
+    // the editor saves a new arrow out of Chase: the running machine stays in Chase and takes it
+    save(R"({"name":"guard","states":[{"name":"Rest"},{"name":"Chase"},{"name":"Fight"}],"transitions":[{"from":"Rest","event":"see","to":"Chase"},{"from":"Chase","event":"close","to":"Fight"}]})");
+    f.fsm.update(0.6f);
+    ASSERT_TRUE(f.run(R"(
+        before = fsm.state(m)
+        fsm.send(m, "close")
+        after = fsm.state(m)
+    )")) << lastError(f.vm);
+    EXPECT_EQ(globalString(f.vm, "before"), "Chase");
+    EXPECT_EQ(globalString(f.vm, "after"), "Fight");
+    // a broken save: the machine keeps the last good one
+    save("{ not json");
+    f.fsm.update(0.6f);
+    ASSERT_TRUE(f.run(R"(fsm.go(m, "Rest") fsm.send(m, "see") again = fsm.state(m))")) << lastError(f.vm);
+    EXPECT_EQ(globalString(f.vm, "again"), "Chase");
+    // an unknown name says where it looked
+    EXPECT_FALSE(f.run(R"(fsm.create("nobody"))"));
+    EXPECT_NE(lastError(f.vm).find("animation/nobody.fsm.json"), std::string::npos) << lastError(f.vm);
+    std::filesystem::remove_all(dir);
 }

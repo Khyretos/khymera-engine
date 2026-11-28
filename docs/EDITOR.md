@@ -1705,6 +1705,7 @@ drawn the same way and edited:
 
 The core (`kke/MachineDoc.h`) has no ImGui and is tested in `tests/test_machine_doc.cpp`. For pictures:
 `KKE_EDITOR_MACHINE_DOC=/tmp/guard.fsm.json KKE_EDITOR_MACHINE_STEP=new,add,kid,transition,rename,anim,pick,save`
+(`open` instead of `new` loads the file as it is; `show:rival` picks the running machine named like that)
 does those edits one every 10 frames; 158-36b adds the steps `guard` (health < 30 for 0.5 s on the second arrow), `tag`,
 `drag` (draws an arrow from Rest being dragged onto Defend), `drop` (makes it) and `arrow` (picks the second arrow).
 

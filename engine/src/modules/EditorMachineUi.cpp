@@ -795,6 +795,7 @@ void EditorModule::machineSide() {
 // ---- Editing a saved machine (task 158-36) -------------------------------------------------------------------------
 
 // KKE_EDITOR_MACHINE_DOC=<file.fsm.json> and KKE_EDITOR_MACHINE_STEP=new,add,kid,transition,arrow,arrow:A>event>B,rename,anim,pick,save (quote the value: > is a shell
+// redirection; open loads the file as it is instead of new, show:<name> picks a running machine
 // redirection): opens the
 // State Machine panel on a new saved machine and does those edits, one every 10 frames, for the pictures of task 158-36.
 // 158-36b adds guard (a health < 30 condition on the second arrow), tag (Patrol ui=hud), drag and drop (an arrow from Rest
@@ -816,6 +817,24 @@ void EditorModule::machineDocStep(MachineViewState& v) {
     const size_t comma = left.find(',');
     const std::string step = left.substr(0, comma);
     left = comma == std::string::npos ? std::string() : left.substr(comma + 1);
+    if (step == "open") { // the file itself, as picking it under "Saved machines" does
+        auto d = std::make_unique<editor::MachineDoc>();
+        std::string error;
+        if (!editor::MachineDoc::load(file, *d, error)) {
+            log::get(name())->warn("State machine step open: {}", error);
+            return;
+        }
+        v.doc = std::move(d);
+        v.docPath = file;
+        v.docMachine.reset();
+        v.picked = "f:" + v.docPath;
+        v.fitPending = true;
+        return;
+    }
+    if (step.rfind("show:", 0) == 0) { // a running machine by (part of) its name
+        if (!showStateMachine(step.substr(5))) log::get(name())->warn("State machine step {}: no such running machine", step);
+        return;
+    }
     if (step == "new") {
         const std::string stem = std::filesystem::path(file).filename().string().substr(0, std::filesystem::path(file).filename().string().size() - 9);
         v.doc = std::make_unique<editor::MachineDoc>(editor::MachineDoc::blank(stem));
