@@ -20,9 +20,13 @@
     </div>
     <div class="hero-video reveal">
       <div class="glow-ring" aria-hidden="true"></div>
+      {{ if fileExists "static/media/intro.mp4" }}
       <video autoplay muted loop playsinline poster="{{ "media/intro-poster.webp" | relURL }}">
         <source src="{{ "media/intro.mp4" | relURL }}" type="video/mp4">
       </video>
+      {{ else }}
+      <img src="{{ "media/intro-poster.webp" | relURL }}" alt="The Khymera Engine loading screen: the logo, Fuse your ideas, a product of Kreative Kompas" width="1280" height="720">
+      {{ end }}
       <p class="caption">Every Khymera game opens with this intro, rendered by the engine itself.</p>
     </div>
   </div>

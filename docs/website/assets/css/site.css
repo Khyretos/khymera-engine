@@ -170,7 +170,7 @@ html.dark .theme-toggle .ti-moon, html:not(.dark) .theme-toggle .ti-sun { displa
 .hero-icons i { transition: color 0.2s, transform 0.2s; }
 .hero-icons i:hover { color: var(--accent-brand); transform: translateY(-3px); }
 .hero-video { position: relative; }
-.hero-video video { border-radius: var(--radius); box-shadow: var(--shadow); border: 1px solid var(--border); width: 100%; aspect-ratio: 16 / 9; object-fit: cover; background: #000; }
+.hero-video video, .hero-video img { border-radius: var(--radius); box-shadow: var(--shadow); border: 1px solid var(--border); width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; background: #000; }
 .glow-ring { position: absolute; inset: -14px; border-radius: 26px; z-index: -1;
   background: var(--accent-brand); filter: blur(28px); opacity: 0.18; }
 .caption { color: var(--muted); font-size: 0.85rem; text-align: center; margin-top: 12px; }
