@@ -7346,6 +7346,7 @@ constexpr ApiEntry kEntries[] = {
     { "Minus", "kke::ui::Part::Minus", "", "kke/ui/FormPanel.h" },
     { "minutes", "double minutes() const { return m_minutes; }", "since day 0's midnight", "kke/LifeSim.h" },
     { "mips", "uint32_t mips() const", "log2(pages) + 1", "kke/VirtualTexturePages.h" },
+    { "mirrorClipLayer", "std::shared_ptr<const ClipLayer> mirrorClipLayer(const ModelData& rig, const std::shared_ptr<const ClipLayer>& layer)", "A clip layer mirrored to the other side, for a clip made with mirrorAnimation (kke/AnimRig.h): each fix moves to the bone's partner (hand_l <-> hand_r) with ...", "kke/AnimEdits.h" },
     { "mirrored", "SwingFrom mirrored(SwingFrom from)", "Left and right swapped (a left-handed fighter's swings).", "kke/Combat.h" },
     { "mirrorKeyboard", "static void mirrorKeyboard(InputMap& m)", "Left-handed layout: every keyboard binding moves to its mirror image across the keyboard (W->O, A->;, D->K, Q->P, LShift->RShift, 1->0), with left/right axis...", "kke/modules/InputModule.h" },
     { "mirrorScancode", "static int mirrorScancode(int scancode)", "The key across the keyboard from this one (W gives O); any other key gives itself.", "kke/modules/InputModule.h" },

@@ -171,8 +171,15 @@ struct LimitLayer {
 std::shared_ptr<const ClipLayer> makeClipLayer(const ModelData& rig, const ClipEdit& edit, float sampleRate, float duration);
 std::shared_ptr<const LimitLayer> makeLimitLayer(const ModelData& rig, const AnimEdits& edits);
 
+// A clip layer mirrored to the other side, for a clip made with mirrorAnimation (kke/AnimRig.h): each fix moves to
+// the bone's partner (hand_l <-> hand_r) with its turn and move reflected through the character's middle plane, so
+// a fix made on a clip shows on its mirrored copy too. Null as `layer` is.
+std::shared_ptr<const ClipLayer> mirrorClipLayer(const ModelData& rig, const std::shared_ptr<const ClipLayer>& layer);
+
 // Lays `edits` over `set`: each clip it names gets its layer, every other
-// clip loses any it had, and the enforced limits are held. `rig` is the
+// clip loses any it had, and the enforced limits are held. A clip named
+// "<clip>_Mirrored" (a mirrorAnimation copy) with no edits of its own gets
+// <clip>'s, mirrored (mirrorClipLayer). `rig` is the
 // skeleton the set was made from (bone names). Players made before keep
 // their clip lengths until AnimPlayer::refreshClipLengths(). Returns how
 // many clips have a layer now.
