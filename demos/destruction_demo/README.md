@@ -8,7 +8,7 @@ what each button does with it. Scenes and settings: the panel (F3).
 |---|---|
 | Walls: throw a steel ball | A brick wall, a concrete wall, a brick wall in a steel frame (the bricks next to the frame stay stuck to it), a plank wall and a glass pane. Every wall carries its own weight: knock its bottom out and what stood on it comes down. |
 | Shooting range | Brick, concrete, planks, glass, two steel plates and light crates. |
-| Wrecking ball crane | A three-floor building with brick walls (steel columns and girders under the floors, "Steel frame building" in the panel; off: the concrete frame) and a tower crane beside it: turn the boom, run the trolley out and in, pay the rope out and swing the 2.5 t ball into it. |
+| Wrecking ball crane | A three-floor building with brick walls (steel columns and girders under the floors, "Steel frame building" in the panel; off: the concrete frame) and a tower crane beside it (Synty's POLYGON_Construction tower crane and wrecking ball when the pack is installed, yellow boxes without it). In the cab the camera goes round the crane like a third-person camera (the mouse turns it, the wheel brings it in) and the stick moves the ball the way the camera looks; pay the rope out and swing the 2.5 t ball into the building. |
 | Implosion | A four-floor frame with charges on the columns of its two bottom floors: three cuts up each column, the core first, then the outside a moment later, so it drops onto its own footprint. |
 | Jackhammer: street | A stretch of street, asphalt on gravel on packed soil, right in front of you, the breaker standing on it: hold fire and it pounds the street under its chisel; walk it over what you want broken. The camera swings to your side so you see the chisel (panel: "Side view while hammering"). Every stone it sits on breaks (tests/test_demolition.cpp). |
 | Breach: C4 a house | A brick house on steel posts under a steel ring beam and a concrete roof, crates inside, the C4 in hand: walk up to a wall, a green charge shows where one would stick; stick up to 4, then the detonator (in your left hand) sets them off after a beep. The hole is blown into the room, the middle to dust, and is clear to climb through; the steel stays. |
@@ -90,7 +90,7 @@ Every demo uses the same layout, the usual third-person one ([docs/INPUT.md, "De
 | Use the tool: one throw or one shot a press; hold for the jackhammer; stick a C4 charge | left click | R2 |
 | Aim (closer, narrower view; the throw's arc for the ball and the grenade) | right mouse | L2 |
 | Set the charges off (C4: the detonator beeps, then they go; implosion) | F | X |
-| Get in / out of the crane cab (crane scene); in the cab the left stick turns and reaches, R2 / left click lowers, L2 / right mouse raises | E | Y (a quick press) |
+| Get in / out of the crane cab (crane scene); in the cab the left stick (WASD) moves the ball the way the camera looks, the mouse turns the camera round the crane, R2 / left click lowers, L2 / right mouse raises | E | Y (a quick press) |
 | Jump | Space | A |
 | Rebuild | R | hold Y |
 | Settings panel | F3 | View |
@@ -128,6 +128,7 @@ gives the module's own time against 16.7 ms a frame at 60 fps.
 | `KKE_DESTRUCT_SIDECAM=0/1` | The camera swings to your side while you hold the breaker, looking at the chisel (on by default; the panel's "Side view while hammering") |
 | `KKE_DESTRUCT_DETONATE=N` | Set the charges (and any C4) off at frame N |
 | `KKE_DESTRUCT_CRANE=m/s` | Run the crane's trolley out by itself |
+| `KKE_DESTRUCT_CAB=1` | In the crane's cab from the start, the camera turning slowly round it (pictures of the third-person crane camera) |
 | `KKE_DESTRUCT_SWING=m/s[@frame]` | At that frame (90 if not given) push the wrecking ball away from the building; it swings out on its rope and back into it at about that speed, about 3.5 s later (7 or more cuts a crater; 5 only taps it). The ball hangs before the middle of a brick panel, and the camera films that wall from the side, close in, so the crater shows (task 144c) |
 | `KKE_DESTRUCT_HITCAM=0` | With `KKE_DESTRUCT_SWING`: keep the normal camera instead of the one on the side the ball hits (`KKE_DESTRUCT_VIEW` also wins over it) |
 | `KKE_DESTRUCT_PROFILE=1` | Log where a frame's CPU time goes (physics step, breakables, meshes, the demo) every 30 frames and on any frame over 8 ms |
