@@ -80,7 +80,7 @@ struct ExportState {
     bool canBuild = true;             // false: no build folder around the programs (a download, an install): they are packed as they came
     bool canCook = true;              // false: no art cooking tool here, so "Include assets" is greyed and off
     bool soundLibrary = false;        // this PC has the engine's sound library (assets/sounds, or KKE_SOUNDS_DIR)
-    bool assets = false;              // put the art and sounds this game opens inside the folder, cooked (--assets)
+    bool assets = true;               // on by default: every build ships with all its assets, as a normal release (Kees 2026-11-28); put the art and sounds this game opens inside the folder, cooked (--assets)
     bool console = false;             // Windows: the game opens a debug console with its log (--console); off: one window, log in logs/
     bool manual = false;              // the engine's manual (runtime/manual/) goes in too (--manual); off: a smaller download
     bool loose = false;               // "Allow loose, extractable assets" (--loose-assets); off: art and sounds are sealed in one file
@@ -269,8 +269,8 @@ void listProjects(ExportState& s) {
         t.unavailable = exportstatus::unavailableHere(t.arg, s.canBuild, thisPlatform);
         if (!t.unavailable.empty()) t.checked = false;
     }
-    // KKE_EDITOR_EXPORT_ASSETS=1 (tests, pictures, agents): the "Include assets" box ticked.
-    if (const char* a = dev::env("KKE_EDITOR_EXPORT_ASSETS"); a && *a && *a != '0') s.assets = true;
+    // KKE_EDITOR_EXPORT_ASSETS=0 (tests, pictures, agents): the "Include assets" box unticked (it is ticked by default).
+    if (const char* a = dev::env("KKE_EDITOR_EXPORT_ASSETS"); a && *a) s.assets = *a != '0';
     if (!s.canCook) s.assets = false; // what the switch shows is what happens
     if (const char* c = dev::env("KKE_EDITOR_EXPORT_CONSOLE"); c && *c && *c != '0') s.console = true; // the "Show debug console" box ticked
     // KKE_EDITOR_EXPORT_MANUAL=1 (tests, pictures, agents): the "Include engine manual" box ticked.

@@ -70,8 +70,8 @@ space); the export then says so, and the `.zip` still works.
 6. Under **Options**: **Build it first** (greyed out in a downloaded or installed engine, which has no build folder:
    it packs the programs it came with, and your scripts and files as they are now; its exports go into
    "Kreative Kompas Projects/exports" in your documents folder), and **Include assets** (the models,
-   textures, animations and sounds the game uses, baked inside; leave it off
-   for a plain version with stand-in shapes), and **Allow loose, extractable
+   textures, animations and sounds the game uses, baked inside; ticked at first, as every
+   build ships its assets like a normal release; untick it for a plain version with stand-in shapes), and **Allow loose, extractable
    assets** (off: see "One sealed file" below).
 7. Press **Export**. When it ends, each finished target has a **Show it**
    button that opens its folder. **Details** holds every line the export

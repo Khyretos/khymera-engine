@@ -24,6 +24,8 @@ int codeCheckFolder(CodeState& c, const std::string& gameFolder);
 void codeGoTo(CodeState& c, const std::string& path, int line, int col);
 // The text an open Code file holds now (unsaved edits included); false when the file is not open.
 bool codeFileText(const CodeState& c, const std::string& path, std::string* text);
+// Every open file with edits not yet saved: its path and the text it holds (the engine's own source, read-only, never).
+std::vector<std::pair<std::string, std::string>> codeUnsaved(const CodeState& c);
 // Replaces the text of an open Code file (left unsaved, so the person can undo or save); false when it is not open.
 bool codeSetFileText(CodeState& c, const std::string& path, const std::string& text);
 // The name under the typing cursor, dots included ("play.spawn"): what F1 looks up. "" when on nothing.

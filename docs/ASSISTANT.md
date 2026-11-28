@@ -16,10 +16,9 @@ it never changes the engine.
 
 It is open by default. Closed, **View > AI Assistant** (Ctrl+Alt+I) or
 "assistant" in the search box (Ctrl+P) brings it back. Drag its tab to put
-it anywhere in the editor; dragged out to float, it gets a **Dock back**
-button (next to Pop out) that puts it at the lower right again, under the
-Inspector. **Pop out** (the window button next to the
-model) opens the chat in a window of its own, to put on another screen: it
+it anywhere in the editor. The **Dock** button (the last one on the row)
+puts it under the Inspector again, or in a column of its own on the right
+or left, or pops it out: **Pop out in its own window** opens the chat in a window of its own, to put on another screen: it
 keeps the conversation and still works on this editor (over its live
 link; Show me points in the editor's window). Close that window, or press
 **Bring it back here**, and the chat is in the editor again. The helper

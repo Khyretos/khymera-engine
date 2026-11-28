@@ -631,8 +631,14 @@ void EditorModule::focusWindow(const char* id) {
     for (int i = 0; gui::dock::windowAt(i, w); ++i)
         if (std::strstr(w.name, id)) {
             m_focusWindow = w.name;
+            m_focusLater.clear();
             return;
         }
+    // Not made yet (its view was opened this frame, so its windows show from the next one): asked again for a while.
+    if (m_focusLater != id) {
+        m_focusLater = id;
+        m_focusLaterFrames = 30;
+    }
 }
 
 void EditorModule::togglePanelArea() {
@@ -740,6 +746,32 @@ void EditorModule::registerCommands() {
             }
             keepPrefs();
         });
+    add("view.sourceControl", "View", "Source Control", "Ctrl+Shift+G", tb::GitBranch,
+        "The project's history: Git's changes, commits and branches, or (Git off) what changed since the last restore point.",
+        [this] {
+            m_showSourceControl = true;
+            sourceControlRefresh();
+        });
+    add("view.animationStudio", "View", "Animation Studio", "", tb::Movie,
+        "Look at animations safely: a copy of a character on a stage, every animation file in a library, play, scrub, loop and retarget any clip "
+        "onto it, with the frames where a limb goes through the body marked.",
+        [this] {
+            m_showStudio = true;
+            openView(Workspace::Animation);
+            focusWindow(editor_windows::kStudio);
+        });
+    add("view.motionRecorder", "View", "Motion Recorder", "", tb::History,
+        "The animation viewer for what code does to a pose (procedural legs, IK): record the picked character while you play, then scrub it "
+        "frame by frame, see its skeleton and the feet's paths, and find the frame where the legs stretch most.",
+        [this] { m_rewindOpen = true; });
+    add("view.assistantRight", "View", "Dock Assistant: Own Column on the Right", "", tb::LayoutSidebarRight, "The assistant in a column of its own, right of the game.",
+        [this] { showAssistant(); dockAssistantBeside(gui::Dir::Right); });
+    add("view.assistantLeft", "View", "Dock Assistant: Own Column on the Left", "", tb::LayoutSidebar, "The assistant in a column of its own, left of the game.",
+        [this] { showAssistant(); dockAssistantBeside(gui::Dir::Left); });
+    add("anim.record", "View", "Motion Recorder: Record", "", tb::PlayerRecord, "Start recording the picked character's pose (opens the Motion Recorder).",
+        [this] { rewindRecord(); });
+    add("anim.stopRecording", "View", "Motion Recorder: Stop", "", tb::PlayerStop, "Stop recording and show what was recorded.",
+        [this] { rewindStopRecording(); });
     add("view.search", "View", "Show Search", "Ctrl+Shift+F", tb::Search, "The side bar searches scene nodes, files and commands at once.", view(Activity::Search));
     add("view.systems", "View", "Show Systems", "", tb::Puzzle, "The side bar lists the engine's systems (modules), their panels and their problems.", view(Activity::Systems));
     add("view.sideBar", "View", "Toggle Side Bar", "Ctrl+B", tb::LayoutSidebar, "Show or hide the side bar on the left.",
@@ -2222,6 +2254,20 @@ void EditorModule::activityBar() {
                 keepPrefs();
             }
         }
+        // Source Control (G151): Git's icon as in VS Code, with the number of changed files on it.
+        {
+            const SourceSummary sum = sourceControlSummary();
+            char changed[16] = {};
+            if (sum.files + sum.kept > 0) std::snprintf(changed, sizeof changed, sum.files + sum.kept > 99 ? "99+" : "%d", sum.files + sum.kept);
+            if (activityButton(tb::GitBranch, "sourcecontrol", m_showSourceControl, ui::Colour::Orange, "Source Control",
+                               sum.git ? "Git: your changes, Commit, the history and branches. The number is how many files changed since the last commit."
+                                       : "The project's history: what changed since the last restore point, save a new one, open History, or turn on Git. "
+                                         "The number is how many files changed since the last restore point.",
+                               "Ctrl+Shift+G", side, changed[0] ? changed : nullptr, ui::Colour::Info)) {
+                m_showSourceControl = !m_showSourceControl;
+                if (m_showSourceControl) sourceControlRefresh();
+            }
+        }
         // The manual, the welcome page and the settings at the bottom.
         const float bottom = gui::windowHeight() - side * 3.0f - round;
         if (gui::cursorPosY() < bottom) gui::setCursorPosY(bottom);
@@ -2305,6 +2351,27 @@ void EditorModule::statusBar() {
                        app.isPaused() ? "The game is paused" : "The game is running", "Click to pause the running game or to play it again; while paused, Step runs one frame at a time. Shortcut F5.",
                        ui::colour(app.isPaused() ? ui::Colour::Warn : ui::Colour::Good)))
             runCommand("run.toggle");
+        // G151: the branch and the lines changed, as VS Code's status bar; a click opens Source Control.
+        if (const SourceSummary sum = sourceControlSummary(); sum.known) {
+            gui::sameLine();
+            char label[160];
+            if (sum.git) std::snprintf(label, sizeof label, "%s", sum.branch.empty() ? "(no branch)" : sum.branch.c_str());
+            else if (sum.hasPoint) std::snprintf(label, sizeof label, "History: %d changed", sum.files);
+            else std::snprintf(label, sizeof label, "History");
+            if (flatButton(tb::GitBranch, label, sum.git ? "Git branch, and the lines added and removed since the last commit" : "The project's own history (Git is off)",
+                           sum.git ? "Click to open Source Control: your changes, Commit, history and branches."
+                                   : "How many files changed since the last restore point. Click to open Source Control.",
+                           ui::colour(ui::Colour::Orange))) {
+                m_showSourceControl = true;
+                sourceControlRefresh();
+            }
+            if (sum.git && (sum.added || sum.removed)) { // green added, red removed, as every editor shows them
+                gui::sameLine();
+                gui::textColored(gui::toVec4(ui::colour(ui::Colour::Good)), "+%d", sum.added);
+                gui::sameLine();
+                gui::textColored(gui::toVec4(ui::colour(ui::Colour::Bad)), "-%d", sum.removed);
+            }
+        }
         // G142: who hears the keys, said where you look, as Unity's Game view focus and Godot's running-game window. Editing,
         // the game hears nothing (talk to the assistant, type, fly the camera); Play hands it the keys and mouse.
         gui::sameLine();
