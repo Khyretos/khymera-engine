@@ -32,6 +32,7 @@ bool VehicleRider::start(ScriptModule& scripts, ModelModule& models, int vehicle
     if (m_rider) models.remove(m_rider);
     m_vehicle = vehicle;
     m_rider = models.spawn(model, points.seat);
+    models.copyLook(body, m_rider); // the player's colours on the seat too (CB team colours, 2026-11-28 cloud: an orange rider)
     models.setSeeThrough(m_rider, false);
     models.setFeetAboveFloor(m_rider, false); // sitting: the clip's own feet
     m_seated = std::make_shared<Seated>();

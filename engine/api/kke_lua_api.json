@@ -239,7 +239,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 476
+       "line": 481
       },
       {
        "path": "games/chaos_buddies/scripts/knockout.lua",
@@ -567,7 +567,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/zz_proof.lua",
-       "line": 1127
+       "line": 1224
       }
      ]
     }
@@ -2942,7 +2942,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 1261
+       "line": 1266
       }
      ]
     },
@@ -3038,7 +3038,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 1102
+       "line": 1107
       }
      ]
     },
@@ -3289,7 +3289,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 490
+       "line": 495
       }
      ]
     },
@@ -3532,7 +3532,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 1144
+       "line": 1149
       }
      ]
     },
@@ -4492,7 +4492,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 535
+       "line": 540
       }
      ]
     },
@@ -4665,7 +4665,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 1151
+       "line": 1156
       }
      ]
     },
@@ -4714,7 +4714,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 1162
+       "line": 1167
       }
      ]
     },
@@ -4825,7 +4825,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/zz_proof.lua",
-       "line": 1235
+       "line": 1332
       },
       {
        "path": "games/kreative_destruction/scripts/job.lua",
@@ -5067,7 +5067,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 1164
+       "line": 1169
       }
      ]
     }
@@ -5524,6 +5524,10 @@
        "line": 64
       },
       {
+       "path": "games/chaos_buddies/scripts/vehicles.lua",
+       "line": 57
+      },
+      {
        "path": "games/first_lua_game/scripts/targets.lua",
        "line": 180
       },
@@ -5718,6 +5722,10 @@
       {
        "path": "games/chaos_buddies/scripts/items.lua",
        "line": 73
+      },
+      {
+       "path": "games/chaos_buddies/scripts/vehicles.lua",
+       "line": 54
       }
      ]
     }
@@ -6251,7 +6259,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 497
+       "line": 502
       }
      ]
     },
@@ -6777,7 +6785,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/zz_proof.lua",
-       "line": 1039
+       "line": 1136
       }
      ]
     }
@@ -6932,7 +6940,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/zz_proof.lua",
-       "line": 1247
+       "line": 1344
       }
      ]
     },
@@ -7045,7 +7053,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/zz_proof.lua",
-       "line": 1246
+       "line": 1343
       }
      ]
     },
@@ -10199,7 +10207,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 571
+       "line": 576
       }
      ]
     },
@@ -10266,7 +10274,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 580
+       "line": 585
       }
      ]
     },
@@ -16179,7 +16187,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 1202
+       "line": 1207
       }
      ]
     },
@@ -17450,7 +17458,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 796
+       "line": 801
       }
      ]
     },
@@ -19088,7 +19096,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 795
+       "line": 800
       }
      ]
     },
@@ -20074,7 +20082,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/zz_proof.lua",
-       "line": 1062
+       "line": 1159
       }
      ]
     },
@@ -20213,7 +20221,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/zz_proof.lua",
-       "line": 896
+       "line": 993
       }
      ]
     },
@@ -22527,7 +22535,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/zz_proof.lua",
-       "line": 682
+       "line": 692
       }
      ]
     }
@@ -25212,7 +25220,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/zz_proof.lua",
-       "line": 1115
+       "line": 1212
       }
      ]
     },
@@ -25331,7 +25339,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/zz_proof.lua",
-       "line": 404
+       "line": 412
       }
      ]
     },
@@ -25500,7 +25508,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/zz_proof.lua",
-       "line": 399
+       "line": 401
       }
      ]
     },
@@ -25565,7 +25573,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/zz_proof.lua",
-       "line": 1215
+       "line": 1312
       }
      ]
     },
@@ -25814,7 +25822,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/zz_proof.lua",
-       "line": 554
+       "line": 408
       }
      ]
     },
@@ -26195,7 +26203,17 @@
       "games/template/src/PlayerModule.cpp:246"
      ],
      "stability": "stable",
-     "example": "player.ride(bike)"
+     "example": "player.ride(bike)",
+     "examples": [
+      {
+       "path": "games/chaos_buddies/scripts/vehicles.lua",
+       "line": 109
+      },
+      {
+       "path": "games/chaos_buddies/scripts/zz_proof.lua",
+       "line": 917
+      }
+     ]
     },
     {
      "id": "lua:player.riding",
@@ -26351,7 +26369,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/zz_proof.lua",
-       "line": 848
+       "line": 858
       }
      ]
     },
@@ -26390,7 +26408,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/zz_proof.lua",
-       "line": 815
+       "line": 825
       },
       {
        "path": "games/kreative_destruction/scripts/hud.lua",
@@ -28809,7 +28827,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/zz_proof.lua",
-       "line": 1116
+       "line": 1213
       }
      ]
     },
@@ -37688,7 +37706,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/zz_proof.lua",
-       "line": 443
+       "line": 453
       },
       {
        "path": "games/kreative_destruction/scripts/hud.lua",
@@ -37864,7 +37882,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 296
+       "line": 301
       },
       {
        "path": "games/first_lua_game/scripts/targets.lua",
@@ -38347,6 +38365,12 @@
      "stability": "stable",
      "errors": [
       "there is no such vehicle"
+     ],
+     "examples": [
+      {
+       "path": "games/chaos_buddies/scripts/zz_proof.lua",
+       "line": 919
+      }
      ]
     },
     {
@@ -38452,7 +38476,13 @@
       "engine/src/modules/ScriptVehicles.cpp:132"
      ],
      "stability": "stable",
-     "example": "local bike = vehicle.spawn(\"POLYGON_Street_Racer/SM_Veh_Motorbike_01\", Vec(3, 0.5, 0))\nplayer.ride(bike)\n"
+     "example": "local bike = vehicle.spawn(\"POLYGON_Street_Racer/SM_Veh_Motorbike_01\", Vec(3, 0.5, 0))\nplayer.ride(bike)\n",
+     "examples": [
+      {
+       "path": "games/chaos_buddies/scripts/vehicles.lua",
+       "line": 91
+      }
+     ]
     },
     {
      "id": "lua:vehicle.state",
@@ -38482,6 +38512,16 @@
      "stability": "stable",
      "errors": [
       "there is no such vehicle"
+     ],
+     "examples": [
+      {
+       "path": "games/chaos_buddies/scripts/vehicles.lua",
+       "line": 56
+      },
+      {
+       "path": "games/chaos_buddies/scripts/zz_proof.lua",
+       "line": 906
+      }
      ]
     }
    ]

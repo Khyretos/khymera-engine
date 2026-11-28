@@ -1020,6 +1020,20 @@ bool ModelModule::setMaterialColor(InstanceId id, int material, std::optional<gl
     return true;
 }
 
+bool ModelModule::copyLook(InstanceId from, InstanceId to) {
+    const auto f = m_instances.find(from);
+    if (f == m_instances.end() || m_instances.find(to) == m_instances.end()) return false;
+    const glm::vec3 tint = f->second.tint;
+    const std::vector<std::optional<glm::vec3>> colors = f->second.materialColors;
+    const std::string texture = f->second.textureOverridePath;
+    setTint(to, tint);
+    setMaterialColor(to, -1, std::nullopt);
+    for (size_t i = 0; i < colors.size(); ++i)
+        if (colors[i]) setMaterialColor(to, static_cast<int>(i), colors[i]);
+    setTextureOverride(to, texture);
+    return true;
+}
+
 int ModelModule::materialIndex(ModelId model, std::string_view name) const {
     const auto it = m_models.find(model);
     if (it == m_models.end()) return -1;

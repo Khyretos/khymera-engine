@@ -79,7 +79,20 @@ LowGapProbe probeLowGap(const RigidWorld& world, const glm::vec3& feet, const gl
         const float d = at[i];
         if (d > 0.0f && ray(low, ahead, d + 0.3f).hit) continue;
         const RigidWorld::RayHit h = ray(low + ahead * d, glm::vec3(0.0f, 1.0f, 0.0f), 2.0f);
-        if (h.hit && h.normal.y < -0.3f) p.room = std::min(p.room, h.distance + 0.3f);
+        if (!h.hit || h.normal.y >= -0.3f) continue;
+        if (d > 0.0f) {
+            // G115 (CB cloud run 2026-11-28, a C4 hole with the wall above fallen into it as a heap): an up ray that
+            // starts inside a piece of the heap met that piece from within, "a roof 0.30 m over the floor", and the
+            // body crawled into the heap. Met from inside: a block in the way, no roof.
+            if (h.backFace || h.distance < 0.05f) continue;
+            // The room is over the floor there, not over the feet: down from just under the roof to what is under
+            // it. On a heap 0.47 m high under a lintel at 1.75 m that is 1.28 m (a crouch over the heap), not 1.75.
+            const RigidWorld::RayHit floor = ray(h.point - glm::vec3(0.0f, 0.02f, 0.0f), glm::vec3(0.0f, -1.0f, 0.0f), h.distance + 0.3f);
+            const float floorY = floor.hit ? std::max(floor.point.y, feet.y) : feet.y;
+            p.room = std::min(p.room, h.point.y - floorY);
+            continue;
+        }
+        p.room = std::min(p.room, h.distance + 0.3f);
     }
     return p;
 }

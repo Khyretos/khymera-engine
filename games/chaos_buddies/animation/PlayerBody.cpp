@@ -2581,6 +2581,47 @@ void PlayerBody::pose(const kke::Locomotion& loco, kke::RigidWorld& world, kke::
         ++m_carryFrames;
         if (worst > 0.005f) ++m_carryInsideFrames;
     }
+    // G155 (Kees 2026-11-28: "his arms go through" the crate): how deep each arm, shoulder to wrist, is in the
+    // carried crate as drawn, sampled along the upper arm and forearm with their thickness. Logged every 2 s
+    // while carrying and at the end of a carry, worst first ("crate arms").
+    if (m_carryBox) {
+        const glm::vec3 f = glm::length(m_carryFacing) > 1e-4f ? glm::normalize(glm::vec3(m_carryFacing.x, 0.0f, m_carryFacing.z))
+                                                                : glm::vec3(0.0f, 0.0f, 1.0f);
+        const glm::vec3 left(f.z, 0.0f, -f.x);
+        const std::vector<glm::mat4> drawn = kke::poseToModel(m_rig, pose);
+        // signed distance from p to the crate's surface (minus = inside)
+        const auto boxDistance = [&](const glm::vec3& p) {
+            const glm::vec3 d = p - *m_carryBox;
+            const glm::vec3 q = glm::abs(glm::vec3(glm::dot(d, left), d.y, glm::dot(d, f))) - glm::vec3(m_carryHalf);
+            return glm::length(glm::max(q, glm::vec3(0.0f))) + std::min(std::max(q.x, std::max(q.y, q.z)), 0.0f);
+        };
+        float worst = 0.0f;
+        for (int s = 0; s < 2; ++s) {
+            if (m_armBones[s][0] == -2) {
+                m_armBones[s][0] = boneNamed(m_rig, s == 0 ? "upperarm_l" : "upperarm_r");
+                m_armBones[s][1] = boneNamed(m_rig, s == 0 ? "lowerarm_l" : "lowerarm_r");
+            }
+            const int up = m_armBones[s][0], lo = m_armBones[s][1], hb = m_handBone[s];
+            if (up < 0 || lo < 0 || hb < 0) continue;
+            const glm::vec3 sh(bodyToWorld * drawn[size_t(up)][3]), el(bodyToWorld * drawn[size_t(lo)][3]), wr(bodyToWorld * drawn[size_t(hb)][3]);
+            constexpr float kUpper = 0.05f, kFore = 0.04f; // the mannequin's arm half-thickness (m)
+            for (int k = 0; k <= 8; ++k) {
+                const float t = static_cast<float>(k) / 8.0f;
+                worst = std::max(worst, kUpper - boxDistance(glm::mix(sh, el, t)));
+                if (k < 8) worst = std::max(worst, kFore - boxDistance(glm::mix(el, wr, t))); // the palm itself rests on the side
+            }
+        }
+        m_crateArmWorst = std::max(m_crateArmWorst, worst);
+        m_crateArmClock += dt;
+        if (m_crateArmClock >= 2.0f) {
+            kke::log::get("Player")->info("crate arms: {:.0f} mm in the crate at worst over the last 2 s (0 = clear)", m_crateArmWorst * 1000.0f);
+            m_crateArmClock = 0.0f;
+            m_crateArmWorst = 0.0f;
+        }
+    } else {
+        m_crateArmClock = 0.0f;
+        m_crateArmWorst = 0.0f;
+    }
     if (!m_held->model && m_heldCapsule) {
         m_heldCapsule.reset();
         m_ik.settings().avoid.held.clear();

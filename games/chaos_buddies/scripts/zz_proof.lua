@@ -364,7 +364,7 @@ if mode == "c4throw" then
   local spot = Vec(base.gate.pos.x, 0, base.gate.pos.z) + side * -8 + out * 6
   local nearDone = false
   local walkTry -- the walk through the hole: walking, then crouching (TASKS 1.36)
-  local t0, step = kke.time(), 0
+  local t0, step, walkAt = kke.time(), 0, math.huge
   hook.Add("Tick", "cb.proof.c4throw", function()
     local now = kke.time() - t0
     if step == 0 and now >= 1 then
@@ -381,8 +381,10 @@ if mode == "c4throw" then
       nearDone = true
       player.teleport(spot - out * 3.5, out * -1)
     elseif step == 2 and now >= 7 then
-      step = 3; shared.cb.detonate("p1")
-    elseif step == 3 and now >= 10 and kke.option and kke.option("walk") == "1" then
+      -- only once it is stuck (cloud 2026-11-28: at a few frames a second the throw was still in the air at 7 s,
+      -- nothing went off and the walk hit a whole wall)
+      if (shared.cb.detonate("p1") or 0) > 0 then step = 3; walkAt = now + 3 end
+    elseif step == 3 and now >= walkAt and kke.option and kke.option("walk") == "1" then
       -- KKE_OPTION_WALK=1 (TASKS 1.36): walk through the hole over the broken pieces and on 4 m out
       -- the other side (the rubble thread: stopping in the hole and turning on the spot swung the
       -- legs through the pieces); the feet's height is logged (they rise on a piece when the
@@ -399,17 +401,25 @@ if mode == "c4throw" then
       local g = player.gesture and player.gesture() or {}
       local posture = (g.crawl or 0) > 0.5 and "crawling" or (g.crouch or 0) > 0.5 and "crouched" or "upright"
       if now - walkTry.at > 1.5 and to:length() > 0.3 then
-        if walkTry.stage == "walking" then
+        -- a heap of rubble: a player jumps on it (the jump button vaults or climbs what is ahead), twice,
+        -- before ducking (2026-11-28 cloud: the upper wall fell into the hole as a 1 m heap; crawling into it stuck)
+        if walkTry.stage == "walking" or (walkTry.stage == "jumping" and (walkTry.jumps or 0) < 2) then
+          walkTry.stage, walkTry.at, walkTry.jumps = "jumping", now, (walkTry.jumps or 0) + 1
+          player.jump()
+          print(string.format("proof c4throw: no headway for 1.5 s (%s), %.1f m to go: jump %d", posture, to:length(), walkTry.jumps))
+        elseif walkTry.stage == "jumping" then
           walkTry.stage, walkTry.at = "crouching", now
           player.crouch(true)
           print(string.format("proof c4throw: no headway for 1.5 s walking (%s), %.1f m to go: crouch", posture, to:length()))
-        elseif posture == "crawling" or now - walkTry.at > 4 then
+        elseif posture == "crawling" and walkTry.stage ~= "crawling" then
+          walkTry.stage, walkTry.at = "crawling", now -- the crawl gets its own 4 s to make headway
+        elseif now - walkTry.at > 4 then
           print(string.format("proof c4throw: FAIL stuck in the hole even %s, %.1f m to go", posture, to:length()))
           step = 4; player.steer(nil); player.crouch(false)
           return
         end
       end
-      if now < 30 and to:length() > 0.3 then
+      if now < walkAt + 60 and to:length() > 0.3 then
         player.steer(to:normalized())
         if math.floor(now * 4) ~= math.floor((now - 1 / 60) * 4) then
           local p = player.position()
@@ -868,6 +878,93 @@ if mode == "slide" then
     end
   end)
   print("zz_proof.lua: slide proof")
+  return
+end
+-- KKE_OPTION_PROOF=vehicle (Kees 2026-11-28): a motorbike ordered for red comes down by parachute beside the red pad;
+-- you stand by and watch it land, get on with its Ride button (E), ride it out of the base for 6 s and get off.
+-- "proof vehicle:" lines say where it is; shots: KKE_SHOTS.
+if mode == "vehicle" then
+  local me = shared.cb and shared.cb.people and shared.cb.people.p1
+  local red = shared.cb and shared.cb.bases and shared.cb.bases.red
+  if not (me and red and shared.cb.dropVehicle and vehicle) then print("zz_proof.lua: vehicle proof needs vehicles.lua"); return end
+  local clock, step, v, rodeAt = 0, 0, nil, nil -- game seconds (the cloud runs a few frames a second)
+  local out = red.gate.out
+  local side = Vec(-out.z, 0, out.x)
+  hook.Add("Think", "cb.proof.vehicle", function(dt)
+    clock = clock + math.min(dt or 0, 0.1)
+    local now = clock
+    if step == 0 and now >= 1 then
+      step = 1
+      local pad = red.pad.centre
+      player.teleport(Vec(pad.x, 0, pad.z) + side * 4.5 - out * 6, out)
+      player.view("third", 25, nil)
+      shared.cb.dropVehicle("red", "motorbike", pad)
+    elseif step == 1 then
+      v = shared.cb.vehicles[1]
+      if v then
+        step = 2
+        local s = vehicle.state(v.id)
+        print(string.format("proof vehicle: landed at %.1f %.1f %.1f, %d wheels on the ground", s.pos.x, s.pos.y, s.pos.z, s.wheelsOnGround or -1))
+        player.teleport(s.pos - out * 1.5, out)
+        player.view("third", -10, nil)
+      end
+    elseif step == 2 then
+      step = 3
+      shared.cb.rideVehicle(v) -- what its Ride button's E does
+      rodeAt = now
+    elseif step == 3 and now - rodeAt >= 1 then
+      step = 4
+      player.ride() -- on again without the keys, the proof drives
+      player.ride(v.id, { drive = false })
+      vehicle.drive(v.id, { throttle = 0.6, steer = 0 })
+    elseif step == 4 and now - rodeAt >= 7 then
+      step = 5
+      local s = vehicle.state(v.id)
+      vehicle.drive(v.id, { throttle = 0, brake = 1 })
+      print(string.format("proof vehicle: rode to %.1f %.1f %.1f at %.1f m/s, wheels on the ground %d, the player at %.1f %.1f %.1f",
+        s.pos.x, s.pos.y, s.pos.z, s.speed, s.wheelsOnGround or -1, player.position().x, player.position().y, player.position().z))
+    elseif step == 5 and now - rodeAt >= 9 then
+      step = 6
+      player.ride()
+      print(string.format("proof vehicle: got off at %.1f %.1f %.1f", player.position().x, player.position().y, player.position().z))
+    end
+  end)
+  print("zz_proof.lua: vehicle proof")
+  return
+end
+-- KKE_OPTION_PROOF=carry (G155, Kees 2026-11-28: "his arms go through" the crate): you (player 1) on the open
+-- field carry a crate the game's size, stand, then walk; the camera goes round you (front, side, back, other side,
+-- from above), 3 s each. The body logs "crate arms: N mm in the crate" every 2 s (0 = clear).
+if mode == "carry" then
+  local me = shared.cb and shared.cb.people and shared.cb.people.p1
+  if not (me and player.carry) then print("zz_proof.lua: carry proof needs the player"); return end
+  local size = shared.cb.crateSize and shared.cb.crateSize() or 0.7
+  local t0, step = kke.time(), 0
+  local views = { { 180, -10, "front" }, { 90, -10, "left" }, { 0, -10, "back" }, { -90, -10, "right" }, { 150, -45, "above" } }
+  hook.Add("Tick", "cb.proof.carry", function()
+    local now = kke.time() - t0
+    if step == 0 and now >= 1 then
+      step = 1
+      player.teleport(Vec(0, 0, 30), Vec(0, 0, -1))
+      me.carry(size, Vec(0.78, 0.3, 0.22), true)
+      print(string.format("proof carry: carrying a %.2f m crate", size))
+    elseif step >= 1 and step <= #views and now >= 2 + step * 3 then
+      local v = views[step]
+      player.view("third", v[2], v[1])
+      print(string.format("proof carry: view %s", v[3]))
+      step = step + 1
+    elseif step == #views + 1 and now >= 2 + step * 3 then
+      step = step + 1
+      player.view("third", -15, 120)
+      player.steer(Vec(0, 0, -1))
+      print("proof carry: walking")
+    elseif step == #views + 2 and now >= 2 + step * 3 + 6 then
+      step = step + 1
+      player.steer(nil); me.carry(nil)
+      print("proof carry: done")
+    end
+  end)
+  print("zz_proof.lua: carry proof")
   return
 end
 -- KKE_OPTION_PROOF=soak (long cloud soak): a bot plays player 1 (red)

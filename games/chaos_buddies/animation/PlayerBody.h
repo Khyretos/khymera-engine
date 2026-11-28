@@ -510,6 +510,7 @@ private:
     std::optional<kke::Capsule> m_heldCapsule; // the carried thing, hand space (task 122c)
     glm::mat4 m_heldAdjust{1.0f};               // task 196: setHeldAdjust
     float m_carryInsideWorst = 0.0f;          // mm
+    float m_crateArmWorst = 0.0f, m_crateArmClock = 0.0f; // G155: the arms in the carried crate (m), the log's clock (s)
     uint64_t m_carryFrames = 0, m_carryInsideFrames = 0;
     float strideRate(float speed, float* warp = nullptr) const;
     float m_strideWarp = 1.0f; // task 122c: the steps' length against the clip's (CharacterIk::Settings::strideScale)
