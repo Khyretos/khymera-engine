@@ -30,6 +30,8 @@ namespace starter {
 class CarryModule : public kke::Module {
 public:
     const char* name() const override { return "Carry"; }
+    // Runs on the GL tier too: moves bodies and models: no drawing of its own.
+    bool drawsOnGlTier() const override { return true; }
     std::vector<kke::ModuleDependency> dependencies() const override;
     void init(kke::Application& app) override;
     void update(const kke::UpdateContext& ctx) override;

@@ -111,6 +111,8 @@ public:
 
     // "Network".
     const char* name() const override { return "Network"; }
+    // Runs on the GL tier too: draws only its ImGui panel, which the GL tier shows too.
+    bool drawsOnGlTier() const override { return true; }
     // Rigid bodies (replicated bodies, players' capsules) and, with FEMFX, physics (breakables); both optional.
     std::vector<ModuleDependency> dependencies() const override;
     // Finds those modules and reads the KKE_NET_* settings (name, password, relay, lag, replay, directories).

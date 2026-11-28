@@ -46,6 +46,8 @@ public:
     ~LobbyModule() override;
     // "Lobby".
     const char* name() const override { return "Lobby"; }
+    // Runs on the GL tier too: its menu is an RmlUi page, drawn on both.
+    bool drawsOnGlTier() const override { return true; }
     // Input (required: joining and picking) and UI (the menu and toasts).
     std::vector<ModuleDependency> dependencies() const override;
     // Hides the touch sticks while the lobby has the screen and builds the menu.

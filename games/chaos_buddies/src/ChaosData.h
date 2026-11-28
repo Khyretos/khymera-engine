@@ -13,6 +13,8 @@ namespace chaos {
 class ChaosDataModule : public kke::Module {
 public:
     const char* name() const override { return "ChaosData"; }
+    // Runs on the GL tier too: data for the scripts: draws nothing.
+    bool drawsOnGlTier() const override { return true; }
     std::vector<kke::ModuleDependency> dependencies() const override;
     void init(kke::Application& app) override;
     void update(const kke::UpdateContext& ctx) override;
