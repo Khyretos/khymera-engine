@@ -315,29 +315,29 @@ namespace {
 // Has the prefab this component already (the + Add component menu greys it)?
 // The Vehicle component's script: the placed model becomes a vehicle (vehicle.spawn), E rides it, and its settings
 // are game settings the Inspector shows; changing one makes the vehicle again with it.
-std::string vehicleScript(const std::string& name) {
+std::string vehicleScript(const std::string& name, bool bike) {
     std::string text = R"LUA(-- NAME.lua: every copy of the prefab "NAME" can be ridden (its Vehicle component).
 -- Walk up to it and press E; E again gets off. The settings below show in the Inspector.
 local rides = {} -- copy -> { vehicle, settings }
-local mine = nil -- the vehicle the player is on
+
+local function reach()
+  return tune.number("NAME.reach", 2.5, 1, 6, "Get on within (m)", "How close you stand to ride it")
+end
 
 local function settings()
   return {
-    torque = tune.number("NAME.torque", 150, 20, 900, "Engine power (Nm)", "Higher pulls harder"),
-    mass = tune.number("NAME.mass", 240, 80, 3000, "Weight (kg)", "Heavier is slower and steadier"),
-    lean = tune.number("NAME.lean", 45, 10, 60, "Lean (degrees)", "How far a bike leans into a turn"),
-    steer = tune.number("NAME.steer", 30, 10, 50, "Steering (degrees)", "How sharply it turns"),
-  }
+SETTINGS  }
 end
+settings() -- declared at once, so the Inspector shows them before you press Play
+reach()
 
 prefab.behaviour("NAME", {
   update = function(copy, dt)
     local want = settings()
-    local reach = tune.number("NAME.reach", 2.5, 1, 6, "Get on within (m)", "How close you stand to ride it")
-    local key = string.format("%.1f %.1f %.1f %.1f", want.torque, want.mass, want.lean, want.steer)
+    local key = string.format("%.1f %.1f %.1f %.1f", want.torque, want.mass, want.lean or 0, want.steer)
     local r = rides[copy]
     if r and r.key ~= key then -- a setting changed: make it again with it
-      if mine == r.vehicle then player.ride(); mine = nil end
+      if player.riding() == r.vehicle then player.ride() end
       vehicle.remove(r.vehicle)
       r = nil
     end
@@ -351,15 +351,26 @@ prefab.behaviour("NAME", {
       rides[copy] = r
     end
     if input.pressed("interact") then
-      if mine == r.vehicle then
-        player.ride(); mine = nil
-      elseif not mine and (player.position() - vehicle.state(r.vehicle).pos):length() < reach then
-        if player.ride(r.vehicle) then mine = r.vehicle end
+      local on = player.riding()
+      if on == r.vehicle then
+        player.ride()
+      elseif not on and (player.position() - vehicle.state(r.vehicle).pos):length() < reach() then
+        player.ride(r.vehicle)
       end
     end
   end,
 })
 )LUA";
+    // The settings start at the bike's or the car's own values (describeVehicle), so adding it changes nothing.
+    const char* settings = bike ? R"LUA(    torque = tune.number("NAME.torque", 150, 20, 900, "Engine power (Nm)", "Higher pulls harder"),
+    mass = tune.number("NAME.mass", 240, 80, 1000, "Weight (kg)", "Heavier is slower and steadier"),
+    lean = tune.number("NAME.lean", 45, 10, 60, "Lean (degrees)", "How far the bike leans into a turn"),
+    steer = tune.number("NAME.steer", 30, 10, 50, "Steering (degrees)", "How sharply it turns"),
+)LUA" : R"LUA(    torque = tune.number("NAME.torque", 450, 50, 2000, "Engine power (Nm)", "Higher pulls harder"),
+    mass = tune.number("NAME.mass", 1300, 300, 6000, "Weight (kg)", "Heavier is slower and steadier"),
+    steer = tune.number("NAME.steer", 35, 10, 50, "Steering (degrees)", "How sharply it turns"),
+)LUA";
+    text.replace(text.find("SETTINGS"), 8, settings);
     for (size_t at = text.find("NAME"); at != std::string::npos; at = text.find("NAME", at + name.size())) text.replace(at, 4, name);
     return text;
 }
@@ -951,7 +962,7 @@ void EditorModule::componentsInspector(const Item& item) {
             { "Move between two points", tb::ArrowsVertical, "A lift or a moving platform: it goes from point A to point B and back while the game runs, "
                                                              "waiting at each end, and carries whoever stands on it. No code." },
             { "Vehicle", tb::Motorbike, "Drive it: a model with its wheels as parts named \"wheel\" (a bike 2, a car 4). Walk up and press E to ride. "
-                                        "Makes scripts/<prefab>.lua; its settings (power, weight, lean) show in the Inspector." },
+                                        "Makes scripts/<prefab>.lua; its settings (power, weight, steering) show in the Inspector." },
         };
         for (const C& c : kComponents) {
             const std::string label = c.label;
@@ -1037,6 +1048,10 @@ bool EditorModule::addComponent(const Item& item, const std::string& label, std:
         openCode(file.string());
     } else if (label == "Vehicle") {
         if (!next.script.empty()) return fail("It has a script already (" + next.script + "): a vehicle needs the Script slot.");
+        const ModelData* d = models->model(models->instanceModel(inst));
+        VehicleModelParts parts;
+        std::string reason;
+        if (!d || !splitVehicleModel(*d, parts, &reason)) return fail("This model can't be a vehicle: " + (reason.empty() ? std::string("it has no mesh") : reason));
         // The model itself is the vehicle: no collider of its own, or it would fight the vehicle's.
         next.collider.on = false;
         next.body.motion = prefab::Motion::None;
@@ -1046,14 +1061,10 @@ bool EditorModule::addComponent(const Item& item, const std::string& label, std:
         if (!fs::exists(file, ec)) {
             kke::isolation::makeFolders(file.parent_path(), ec);
             kke::isolation::ofstream out(file);
-            out << vehicleScript(next.name);
+            out << vehicleScript(next.name, parts.bike());
             ++m_projectFilesSerial;
         }
         // The rider's seat, hands and feet as Interactions shapes on this prefab, first guesses to drag into place.
-        const ModelData* d = models->model(models->instanceModel(inst));
-        VehicleModelParts parts;
-        std::string reason;
-        if (!d || !splitVehicleModel(*d, parts, &reason)) return fail("This model can't be a vehicle: " + (reason.empty() ? std::string("it has no mesh") : reason));
         const std::string key = "prefab:" + next.name;
         const interact::Entry* had = scripts->interactions().get(key);
         interact::Entry entry = had ? *had : interact::Entry{};

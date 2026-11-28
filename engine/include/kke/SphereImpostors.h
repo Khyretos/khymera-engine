@@ -71,6 +71,8 @@ public:
     DynamicMeshRenderer& operator=(const DynamicMeshRenderer&) = delete;
     // Uploads new vertices and indices.
     void upload(const std::vector<Vertex>& vertices, const std::vector<uint32_t>& indices);
+    // A picture for draw(): the vertex colours times it at uv (Application::textureSet), uv no longer glow; {} = none.
+    void setTexture(rhi::BindGroup texture) { m_texture = texture; }
     // Draws the mesh.
     void draw(const RenderContext& ctx, const glm::mat4& model = glm::mat4(1.0f), float metallic = 0.0f, float roughness = 0.6f);
     // Draws the mesh into the shadow map.
@@ -170,6 +172,8 @@ private:
                      rhi::BindGroup raySet = {});
     FrameBuffers m_frames[Renderer::kMaxFramesInFlight];
     std::vector<Vertex> m_vertices;
+    std::shared_ptr<Pipeline> m_texturedPipeline; // draw() with setTexture
+    rhi::BindGroup m_texture{}; // setTexture
     std::vector<uint32_t> m_indices;
     uint64_t m_version = 0;
     glm::vec3 m_lo{0.0f}, m_hi{0.0f}, m_color{1.0f}; // upload(): for rayView()

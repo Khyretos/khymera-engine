@@ -9,7 +9,10 @@
 materials = {}
 
 --- Each key is a material id and its value the fields to set (those of materials.get); `like = "brick"`
---- starts from another material's numbers. A material that exists is changed in place.
+--- starts from another material's numbers. A material that exists is changed in place. texture puts a picture (in
+--- the game's or a pack's folder) on the outer faces of everything breakable made of it, texture_size metres a
+--- repeat; a "like" variant with its own color is painted that colour. What the editor's "Made of" section chooses
+--- (material_looks.json) wins.
 ---@param materials table { id = { label = ..., density = ..., breaks = ..., like = "brick" }, ... }
 ---@return boolean ok true when every material was taken
 ---@return string why What is wrong, when one was refused
@@ -17,7 +20,8 @@ function materials.define(materials) end
 
 --- The fields: id, label, about, sign (the short text the destruction demo shows), density,
 --- compression, tension, shear, hit_strength, young, poisson, crush_energy, breaks, cell_spread, piece,
---- grain, dent, stretch, crease, bend_strength, color, metallic, roughness, sound, particles and indestructible.
+--- grain, dent, stretch, crease, bend_strength, color, texture, texture_size, texture_tint, metallic, roughness,
+--- sound, particles and indestructible.
 ---@param id string The material, such as "brick"
 ---@return table material Its fields, or nil
 function materials.get(id) end

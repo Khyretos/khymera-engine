@@ -12,6 +12,7 @@ on it.
 
 `vehicle.spawn(model, pos)` makes a drivable bike (two wheel parts) or car (four) from a model, and
 `player.ride(id)` sits the player on it: the move keys drive, jump is the handbrake, `player.ride()` gets off.
+`player.riding()` says which one they sit on.
 `vehicle.drive`, `vehicle.state`, `vehicle.reset` and `vehicle.remove` do the rest (see the vehicle table in the
 Lua API).
 

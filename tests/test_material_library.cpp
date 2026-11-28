@@ -401,3 +401,28 @@ TEST(MaterialLibrary, BodiesSayWhatTheyAreMadeOfAndEditsAreLive) {
     EXPECT_TRUE(lib.has("foam"));
     EXPECT_EQ(lib.names().back(), "foam");
 }
+
+// Pictures on materials (material_looks.json, the editor's "Made of" section): kept through redefinitions.
+TEST(MaterialLibrary, LooksAreLaidOverWhateverDefinesTheMaterial) {
+    MaterialLibrary lib;
+    std::string why;
+    // A look for a material no script has made yet, and one for brick.
+    ASSERT_TRUE(lib.addLooks({ { "house", { { "texture", "textures/paint.png" } } }, { "brick", { { "texture", "textures/brick.png" }, { "texture_size", 1.5 } } } }, &why))
+        << why;
+    EXPECT_EQ(lib.find("brick")->texture, "textures/brick.png");
+    EXPECT_EQ(lib.find("brick")->textureSize, 1.5f);
+    // A script redefines brick and makes variants: brick keeps the look, a coloured variant is painted its colour.
+    ASSERT_TRUE(lib.add({ { "brick", { { "color", { 0.6, 0.6, 0.58 } } } } }, &why)) << why;
+    EXPECT_EQ(lib.find("brick")->texture, "textures/brick.png");
+    EXPECT_EQ(lib.find("brick")->textureTint, glm::vec3(1.0f)) << "a colour on brick itself doesn't paint its picture";
+    ASSERT_TRUE(lib.add({ { "red", { { "like", "brick" }, { "color", { 1.0, 0.0, 0.0 } } } }, { "house", { { "like", "brick" } } } }, &why)) << why;
+    EXPECT_EQ(lib.find("red")->texture, "textures/brick.png");
+    EXPECT_EQ(lib.find("red")->textureTint, glm::vec3(1.0f, 0.0f, 0.0f));
+    EXPECT_EQ(lib.find("house")->texture, "textures/paint.png");
+    // Written out and read back.
+    MaterialLibrary again;
+    ASSERT_TRUE(again.addLooks(lib.looksJson(), &why)) << why;
+    EXPECT_EQ(again.find("brick")->texture, "textures/brick.png");
+    EXPECT_FALSE(lib.addLooks({ { "brick", { { "shine", 2 } } } }, &why));
+    EXPECT_FALSE(why.empty());
+}

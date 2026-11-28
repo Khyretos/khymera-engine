@@ -1,11 +1,13 @@
 // ScriptBreakables::meshBuckets: the pieces in small groups, each handed out again only when one of its pieces
 // changed (CB on heavy rubble 2026-11-26: every break re-sent one 868 000-vertex list of all the standing walls).
+#include "kke/MaterialLibrary.h"
 #include "kke/RigidWorld.h"
 #include "kke/ScriptBreakables.h"
 #include "kke/ScriptVM.h"
 
 #include <gtest/gtest.h>
 
+#include <cmath>
 #include <cstdio>
 #include <map>
 #include <string>
@@ -104,4 +106,49 @@ TEST(BreakableBuckets, TheBucketsHoldEveryPieceAndOnlyChangedOnesComeAgain) {
     s.take();
     t.sb.meshLists(held, loose, rest, glass);
     EXPECT_EQ(s.total(), held->size() + loose->size() + rest->size() + glass->size());
+}
+
+TEST(BreakableBuckets, APictureOnAMaterialGoesOnTheOuterFacesInBucketsOfItsOwn) {
+    kke::MaterialLibrary& library = kke::MaterialLibrary::shared();
+    library.reset();
+    Scene s;
+    s.sb.textured = true;
+    s.sb.textureFound = [](const std::string& path) { return path != "gone.png"; };
+    ASSERT_TRUE(s.vm.runString(kWall, "level.lua"));
+    s.step(60);
+    s.take();
+    const size_t plain = s.total();
+    for (const auto& c : s.changed) EXPECT_EQ(c.texture, 0u) << "no material has a picture yet";
+    // A picture put on the bricks while the wall stands: its outer faces come again with it, 2 m a repeat.
+    kke::MaterialLook look;
+    look.texture = "textures/brick.png";
+    look.textureSize = 2.0f;
+    look.textureTint = glm::vec3(1.0f, 0.5f, 0.25f);
+    library.setLook("brick", look);
+    s.take();
+    size_t pictured = 0;
+    for (const auto& c : s.changed) {
+        if (!c.texture || !c.verts || c.verts->empty()) continue;
+        EXPECT_EQ(s.sb.texturePath(c.texture), "textures/brick.png");
+        pictured += c.verts->size();
+        for (const kke::Vertex& v : *c.verts) {
+            EXPECT_NEAR(v.color.g, 0.5f, 1e-5f) << "the tint is the vertex colour";
+            // On a face looking along z the picture runs along x and up y (structure frame = world here).
+            if (std::abs(v.normal.z) > 0.99f) {
+                EXPECT_NEAR(std::abs(v.uv.x), std::abs(v.position.x) / 2.0f, 0.01f);
+                EXPECT_NEAR(v.uv.y, -v.position.y / 2.0f, 0.01f);
+            }
+        }
+    }
+    EXPECT_GT(pictured, 0u);
+    EXPECT_EQ(s.total(), plain) << "every triangle once: with the picture or without";
+    const std::vector<std::string> made = s.sb.materialsOfBody(s.sb.rigid().bodyOf(s.sb.ids().front(), 1));
+    EXPECT_FALSE(made.empty());
+    // A missing file: the colour again.
+    look.texture = "gone.png";
+    library.setLook("brick", look);
+    s.take();
+    for (const auto& [key, n] : s.shown) EXPECT_EQ((key >> 16) & 0xffu, 0u);
+    EXPECT_EQ(s.total(), plain);
+    library.reset();
 }

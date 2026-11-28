@@ -32,7 +32,7 @@ enum class PropKind : uint8_t {
     Colour,    // linear RGB, 0..1
     ColourHdr, // linear RGB, may go past 1 (lights)
     Choice,    // one of `choices` (an int)
-    Text,      // words (read only)
+    Text,      // words (typed; with choices a list to pick from, with drop a file dragged onto it)
 };
 
 // One property of the inspector: its section, name, kind and value.
@@ -44,7 +44,8 @@ struct Prop {
     std::string unit;    // "m", "kg", "m/s" ("" for none; Angle adds "deg")
     float min = 0.0f, max = 0.0f; // the range a drag keeps to (min == max: none)
     float speed = 0.01f;           // how much a pixel of dragging changes it
-    std::vector<std::string> choices;
+    std::vector<std::string> choices; // Choice: what it is one of; Text: suggestions in a list beside it
+    std::string drop;                 // Text: a drag payload it takes ("KKE_TEXTURE": a file from Assets > Textures)
     // Reads the value.
     std::function<PropValue()> get;
     std::function<void(const PropValue&)> set; // empty: read only

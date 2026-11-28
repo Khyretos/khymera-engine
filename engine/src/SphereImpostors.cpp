@@ -214,7 +214,18 @@ void DynamicMeshRenderer::ensureUploaded(uint32_t f) {
 void DynamicMeshRenderer::draw(const RenderContext& ctx, const glm::mat4& model, float metallic, float roughness) {
     if (m_indices.empty()) return;
     noteDraw("lit", model);
-    bindAndDraw(ctx, *m_pipeline, model, metallic, roughness);
+    if (m_texture.handle && !m_texturedPipeline) { // glow.frag reads uv.x as glow: a picture is drawn with cube.frag
+        Application& app = m_app;
+        m_texturedPipeline = sharedPipeline(app, app.scenePass(), "mesh textured", [&app] {
+            PipelineConfig config;
+            config.cullMode = rhi::CullMode::None;
+            config.fullRateShading = true; // cube.frag cuts walls the see-through hides
+            config.pushConstantRange = { rhi::kVertex, 0, sizeof(MeshPush) };
+            config.bindGroupLayouts = { &app.lightingLayout(), &app.shadowMapLayout(), &app.materialTextureLayout() };
+            return std::make_shared<Pipeline>(app.gpu(), app.scenePass(), "shaders/cube.vert.spv", tierShader(app.glTier(), "shaders/cube.frag.spv"), config);
+        });
+    }
+    bindAndDraw(ctx, m_texture.handle ? *m_texturedPipeline : *m_pipeline, model, metallic, roughness);
     if (m_app.recordingRays() && ctx.viewIndex == 0) m_app.recordRayDraw(this, model);
 }
 
@@ -355,7 +366,7 @@ void DynamicMeshRenderer::bindAndDraw(const RenderContext& ctx, Pipeline& pipeli
     ensureUploaded(ctx.frameIndex);
     FrameBuffers& fb = m_frames[ctx.frameIndex];
     pipeline.bind(*ctx.list);
-    const rhi::BindGroup sets[] = { ctx.lightingGroup, ctx.shadowMapGroup, ctx.defaultMaterialGroup };
+    const rhi::BindGroup sets[] = { ctx.lightingGroup, ctx.shadowMapGroup, m_texture.handle ? m_texture : ctx.defaultMaterialGroup };
     ctx.list->bindGroups(pipeline, 0, std::span<const rhi::BindGroup>(sets, 3));
     if (raySet.handle) ctx.list->bindGroups(pipeline, 3, std::span<const rhi::BindGroup>(&raySet, 1));
     MeshPush pc{ model, metallic, roughness };

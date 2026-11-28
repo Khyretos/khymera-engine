@@ -92,6 +92,10 @@ void pushMaterial(lua_State* L, const MaterialInfo& m) {
     number("bend_strength", m.bendStrength);
     ScriptVM::pushVec3(L, m.color);
     lua_setfield(L, -2, "color");
+    text("texture", m.texture);
+    number("texture_size", m.textureSize);
+    ScriptVM::pushVec3(L, m.textureTint);
+    lua_setfield(L, -2, "texture_tint");
     number("metallic", m.metallic);
     number("roughness", m.roughness);
     text("sound", m.sound);
@@ -132,6 +136,29 @@ void appendFaces(const std::vector<glm::vec3>& faces, const glm::mat4& m, const 
             v.push_back(x);
         }
         idx.insert(idx.end(), { base, base + 1, base + 2 });
+    }
+}
+
+// The pieces' outer faces with a picture on them: a box mapping in the object's rest frame (each face by its main
+// axis, upright on walls), `size` metres a repeat, so the picture runs on across the pieces and stays on them.
+void appendTextured(const std::vector<glm::vec3>& faces, const glm::mat4& m, const glm::vec3& tint, float size, std::vector<Vertex>& v) {
+    const glm::mat3 r(m);
+    for (size_t i = 0; i + 2 < faces.size(); i += 3) {
+        const glm::vec3 rest = glm::cross(faces[i + 1] - faces[i], faces[i + 2] - faces[i]);
+        const glm::vec3 a = glm::abs(rest);
+        const glm::vec3 n = glm::normalize(r * rest);
+        for (int k = 0; k < 3; ++k) {
+            const glm::vec3& p = faces[i + size_t(k)];
+            const glm::vec2 uv = a.x >= a.y && a.x >= a.z ? glm::vec2(rest.x > 0.0f ? -p.z : p.z, -p.y)
+                                 : a.y >= a.z              ? glm::vec2(p.x, rest.y > 0.0f ? p.z : -p.z)
+                                                           : glm::vec2(rest.z > 0.0f ? p.x : -p.x, -p.y);
+            Vertex x{};
+            x.position = glm::vec3(m * glm::vec4(p, 1.0f));
+            x.color = tint;
+            x.normal = n;
+            x.uv = uv / size;
+            v.push_back(x);
+        }
     }
 }
 
@@ -979,14 +1006,21 @@ unsigned ScriptBreakables::refreshMeshes() const {
     std::vector<uint32_t> scratch;
     // meshBuckets: a piece's bucket changed (it moved, opened, or went to another list).
     const bool buckets = m_bucketsUsed;
-    auto mark = [&](uint32_t id, uint8_t list, uint32_t piece) {
-        if (buckets && list != kNoList) m_bucketDirty.insert(bucketKey(id, list, piece));
+    auto mark = [&](uint32_t id, uint8_t list, uint32_t piece, uint8_t texture = 0) {
+        if (!buckets || list == kNoList) return;
+        m_bucketDirty.insert(bucketKey(id, list, piece));
+        if (texture) m_bucketDirty.insert(bucketKey(id, list, piece, texture));
     };
     auto markAll = [&](uint32_t id, size_t pieces) { // every bucket the breakable may have had
         if (!buckets) return;
         for (uint8_t l = 0; l < kLists; ++l)
-            for (size_t c = 0; c < pieces; c += kBucketPieces) m_bucketDirty.insert(bucketKey(id, l, uint32_t(c)));
+            for (size_t c = 0; c < pieces; c += kBucketPieces)
+                for (size_t t = 0; t <= m_textures.size(); ++t) m_bucketDirty.insert(bucketKey(id, l, uint32_t(c), uint8_t(t)));
     };
+    // A material changed (a picture put on it, from a script or the editor): every piece made again.
+    const MaterialLibrary& library = MaterialLibrary::shared();
+    const bool materialsChanged = textured && m_materialsSeen != library.revision();
+    if (materialsChanged) m_materialsSeen = library.revision();
     unsigned dirty = m_drawn.fresh || m_drawn.items.size() != m_items.size() ? kAllLists : 0u;
     m_drawn.fresh = false;
     m_drawn.items.resize(m_items.size());
@@ -1008,11 +1042,20 @@ unsigned ScriptBreakables::refreshMeshes() const {
                 im.verts.clear();
                 im.open.clear();
                 im.list.clear();
+                im.tex.clear();
+                im.slot.clear();
             }
             im.at.resize(f->chunks.size(), glm::mat4(0.0f));
             im.verts.resize(f->chunks.size());
             im.open.resize(f->chunks.size(), 0);
             im.list.resize(f->chunks.size(), kNoList);
+            im.tex.resize(f->chunks.size());
+            im.slot.resize(f->chunks.size(), 0);
+        }
+        if (materialsChanged) {
+            std::fill(im.at.begin(), im.at.end(), glm::mat4(0.0f));
+            im.version = ~uint64_t(0);
+            im.awake = true;
         }
         // Nothing of it awake now or last time, and the same version: none of its pieces can have moved, opened or
         // changed list, so they aren't looked at one by one (CB soak 2026-11-26: 3 700 pieces a frame, 1.5-2 ms in
@@ -1048,8 +1091,8 @@ unsigned ScriptBreakables::refreshMeshes() const {
             if (list != im.list[c]) {
                 if (im.list[c] != kNoList) dirty |= 1u << im.list[c];
                 if (list != kNoList) dirty |= 1u << list;
-                mark(item.id, im.list[c], c);
-                mark(item.id, list, c);
+                mark(item.id, im.list[c], c, im.slot[c]);
+                mark(item.id, list, c, im.slot[c]);
                 im.list[c] = list;
             }
             if (list == kNoList) continue;
@@ -1071,11 +1114,13 @@ unsigned ScriptBreakables::refreshMeshes() const {
             }
             if (!movedNow && openHash == im.open[c]) continue;
             dirty |= 1u << list;
-            mark(item.id, list, c);
+            mark(item.id, list, c, im.slot[c]);
             std::vector<Vertex>& mine = im.verts[c];
             im.at[c] = m;
             im.open[c] = openHash;
             mine.clear();
+            im.tex[c].clear();
+            im.slot[c] = 0;
             scratch.clear();
             // A piece cut by a hit has the colour of the piece it was cut from.
             uint32_t from = c;
@@ -1093,7 +1138,22 @@ unsigned ScriptBreakables::refreshMeshes() const {
                 }
                 continue;
             }
-            appendFaces(f->chunks[c].outerFaces, m, color, mine, scratch);
+            const MaterialInfo* painted = nullptr;
+            if (textured && !item.glass) {
+                if (const MaterialInfo* info = library.find(materialOfPiece(item, *f, c));
+                    info && !info->texture.empty() && (!textureFound || textureFound(info->texture))) {
+                    size_t t = 0;
+                    while (t < m_textures.size() && m_textures[t] != info->texture) ++t;
+                    if (t == m_textures.size() && t < 255) m_textures.push_back(info->texture);
+                    if (t < m_textures.size()) {
+                        painted = info;
+                        im.slot[c] = uint8_t(t + 1);
+                        mark(item.id, list, c, im.slot[c]);
+                    }
+                }
+            }
+            if (painted) appendTextured(f->chunks[c].outerFaces, m, painted->textureTint, painted->textureSize, im.tex[c]);
+            else appendFaces(f->chunks[c].outerFaces, m, color, mine, scratch);
             const std::vector<glm::vec3>& cf = f->chunks[c].crackFaces;
             std::vector<glm::vec3> open;
             for (size_t t = 0; t < openNow.size(); ++t)
@@ -1185,16 +1245,20 @@ bool ScriptBreakables::meshBuckets(std::vector<BucketChange>& changed) const {
     for (const uint64_t key : m_bucketDirty) {
         const uint32_t id = uint32_t(key >> 32);
         const uint8_t list = uint8_t((key >> 24) & 0xffu);
-        const uint32_t first = uint32_t(key & 0xffffffu) * kBucketPieces;
+        const uint8_t texture = uint8_t((key >> 16) & 0xffu);
+        const uint32_t first = uint32_t(key & 0xffffu) * kBucketPieces;
         std::vector<Vertex>& to = m_buckets[key];
         to.clear();
         if (const auto it = m_meshes.find(id); it != m_meshes.end()) {
             const ItemMesh& im = it->second;
             const size_t end = std::min(im.verts.size(), size_t(first) + kBucketPieces);
-            for (size_t c = first; c < end; ++c)
-                if (im.list[c] == list) to.insert(to.end(), im.verts[c].begin(), im.verts[c].end());
+            for (size_t c = first; c < end; ++c) {
+                if (im.list[c] != list) continue;
+                if (!texture) to.insert(to.end(), im.verts[c].begin(), im.verts[c].end());
+                else if (im.slot[c] == texture) to.insert(to.end(), im.tex[c].begin(), im.tex[c].end());
+            }
         }
-        changed.push_back({ key, list, &to });
+        changed.push_back({ key, list, &to, texture });
     }
     m_bucketDirty.clear();
     // Gone buckets: handed out empty this once, then forgotten after the caller has seen them (next call).
@@ -1205,6 +1269,46 @@ bool ScriptBreakables::meshBuckets(std::vector<BucketChange>& changed) const {
             ++it;
     }
     return reset;
+}
+
+const std::string& ScriptBreakables::texturePath(uint8_t texture) const {
+    static const std::string none;
+    return texture && size_t(texture) <= m_textures.size() ? m_textures[size_t(texture) - 1] : none;
+}
+
+std::string ScriptBreakables::materialOfPiece(const Item& item, const RigidFracture& f, uint32_t c) const {
+    if (!item.material.empty()) return item.material; // a box and its crumbs: its own
+    return c < f.chunks.size() && f.chunks[c].material < f.materials.size() ? f.materials[f.chunks[c].material].name : std::string();
+}
+
+std::vector<std::string> ScriptBreakables::materialsOfBody(RigidWorld::BodyId body) const {
+    // The editor asks for every body of its list each frame: the answers are kept until something splits, comes or goes.
+    uint64_t stamp = 1469598103934665603ull;
+    for (const Item& item : m_items) stamp = ((stamp ^ item.id) * 1099511628211ull ^ m_rigid.version(item.id)) * 1099511628211ull;
+    if (stamp != m_madeStamp) {
+        m_madeStamp = stamp;
+        std::unordered_map<RigidWorld::BodyId, std::vector<std::pair<std::string, size_t>>> found;
+        for (const Item& item : m_items) {
+            const RigidFracture* f = m_rigid.fracture(item.id);
+            if (!f) continue;
+            for (uint32_t c = 0; c < f->chunks.size(); ++c) {
+                const RigidWorld::BodyId b = m_rigid.bodyOf(item.id, c);
+                const std::string name = materialOfPiece(item, *f, c);
+                if (b == RigidWorld::kNoBody || name.empty()) continue;
+                auto& list = found[b];
+                auto it = std::find_if(list.begin(), list.end(), [&](const auto& p) { return p.first == name; });
+                if (it == list.end()) list.emplace_back(name, 1);
+                else ++it->second;
+            }
+        }
+        m_made.clear();
+        for (auto& [b, list] : found) {
+            std::stable_sort(list.begin(), list.end(), [](const auto& x, const auto& y) { return x.second > y.second; });
+            for (auto& [name, n] : list) m_made[b].push_back(std::move(name));
+        }
+    }
+    const auto it = m_made.find(body);
+    return it == m_made.end() ? std::vector<std::string>() : it->second;
 }
 
 std::vector<uint32_t> ScriptBreakables::ids() const {

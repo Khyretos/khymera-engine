@@ -21,6 +21,7 @@
 #include "kke/Platform.h"
 
 #include "EditorAnimSources.h"
+#include "EditorMaterialRows.h"
 #include "EditorWindows.h"
 
 #include "kke/AnimPlayer.h"
@@ -49,6 +50,7 @@
 #include "kke/modules/DemoPanelModule.h"
 #include "kke/modules/ModelModule.h"
 #include "kke/modules/PhysicsModule.h"
+#include "kke/MaterialLibrary.h"
 #include "kke/modules/ScriptModule.h"
 
 #include <glm/gtc/matrix_transform.hpp>
@@ -93,6 +95,7 @@ struct WatchViewState {
         uint32_t id = 0;     // the row's id (breakableRowId)
         uint32_t object = 0; // RigidBreakables::ObjectId
         std::string owner, source, material;
+        std::vector<std::string> materials; // each one its pieces are made of
         size_t pieces = 0, held = 0, bodies = 0;
         bool asleep = false;
         uint64_t version = ~uint64_t(0);
@@ -529,6 +532,7 @@ void EditorModule::watchRefresh() {
                 v.pieces = prev->pieces;
                 v.held = prev->held;
                 v.material = prev->material;
+                v.materials = prev->materials;
                 v.lo = prev->lo;
                 v.hi = prev->hi;
                 v.version = version;
@@ -549,6 +553,9 @@ void EditorModule::watchRefresh() {
                 if (v.pieces == 0) v.lo = v.hi = glm::vec3(0.0f);
                 v.material = f->materials.empty() ? std::string() : f->materials.front().name;
                 if (f->materials.size() > 1) v.material += " +" + std::to_string(f->materials.size() - 1);
+                for (const RigidFracture::Material& m : f->materials) v.materials.push_back(m.name);
+                if (v.materials.empty())
+                    if (const std::string made = set.set->materialOf(object); !made.empty()) v.materials.push_back(made); // a box
             }
             w.breakables.push_back(std::move(v));
         }
@@ -1005,6 +1012,12 @@ void EditorModule::watchProps(const Item& item, std::vector<Prop>& out) const {
                 out.push_back(text("Breakable", "Moving", b.asleep ? "asleep (nothing moves)" : "awake",
                                    "Asleep: the physics skips it until something touches it."));
                 if (!b.material.empty()) out.push_back(text("Made of", "Material", b.material, "What its pieces are made of: how heavy and how strong."));
+                else if (b.materials.size() == 1) out.push_back(text("Made of", "Material", b.materials.front(), "What it is made of: how heavy and how strong."));
+                // Each material's picture, set here for everything made of it.
+                if (auto* scripts = m_app->getModule<ScriptModule>())
+                    for (const std::string& made : b.materials)
+                        if (MaterialLibrary::shared().has(made))
+                            materialLookProps(made, *scripts, out, b.materials.size() == 1 ? std::string("Made of") : "Made of " + made);
                 placement(b.lo, b.hi);
                 break;
             }

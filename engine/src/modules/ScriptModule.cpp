@@ -14,6 +14,7 @@
 #include "kke/GroundMist.h"
 #include "kke/AnimEdits.h"
 #include "kke/DataFile.h"
+#include "kke/MaterialLibrary.h"
 #include "kke/ClothEdits.h"
 #include "kke/HairEdits.h"
 #include "kke/DevTools.h"
@@ -469,6 +470,22 @@ void ScriptModule::init(Application& app) {
             cache[id] = look;
             return std::shared_ptr<const BreakableLook>(look);
         };
+        // A material's picture on its pieces (breakable.structure, box): drawn per bucket (m_pieces).
+        m_rigidBreakables->textured = true;
+        m_rigidBreakables->textureFound = [this, missing = std::unordered_set<std::string>()](const std::string& stored) mutable {
+            if (auto it = m_pieceTextures.find(stored); it != m_pieceTextures.end()) return bool(it->second.handle);
+            const std::string file = resolveTexture(stored);
+            const rhi::BindGroup group = file.empty() ? rhi::BindGroup{} : m_app->textureSet(file);
+            if (!group.handle && missing.insert(stored).second)
+                log::get(name())->warn("material texture {} not found: its pieces keep their colour", stored);
+            m_pieceTextures[stored] = group;
+            return bool(group.handle);
+        };
+        // The editor's "Made of" section for a breakable's body: the material of most of its pieces.
+        MaterialLibrary::shared().setBodyLookup([this](uint32_t body) {
+            const std::vector<std::string> made = m_rigidBreakables ? m_rigidBreakables->materialsOfBody(body) : std::vector<std::string>();
+            return made.empty() ? std::string() : made.front();
+        });
         bindRigidReplication();
     }
     // twod.* (ENG-F19): atlas images next to the scripts, then in the game's folder.
@@ -486,6 +503,7 @@ void ScriptModule::init(Application& app) {
         else if (n > 0) log::get(name())->info("{} game setting(s) from {}/tuning.json", n, folder);
     }
     bindTune(*m_vm, *m_tune);
+    loadMaterialLooks();
     m_clock = std::make_unique<ScriptClock>(&app);
     m_clock->bind(*m_vm);
     // rules.* (issue #59): the game's rules, from game_rules.json next to the scripts or in the game's folder.
@@ -2377,6 +2395,11 @@ void ScriptModule::update(const UpdateContext& ctx) {
             PieceBucket& b = m_pieces[c.key];
             if (!b.mesh) b.mesh = std::make_unique<DynamicMeshRenderer>(*m_app);
             b.list = c.list;
+            b.texture = c.texture;
+            rhi::BindGroup picture{};
+            if (c.texture)
+                if (auto it = m_pieceTextures.find(m_rigidBreakables->texturePath(c.texture)); it != m_pieceTextures.end()) picture = it->second;
+            b.mesh->setTexture(picture);
             b.indices = idxs.size();
             b.mesh->upload(list, idxs);
         }
@@ -2733,6 +2756,7 @@ void ScriptModule::shutdown() {
     m_water.reset();
     unbindRigidReplication();
     dropAssetBodies();         // the "body" shapes' boxes, before the physics world goes
+    if (m_rigidBreakables) MaterialLibrary::shared().setBodyLookup({});
     m_rigidBreakables.reset(); // before the physics world goes
     m_buttonDoc.close();
     m_scoreDoc.close(); // the pickups' score line

@@ -811,8 +811,11 @@ model makes it a prefab first.
 
 - **Vehicle**: the model becomes something to ride, a motorbike (two parts named "wheel") or a car (four). Add
   component writes `scripts/<prefab>.lua`: walk up and press E to get on and off, W A S D drive, Space brakes by hand.
-  Its **Engine power**, **Weight**, **Lean**, **Steering** and **Get on within** show in the Inspector as game
-  settings, and changing one makes the vehicle again with it.
+  Its **Engine power**, **Weight**, **Steering**, **Get on within** and, for a bike, **Lean** show in the Inspector as
+  game settings (click the game's name at the top of the Scene list), and changing one makes the vehicle again with
+  it. A bike starts at 150 Nm and 240 kg, a car at 450 Nm and 1300 kg. Where the rider sits and holds on are the
+  **Interactions** shapes `seat`, `hand_l`, `hand_r`, `foot_l` and `foot_r` of the placed model: move them, then
+  **Save interactions**.
 
 Ctrl+Z takes back an added component (and Ctrl+Y puts it on again), like any other edit.
 
@@ -1146,6 +1149,13 @@ folder: nothing could be kept for it. Which hints apply is
 there and one case in `EditorModule::runHint`. Step for pictures and
 tests: `hint=collider` (or `grip`, `forward`) runs a hint's button on the
 picked model.
+
+## Textures on breakable walls
+
+Pick a breakable wall in the viewport (or its body in the Scene tree): the Inspector's **Made of** section shows its
+material. **Texture** takes a path, a file dropped from **Assets > Textures** or one from its list; **Texture size** is
+how many metres one repeat covers and **Texture tint** paints it. Everything breakable made of that material shows it
+at once, broken pieces too; it is saved to `material_looks.json` in the game's folder (docs/MATERIALS.md).
 
 ## Surfaces (task 158-7)
 

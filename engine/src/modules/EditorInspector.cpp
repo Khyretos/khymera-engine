@@ -6,6 +6,7 @@
 // the game's moods folder, what scripts placed in editor_placed.json; the
 // rest is live and each property's tooltip says so.
 
+#include "EditorMaterialRows.h"
 #include "kke/modules/EditorModule.h"
 
 #include "kke/Application.h"
@@ -31,6 +32,7 @@
 #include "kke/Gui.h"
 
 #include <algorithm>
+#include <cctype>
 #include <cfloat>
 #include <cmath>
 #include <cstdio>
@@ -308,6 +310,71 @@ void kindIcon(const Prop& p, const PropValue& now) {
 } // namespace
 
 // The "Made of" section (task 220): a shared material's numbers, edited live in MaterialLibrary::shared().
+// A "Made of" material's picture (MaterialInfo::texture), set here and kept in material_looks.json: breakables made of
+// it show it on their pieces' outer faces at once.
+void materialLookProps(const std::string& made, ScriptModule& scripts, std::vector<Prop>& out, const std::string& section) {
+    const char* sec = section.c_str();
+    constexpr const char* kept = "Saved to material_looks.json in the game's folder, for everything made of this material.";
+    ScriptModule* s = &scripts;
+    auto look = [made] { return MaterialLibrary::shared().find(made); };
+    auto save = [s, made](const MaterialLook& l) {
+        std::string why;
+        if (!s->setMaterialLook(made, l, &why)) log::get("Editor")->warn("material look not saved: {}", why);
+    };
+    Prop texture = prop(sec, "Texture", "The picture on the outer faces of breakables made of it: type a path, drop one from Assets > Textures, "
+                        "or pick one from the list (the game's textures/ and models/ images). Empty: plain colour.", PropKind::Text,
+                        [look] { const MaterialInfo* m = look(); return PropValue(m ? m->texture : std::string()); },
+                        [s, save](const PropValue& v) {
+                            const std::string* file = std::get_if<std::string>(&v);
+                            MaterialLook l;
+                            l.texture = file && !file->empty() ? s->storedTexturePath(*file) : std::string();
+                            save(l);
+                        },
+                        kept);
+    texture.drop = "KKE_TEXTURE";
+    // The images beside the game and beside the current one (a pack's Textures folder).
+    texture.choices.emplace_back();
+    std::vector<std::filesystem::path> folders;
+    if (const std::string file = s->materialLooksFile(); !file.empty()) {
+        const std::filesystem::path game = std::filesystem::path(file).parent_path();
+        folders = { game / "textures", game / "models" };
+    }
+    if (const MaterialInfo* m = look(); m && !m->texture.empty())
+        if (const std::string file = s->resolveTexture(m->texture); !file.empty()) folders.push_back(std::filesystem::path(file).parent_path());
+    for (const std::filesystem::path& folder : folders) {
+        std::error_code ec;
+        std::vector<std::string> found;
+        for (std::filesystem::recursive_directory_iterator it(folder, ec), end; !ec && it != end && found.size() < 300; it.increment(ec)) {
+            std::string ext = it->path().extension().string();
+            std::transform(ext.begin(), ext.end(), ext.begin(), [](unsigned char c) { return char(std::tolower(c)); });
+            if (ext == ".png" || ext == ".jpg" || ext == ".jpeg" || ext == ".tga") found.push_back(s->storedTexturePath(it->path().string()));
+        }
+        std::sort(found.begin(), found.end());
+        for (std::string& f : found)
+            if (std::find(texture.choices.begin(), texture.choices.end(), f) == texture.choices.end()) texture.choices.push_back(std::move(f));
+    }
+    out.push_back(std::move(texture));
+    out.push_back(prop(sec, "Texture size", "How many metres one repeat of the picture covers: smaller shows it smaller and more often.",
+                       PropKind::Float, [look] { const MaterialInfo* m = look(); return PropValue(m ? m->textureSize : 1.0f); },
+                       [save](const PropValue& v) {
+                           MaterialLook l;
+                           l.textureSize = asFloat(v);
+                           save(l);
+                       },
+                       kept, "m", 0.05f, 20.0f));
+    out.push_back(prop(sec, "Texture tint", "The picture is multiplied by this colour: white shows it as it is, red paints it red.", PropKind::Colour,
+                       [look] { // stored as the file writes colours (sRGB); the inspector edits linear light
+                           const MaterialInfo* m = look();
+                           return PropValue(glm::pow(m ? m->textureTint : glm::vec3(1.0f), glm::vec3(2.2f)));
+                       },
+                       [save](const PropValue& v) {
+                           MaterialLook l;
+                           l.textureTint = glm::pow(glm::max(asVec(v), glm::vec3(0.0f)), glm::vec3(1.0f / 2.2f));
+                           save(l);
+                       },
+                       kept));
+}
+
 static void madeOfProps(const std::string& made, std::vector<Prop>& out) {
     // The ranges are the ones a materials file allows (MaterialLibrary's parser), so an edit can always be saved.
     constexpr const char* sec = "Made of";
@@ -868,8 +935,10 @@ std::vector<Prop> EditorModule::props(const Item& item) const {
         }
         // What it is made of (task 220): the shared material the game says this body is (MaterialLibrary::madeOf),
         // with its weight, strength and how it breaks, changed live for everything made of it.
-        if (const std::string made = MaterialLibrary::shared().madeOf(id); MaterialLibrary::shared().has(made))
+        if (const std::string made = MaterialLibrary::shared().madeOf(id); MaterialLibrary::shared().has(made)) {
+            if (auto* scripts = app->getModule<ScriptModule>()) materialLookProps(made, *scripts, out);
             madeOfProps(made, out);
+        }
         break;
     }
     case Item::Kind::Probes: {
@@ -997,8 +1066,30 @@ void EditorModule::gameSettingsInspector() {
         gui::tableSetupColumn("##label", gui::TableColumnFlags::WidthStretch, 1.0f);
         gui::tableSetupColumn("##value", gui::TableColumnFlags::WidthStretch, 1.3f);
         gui::tableSetupColumn("##reset", gui::TableColumnFlags::WidthFixed, gui::frameHeight());
-        for (const Tunable& shown : tune->list) {
-            const Tunable t = shown; // a copy: set() may move the list
+        // Keys "<group>.<name>": with two groups or more (two vehicles, say) each gets its name over its settings,
+        // in the order the groups were first declared. Without, the plain list as before.
+        auto groupOf = [](const std::string& key) { return key.substr(0, key.find('.') == std::string::npos ? 0 : key.find('.')); };
+        std::vector<std::string> groups;
+        for (const Tunable& t : tune->list)
+            if (const std::string g = groupOf(t.key); std::find(groups.begin(), groups.end(), g) == groups.end()) groups.push_back(g);
+        const bool grouped = std::count_if(groups.begin(), groups.end(), [](const std::string& g) { return !g.empty(); }) >= 2;
+        std::vector<Tunable> rows(tune->list.begin(), tune->list.end()); // copies: set() may move the list
+        if (grouped)
+            std::stable_sort(rows.begin(), rows.end(), [&](const Tunable& x, const Tunable& y) {
+                return std::find(groups.begin(), groups.end(), groupOf(x.key)) < std::find(groups.begin(), groups.end(), groupOf(y.key));
+            });
+        std::string group = "\n"; // no group yet
+        for (const Tunable& t : rows) {
+            if (grouped && groupOf(t.key) != group) {
+                group = groupOf(t.key);
+                std::string title = group.empty() ? std::string("Other") : group;
+                std::replace(title.begin(), title.end(), '_', ' ');
+                gui::tableNextRow();
+                gui::tableNextColumn();
+                gui::alignTextToFramePadding();
+                gui::textColored(colourVec(ui::Colour::Lilac), "%s", title.c_str());
+                ui::tip(group.empty() ? "Settings whose keys have no group." : ("The settings saved as \"" + group + ".*\" in tuning.json.").c_str());
+            }
             gui::pushId(t.key.c_str());
             gui::tableNextRow();
             gui::tableNextColumn();
@@ -1168,10 +1259,29 @@ bool EditorModule::propertyGrid(const std::vector<Prop>& list, const std::string
                         const std::string* t = std::get_if<std::string>(&now);
                         char buf[256];
                         std::snprintf(buf, sizeof buf, "%s", t ? t->c_str() : "");
+                        if (!p.choices.empty()) gui::setNextItemWidth(-(gui::frameHeight() + gui::style().itemInnerSpacing.x));
                         gui::inputText("##v", buf, sizeof buf);
                         if (gui::isItemDeactivatedAfterEdit()) {
                             edit = std::string(buf);
                             changed = true;
+                        }
+                        if (!p.drop.empty() && gui::beginDragDropTarget()) { // a file dragged here
+                            if (gui::Payload dropped; gui::acceptDragDropPayload(p.drop.c_str(), dropped)) {
+                                edit = std::string(static_cast<const char*>(dropped.data), size_t(dropped.size));
+                                changed = true;
+                            }
+                            gui::endDragDropTarget();
+                        }
+                        if (!p.choices.empty()) { // or picked from the list
+                            gui::sameLine(0.0f, gui::style().itemInnerSpacing.x);
+                            if (gui::beginCombo("##pick", "", gui::ComboFlags::NoPreview)) {
+                                for (const std::string& c : p.choices)
+                                    if (gui::selectable(c.empty() ? "(none)" : c.c_str(), t && c == *t)) {
+                                        edit = c;
+                                        changed = true;
+                                    }
+                                gui::endCombo();
+                            }
                         }
                         break;
                     }
@@ -1192,7 +1302,7 @@ bool EditorModule::propertyGrid(const std::vector<Prop>& list, const std::string
                         ui::explain(p.name.c_str(), why.c_str());
                     }
                     // Undo: one step per drag (from where it was grabbed), one per click for check boxes and lists.
-                    const bool instant = p.kind == PropKind::Bool || p.kind == PropKind::Choice;
+                    const bool instant = p.kind == PropKind::Bool || p.kind == PropKind::Choice || p.kind == PropKind::Text;
                     // Three numbers (and a swatch) are several items: any of them grabbed counts.
                     const bool activated = three ? grab.activated : gui::isItemActivated();
                     const bool released = three ? grab.released : gui::isItemDeactivatedAfterEdit();

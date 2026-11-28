@@ -148,6 +148,10 @@ function player.reach(pos, opts) end
 ---@return string why Why not
 function player.ride(vehicle, opts) end
 
+--- Ask this rather than remembering player.ride calls - the player also gets off when the vehicle goes.
+---@return integer|nil vehicle A vehicle.spawn id
+function player.riding() end
+
 --- Off unless a game turns it on (Chaos Buddies does, for its "Walls" layer). What is on `layers` and nearer the camera than you, from your shins up, is hidden in a circle round you that covers `share` of the screen, its rim dithered. Outside the circle, the rest of that wall in the way is `outside` see-through (0.5: half), so it still shows the camera is in a wall. Characters and what they hold are never hidden. Without arguments it only reports.
 ---@param on? boolean true turns it on, false off
 ---@param share? number the share of the screen the circle clears, 0..1 (0.8 to start with)

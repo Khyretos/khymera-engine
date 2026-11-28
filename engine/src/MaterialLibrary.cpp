@@ -248,7 +248,8 @@ constexpr const char* kBuiltInOrder[] = { "stone", "concrete", "brick", "wood", 
 constexpr const char* kStyleNames[kBreakStyleCount] = { "shatter", "burst", "crack", "splinter", "crumble", "bend", "tear", "none" };
 
 const char* kFields[] = { "label", "about", "like", "density", "compression", "tension", "shear", "hit_strength", "young", "poisson", "crush_energy",
-                          "breaks", "piece", "grain", "dent", "stretch", "crease", "bend_strength", "cell_spread", "color", "metallic", "roughness", "sound", "particles" };
+                          "breaks", "piece", "grain", "dent", "stretch", "crease", "bend_strength", "cell_spread", "color", "metallic", "roughness", "sound", "particles",
+                          "texture", "texture_size", "texture_tint" };
 
 std::string sentence(std::string s) {
     if (!s.empty() && s[0] >= 'a' && s[0] <= 'z') s[0] = char(s[0] - 'a' + 'A');
@@ -302,6 +303,7 @@ void MaterialLibrary::set(const MaterialInfo& m) {
     if (m.id.empty()) return;
     if (!m_materials.count(m.id)) m_order.push_back(m.id);
     m_materials[m.id] = m;
+    ++m_revision;
 }
 
 std::string MaterialLibrary::madeOf(uint32_t body) const {
@@ -319,6 +321,7 @@ void MaterialLibrary::tagBody(uint32_t body, const std::string& id) {
 void MaterialLibrary::reset() {
     m_materials.clear();
     m_order.clear();
+    m_looks.clear();
     nlohmann::json builtIn;
     std::string error;
     if (!datafile::parse(kBuiltIn, datafile::Format::Yaml, builtIn, &error) || !add(builtIn, &error))
@@ -398,13 +401,22 @@ bool MaterialLibrary::parseOne(const std::string& id, const nlohmann::json& v, c
     if (auto f = v.find("breaks"); f != v.end())
         if (!f->is_string() || !breakStyleFromName(f->get<std::string>(), out.breaks))
             return fail("breaks must be one of shatter, burst, crack, splinter, crumble, bend, tear, none");
-    if (auto f = v.find("color"); f != v.end()) {
-        if (!f->is_array() || f->size() != 3) return fail("color must be [r, g, b]");
+    auto colour = [&](const char* key, glm::vec3& field) {
+        auto f = v.find(key);
+        if (f == v.end()) return true;
+        if (!f->is_array() || f->size() != 3) return false;
         for (int i = 0; i < 3; ++i) {
-            if (!(*f)[size_t(i)].is_number()) return fail("color must be [r, g, b]");
-            out.color[i] = std::clamp((*f)[size_t(i)].get<float>(), 0.0f, 1.0f);
+            if (!(*f)[size_t(i)].is_number()) return false;
+            field[i] = std::clamp((*f)[size_t(i)].get<float>(), 0.0f, 1.0f);
         }
-    }
+        return true;
+    };
+    if (!colour("color", out.color)) return fail("color must be [r, g, b]");
+    if (!text("texture", out.texture)) return fail("texture must be text");
+    if (!number("texture_size", out.textureSize, 0.05f, 100.0f)) return fail("texture_size must be 0.05 to 100 m");
+    // A variant "like" another with its own colour is painted it (a red house of the textured brick).
+    if (v.contains("like") && v.contains("color")) out.textureTint = out.color;
+    if (!colour("texture_tint", out.textureTint)) return fail("texture_tint must be [r, g, b]");
     if (out.label.empty()) out.label = id;
     return true;
 }
@@ -429,9 +441,68 @@ bool MaterialLibrary::add(const nlohmann::json& materials, std::string* error) {
         MaterialInfo m;
         if (!parseOne(it.key(), it.value(), m_materials, m, nullptr)) continue; // validate() above passed, so this is only a guard
         if (!m_materials.count(m.id)) m_order.push_back(m.id);
+        applyLook(m);
         m_materials[m.id] = std::move(m);
     }
+    ++m_revision;
     return true;
+}
+
+void MaterialLibrary::applyLook(MaterialInfo& m) const {
+    const auto it = m_looks.find(m.id);
+    if (it == m_looks.end()) return;
+    if (it->second.texture) m.texture = *it->second.texture;
+    if (it->second.textureSize) m.textureSize = *it->second.textureSize;
+    if (it->second.textureTint) m.textureTint = *it->second.textureTint;
+}
+
+void MaterialLibrary::setLook(const std::string& id, const MaterialLook& look) {
+    if (id.empty()) return;
+    MaterialLook& mine = m_looks[id];
+    if (look.texture) mine.texture = look.texture;
+    if (look.textureSize) mine.textureSize = std::clamp(*look.textureSize, 0.05f, 100.0f);
+    if (look.textureTint) mine.textureTint = glm::clamp(*look.textureTint, glm::vec3(0.0f), glm::vec3(1.0f));
+    if (auto it = m_materials.find(id); it != m_materials.end()) applyLook(it->second);
+    ++m_revision;
+}
+
+bool MaterialLibrary::addLooks(const nlohmann::json& looks, std::string* error) {
+    auto fail = [error](const std::string& why) {
+        if (error) *error = why;
+        return false;
+    };
+    if (!looks.is_object()) return fail("material looks must be a map of id -> look");
+    std::map<std::string, MaterialLook> read;
+    for (auto it = looks.begin(); it != looks.end(); ++it) {
+        const auto& v = it.value();
+        if (!v.is_object()) return fail("material '" + it.key() + "': a look is a map of fields");
+        MaterialLook look;
+        for (auto f = v.begin(); f != v.end(); ++f) {
+            if (f.key() == "texture" && f->is_string()) {
+                look.texture = f->get<std::string>();
+            } else if (f.key() == "texture_size" && f->is_number()) {
+                look.textureSize = f->get<float>();
+            } else if (f.key() == "texture_tint" && f->is_array() && f->size() == 3 && (*f)[0].is_number() && (*f)[1].is_number() && (*f)[2].is_number()) {
+                look.textureTint = glm::vec3((*f)[0].get<float>(), (*f)[1].get<float>(), (*f)[2].get<float>());
+            } else {
+                return fail("material '" + it.key() + "': a look has texture (text), texture_size (m) and texture_tint ([r, g, b])");
+            }
+        }
+        read[it.key()] = std::move(look);
+    }
+    for (const auto& [id, look] : read) setLook(id, look);
+    return true;
+}
+
+nlohmann::json MaterialLibrary::looksJson() const {
+    nlohmann::json out = nlohmann::json::object();
+    for (const auto& [id, look] : m_looks) {
+        nlohmann::json& v = out[id] = nlohmann::json::object();
+        if (look.texture) v["texture"] = *look.texture;
+        if (look.textureSize) v["texture_size"] = *look.textureSize;
+        if (look.textureTint) v["texture_tint"] = { look.textureTint->r, look.textureTint->g, look.textureTint->b };
+    }
+    return out;
 }
 
 bool MaterialLibrary::load(const std::filesystem::path& file, std::string* error) {
@@ -465,6 +536,8 @@ nlohmann::json MaterialLibrary::toJson(const MaterialInfo& m) {
         { "cell_spread", m.cellSpread },
         { "color", { m.color.r, m.color.g, m.color.b } }, { "metallic", m.metallic }, { "roughness", m.roughness },
         { "sound", m.sound },       { "particles", m.particles },
+        { "texture", m.texture },   { "texture_size", m.textureSize },
+        { "texture_tint", { m.textureTint.r, m.textureTint.g, m.textureTint.b } },
     };
 }
 

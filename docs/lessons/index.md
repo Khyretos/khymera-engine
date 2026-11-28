@@ -121,7 +121,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Doors are held and pushed; locked doors budge and say why](feel/doors-you-open-on-purpose.md) | technique | 210 | Opening a door is a deliberate act - the hand reaches the handle, the stick pushes or pulls - and a locked door tells you it is locked by not moving. |
 | [Hold a button for a tool wheel; a tap of the same button keeps its old job](feel/hold-for-a-tool-wheel.md) | technique | 220 | Tools were picked from a menu in a corner the player could not always reach, or by stepping through them one by one. |
 
-### animation (54)
+### animation (55)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -141,6 +141,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [A standing foot's small step starts where the foot is held, lift included](animation/a-standing-step-starts-where-the-foot-is.md) | fix | 122g | Stopping after a walk (and turning on the spot) the standing knee popped 33 degrees in one frame, the calf at 8 m/s. |
 | [A teleport lets the IK go of the old spot, and lands the feet on the ground](animation/a-teleport-lets-go-of-the-old-spot.md) | fix | 166b | After a script's player.teleport the character sat on the ground with its legs stretched out: the foot IK still held the feet locked where it had stood, metres away. A teleport to a fixed height over a hill also put the feet inside the ground. |
 | [Balance rules: hips over the standing foot, never both feet ahead, held arms steady](animation/balance-rules-feet-hips-held-arms.md) | fix | 218 | Stepping off a kerb into a run, one leg kicked straight out ahead and both feet were ahead of the hips; the hips dipped over a kerb; an arm holding a lantern or hammer swung with the walk. |
+| [A car's driver sits on the left front cushion, not on top of the seats](animation/car-driver-sits-on-the-cushion.md) | fix | 158 | In a Synty car the rider sat half out of the roof, in the middle of the car. |
 | [A carried thing never passes through the body that carries it](animation/carried-things-stay-out-of-the-body.md) | fix | 122c | Lifting the lantern, it passed through the character's own chest. |
 | [A two-handed carry keeps the chest square; an overhead blow slides the top hand down](animation/carry-in-both-hands-keeps-the-chest-square.md) | fix | 224, B14, B15 | Running with the sledgehammer: 84 of 140 frames with an arm fault. Overhead onto the ground: 41 of 230 frames bad (the lower hand pushed into the face, the tool 4 cm through the head, the handle's end in the belly). |
 | [Getting up from a crawl: the still frame stays until the crawl has faded out](animation/crawl-keeps-its-still-frame-until-up.md) | fix | 122h | Standing up out of the crawl the pelvis, thighs and arms turned 31-49 degrees in one frame, and the crawl meter showed a limb at 10.3 m/s (limit 6). |
@@ -223,7 +224,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [A press and a hold on one button clash](controls/press-and-hold-clash.md) | technique | 131 | The crane cab toggled before every rebuild: Y was both 'interact' (press) and 'start again' (hold), and the press fires the moment the hold starts. |
 | [A second local player is a second copy of the same player](controls/second-player-is-a-second-module.md) | technique | 179 | The dungeon demo had one player (the starter game's PlayerModule); a friend on a second controller could not play. |
 
-### destruction (25)
+### destruction (26)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -245,6 +246,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [A sledge's last hit bursts the face back at you; the core goes through](destruction/sledge-face-bursts-back-at-you.md) | fix | 218, 225 | Cloud CB film 2026-11-26 (b57, PROOF=hammer): hits 1-4 grew a visible crack ring, hit 5 threw 104 pieces, but all of them along the swing, through the wall. From the camera behind the hitter the last hit only opened a hole; Kees's 'bursts out' was not seen. |
 | [A wall's own thrown pieces and their crumbs are no blow on that wall](destruction/sledge-hole-stays-crack-size.md) | fix | 218, 224 | PC b39: after the 5th sledge hit the hole ran up to the concrete panel's top edge, with an open seam to its right edge. |
 | [Jackhammer street holds 60 fps with many loose pieces](destruction/street-holds-60-fps.md) | fix | 132c | The jackhammer street fell to 47-56 fps (18-21 ms) once many pieces were loose, and the breaker was a grey box. |
+| [Breakable walls keep a picture - set per material in the editor](destruction/textures-on-breakable-pieces.md) | fix | 220 | A breakable wall could only be a flat colour, so a project's brick walls could not look like brick. |
 | [Destruction tools are obvious and physical: real guns, bullets, prompts](destruction/tools-are-obvious-and-physical.md) | fix | 132 | Kees did not know how to set off the grenade or the C4, the guns were not the Synty models, there were no physical bullets, some decals were missing and some stones never broke. |
 | [Breakable objects as pieces held by bonds](destruction/bonds-on-a-rigid-engine.md) | technique | F34 | Breakables built as pre-fractured pieces held together by bonds on the rigid physics engine. |
 | [Cut a convex piece with planes, not voxels](destruction/cut-convex-pieces-with-planes.md) | technique | earlier | Voxel cutting cost about 25 ms a piece and made crumbs 30% too big. |

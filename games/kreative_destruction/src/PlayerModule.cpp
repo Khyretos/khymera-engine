@@ -353,6 +353,12 @@ void PlayerModule::registerLua() {
     // looked from at the vases, 47 m away, and swung back to the camp through a dune).
     // player.ride(vehicle [, {drive = true}]) -> true, or false + why: sits on a vehicle.spawn vehicle; player.ride() gets
     // off beside it. While driving, the move keys throttle, reverse and steer it and jump is the handbrake.
+    // player.riding() -> the vehicle sat on, or nil
+    vm.registerFunction("player", "riding", [this](lua_State* L) {
+        if (m_ride.riding()) lua_pushinteger(L, m_ride.vehicle());
+        else lua_pushnil(L);
+        return 1;
+    });
     vm.registerFunction("player", "ride", [this](lua_State* L) {
         if (lua_isnoneornil(L, 1)) {
             stopRiding();

@@ -576,6 +576,13 @@ functions:
   - {name: why, type: string, doc: "Why not"}
   errors: []
   example: player.ride(bike)
+- name: riding
+  tip: The vehicle the player sits on, or nil.
+  doc: Ask this rather than remembering player.ride calls - the player also gets off when the vehicle goes.
+  params: []
+  returns:
+  - {name: vehicle, type: "integer|nil", doc: "A vehicle.spawn id"}
+  example: "if player.riding() == bike then player.ride() end"
 - name: teleport
   tip: Puts the player somewhere, optionally turned.
   doc: |

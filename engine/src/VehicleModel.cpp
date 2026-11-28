@@ -18,11 +18,12 @@ std::string lower(std::string s) {
 
 struct Bounds {
     glm::vec3 lo{1e9f}, hi{-1e9f};
+    void add(const glm::vec3& p) {
+        lo = glm::min(lo, p);
+        hi = glm::max(hi, p);
+    }
     void add(const ModelMesh& m) {
-        for (const ModelVertex& v : m.vertices) {
-            lo = glm::min(lo, v.position);
-            hi = glm::max(hi, v.position);
-        }
+        for (const ModelVertex& v : m.vertices) add(v.position);
     }
     bool empty() const { return lo.x > hi.x; }
     glm::vec3 middle() const { return (lo + hi) * 0.5f; }
@@ -34,6 +35,22 @@ ModelData emptyLike(const ModelData& m) {
     out.sourcePath = m.sourcePath;
     out.materials = m.materials;
     return out;
+}
+
+// A car's seats are often one part, backrests and all: the driver's cushion is on the left (+X) of the front row
+// (the front 0.8 m of it), its top in the front half of that, where there is no backrest.
+glm::vec3 driverSeat(const std::vector<const ModelMesh*>& parts, const Bounds& all) {
+    Bounds row;
+    for (const ModelMesh* m : parts)
+        for (const ModelVertex& v : m->vertices)
+            if (v.position.x > 0.05f && v.position.z >= all.hi.z - 0.8f) row.add(v.position);
+    if (row.empty()) return glm::vec3(all.middle().x, all.lo.y + 0.3f * (all.hi.y - all.lo.y), all.middle().z);
+    const float middle = row.middle().z;
+    float top = row.lo.y;
+    for (const ModelMesh* m : parts)
+        for (const ModelVertex& v : m->vertices)
+            if (v.position.x > 0.05f && v.position.z >= middle) top = std::max(top, v.position.y);
+    return glm::vec3(row.middle().x, top, middle);
 }
 
 } // namespace
@@ -53,6 +70,7 @@ bool splitVehicleModel(const ModelData& model, VehicleModelParts& out, std::stri
     };
     std::vector<Wheel> found;
     Bounds body, seat, handle;
+    std::vector<const ModelMesh*> seatParts;
     for (const ModelMesh& m : model.meshes) {
         if (m.vertices.empty()) continue;
         const std::string name = lower(m.name);
@@ -71,9 +89,9 @@ bool splitVehicleModel(const ModelData& model, VehicleModelParts& out, std::stri
         if (name.find("kickstand") != std::string::npos) continue; // up while you ride
         out.body.meshes.push_back(m);
         body.add(m);
-        if (name.find("seat") != std::string::npos) seat.add(m);
-        if (name.find("handlebar") != std::string::npos || (name.find("steering") != std::string::npos && name.find("wheel") != std::string::npos))
-            handle.add(m);
+        if (name.find("seat") != std::string::npos) seat.add(m), seatParts.push_back(&m);
+        // "Handlebar", "SteeringWheel", Synty's "SteeringW"
+        if (name.find("handlebar") != std::string::npos || name.find("steering") != std::string::npos) handle.add(m);
     }
     if (found.size() != 2 && found.size() != 4)
         return fail("found " + std::to_string(found.size()) + " wheel parts (names with \"wheel\"): a bike needs 2, a car 4");
@@ -101,8 +119,10 @@ bool splitVehicleModel(const ModelData& model, VehicleModelParts& out, std::stri
     }
     out.boundsMin = out.body.boundsMin = body.lo;
     out.boundsMax = out.body.boundsMax = body.hi;
-    if (!seat.empty())
-        out.seat = glm::vec3(seat.middle().x, seat.hi.y, seat.middle().z);
+    if (!seat.empty() && out.bike())
+        out.seat = glm::vec3(seat.middle().x, seat.hi.y, seat.middle().z); // a saddle: on top of it
+    else if (!seat.empty())
+        out.seat = driverSeat(seatParts, seat);
     else if (out.bike())
         out.seat = glm::vec3(0.0f, body.lo.y + 0.8f * (body.hi.y - body.lo.y), body.middle().z - 0.1f * (body.hi.z - body.lo.z));
     else // the driver, left of the middle

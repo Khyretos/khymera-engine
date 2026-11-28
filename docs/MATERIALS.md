@@ -42,6 +42,9 @@ The data, with every field, is `MaterialLibrary::builtInYaml()` in `engine/src/M
 | `bend_strength` | N s per m2 of bond, in a structure (a steel frame): a hit this hard bends a beam of it where it lands instead of breaking it (steel 15000, aluminium 4000, 0 = it doesn't bend). The beam kinks there and holds with what a beam of its size carries (`RigidBreakables::Options::bendSection`, 0.15 for an I-beam), sags further under more weight or more hits, and gives once bent `bendGive` degrees (55) in all. Weight that is too much bends it the same way. Only in a structure built with `StructureOptions::bend` (Lua `breakable.structure{ ..., bend = true }`; the destruction demo's frame buildings): give steel parts a `chunk` (m) and they are cut into slices that long across their length, places to bend (a part of it without one stays one piece and never bends). Without `bend`, steel holds as it always did |
 | `cell_spread` | per-cell strength, 0 to 0.9: each bond between pieces is up to this share stronger or weaker, so a wall gives at its weak spots first. The same building is the same every time. |
 | `color`, `metallic`, `roughness` | what its pieces look like (sRGB) |
+| `texture` | a picture on the outer faces of breakables made of it (structures and boxes), a file in the game's folder or an asset pack; empty: plain `color`. Mapped by box in the object's own space, so it runs on across the pieces and stays on them as they fly. Broken faces show `color` |
+| `texture_size` | m one repeat of the picture covers (1) |
+| `texture_tint` | the picture times this, sRGB (white). A `like` variant with its own `color` is painted that colour |
 | `sound` | what a hit sounds like: `stone`, `wood`, `metal`, `glass`, `rubber`, `dirt`, `plastic` |
 | `particles` | what flies off a hit: a particle effect name (`dust`, `wood_chips`, `sparks`, ...) |
 | `like` | start from another material, then change what you list |
@@ -76,6 +79,14 @@ base_wood:
   label: Base wood
   hit_strength: 800
 ```
+**In the editor:** pick a breakable wall (or box) and the Inspector's **Made of** section sets its material's
+**Texture** (type a path, drop one from Assets > Textures, or pick from the list), **Texture size** and **Texture tint**.
+They are saved to `material_looks.json` in the game's folder, which wins over what scripts define, and the walls change
+at once:
+```json
+{ "brick": { "texture": "textures/brick.png", "texture_size": 1.5 } }
+```
+
 A file with anything wrong in it (an unknown field, a number out of range, an unknown `breaks`) is refused whole,
 and the error names the material and the field.
 

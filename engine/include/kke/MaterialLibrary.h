@@ -8,6 +8,7 @@
 #include <filesystem>
 #include <functional>
 #include <map>
+#include <optional>
 #include <string>
 #include <vector>
 #include <utility>
@@ -89,6 +90,10 @@ struct MaterialInfo {
     float roughness = 0.7f;
     std::string sound;     ///< what a hit sounds like: a kke::AudioMaterialTable name ("metal", "stone", ...), "" = guess
     std::string particles; ///< what flies off a hit: a kke::ParticleLibrary effect ("dust", "wood_chips", ...), "" = none
+    // A picture on its pieces' outer faces (breakable.structure, breakable.box), "" = none: the pieces are `color`.
+    std::string texture;       ///< an image in the game's folder or an asset pack (or a full path)
+    float textureSize = 1.0f;  ///< m one repeat of the picture covers
+    glm::vec3 textureTint{1.0f}; ///< the picture times this (sRGB); a "like" variant with its own color is painted it
 
     /// True for a material nothing breaks (BreakStyle::None).
     bool indestructible() const { return breaks == BreakStyle::None; }
@@ -100,6 +105,14 @@ struct MaterialInfo {
     float foldDepth(float energy) const;
     /// The sign text: "Steel: 7850 kg/m3. Bends and dents; tears only under a big force."
     std::string sign() const;
+};
+
+/// How a material looks, laid over whatever defines it (the editor's choices, a project's material_looks.json):
+/// the fields that are set win over the material's own.
+struct MaterialLook {
+    std::optional<std::string> texture;     ///< MaterialInfo::texture
+    std::optional<float> textureSize;       ///< MaterialInfo::textureSize
+    std::optional<glm::vec3> textureTint;   ///< MaterialInfo::textureTint
 };
 
 /// Every material the game knows: the built-in ones and what load() or add() put in.
@@ -132,11 +145,22 @@ public:
     std::vector<std::string> names() const;
     /// The material as data (the format load() reads).
     static nlohmann::json toJson(const MaterialInfo& m);
+    /// Lays a look over material `id` (merged with the one it has), now and each time something defines it again.
+    void setLook(const std::string& id, const MaterialLook& look);
+    /// The looks laid over the materials, by id.
+    const std::map<std::string, MaterialLook>& looks() const { return m_looks; }
+    /// Looks from data ({ id = { texture =, texture_size =, texture_tint = } }), each laid over its material.
+    /// False with `error` (and none taken) when one is wrong.
+    bool addLooks(const nlohmann::json& looks, std::string* error = nullptr);
+    /// looks() as data, the format addLooks() reads.
+    nlohmann::json looksJson() const;
     /// Back to the built-in materials only. What bodies are tagged with (tagBody) stays.
     void reset();
     /// Puts `m` in under m.id, replacing the one there (or adding it): the editor's live edits (task 220). Some objects
     /// read a material at their next hit (dented plates), others only when they are built (walls, breakables).
     void set(const MaterialInfo& m);
+    /// Goes up with every change (add, load, set, reset): who draws materials looks again when it does.
+    uint64_t revision() const { return m_revision; }
 
     /// What physics body `body` (a kke::RigidWorld::BodyId) is made of, for the editor's "Made of" section and aim
     /// labels: the id a game tagged it with, else what the game's lookup says, else "" (not known).
@@ -150,10 +174,13 @@ public:
 private:
     [[nodiscard]] bool parseOne(const std::string& id, const nlohmann::json& v, const std::map<std::string, MaterialInfo>& known, MaterialInfo& out,
                   std::string* error) const;
+    void applyLook(MaterialInfo& m) const;
     std::map<std::string, MaterialInfo> m_materials;
+    std::map<std::string, MaterialLook> m_looks;
     std::vector<std::string> m_order;
     std::map<uint32_t, std::string> m_tags;
     std::function<std::string(uint32_t)> m_lookup;
+    uint64_t m_revision = 1;
 };
 
 } // namespace kke

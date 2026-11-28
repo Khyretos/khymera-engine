@@ -10,13 +10,20 @@
 
 #include "kke/Application.h"
 #include "kke/AssetCatalog.h"
+#include "kke/DataFile.h"
+#include "kke/DevTools.h"
+#include "kke/Isolation.h"
 #include "kke/LuaAux.h"
 #include "kke/Log.h"
+#include "kke/MaterialLibrary.h"
 #include "kke/RuntimeFolder.h"
 #include "kke/ScriptVM.h"
 #include "kke/modules/ModelModule.h"
 
+#include <nlohmann/json.hpp>
+
 #include <filesystem>
+#include <fstream>
 #include <string>
 #include <system_error>
 
@@ -40,6 +47,42 @@ std::string inside(const std::string& root, const std::filesystem::path& file) {
 
 std::string ScriptModule::packsFolder() {
     return findAssetFolder("assets/synty", { "KKE_ASSETS_DIR", "KKE_SYNTY_DIR" }, runtimeBase());
+}
+
+std::string ScriptModule::materialLooksFile() const {
+    std::string folder = gameFolder();
+    if (const char* project = dev::env("KKE_PROJECT_DIR"); project && *project) folder = project;
+    return folder.empty() ? std::string() : (std::filesystem::path(folder) / "material_looks.json").string();
+}
+
+void ScriptModule::loadMaterialLooks() {
+    const std::string file = materialLooksFile();
+    std::error_code ec;
+    if (file.empty() || !std::filesystem::is_regular_file(file, ec)) return;
+    nlohmann::json looks;
+    std::string why;
+    if (!datafile::loadFile(file, looks, &why) || !MaterialLibrary::shared().addLooks(looks, &why))
+        log::get(name())->warn("{} not used: {}", file, why);
+    else
+        log::get(name())->info("{} material look(s) from {}", looks.size(), file);
+}
+
+bool ScriptModule::setMaterialLook(const std::string& material, const MaterialLook& look, std::string* why) {
+    MaterialLibrary& library = MaterialLibrary::shared();
+    library.setLook(material, look);
+    if (look.texture) m_pieceTextures.erase(*look.texture); // a file put there since is found now
+    const std::string file = materialLooksFile();
+    if (file.empty()) {
+        if (why) *why = "no game folder to save material_looks.json in";
+        return false;
+    }
+    kke::isolation::ofstream out{ std::filesystem::path(file), std::ios::binary | std::ios::trunc };
+    out << library.looksJson().dump(2) << '\n';
+    if (!out) {
+        if (why) *why = "can't write " + file;
+        return false;
+    }
+    return true;
 }
 
 std::string ScriptModule::storedTexturePath(const std::string& file) {

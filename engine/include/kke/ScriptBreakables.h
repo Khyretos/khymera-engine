@@ -131,7 +131,17 @@ public:
         uint64_t key = 0;                        // the bucket, stable while it exists
         uint8_t list = 0;                        // 0 held, 1 loose, 2 glass (drawTranslucent), 3 resting
         const std::vector<Vertex>* verts = nullptr; // its triangles now (valid until the next call); empty: gone
+        uint8_t texture = 0;                     // texturePath(texture) is drawn on them; 0: none
     };
+    // On: a piece of a material with a picture (MaterialInfo::texture) has it on its outer faces, handed out by
+    // meshBuckets in buckets of its own (BucketChange::texture). For a caller that draws textures (ScriptModule).
+    bool textured = false;
+    // Whether a material's picture can be drawn (the file is there); unset: every one. A missing one draws the colour.
+    std::function<bool(const std::string&)> textureFound;
+    // The picture of BucketChange::texture, as the material names it ("" for 0).
+    const std::string& texturePath(uint8_t texture) const;
+    // The materials (MaterialLibrary ids) of the pieces on physics body `body`, most pieces first.
+    std::vector<std::string> materialsOfBody(RigidWorld::BodyId body) const;
     static constexpr uint32_t kBucketPieces = 128; // pieces in a bucket at most
     // The buckets that changed since the last call (see above); true: drop every earlier one first.
     bool meshBuckets(std::vector<BucketChange>& changed) const;
@@ -180,6 +190,8 @@ private:
         uint64_t version = 0;
         std::vector<glm::mat4> at;
         std::vector<std::vector<Vertex>> verts;
+        std::vector<std::vector<Vertex>> tex; // textured: the outer faces with the picture on them
+        std::vector<uint8_t> slot;            // textured: tex[c]'s picture (m_textures index + 1), 0: none
         std::vector<uint64_t> open; // per piece: hash of which crack faces were open
         std::vector<uint8_t> list;  // per piece: the list it is drawn in (kNoList: gone)
         bool wasModel = false;      // the whole box was drawn as its model last time
@@ -193,9 +205,15 @@ private:
     };
     mutable Drawn m_drawn;
     // meshBuckets: which buckets changed (keys, see bucketKey), their triangles, the keys each breakable has.
-    static uint64_t bucketKey(uint32_t id, uint8_t list, uint32_t piece) {
-        return (uint64_t(id) << 32) | (uint64_t(list) << 24) | uint64_t(piece / kBucketPieces);
+    static uint64_t bucketKey(uint32_t id, uint8_t list, uint32_t piece, uint8_t texture = 0) {
+        return (uint64_t(id) << 32) | (uint64_t(list) << 24) | (uint64_t(texture) << 16) | uint64_t((piece / kBucketPieces) & 0xffffu);
     }
+    // What piece c of an item is made of.
+    std::string materialOfPiece(const Item& item, const RigidFracture& f, uint32_t c) const;
+    mutable std::vector<std::string> m_textures; // the pictures in use, slot - 1
+    mutable uint64_t m_materialsSeen = 0;        // MaterialLibrary::revision() the meshes were made with
+    mutable uint64_t m_madeStamp = 0;            // materialsOfBody's answers, and what they were made from
+    mutable std::unordered_map<RigidWorld::BodyId, std::vector<std::string>> m_made;
     mutable bool m_listsUsed = false;   // meshLists / appendMeshes asked: keep the four whole lists too
     mutable bool m_bucketsUsed = false; // meshBuckets asked: note which buckets change
     mutable bool m_bucketsReset = true; // the next meshBuckets says "drop every renderer"

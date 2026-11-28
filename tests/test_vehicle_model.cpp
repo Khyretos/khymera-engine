@@ -65,6 +65,30 @@ TEST(VehicleModel, ACarsWheelsComeFrontLeftFirstAndASteeringWheelStays) {
     EXPECT_EQ(parts.body.meshes.size(), 2u);
 }
 
+TEST(VehicleModel, ACarsDriverSitsOnTheLeftFrontCushion) {
+    // Synty's cars: all seats in one part (cushions and backrests) and a "SteeringW" wheel.
+    kke::ModelMesh seats = box("Car_Seats_01", { 0.15f, 0.3f, -0.1f }, { 0.65f, 0.5f, 0.5f }); // left cushion
+    for (const kke::ModelMesh& part : { box("", { 0.15f, 0.3f, -0.3f }, { 0.65f, 1.2f, -0.1f }),   // left backrest
+                                        box("", { -0.65f, 0.3f, -0.1f }, { -0.15f, 0.5f, 0.5f }), // right cushion
+                                        box("", { 0.15f, 0.3f, -1.6f }, { 0.65f, 0.55f, -1.0f }) }) // behind: a rear seat
+        seats.vertices.insert(seats.vertices.end(), part.vertices.begin(), part.vertices.end());
+    kke::ModelData car;
+    car.meshes = { box("Car", { -0.9f, 0.1f, -2.0f }, { 0.9f, 1.4f, 2.0f }), seats,
+                   box("Car_SteeringW", { 0.2f, 0.75f, 0.55f }, { 0.6f, 0.95f, 0.65f }),
+                   box("Car_Wheel_rr", { -1.0f, 0.0f, -1.6f }, { -0.75f, 0.7f, -0.9f }),
+                   box("Car_Wheel_fl", { 0.75f, 0.0f, 0.9f }, { 1.0f, 0.7f, 1.6f }),
+                   box("Car_Wheel_rl", { 0.75f, 0.0f, -1.6f }, { 1.0f, 0.7f, -0.9f }),
+                   box("Car_Wheel_fr", { -1.0f, 0.0f, 0.9f }, { -0.75f, 0.7f, 1.6f }) };
+    kke::VehicleModelParts parts;
+    ASSERT_TRUE(kke::splitVehicleModel(car, parts));
+    EXPECT_NEAR(parts.seat.x, 0.4f, 1e-4f) << "the left seat";
+    EXPECT_NEAR(parts.seat.y, 0.5f, 1e-4f) << "the cushion's top, not the backrest's";
+    EXPECT_GT(parts.seat.z, -0.1f);
+    EXPECT_LT(parts.seat.z, 0.5f);
+    EXPECT_TRUE(parts.hasHandle) << "SteeringW is the steering wheel";
+    EXPECT_NEAR(parts.handle.y, 0.85f, 1e-4f);
+}
+
 TEST(VehicleModel, AModelWithoutWheelsSaysWhy) {
     kke::ModelData crate;
     crate.meshes = { box("Crate", { -0.5f, 0.0f, -0.5f }, { 0.5f, 1.0f, 0.5f }) };
