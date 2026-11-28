@@ -28,7 +28,9 @@
 #include <functional>
 #include <map>
 #include <memory>
+#include <optional>
 #include <string>
+#include <string_view>
 #include <unordered_map>
 #include <unordered_set>
 #include <vector>
@@ -159,6 +161,15 @@ public:
     void setPointShadowCaster(InstanceId instance, bool casts);
     // Multiplies the material color (e.g. to tell identical dummies apart).
     void setTint(InstanceId instance, const glm::vec3& tint);
+    // This copy's own base colour for one material, in place of the material's (sRGB; a texture still
+    // multiplies it): as Unity's MaterialPropertyBlock (_BaseColor on one renderer) or Godot's
+    // set_surface_override_material. For a team colour on a shared, untextured body: setTint multiplies
+    // the material's own colour (orange x blue reads brown), this replaces it. material -1: every material.
+    // nullopt: back to the material's own. Such a copy is drawn on its own, not instanced.
+    // False when there is no such instance or material.
+    bool setMaterialColor(InstanceId instance, int material, std::optional<glm::vec3> color);
+    // The model's material by name (ModelMaterial::name), or -1.
+    int materialIndex(ModelId model, std::string_view name) const;
     // 1 solid .. 0 gone: drawn with that share of its pixels (a dither, no sorting), e.g. a character just respawned.
     // False when there is no such instance.
     bool setOpacity(InstanceId instance, float opacity);
@@ -646,6 +657,7 @@ private:
         glm::mat4 transform{1.0f};
         glm::mat4 prevTransform{1.0f}; // where it was last frame (frameStart), for motion vectors (ENG-F14)
         glm::vec3 tint{1.0f};
+        std::vector<std::optional<glm::vec3>> materialColors; // setMaterialColor, per material; empty: the materials' own
         float sway = 0.0f; // setSway
         bool visible = true;
         bool seeThrough = true; // setSeeThrough
@@ -713,6 +725,10 @@ private:
         uint64_t shadowBatched = ~0ull;   // drawn instanced in this shadow pass (m_shadowStamp)
         int32_t gpuSlot = -1;             // its slot in m_gpuSlots (GPU culling)
     };
+    // The base colour this copy draws a material with: its own (setMaterialColor) or the material's.
+    static glm::vec3 baseColorOf(const Instance& inst, uint32_t material, const GpuMaterial& mat) {
+        return material < inst.materialColors.size() && inst.materialColors[material] ? *inst.materialColors[material] : mat.color;
+    }
     // keep.xy for a copy: its LOD keep range, marked when the see-through circle must leave it whole (setSeeThrough).
     glm::vec2 keepOf(const Instance& inst, glm::vec2 keep) const;
     bool mayHide(const Instance& inst) const; // on a see-through layer, not a character, not held

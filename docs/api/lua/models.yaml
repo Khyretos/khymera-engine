@@ -173,6 +173,20 @@ functions:
   returns: []
   errors: ["there is no model", "a number from 0 to 1"]
   example: models.opacity(player.body(), 0.5)
+- name: color
+  tip: Gives an instance its own colour for a material, in place of the material's (nil puts it back).
+  doc: |
+    Like Unity's MaterialPropertyBlock or Godot's surface override material: only this copy changes, the model's
+    material stays. models.tint multiplies the material's colour (orange times blue reads brown); this replaces
+    it, so a team colour on a shared untextured body reads clearly. A texture still multiplies the colour.
+    Works on any model, also one the game made, such as player.body(). Such a copy is drawn on its own.
+  params:
+  - {name: inst, type: InstanceId, doc: "Any model instance"}
+  - {name: material, type: string, optional: true, doc: "A material's name or 0-based number; left out: every material"}
+  - {name: color, type: Vec, optional: true, doc: "sRGB 0..1; nil: the material's own"}
+  returns: []
+  errors: ["there is no model or material", "the model has no material"]
+  example: models.color(player.body(), "M_Main", Vec(0.2, 0.4, 1))
 - name: texture
   tip: Draws an instance with another texture (a recoloured atlas); nil puts its own back.
   doc: |

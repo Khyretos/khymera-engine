@@ -59,6 +59,7 @@
 #include <future>
 #include <thread>
 #include <functional>
+#include <optional>
 #include <set>
 #include <unordered_set>
 
@@ -848,6 +849,27 @@ void ScriptModule::bindModels() {
     // models.texture(inst [, file]) -> true, or false + why: another texture in place of the instance's
     // albedo textures (a pack's recoloured atlas, a file in the game's folder); nil or "" = its own.
     // For this run only: the editor's Surfaces section keeps one (task 158-7).
+    // models.color(inst, [material,] colour|nil): the instance's own base colour in place of a material's
+    // (ModelModule::setMaterialColor, as Unity's MaterialPropertyBlock): material is a name or a 0-based number,
+    // left out for every material; nil puts the material's own back. Any model, also one the game made.
+    vm.registerFunction("models", "color", [models](lua_State* L) {
+        const auto id = ModelModule::InstanceId(checkId(L, 1, "models.color"));
+        int material = -1;
+        int colorArg = 2;
+        if (lua_gettop(L) >= 3) {
+            colorArg = 3;
+            if (lua_type(L, 2) == LUA_TSTRING) {
+                material = models->materialIndex(models->instanceModel(id), lua_tostring(L, 2));
+                if (material < 0) return luaL_error(L, "models.color: the model has no material \"%s\"", lua_tostring(L, 2));
+            } else if (!lua_isnil(L, 2)) {
+                material = static_cast<int>(luaL_checkinteger(L, 2));
+            }
+        }
+        std::optional<glm::vec3> color;
+        if (!lua_isnoneornil(L, colorArg)) color = ScriptVM::toVec3(L, colorArg, glm::vec3(1.0f));
+        if (!models->setMaterialColor(id, material, color)) return luaL_error(L, "models.color: there is no model %d or material %d", int(id), material);
+        return 0;
+    });
     // models.opacity(inst, a): 1 solid .. 0 gone. Any model, also one the game made (player.body()): it only looks.
     vm.registerFunction("models", "opacity", [models](lua_State* L) {
         const auto id = ModelModule::InstanceId(checkId(L, 1, "models.opacity"));

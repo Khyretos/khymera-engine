@@ -61,6 +61,15 @@ function models.centreAt(model, from, to) end
 ---@return string[] names Clip names
 function models.clips(model) end
 
+--- Like Unity's MaterialPropertyBlock or Godot's surface override material: only this copy changes, the model's
+--- material stays. models.tint multiplies the material's colour (orange times blue reads brown); this replaces
+--- it, so a team colour on a shared untextured body reads clearly. A texture still multiplies the colour.
+--- Works on any model, also one the game made, such as player.body(). Such a copy is drawn on its own.
+---@param inst InstanceId Any model instance
+---@param material? string A material's name or 0-based number; left out: every material
+---@param color? Vec sRGB 0..1; nil: the material's own
+function models.color(inst, material, color) end
+
 --- An animation event: the AnimEvent hook runs each time a script instance of this model playing
 --- `clip` passes `seconds` (a looping clip every cycle). models.event(model, clip, nil) clears
 --- that clip's events. See docs/MOVEMENT.md "Animation events".

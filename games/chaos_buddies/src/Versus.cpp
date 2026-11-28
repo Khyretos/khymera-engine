@@ -1,5 +1,6 @@
 // Chaos Buddies MVP 1.11b: two players on one screen (Versus.h).
 #include "Versus.h"
+#include "TeamColor.h"
 
 #include "kke/Application.h"
 #include "kke/DevTools.h"
@@ -70,14 +71,14 @@ void VersusModule::update(const kke::UpdateContext&) {
         m_joinPending = false;
         bringIn();
     }
-    // Team colours on the mannequins (DECISIONS D15): player 1 red, player 2 blue.
+    // Team colours on the mannequins (DECISIONS D15, TeamColor.h): player 1 red, player 2 blue.
     if (auto* models = m_app->getModule<kke::ModelModule>()) {
         if (!m_tinted1 && m_p1->bodyInstance()) {
-            models->setTint(m_p1->bodyInstance(), glm::vec3(1.0f, 0.45f, 0.4f));
+            chaos::paintTeam(*models, m_p1->bodyInstance(), false);
             m_tinted1 = true;
         }
         if (!m_tinted2 && in() && m_p2->bodyInstance()) {
-            models->setTint(m_p2->bodyInstance(), glm::vec3(0.4f, 0.6f, 1.0f));
+            chaos::paintTeam(*models, m_p2->bodyInstance(), true);
             m_tinted2 = true;
         }
     }
