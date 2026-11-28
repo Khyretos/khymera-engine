@@ -36,6 +36,11 @@ std::string guessPropMaterial(const std::string& assetName) {
                     "workbench", "ladder", "cupboard", "wardrobe", "beam", "board", "chest", "coffin", "wheelbarrow", "stall", "gate", "tree", "stump" } },
         { "stone", { "statue", "column", "gravestone", "tombstone", "headstone", "fountain", "monument", "ruin" } },
     };
+    // Road barrels are plastic, and a building site's drums are steel; elsewhere a barrel is wooden (the list above).
+    if (any(ws, { "barrel" }) && !any(ws, { "wood", "wooden" })) {
+        if (any(ws, { "traffic", "water" })) return "plastic";
+        if (assetName.find("Construction") != std::string::npos) return "steel";
+    }
     for (const Rule& r : kRules)
         if (any(ws, r.words)) return r.material;
     return {};

@@ -225,11 +225,12 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [A press and a hold on one button clash](controls/press-and-hold-clash.md) | technique | 131 | The crane cab toggled before every rebuild: Y was both 'interact' (press) and 'start again' (hold), and the press fires the moment the hold starts. |
 | [A second local player is a second copy of the same player](controls/second-player-is-a-second-module.md) | technique | 179 | The dungeon demo had one player (the starter game's PlayerModule); a friend on a second controller could not play. |
 
-### destruction (27)
+### destruction (28)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
 | [Destruction should feel detailed, not be detailed](destruction/feels-detailed-not-is-detailed.md) | direction | rule, 144 | Use cheap tricks such as particle effects where they give the same feeling, instead of thousands of real pieces. Give destruction one parameter that trades performance against look. |
+| [A road barrel is plastic and a site drum is steel, not wood](destruction/a-barrel-is-what-its-site-uses.md) | fix | 224 | Synty Construction's orange traffic barrel, blue water barrel and grey drum were all taken for wood. |
 | [A thrown stone is a plain rigid sphere, released from the hand at the throw's fast moment](destruction/a-thrown-stone-is-a-rigid-sphere.md) | fix | 122g | In walk_demo 'throw a stone' played an odd arm movement and no stone flew; Reset left the stones lying. |
 | [A charge on a wall throws its pieces out through the wall, not along it](destruction/blast-throws-pieces-out-not-along.md) | fix | 218, 225 | Chaos Buddies: a C4 broke a wall, but its pieces stayed where they were. Thrown straight out from the charge on the wall's face, they went along the wall into each other, the frame and the ground and stopped within 0.1 s. The heap's calming also slowed pieces still flying. |
 | [A bullet that goes through a pane breaks it where it hits](destruction/bullets-break-glass.md) | fix | 218, 218c | A bullet went through a glass pane (tracer line on to the floor) and the pane stayed whole, no hole, no shards. |

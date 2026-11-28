@@ -24,7 +24,7 @@
   },
   "destruction": {
    "about": "breaking, fracture, rubble, tools and guns",
-   "count": 27
+   "count": 28
   },
   "effects": {
    "about": "mist, water, spray, particles, sky effects",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 425,
+ "count": 426,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -869,6 +869,7 @@
    "animation/low-blows-bend-the-body",
    "assets/missing-synty-texture-gets-its-atlas",
    "camera/first-person-eyes-sit-over-the-chest-front",
+   "destruction/a-barrel-is-what-its-site-uses",
    "destruction/hammer-cracks-for-real",
    "destruction/sledge-hole-stays-crack-size"
   ],
@@ -5355,6 +5356,34 @@
    "proof": [],
    "path": "controls/touch-stick-and-button.md",
    "words": 201
+  },
+  {
+   "id": "destruction/a-barrel-is-what-its-site-uses",
+   "title": "A road barrel is plastic and a site drum is steel, not wood",
+   "area": "destruction",
+   "kind": "fix",
+   "status": "merged",
+   "date": "2026-11-28",
+   "tasks": [
+    "224"
+   ],
+   "tags": [
+    "materials",
+    "barrel",
+    "breakable",
+    "synty",
+    "prop materials"
+   ],
+   "what": "Synty Construction's orange traffic barrel, blue water barrel and grey drum were all taken for wood.",
+   "why": "Kees 2026-11-28: match the material to the model so each thing breaks and bends like what it is.",
+   "how": "A barrel with traffic or water in its name is plastic; another barrel in a Construction pack is steel; elsewhere a barrel stays wood. A name that says wood wins.",
+   "purpose": "Any pack whose common word means a different material in that setting. The Inspector's Material row still overrides one asset.",
+   "settings": [],
+   "proof": [
+    "tests/test_prop_materials.cpp"
+   ],
+   "path": "destruction/a-barrel-is-what-its-site-uses.md",
+   "words": 18
   },
   {
    "id": "destruction/a-prop-breaks-as-what-it-is-made-of",
