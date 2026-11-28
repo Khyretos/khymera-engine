@@ -99,8 +99,14 @@ local function measure()
   local standing, total = breakable.standing(hutId)
   if not total or total <= 0 then return 0 end
   local left = standing
+  -- A piece in the skip is delivered (Kees 2026-11-28: the pile waits there for "Pay out", skip.lua).
+  local lo, hi
+  if shared.economy and shared.economy.bounds then lo, hi = shared.economy.bounds() end
+  local function inSkip(p)
+    return lo and hi and p.x >= lo.x and p.x <= hi.x and p.y >= lo.y and p.y <= hi.y and p.z >= lo.z and p.z <= hi.z
+  end
   for _, pc in ipairs(carry.inside(SITE_LO, SITE_HI)) do
-    if pc.object == hutId and (not shared.carryWorth or shared.carryWorth(pc)) then left = left + (pc.volume or 0) end
+    if pc.object == hutId and not inSkip(pc.pos) and (not shared.carryWorth or shared.carryWorth(pc)) then left = left + (pc.volume or 0) end
   end
   return math.max(0, math.min(1, 1 - left / total))
 end

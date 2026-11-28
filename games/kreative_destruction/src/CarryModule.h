@@ -36,7 +36,7 @@ public:
     void init(kke::Application& app) override;
     void update(const kke::UpdateContext& ctx) override;
 
-    float ahead = 0.33f;   // m from the body's middle to the piece's near side: just outside the 0.3 m capsule, which pushes what it touches (G155)
+    float ahead = 0.28f;   // m from the body's middle to the piece's near side: by the belly, within the arms' reach (G155; 0.33 left the palms 12-17 cm short)
     float chestUp = 1.12f; // m above the feet: the piece's middle, between the hips and the chest
     float maxSpeed = 9.0f; // m/s the pull may reach
     float letGoAt = 2.5f;  // m: stuck further than this behind a wall -> dropped
