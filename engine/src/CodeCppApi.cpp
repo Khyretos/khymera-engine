@@ -2533,6 +2533,7 @@ constexpr ApiEntry kEntries[] = {
     { "copyFile", "bool copyFile(const std::filesystem::path& from, const std::filesystem::path& to, std::error_code& ec)", "std::filesystem::copy_file through the guard: `to` is checked.", "kke/Isolation.h" },
     { "copyFile", "bool copyFile(const std::filesystem::path& from, const std::filesystem::path& to, std::filesystem::copy_options options, std::error_code& ec)", "The same with copy options (overwrite_existing...).", "kke/Isolation.h" },
     { "copyKey", "std::string copyKey(ModelModule::InstanceId instance) const", "Tags per copy (task 158-10): one copy can carry its own tags instead of its asset's, filed in interactions.json as \"copy:<copyKey>\" (the first tag \"=\" marks ...", "kke/modules/ScriptModule.h" },
+    { "copyLook", "bool copyLook(InstanceId from, InstanceId to)", "Gives `to` the look `from` has on top of its model: its tint, its own material colours (setMaterialColor) and its texture override.", "kke/modules/ModelModule.h" },
     { "copyOf", "AnimState* copyOf(const AnimState& s)", "A keyless copy of `s` and its children at the same time and weight: the FromStart copy that fades out, reporting no events.", "kke/AnimPlayer.h" },
     { "copyPanel", "void copyPanel(const ImageCopy& from)", "Copies the overlay picture (premultiplied alpha, the window's format, left as it was) into this frame's panel image.", "kke/XrSession.h" },
     { "copyPatch", "Patch copyPatch(const Rect& r) const", "Copies the samples inside `r` (cut to the grid).", "kke/Terrain.h" },

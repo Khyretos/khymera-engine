@@ -2,7 +2,7 @@
 -- items.lua: the computers, item pickups and using the items (docs/SPEC.md
 -- section 3 rows 8 and 9, section 4; design/04 "The computer", design/05).
 --
--- At your team's computer, E (pad Y) opens the menu. 1 to 8, or Up/Down and
+-- At your team's computer, E (pad Y) opens the menu. 1 to 9, or Up/Down and
 -- Enter (pad d-pad up/down picks, right orders) order an item when the crates on your pad pay for it
 -- (costs in data/items.json); an item you can't pay for is greyed out and
 -- says how many crates are missing. The crates go and the item lies on the
@@ -28,8 +28,8 @@ if not bases then
 end
 
 local AIMED = { pistol = true, grenade = true, c4 = true, bazooka = true } -- aim zooms over the shoulder
-local ORDER = { "sledgehammer", "pistol", "grenade", "c4", "bazooka", "meteor_hammer", "morning_star", "drone" } -- menu order, keys 1 to 8
--- Keyboard: 1 to 8 order an item. Pad: up and down pick a card, right orders it. Mouse: the
+local ORDER = { "sledgehammer", "pistol", "grenade", "c4", "bazooka", "meteor_hammer", "morning_star", "drone", "motorbike" } -- menu order, keys 1 to 9
+-- Keyboard: 1 to 9 order an item. Pad: up and down pick a card, right orders it. Mouse: the
 -- pointer shows while the menu is open; hover lights a card, a click orders it (Kees 2026-11-25).
 
 -- The Synty model for an item (data/items.json "model"); said once in the
@@ -109,14 +109,14 @@ local menu = ui.open([[
 </style></head>
 <body>
 <div class="panel" id="panel1"><div class="title">Red computer</div><div class="pad" id="pad1"></div><div class="how" id="how1"></div><div class="cards" id="cards1"></div>
-<div class="hint" id="hint1">Click an item, or Up/Down then Enter, or press 1 to 8. E closes.</div></div>
+<div class="hint" id="hint1">Click an item, or Up/Down then Enter, or press 1 to 9. E closes.</div></div>
 <div class="panel" id="panel2"><div class="title">Blue computer</div><div class="pad" id="pad2"></div><div class="how" id="how2"></div><div class="cards" id="cards2"></div>
 <div class="hint">D-pad up/down picks, D-pad right orders. Y closes.</div></div>
 </body>
 </rml>]])
 
 -- Player 1's hint follows the device in hand (hook InputStyle): a pad gets the D-pad words.
-local KEYS_HINT = "Click an item, or Up/Down then Enter, or press 1 to 8. E closes."
+local KEYS_HINT = "Click an item, or Up/Down then Enter, or press 1 to 9. E closes."
 local PAD_HINT = "D-pad up/down picks, D-pad right orders. Y closes."
 hook.Add("InputStyle", "cb.items.hint", function(style)
   ui.text(menu, "hint1", (style == "keyboard" or style == "touch") and KEYS_HINT or PAD_HINT)
@@ -277,6 +277,8 @@ local function order(person, i)
   local it = key and items[key]
   if not it then return end
   if not shared.cb.startBuild(person.team, it.cost, function(at)
+    -- a vehicle is not held: it comes down by parachute (vehicles.lua)
+    if it.class == "VEHICLE" and shared.cb.dropVehicle then return shared.cb.dropVehicle(person.team, key, at) end
     placePickup(person.team, key, at)
     if fx then fx.play("confetti", at + Vec(0, 0.6, 0)) end
   end) then return drawMenu(person) end
@@ -285,7 +287,10 @@ local function order(person, i)
 end
 shared.cb.order = function(team, key)
   local it = items[key]
-  return shared.cb.startBuild(team, it.cost, function(at) placePickup(team, key, at) end)
+  return shared.cb.startBuild(team, it.cost, function(at)
+    if it.class == "VEHICLE" and shared.cb.dropVehicle then return shared.cb.dropVehicle(team, key, at) end
+    placePickup(team, key, at)
+  end)
 end
 
 -- A click on a card picks and orders it (the cards are drawn again every
@@ -1255,7 +1260,7 @@ shared.cb.c4InAir = function(who)
   return n
 end
 
--- Sets off every C4 `who` has stuck on (a person id or "rival"): as in the
+-- Sets off every C4 `who` has stuck on (a person id or "rival"), and says how many: as in the
 -- destruction demo (armCharges, Tools.cpp), a rising arming beep, then they
 -- beep and blink fast for arm_s (0.7 s) and go: you know it's coming.
 local ARM_BEEP, BEEP = audio and audio.beep and audio.beep(1500, 0.3), audio and audio.beep and audio.beep(2600, 0.05)
@@ -1272,6 +1277,7 @@ shared.cb.detonate = function(who)
   -- the thumb on the detonator (the demo's Place on arming)
   local person = shared.cb.people and shared.cb.people[who]
   if n > 0 and person and person.strike then person.strike({ "Interact", "Punch_Jab" }, { rate = 1.3 }) end
+  return n
 end
 -- The countdown: a beep every 0.15 s from each charge, then the blast.
 hook.Add("Tick", "cb.items.c4arm", function()

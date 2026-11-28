@@ -143,3 +143,24 @@ TEST(LowGap, TheDuckBendsTheBackUntilTheHeadFits) {
     }
     EXPECT_GE(tested, 2) << "the idle and the crouch at least";
 }
+
+// G115 (Chaos Buddies, C4 hole): the wall above fell into the hole as a heap under the lintel. In front of
+// it the heap is a block in the way (jumped onto, never crawled into); on its top the room is over the heap,
+// so the body crouches through. An up ray that starts inside a piece of the heap is no roof.
+TEST(LowGap, AHeapUnderALintelIsRoomOverTheHeapAndNoRoofFromInside) {
+    kke::RigidWorld w(single());
+    holeInAWall(w, 1.75f);
+    // A heap 0.45 m high filling the hole and 0.4 m in front of it (from z 0.15 to 0.85).
+    box(w, glm::vec3(0.0f, 0.225f, 0.5f), glm::vec3(0.5f, 0.225f, 0.35f));
+    w.step(1.0f / 60.0f);
+    const kke::LowGapSettings s;
+    const glm::vec3 in(0.0f, 0.0f, 1.0f);
+    const kke::LowGapProbe before = kke::probeLowGap(w, glm::vec3(0.0f), in, s);
+    EXPECT_NE(kke::choosePosture(before.room, s), kke::LowGapPosture::Crawl) << "in front of the heap: no crawl into it (room " << before.room << ")";
+    const kke::LowGapProbe on = kke::probeLowGap(w, glm::vec3(0.0f, 0.45f, 0.2f), in, s);
+    EXPECT_NEAR(on.room, 1.75f - 0.45f, 0.03f) << "on the heap: the lintel over the heap's top";
+    EXPECT_NE(kke::choosePosture(on.room, s), kke::LowGapPosture::Crawl) << "on the heap: a duck or a crouch under the lintel";
+    // Feet 0.1 m into the heap's top (standing in loose rubble): the up rays start inside it and see no roof there.
+    const kke::LowGapProbe sunk = kke::probeLowGap(w, glm::vec3(0.0f, 0.1f, 0.0f), in, s);
+    EXPECT_GT(sunk.room, s.crouchRoom) << "a heap piece around a ray's start is not a roof over the way";
+}

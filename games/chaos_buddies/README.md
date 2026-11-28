@@ -38,7 +38,9 @@ Switches for test runs and filmed proof (each is `KKE_OPTION_<NAME>=value` befor
 | `PROOF=fpdown` | First person looking 60 degrees down, standing and then walking: no collar or chest in the way |
 | `PROOF=meteor` | A meteor hammer throw at full length (yellow ring, full strength), then a short one (white ring, half) (with `RIVAL=0`) |
 | `PROOF=star` | At the red wall with a morning star: a short whirl (weak), then a full one, each let go at the wall (with `RIVAL=0`) |
-| `PROOF=c4throw` | You throw a C4 at the foot of the red wall from 6 m and set it off: it sticks on the wall at knee height and bursts it (with `RIVAL=0`) |
+| `PROOF=c4throw` | You throw a C4 at the foot of the red wall from 6 m and set it off: it sticks on the wall at knee height and bursts it (with `RIVAL=0`). `WALK=1`: then walk through the hole over the rubble (jump onto a heap, crouch under the top): `PASS` or `FAIL` |
+| `PROOF=vehicle` | A motorbike for red comes down by parachute beside the red pad; you get on with its Ride button, ride it 6 s and get off (`proof vehicle:` lines; with `RIVAL=0`) |
+| `PROOF=carry` | You carry a crate on the open field while the camera goes round you (front, side, back, other side, above), then walk; `crate arms: N mm` lines say how far the arms go into the crate (G155) |
 | `PROOF=kneewall` | You walk along the outside of the red wall over a 0.6 m and a 0.45 m wall without pressing jump: the auto vault (with `RIVAL=0`) |
 | `PROOF=shot` | With `COOP=2`: player 1 shoots player 2 three times from 6 m (first person, level); the log prints the health left (100, 88, 76, 64) |
 | `PROOF=wire` | The camera looks along the red wall top close up, then from the ground 12 m out: the barbed wire coils |

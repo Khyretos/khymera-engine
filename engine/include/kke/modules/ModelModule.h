@@ -173,6 +173,10 @@ public:
     bool setMaterialColor(InstanceId instance, int material, std::optional<glm::vec3> color);
     // The model's material by name (ModelMaterial::name), or -1.
     int materialIndex(ModelId model, std::string_view name) const;
+    // Gives `to` the look `from` has on top of its model: its tint, its own material colours (setMaterialColor) and
+    // its texture override. For a copy that stands in for a body, e.g. a rider on a seat (kke/VehicleRider.h): a
+    // team-coloured player stays in its colours. Both should be copies of the same model. False when either is missing.
+    bool copyLook(InstanceId from, InstanceId to);
     // 1 solid .. 0 gone: drawn with that share of its pixels (a dither, no sorting), e.g. a character just respawned.
     // False when there is no such instance.
     bool setOpacity(InstanceId instance, float opacity);
