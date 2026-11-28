@@ -164,6 +164,8 @@ set(ENGINE_SOURCES
     src/backends/rmlui/TouchOverlay.cpp
     src/VoxelTets.cpp
     src/Breakables.cpp
+    src/ChargedStrike.cpp
+    src/LuaCharge.cpp
     src/InteriorColor.cpp
     src/FracturePattern.cpp
     src/VoronoiFracture.cpp
