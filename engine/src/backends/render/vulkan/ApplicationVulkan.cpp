@@ -1563,13 +1563,14 @@ rhi::BindGroup Application::textureSet(const std::string& path) {
     CachedTexture entry;
     try {
         entry.texture = std::make_unique<Texture>(gpu(), path);
-        const rhi::BindGroup group = m_gpu->createBindGroup(*m_materialTextureLayout);
+        // gpu(), not m_gpu: the GL tier has no Vulkan device (a textured breakable crashed the game there).
+        const rhi::BindGroup group = gpu().createBindGroup(*m_materialTextureLayout);
         if (!group.handle) {
             log::get("Textures")->warn("no room for another texture's set; '{}' drawn untextured", path);
             entry = {};
         } else {
-            const rhi::BindingWrite write{ .binding = 0, .texture = rhi::VulkanGpuDevice::texture(*entry.texture) };
-            m_gpu->writeBindGroup(group, *m_materialTextureLayout, { &write, 1 });
+            const rhi::BindingWrite write{ .binding = 0, .texture = entry.texture->ref() };
+            gpu().writeBindGroup(group, *m_materialTextureLayout, { &write, 1 });
             entry.set = group;
         }
     } catch (const std::exception& e) {

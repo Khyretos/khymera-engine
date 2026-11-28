@@ -64,7 +64,7 @@
   },
   "platforms": {
    "about": "web, phone, macOS, Windows, VR, OpenGL",
-   "count": 22
+   "count": 23
   },
   "libraries": {
    "about": "updating third-party libraries and compilers",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 423,
+ "count": 424,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -541,6 +541,7 @@
    "editor/tree-shows-where-it-is",
    "editor/ui-tab-shows-how-a-page-is-built",
    "editor/zoom-follows-what-you-look-at",
+   "platforms/the-gl-tier-has-no-vulkan-device",
    "world/an-editor-writes-where-the-user-keeps-things",
    "world/town-hand-edits-survive-regenerate"
   ],
@@ -12405,6 +12406,33 @@
    "related": [],
    "path": "platforms/smaller-debug-info.md",
    "words": 110
+  },
+  {
+   "id": "platforms/the-gl-tier-has-no-vulkan-device",
+   "title": "The OpenGL tier has no Vulkan device, so shared code asks gpu()",
+   "area": "platforms",
+   "kind": "fix",
+   "status": "merged",
+   "date": "2026-11-28",
+   "tasks": [
+    "158"
+   ],
+   "tags": [
+    "opengl",
+    "gl tier",
+    "windows",
+    "textures",
+    "crash",
+    "breakable"
+   ],
+   "what": "On Windows, where OpenGL is picked automatically on older GPUs, a game with textured breakable walls crashed as it started.",
+   "why": "Application::textureSet made its bind group with the Vulkan device, which is null on the OpenGL tier.",
+   "how": "Code that runs on both tiers uses gpu() and Texture::ref(). The GL tier clears its texture caches before the context goes. Run every new drawing feature once with KKE_RENDERER=gl.",
+   "purpose": "Any engine function a module can call on either renderer.",
+   "settings": [],
+   "proof": [],
+   "path": "platforms/the-gl-tier-has-no-vulkan-device.md",
+   "words": 35
   },
   {
    "id": "platforms/vr-eyes-off-screen-and-layers",

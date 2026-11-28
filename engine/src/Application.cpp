@@ -2030,6 +2030,8 @@ void Application::stopGlTier() {
     m_debugUi.reset();
     m_glDefaultMaterial = {};
     m_glWhite.reset();
+    m_textureCache.clear(); // textures go while the GL context is still there
+    m_glTextures.clear();
     m_materialTextureLayout.reset();
     m_mood.reset();
     m_device = nullptr;

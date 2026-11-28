@@ -496,7 +496,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [A NaN slips through every float range check](physics/nan-slips-through-range-checks.md) | method | 124, 124b | A NaN particle's grid index ran far outside the grid and killed the program. |
 | [A walk-over-rubble test must cross a lying piece, or it proves nothing](physics/walk-tests-must-cross-the-pile.md) | method | 225 | The first walker test for CB bug 1.36 walked at the hole, stopped at the wall and passed with feet at 0.00: no piece was ever under it. |
 
-### platforms (22)
+### platforms (23)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -505,6 +505,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [The package's art guard lets tag files through by rule, not by loosening it](platforms/let-tag-files-through-the-art-guard.md) | fix | 171 | After task 171, package.sh refused every package. Its paid-art guard matches any path with "polygon" or "/SourceFiles/" in it, and the new kit tag files are named after their packs (runtime/assets/kits/POLYGON_Dungeon.kit.json, POLYGON_City_SourceFiles.kit.json). The play folder stayed on an old build. |
 | [Code in .preinit_array can't use getenv(): read the envp it is given](platforms/preinit-has-no-environment.md) | fix | 107c | The start-up CPU check ran from .preinit_array, but getenv() found nothing there, so KKE_PRETEND_OLD_CPU and the desktop window never worked. |
 | [Debug info is compressed and the Windows download is stripped](platforms/smaller-debug-info.md) | fix | 218, 218b | Every demo was about 700 MB (the whole bin/ about 28 GB, packaging ran out of disk) and the Windows download kept its symbols. |
+| [The OpenGL tier has no Vulkan device, so shared code asks gpu()](platforms/the-gl-tier-has-no-vulkan-device.md) | fix | 158 | On Windows, where OpenGL is picked automatically on older GPUs, a game with textured breakable walls crashed as it started. |
 | [A Windows drive letter is a path to RmlUi, not a URL protocol](platforms/windows-drive-letters-are-not-protocols.md) | fix | rule | RmlUi logged Malformed protocol identifier for every path starting with C:/ on Windows, 25 times per run. |
 | [Windows: a game in a folder with an accented letter lost its model and its log](platforms/windows-programs-read-utf8-names.md) | fix | 223 | An exported Windows game named Tom's Café Game drew its player as a box and wrote no log; the same files under a plain name worked. |
 | [2D lights, shadows, and reading level and sprite editors' files](platforms/2d-lights-shadows-and-editor-formats.md) | technique | F19 | Per-pixel 2D lights with normal maps and soft shadows, and loading level and sprite editor formats. |
