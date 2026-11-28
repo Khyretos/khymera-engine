@@ -52,6 +52,38 @@ functions:
   source: games/chaos_buddies/src/PlayerModule.cpp:404
   returns_vary: true
   stability: experimental
+- name: charge
+  tip: Sets the held tool's charge numbers, so its swing winds up while held; nil turns it off.
+  doc: |
+    The block is kke/ChargedStrike.h's numbers: max_s, wind_back, sweet {from, to}, sweet_over_s, sweet_bonus, force {min, max}, force_curve, radius {min, max}, tap_s. A two-handed swing also takes wind_extra and twist_extra: how much further back and round the wind-up goes at a full charge. Read it each frame with player.chargeTick.
+  params:
+  - name: block
+    type: table
+    doc: The tool's charge numbers; nil for a plain swing
+    optional: true
+  returns:
+  - name: ok
+    type: boolean
+    doc: 'true'
+  source: games/kreative_destruction/src/PlayerModule.cpp
+  stability: experimental
+- name: chargeTick
+  tip: 'One frame of a charged swing. Returns the charge, and the hit numbers on release.'
+  doc: |
+    While charging, the swing waits in its wind-up, as far back as the charge. On the frame the button is let go, released is true with the force, radius and damage shares (times the tool's own numbers). Without a charge block it returns nothing.
+  params:
+  - name: dt
+    type: number
+    doc: Frame time (s)
+  - name: held
+    type: boolean
+    doc: The swing's button is down
+  returns:
+  - name: state
+    type: table
+    doc: '{charging, held, charge, sweet, windBack, released, tap, force, radius, damage}; nil without a charge block'
+  source: games/kreative_destruction/src/PlayerModule.cpp
+  stability: experimental
 - name: crouch
   tip: Crouches (true) or stands where there is room (false), as the crouch button toggles it.
   doc: |
@@ -96,6 +128,20 @@ functions:
     type: Vec
     doc: Facing direction
   source: games/chaos_buddies/src/PlayerModule.cpp:441
+  stability: experimental
+- name: holster
+  tip: Says where a stowed tool goes (hip or back) and how it swings there.
+  doc: |
+    Fields: slot ("hip", "hip_left" or "back"), swing, spring, damping, maxAngle, loopBelowTop, out, tiltOut. Fields left out keep what they were. player.stow(true) puts the tool there.
+  params:
+  - name: holster
+    type: table
+    doc: The holster's settings
+  returns:
+  - name: ok
+    type: boolean
+    doc: 'true'
+  source: games/kreative_destruction/src/PlayerModule.cpp
   stability: experimental
 - name: motionResets
   tip: How many times the body forgot its motion state (each teleport counts).

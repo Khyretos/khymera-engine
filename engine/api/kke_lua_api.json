@@ -3,9 +3,9 @@
  "generator": "tools/api_index/lua_index.py",
  "counts": {
   "functions": 1028,
-  "documented": 1025,
+  "documented": 1028,
   "draft": 0,
-  "missing": 3
+  "missing": 0
  },
  "tables": [
   {
@@ -25342,45 +25342,73 @@
      "id": "lua:player.charge",
      "name": "charge",
      "qualified": "player.charge",
-     "signature": "player.charge()",
-     "tip": "",
-     "doc": "",
-     "params": [],
-     "returns": [],
+     "signature": "player.charge(block?) -> ok",
+     "tip": "Sets the held tool's charge numbers, so its swing winds up while held; nil turns it off.",
+     "doc": "The block is kke/ChargedStrike.h's numbers: max_s, wind_back, sweet {from, to}, sweet_over_s, sweet_bonus, force {min, max}, force_curve, radius {min, max}, tap_s. A two-handed swing also takes wind_extra and twist_extra: how much further back and round the wind-up goes at a full charge. Read it each frame with player.chargeTick.\n",
+     "params": [
+      {
+       "name": "block",
+       "type": "table",
+       "doc": "The tool's charge numbers; nil for a plain swing",
+       "optional": true
+      }
+     ],
+     "returns": [
+      {
+       "name": "ok",
+       "type": "boolean",
+       "doc": "true"
+      }
+     ],
      "side": "client",
      "sources": [
       "games/kreative_destruction/src/PlayerModule.cpp:591"
      ],
-     "stability": "stable",
+     "stability": "experimental",
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/tools.lua",
        "line": 46
       }
-     ],
-     "review": "missing"
+     ]
     },
     {
      "id": "lua:player.chargeTick",
      "name": "chargeTick",
      "qualified": "player.chargeTick",
-     "signature": "player.chargeTick()",
-     "tip": "",
-     "doc": "",
-     "params": [],
-     "returns": [],
+     "signature": "player.chargeTick(dt, held) -> state",
+     "tip": "One frame of a charged swing. Returns the charge, and the hit numbers on release.",
+     "doc": "While charging, the swing waits in its wind-up, as far back as the charge. On the frame the button is let go, released is true with the force, radius and damage shares (times the tool's own numbers). Without a charge block it returns nothing.\n",
+     "params": [
+      {
+       "name": "dt",
+       "type": "number",
+       "doc": "Frame time (s)"
+      },
+      {
+       "name": "held",
+       "type": "boolean",
+       "doc": "The swing's button is down"
+      }
+     ],
+     "returns": [
+      {
+       "name": "state",
+       "type": "table",
+       "doc": "{charging, held, charge, sweet, windBack, released, tap, force, radius, damage}; nil without a charge block"
+      }
+     ],
      "side": "client",
      "sources": [
       "games/kreative_destruction/src/PlayerModule.cpp:611"
      ],
-     "stability": "stable",
+     "stability": "experimental",
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/tools.lua",
        "line": 324
       }
-     ],
-     "review": "missing"
+     ]
     },
     {
      "id": "lua:player.crouch",
@@ -25875,23 +25903,34 @@
      "id": "lua:player.holster",
      "name": "holster",
      "qualified": "player.holster",
-     "signature": "player.holster()",
-     "tip": "",
-     "doc": "",
-     "params": [],
-     "returns": [],
+     "signature": "player.holster(holster) -> ok",
+     "tip": "Says where a stowed tool goes (hip or back) and how it swings there.",
+     "doc": "Fields: slot (\"hip\", \"hip_left\" or \"back\"), swing, spring, damping, maxAngle, loopBelowTop, out, tiltOut. Fields left out keep what they were. player.stow(true) puts the tool there.\n",
+     "params": [
+      {
+       "name": "holster",
+       "type": "table",
+       "doc": "The holster's settings"
+      }
+     ],
+     "returns": [
+      {
+       "name": "ok",
+       "type": "boolean",
+       "doc": "true"
+      }
+     ],
      "side": "client",
      "sources": [
       "games/kreative_destruction/src/PlayerModule.cpp:625"
      ],
-     "stability": "stable",
+     "stability": "experimental",
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/tools.lua",
        "line": 44
       }
-     ],
-     "review": "missing"
+     ]
     },
     {
      "id": "lua:player.jump",

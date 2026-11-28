@@ -26,11 +26,16 @@ function player.captureMouse(on) end
 ---@return Vec centre The crate centre (world); only when called with no argument and carrying
 function player.carry(size, color, draw) end
 
----
-function player.charge() end
+--- The block is kke/ChargedStrike.h's numbers: max_s, wind_back, sweet {from, to}, sweet_over_s, sweet_bonus, force {min, max}, force_curve, radius {min, max}, tap_s. A two-handed swing also takes wind_extra and twist_extra: how much further back and round the wind-up goes at a full charge. Read it each frame with player.chargeTick.
+---@param block? table The tool's charge numbers; nil for a plain swing
+---@return boolean ok true
+function player.charge(block) end
 
----
-function player.chargeTick() end
+--- While charging, the swing waits in its wind-up, as far back as the charge. On the frame the button is let go, released is true with the force, radius and damage shares (times the tool's own numbers). Without a charge block it returns nothing.
+---@param dt number Frame time (s)
+---@param held boolean The swing's button is down
+---@return table state {charging, held, charge, sweet, windBack, released, tap, force, radius, damage}; nil without a charge block
+function player.chargeTick(dt, held) end
 
 --- Standing up waits until there is room above.
 ---@param on boolean true crouches
@@ -96,8 +101,10 @@ function player.hold(model, opts) end
 ---@param m? table 16 numbers; nil resets
 function player.holdAdjust(m) end
 
----
-function player.holster() end
+--- Fields: slot ("hip", "hip_left" or "back"), swing, spring, damping, maxAngle, loopBelowTop, out, tiltOut. Fields left out keep what they were. player.stow(true) puts the tool there.
+---@param holster table The holster's settings
+---@return boolean ok true
+function player.holster(holster) end
 
 --- For scripted tours and tests.
 function player.jump() end
