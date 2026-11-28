@@ -57,6 +57,7 @@ doing) is the cookbook recipe
 | `fsm.define(name, machine)` | Stores a machine shape under a name (a table, or JSON text) |
 | `fsm.create(name or machine [, {thing=, model=, auto=true}])` → `m` | Makes and starts a machine. `thing`: whose it is (StateChanged carries it). `model`: a model instance that plays each state's `anim`. `auto = false`: you step it yourself with `fsm.update` |
 | `fsm.send(m, event)` → known | Something happened. The machine changes state if a transition listens; true when the machine knows the event |
+| `fsm.create("name")` with no `fsm.define` | Loads the editor's saved machine `animation/<name>.fsm.json` (project, then game folder); a later save is picked up while it runs, the machine staying in its state |
 | `fsm.update(m, dt)` | Steps a machine made with `auto = false`: update functions, then timed and conditional transitions |
 | `fsm.go(m, state)` | Straight to a state, from wherever it is |
 | `fsm.push(m, state)` / `fsm.pop(m)` | Go somewhere and remember / go back (pop returns false when nothing was pushed) |

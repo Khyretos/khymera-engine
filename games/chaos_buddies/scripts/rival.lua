@@ -188,7 +188,11 @@ local function stop() path, goal = nil, nil end
 local function near(p, r) local o = p - pos; return Vec(o.x, 0, o.z):length() < (r or RIVAL.reach) end
 
 local carrying = nil -- crate id
-local state, until_ = "fetch", 0
+-- Its plan is a state machine (Fetch, Carry, Buy, Break, Plant, Wait, Stunned) saved as animation/rival.fsm.json, so
+-- it shows in the editor's State Machine panel and the arrows can be changed there (a save is picked up while it
+-- runs). This script does each state's work and sends the events; the file says where each event goes.
+local PLAN = fsm.create("rival")
+local state, until_ = "fetch", 0 -- state: the plan's state in lower case (synced after every event)
 local target = nil     -- crate id, or a point
 local waitUntil, nextHit = 0, 0
 local knock = Vec(0, 0, 0)
@@ -321,11 +325,22 @@ local function say(text)
   end
 end
 
-local function setState(s, text)
-  if state ~= s then
-    state = s
-    say(text)
-    print(string.format("rival: %.1f s %s (%s)", kke.time(), s, tostring(text))) -- a log of its plan (TASKS 1.11)
+-- What it says over its head in each state.
+local HINT = { fetch = "Fetching crates", carry = "Bringing a crate home", buy = "Ordering " .. items[RIVAL.buy].label,
+  ["break"] = "Breaking open my crates", plant = "Going to blow up your base!", wait = "C4 thrown, run!", stunned = "Ow!" }
+-- The plan's state now ("Fetch" -> "fetch"), also after the editor moved it.
+local function sync()
+  local path = fsm.state(PLAN) or ""
+  state = (path:match("([%w_]+)$") or path):lower()
+end
+-- Something happened: the plan goes where its file says (`text`: what it says instead of the state's hint).
+local function happen(event, text)
+  local was = state
+  fsm.send(PLAN, event)
+  sync()
+  if state ~= was then
+    say(text or HINT[state] or state)
+    print(string.format("rival: %.1f s %s on %s (%s)", kke.time(), state, event, tostring(text or HINT[state]))) -- a log of its plan (TASKS 1.11)
   end
 end
 
@@ -373,18 +388,19 @@ end
 local function decide()
   local now = kke.time()
   if shared.cb.over then return stop() end
+  sync()
   if state == "stunned" then
     if now < until_ then return end
-    setState("fetch", "Fetching crates")
+    happen("recovered")
   end
 
   if state == "fetch" then
     if shared.cb.pickupOn(ME) or shared.cb.building(ME) then
-      setState("break", "Breaking open my crates")
+      happen("crates_waiting")
       return goTo(nav.nearest(home.pad.stand) or home.pad.centre)
     end
     if #shared.cb.padCrates(ME) >= items[RIVAL.buy].cost then
-      setState("buy", "Ordering " .. items[RIVAL.buy].label)
+      happen("can_buy")
       return goTo(nav.nearest(home.computer) or home.computer)
     end
     if not (target and shared.cb.crates[target] and (target.state == "rest" or target.state == "stack") and not target.build) then
@@ -396,38 +412,38 @@ local function decide()
       if onPad(FOE, p) then nextSteal = kke.time() + RIVAL.steal_every end
       grab(target)
       target = nil
-      setState("carry", "Bringing a crate home")
+      happen("grabbed")
       return goTo(nav.nearest(home.pad.stand) or home.pad.centre)
     end
     if not goal or (goal - p):length() > 1 then goTo(nav.nearest(p) or p) end
 
   elseif state == "carry" then
-    if not carrying then return setState("fetch", "Fetching crates") end
+    if not carrying then return happen("lost_crate") end
     if near(home.pad.centre, 2.9) then
       dropCrate(Vec(0, 0, 0)) -- next to the pad: it snaps into the stack (crates.lua)
-      setState("fetch", "Fetching crates")
+      happen("dropped_home")
     end
 
   elseif state == "buy" then
     if near(home.computer, 2.0) then
       if shared.cb.order(ME, RIVAL.buy) then
-        setState("break", "Breaking open my crates")
+        happen("ordered")
         return goTo(nav.nearest(home.pad.stand) or home.pad.centre)
       end
-      setState("fetch", "Fetching crates")
+      happen("cant_buy")
     end
 
   elseif state == "break" then
     -- slap the yellow crates on its pad until the item is out, then take it
     if shared.cb.pickupOn(ME) and near(home.pad.centre, 3.0) then
       local key = shared.cb.takePickup(ME)
-      if key ~= RIVAL.buy then return setState("fetch", "Fetching crates") end
+      if key ~= RIVAL.buy then return happen("wrong_item") end
       local col, stand, out, part = columnToBlow()
       if col and not reachable(stand) then
         col, stand, out, part = wallToBreach()
-        setState("plant", "Blowing a hole in your wall!")
+        happen("got_c4", "Blowing a hole in your wall!")
       else
-        setState("plant", "Going to blow up your base!")
+        happen("got_c4")
       end
       if part then tried[part] = (tried[part] or 0) + 1 end
       print(string.format("rival: C4 target %s at %.1f %.1f %.1f (try %d)", part and part.kind or "?", col and col.x or 0, col and col.y or 0, col and col.z or 0, part and tried[part] or 0))
@@ -435,7 +451,7 @@ local function decide()
       if shared.cb.attack then shared.cb.attack("rival") end
       return goTo(stand)
     end
-    if not shared.cb.building(ME) and not shared.cb.pickupOn(ME) then return setState("fetch", "Fetching crates") end
+    if not shared.cb.building(ME) and not shared.cb.pickupOn(ME) then return happen("nothing_left") end
     if near(home.pad.centre, 3.0) and now >= nextHit then
       nextHit = now + 0.6
       local dir = Vec(home.pad.centre.x - pos.x, 0, home.pad.centre.z - pos.z):normalized()
@@ -445,7 +461,7 @@ local function decide()
     end
 
   elseif state == "plant" then
-    if not target or not target.col then return setState("fetch", "Fetching crates") end
+    if not target or not target.col then return happen("no_target") end
     -- Throws it like you do (D39): from up to throw_m away, when nothing
     -- is in the way; otherwise it walks on toward the column.
     local aim = target.col + target.out * 0.2 + Vec(0, 1.0, 0)
@@ -467,7 +483,7 @@ local function decide()
       shared.cb.throwC4(hand + Vec(to.x, 0, to.z):normalized() * 0.4, v, it, "rival")
       waitUntil = now + 3.5 -- far enough away: it sets it off
       local away = Vec(pos.x - enemy.house.x, 0, pos.z - enemy.house.z):normalized()
-      setState("wait", "C4 thrown, run!")
+      happen("thrown")
       return goTo(nav.nearest(pos + away * RIVAL.retreat) or home.pad.centre)
     end
 
@@ -478,7 +494,7 @@ local function decide()
     if now >= waitUntil and (inAir == 0 or now >= waitUntil + 6) then
       shared.cb.detonate("rival")
       target = nil
-      setState("fetch", "Fetching crates")
+      happen("detonated")
     end
   end
 end
@@ -495,8 +511,8 @@ local function hit(push, from, big)
   dropCrate(dir * push * 0.6 + Vec(0, 2, 0))
   knock = dir * push
   if big then
-    state, until_ = "stunned", kke.time() + RIVAL.stun
-    say("Ow!")
+    until_ = kke.time() + RIVAL.stun
+    happen("hit")
     stop()
     target = nil
     -- knocked out like a person (TASKS 1.45/1.48): its body goes down as the
@@ -534,9 +550,9 @@ local function hit(push, from, big)
       if r and r.reaction ~= "braced" then
         knock = Vec(0, 0, 0)
         downAt = kke.time()
-        state, until_ = "stunned", kke.time() + 0.3
+        until_ = kke.time() + 0.3
         stop()
-        say("Hey!")
+        happen("hit", "Hey!")
         print(string.format("rival: %s (%.1f m/s)", r.reaction, k))
         if shared.cb.hitStop then shared.cb.hitStop((K.hitstop_frames or {})[1] or 3) end
       end
