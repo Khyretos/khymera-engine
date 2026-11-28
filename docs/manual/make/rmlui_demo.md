@@ -2,7 +2,7 @@
 
 # Make this: any player-facing UI: menus, settings, inventory, HUD, dialogue, loading
 
-*KKE RmlUi Demo* (`demos/rmlui_demo/`). Every screen is an .rml file (layout) and .rcss file (style); C++ only owns the data.
+*Khymera RmlUi Demo* (`demos/rmlui_demo/`). Every screen is an .rml file (layout) and .rcss file (style); C++ only owns the data.
 
 Run it: `cd build/bin && ./kke demo rmlui`. The page that describes the demo: [rmlui_demo](../../demos/rmlui_demo.md).
 

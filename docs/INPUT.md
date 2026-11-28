@@ -80,7 +80,7 @@ standard layout (extra paddles on some pads) are still bindable as raw
 buttons; the capture prefers the standard name when there is one.
 
 **Steam Controller (2026)**: SDL 3.4 maps its R4/L4/R5/L5 as paddles and
-QAM as Misc 1, with gyro. KKE turns on SDL's Steam HIDAPI driver
+QAM as Misc 1, with gyro. Khymera turns on SDL's Steam HIDAPI driver
 (`SDL_HINT_JOYSTICK_HIDAPI_STEAM`). If Steam Input is running for the game
 you'll see "Steam Virtual Gamepad" instead (the real device is hidden by
 Steam): turn Steam Input off for the game to use the gyro and paddles

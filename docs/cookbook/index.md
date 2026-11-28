@@ -1,6 +1,6 @@
 # Cookbook
 
-Recipes for making games with KKE, from your first line of Lua to
+Recipes for making games with Khymera, from your first line of Lua to
 pathfinding, procedural animation and inverse kinematics. Each one is a
 small, complete piece of working code with a picture of it running.
 

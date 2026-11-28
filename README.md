@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/branding/banner.png" alt="Kreative Kompas Engine: direct your creativity" width="100%">
+  <img src="assets/branding/banner.png" alt="Khymera Engine: fuse your ideas. A product of Kreative Kompas." width="100%">
 </p>
 
 <p align="center">
@@ -7,21 +7,26 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/licence-MIT-blue.svg" alt="MIT licence"></a>
   <img src="https://img.shields.io/badge/C%2B%2B-20-00599C?logo=cplusplus&logoColor=white" alt="C++20">
   <img src="https://img.shields.io/badge/Vulkan-1.x-AC162C?logo=vulkan&logoColor=white" alt="Vulkan">
-  <a href="https://ko-fi.com/khyretos"><img src="https://img.shields.io/badge/Ko--fi-support%20KKE-FF5E5B?logo=ko-fi&logoColor=white" alt="Support KKE on Ko-fi"></a>
+  <a href="https://ko-fi.com/khyretos"><img src="https://img.shields.io/badge/Ko--fi-support%20Khymera-FF5E5B?logo=ko-fi&logoColor=white" alt="Support Khymera on Ko-fi"></a>
 </p>
 
-# <img src="assets/branding/logo-128.png" alt="" height="40" align="top"> Kreative Kompas Engine (KKE)
+# <img src="assets/branding/generated/app-128.png" alt="" height="40" align="top"> Khymera Engine
 
-A modular, open-source Vulkan game engine in C++20, built from "lego
+**Fuse your ideas.** A product of Kreative Kompas.
+
+Khymera Engine is a modular, open-source Vulkan game engine in C++20, built from "lego
 pieces": each library does one job, and every gameplay or rendering system
 is a **Module** you plug into an `Application`. A game is a list of
 `addModule<>()` calls.
 
-KKE aims to be approachable for people scripting games in Lua and for
+Its code names are short: the `kke` C++ namespace, `kke_` programs and the
+`./kke` launcher (also `./khymera`; [docs/BRANDING.md](docs/BRANDING.md)).
+
+Khymera aims to be approachable for people scripting games in Lua and for
 programmers writing C++ modules, while staying close to the hardware and
 running on a single-core minimum spec.
 
-> **KKE is AI-coded.** The code is written by Claude (Anthropic) working
+> **Khymera is AI-coded.** The code is written by Claude (Anthropic) working
 > directly in this repo, in small slices that are built, run and verified
 > (screenshots, logs, tests) before they count as done. Read it and question
 > it like any codebase you didn't write yourself.
@@ -166,7 +171,7 @@ repository with one 1 m climb from Quaternius, Universal Animation Library 2 (CC
 and demos that use Synty packs need your own copy in `assets/synty/`; paid
 packs are never part of this repo ([assets/README.md](assets/README.md)).
 
-Every game opens with the 4.5-second Kreative Kompas logo intro. Any key
+Every game opens with the 4.5-second Khymera Engine intro. Any key
 skips it, `app.setIntroEnabled(false)` turns it off, and `KKE_SKIP_INTRO=1`
 skips it for one run.
 
@@ -220,7 +225,7 @@ systems ([docs/DEMO_COVERAGE.md](docs/DEMO_COVERAGE.md)).
 | `./kke tests` | The unit tests |
 | `./kke benchmark` | Play every demo and write a hardware report ([docs/BENCHMARKS.md](docs/BENCHMARKS.md)) |
 | `./kke mcp` | The same commands as an MCP server for Claude or a local model |
-| `./kke install-icon` | The Kreative Kompas icon in your Linux taskbar and menu |
+| `./kke install-icon` | The Khymera icon in your Linux taskbar and menu |
 
 ## Writing a game
 
@@ -351,8 +356,8 @@ Issues, pull requests and questions are welcome: start with
 
 ## Support
 
-KKE is built by one person. If you want to help it exist,
-[Ko-fi](https://ko-fi.com/khyretos) is the place. The plan for how KKE
+Khymera is built by one person. If you want to help it exist,
+[Ko-fi](https://ko-fi.com/khyretos) is the place. The plan for how Khymera
 reaches people is in [docs/GO_TO_MARKET.md](docs/GO_TO_MARKET.md), and open
 work is tracked as [GitHub issues](https://github.com/Khyretos/kk-engine/issues)
 by milestone.
@@ -361,8 +366,9 @@ by milestone.
 
 MIT, see [LICENSE](LICENSE). Vendored and fetched libraries keep their own
 licences: every library, font, tool and asset the engine uses, its licence
-and what that licence asks of games made with KKE is listed in
+and what that licence asks of games made with Khymera is listed in
 [docs/DEPENDENCIES.md](docs/DEPENDENCIES.md) (all permissive; nothing
 copyleft is built into a game). Downloads carry every licence text in
 `THIRD_PARTY_LICENSES.txt`.
-The Kreative Kompas logo and banner are the project's branding.
+The Khymera Engine and Kreative Kompas names, logos and banner are the
+project's branding, not covered by the MIT grant ([docs/BRANDING.md](docs/BRANDING.md)).

@@ -16,7 +16,7 @@ demos/voxel_demo/
 ## 1. `main.cpp`: pick modules
 
 ```cpp
-kke::Application app("Kreative Kompas Engine - Voxels", 1280, 720);
+kke::Application app("Khymera Engine - Voxels", 1280, 720);
 app.setMood("clear_day");
 app.addModule<kke::SettingsModule>("settings.json");      // graphics, audio, accessibility
 app.addModule<kke::InputModule>("voxel_demo_input.json");  // rebindable controls

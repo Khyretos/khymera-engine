@@ -1,4 +1,4 @@
-# KKE Retarget Proof
+# Khymera Retarget Proof
 
 One clip each from UAL2, Mixamo and Mesh2Motion, played on the Vitruvian body and the Synty mannequin side by side, through
 `kke::retargetBySlots` (both rigs mapped to the humanoid slots by name, then by shape). Made so a screen recording shows the

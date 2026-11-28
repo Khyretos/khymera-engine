@@ -1,4 +1,4 @@
-# KKE Audio Demo: the idea
+# Khymera Audio Demo: the idea
 
 Every case the audio engine handles, one station each: open field, small stone room, great hall, padded room, sounds through wood/glass/stone walls, a sound coming round through a door, falling crates of six materials, footsteps on six grounds, a tick circling your head (binaural) and navigation pings. Turning the camera turns your ears.
 

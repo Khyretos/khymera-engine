@@ -2,7 +2,7 @@
 
 # Make this: a fly-through of generated landscapes (meadow, alpine, desert)
 
-*KKE Biomes* (`games/biomes/`). Terrain, rivers, lakes, trees and flowers placed by rules; three biomes behind three keys.
+*Khymera Biomes* (`games/biomes/`). Terrain, rivers, lakes, trees and flowers placed by rules; three biomes behind three keys.
 
 Run it: `cd build/bin && ./kke game biomes`. The page that describes the game: [biomes](../../demos/biomes.md).
 

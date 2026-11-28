@@ -153,9 +153,9 @@ What each scene does (`PhysicsModule::spawnScene`,
 
 | Scene | What spawns | What it shows | How it breaks |
 |---|---|---|---|
-| Break test | clears the floor, then a glass pane on two blocks, a wooden plank bridging two blocks and a free-standing stone wall; about 4 s later (240 ticks) iron balls drop on the pane and plank and one is thrown at the wall | three break patterns side by side | KKE breakables, armed after settling |
-| Glass sheet | a 2 x 0.15 x 2 m pane (12 x 1 x 12 cells, 864 tets) thrown down at 20 m/s | a radial star: small shards near the centre, long wedges further out | KKE breakable, `FracturePattern::Radial` |
-| Brick | a 1 x 0.5 x 0.5 m stone brick (768 tets) thrown down at 20 m/s | irregular chunks in clusters | KKE breakable, `FracturePattern::Voronoi` |
+| Break test | clears the floor, then a glass pane on two blocks, a wooden plank bridging two blocks and a free-standing stone wall; about 4 s later (240 ticks) iron balls drop on the pane and plank and one is thrown at the wall | three break patterns side by side | Khymera breakables, armed after settling |
+| Glass sheet | a 2 x 0.15 x 2 m pane (12 x 1 x 12 cells, 864 tets) thrown down at 20 m/s | a radial star: small shards near the centre, long wedges further out | Khymera breakable, `FracturePattern::Radial` |
+| Brick | a 1 x 0.5 x 0.5 m stone brick (768 tets) thrown down at 20 m/s | irregular chunks in clusters | Khymera breakable, `FracturePattern::Voronoi` |
 | Rubber ball | a 0.35 m sphere of soft rubber thrown down at 18 m/s | squash and bounce, elastic | does not break (threshold 1e6) |
 | Car crash | a 2 x 0.6 x 1 m "car" of aluminium-like metal driven at 22 m/s into a 0.3 x 2 x 3 m stone wall, both on the floor | the car dents (plasticity) and the wall cracks | FEMFX's own fracture for the wall |
 | Fracturable cube | a 1 m cube (2 x 2 x 2 cells) of **the chosen material**, thrown down at 25 m/s | glass shatters, rubber survives, iron mostly dents | FEMFX's own fracture |
@@ -271,7 +271,7 @@ Drops land 2.5 m in front of the player, 4 m up
 
 - `frameStart` clears the frame's break and impact lists.
 - `fixedUpdate` steps FEMFX (`AMD::FmUpdateScene(m_scene, ctx.fixedDt)`),
-  splits KKE breakables whose borders broke, enforces the debris budget,
+  splits Khymera breakables whose borders broke, enforces the debris budget,
   collects impacts for sound, and runs the break test's timer, the
   `KKE_PHYSICS_SCENES` list (first tick) and the benchmark.
 - `render` and `renderShadow` draw every piece and the floor.
@@ -355,7 +355,7 @@ along the tet face. The Fracturable cube and the car crash's wall use
 it. Without help, every inner face can crack, so objects crumble into
 single tets.
 
-**KKE breakables** (`spawnPatternedBox`): the glass sheet, the brick and
+**Khymera breakables** (`spawnPatternedBox`): the glass sheet, the brick and
 the break test. The object is baked into pieces first
 (`kke::bakeFracture` with a `FracturePattern`: `Radial` for glass,
 `Voronoi` for stone, `Splinters` for wood, see
@@ -390,7 +390,7 @@ A break adds bodies, and FEMFX costs about 0.15-0.2 ms per awake body per
 step on one core. `PhysicsModule::enforceDebrisBudget` keeps at most
 `debrisBudget()` pieces of broken breakables: past it, it removes the
 oldest sleeping piece, and only when none sleeps, the oldest awake one.
-Whole objects are not debris. The budget covers KKE breakables only;
+Whole objects are not debris. The budget covers Khymera breakables only;
 pieces from FEMFX's own fracture (the fracturable cube, the car-crash
 wall) are not counted. The panel's slider calls `setDebrisBudget`; 0
 means no limit. See [docs/OPTIMIZATION.md](../../docs/OPTIMIZATION.md)
@@ -491,7 +491,7 @@ copy of the fracture seed, "Debug Control", "Performance") start hidden
   the panel sends you to `melt_demo` instead.
 - **Thresholds from measurement.** See "Materials": the preset comment
   records the measured stress ranges and why a formula was dropped.
-- **KKE breaks breakables, not FEMFX.** See "Two ways to break": FEMFX's
+- **Khymera breaks breakables, not FEMFX.** See "Two ways to break": FEMFX's
   own fracture exploded on chunked pieces in every setting tried;
   swapping in new plain bodies at a break is also cheaper
   ([docs/OPTIMIZATION.md](../../docs/OPTIMIZATION.md) item 21).

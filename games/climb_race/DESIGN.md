@@ -1,6 +1,6 @@
 # Climb Race: the flagship game
 
-Climb Race is the engine's first full game: the one that shows what KKE
+Climb Race is the engine's first full game: the one that shows what Khymera
 can do (generated rock, hand-by-hand climbing with IK on every limb, Jolt
 rockfall, split screen, online play) and plays well enough that people
 come back to it. This file is the plan; [README.md](README.md) is how to

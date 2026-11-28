@@ -2,7 +2,7 @@
 
 # Make this: water you can pour, splash and float things on
 
-*KKE Water Demo* (`demos/water_demo/`). Particle water in a tank, with spray, buoyancy and a paddle that makes waves.
+*Khymera Water Demo* (`demos/water_demo/`). Particle water in a tank, with spray, buoyancy and a paddle that makes waves.
 
 Run it: `cd build/bin && ./kke demo water`. The page that describes the demo: [water_demo](../../demos/water_demo.md).
 

@@ -46,11 +46,11 @@ At most 1024 at once; when full, the oldest goes.
 
 Most engines draw decals as boxes into a G-buffer after the opaque pass
 (deferred decals), or cut extra geometry out of the meshes they land on.
-KKE is a forward renderer with MSAA and see-through surfaces, so neither
+Khymera is a forward renderer with MSAA and see-through surfaces, so neither
 fits: there is no G-buffer to write into, and cut meshes cost CPU time per
 decal and don't follow moving things.
 
-KKE's decals are applied inside the shading instead (`applyDecals` in
+Khymera's decals are applied inside the shading instead (`applyDecals` in
 `engine/shaders/pbr_common.glsl`, before each lit surface is lit). Each frame the
 decals' bounding spheres are listed per cell of the view, the same cells
 the many lights use (kke::ClusterLightPass, ENG-F08). Each pixel then

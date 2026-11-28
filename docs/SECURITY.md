@@ -2,7 +2,7 @@
 
 ## Supported versions
 
-KKE is in early development (pre-alpha). Security fixes land on `main`
+Khymera is in early development (pre-alpha). Security fixes land on `main`
 and in the next release; there are no maintained older branches yet.
 
 ## Reporting a vulnerability
@@ -32,4 +32,4 @@ The areas where untrusted input reaches the engine matter most:
 - **UI text** (RmlUi): markup injection through player-supplied text.
 
 Bugs in third-party libraries should also be reported upstream; tell us
-too if KKE ships the affected version.
+too if Khymera ships the affected version.

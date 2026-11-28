@@ -702,7 +702,7 @@ next, with its lowest point at the floor. It sounds like stone.
   JS; Godot first) with occlusion, permeation, EAX reverb and air
   absorption. **Not FOSS**: free for non-commercial use only, A$300 per
   commercial game (Indie), source code only with the Studio licence.
-  Every game made with KKE would need its own licence, so it can't be a
+  Every game made with Khymera would need its own licence, so it can't be a
   dependency. The same techniques are being built here on Jolt instead.
 - **Steam Audio** (Apache-2.0): now the optional HRTF backend (below).
   Its reflection and pathing simulation (baked probes, geometry export)

@@ -1,6 +1,6 @@
 # macOS, iPhone and iPad
 
-KKE games run on Apple's systems through **MoltenVK**, Khronos' Vulkan on
+Khymera games run on Apple's systems through **MoltenVK**, Khronos' Vulkan on
 Metal (Apache-2.0). Apple has no Vulkan of its own, and the engine renders
 with Vulkan everywhere, so each game carries MoltenVK in its bundle. Nothing
 else changes for a game: the same code, shaders and scripts.

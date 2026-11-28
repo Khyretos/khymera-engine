@@ -2,7 +2,7 @@
 
 # Make this: fire, smoke, impacts, weather, magic and celebrations
 
-*KKE Particles Demo* (`demos/particles_demo/`). A library of named effects you play by name from data.
+*Khymera Particles Demo* (`demos/particles_demo/`). A library of named effects you play by name from data.
 
 Run it: `cd build/bin && ./kke demo particles`. The page that describes the demo: [particles_demo](../../demos/particles_demo.md).
 

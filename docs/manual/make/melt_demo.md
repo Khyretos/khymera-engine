@@ -2,7 +2,7 @@
 
 # Make this: lava, honey, mud, melting ice or chocolate, things that burn away
 
-*KKE Melt Demo* (`demos/melt_demo/`). A particle liquid with temperature plus a solid that heats up and melts into more liquid.
+*Khymera Melt Demo* (`demos/melt_demo/`). A particle liquid with temperature plus a solid that heats up and melts into more liquid.
 
 Run it: `cd build/bin && ./kke demo melt`. The page that describes the demo: [melt_demo](../../demos/melt_demo.md).
 

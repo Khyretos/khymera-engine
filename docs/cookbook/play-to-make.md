@@ -1,6 +1,6 @@
 # Play to make
 
-KKE's founding idea is that **a five-year-old can make a game**: you
+Khymera's founding idea is that **a five-year-old can make a game**: you
 start the engine inside a game, and making it is part of playing. There
 are three ways in, for three kinds of people, and they all work the same
 building blocks. This page shows one piece of game logic at all three

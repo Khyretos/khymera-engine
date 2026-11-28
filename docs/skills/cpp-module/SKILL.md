@@ -1,9 +1,9 @@
 ---
 name: cpp-module
-description: Write C++ for a KKE game or the engine - a new kke::Module, new Lua functions for scripts, unit tests - with zero warnings. Use when Lua can't do it or the task is engine work.
+description: Write C++ for a Khymera game or the engine - a new kke::Module, new Lua functions for scripts, unit tests - with zero warnings. Use when Lua can't do it or the task is engine work.
 ---
 
-# C++ in KKE: modules, Lua bindings, tests
+# C++ in Khymera: modules, Lua bindings, tests
 
 Try Lua first (lua-scripting skill). C++ is for new kinds of systems and
 for work too heavy for Lua. Engine changes (in `engine/`) also follow

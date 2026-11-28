@@ -31,7 +31,7 @@ The ground is the isometric dungeon from the 2D panel, as in Lesson 3. You start
 
 ## Start
 
-1. **[proven]** **Start the editor** and look at the launcher (the page called Kreative Kompas). Click **New project**.
+1. **[proven]** **Start the editor** and look at the launcher (the page called Khymera Engine). Click **New project**.
 2. **[proven]** In the box that opens, click the **Name** field and type `my_iso_game`.
 3. **[proven]** Under **Start with**, click **Blank**. (Blank means no character and no world: exactly what we want.)
 4. **[proven]** Click **Make and open**. The editor opens on your empty project, with the game view in the middle. The Scene list on the left shows your project's name and, under it, a **Camera** (a **Sun** appears under **Lights** once there is something to light).

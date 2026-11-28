@@ -2,7 +2,7 @@
 
 # Make this: a pirate or naval game, sailing, anything that floats
 
-*KKE Sea Demo* (`demos/sea_demo/`). Ships with sails, wind, guns that dent and sink hulls, on an ocean with real buoyancy.
+*Khymera Sea Demo* (`demos/sea_demo/`). Ships with sails, wind, guns that dent and sink hulls, on an ocean with real buoyancy.
 
 Run it: `cd build/bin && ./kke demo sea`. The page that describes the demo: [sea_demo](../../demos/sea_demo.md).
 

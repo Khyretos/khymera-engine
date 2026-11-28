@@ -2,7 +2,7 @@
 
 # Make this: animals that live their own lives (a farm, a safari, a pet game)
 
-*KKE Farm* (`demos/farm_demo/`). Each animal is a small mind on the AI core: graze, flee, be curious, keep distance.
+*Khymera Farm* (`demos/farm_demo/`). Each animal is a small mind on the AI core: graze, flee, be curious, keep distance.
 
 Run it: `cd build/bin && ./kke demo farm`. The page that describes the demo: [farm_demo](../../demos/farm_demo.md).
 

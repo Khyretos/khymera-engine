@@ -4108,7 +4108,7 @@ instead of a game. One screen: on the left the project folders (add your own, an
 in them as a card with its icon, name, kind and when it was opened last, on the right the picked one with Open and its
 properties (name, description, icon). New project asks only for a name. No accounts, no graphics choices: the
 platform and the renderer are found by themselves. Double-click a card and it opens in its own editor window; this
-one closes. Started with a folder (KKE_OPEN: ./kke editor <folder>, right-click a folder > Open with Kreative Kompas)
+one closes. Started with a folder (KKE_OPEN: ./kke editor <folder>, right-click a folder > Open with Khymera Engine)
 it opens that one straight away. Each project runs in its own program, so two projects can be open side by side.
 
 Learned from, written anew (nothing copied): the layout of the start pages of Visual Studio Code (Microsoft, "Welcome

@@ -1,4 +1,4 @@
-# World algorithms: every way KKE builds worlds
+# World algorithms: every way Khymera builds worlds
 
 One demo with a scene for each world-building algorithm and a few small
 demos inside each scene (task 165). Each scene is one Lua file in

@@ -1,6 +1,6 @@
 # Menus, pause and settings (kke::GameShellModule)
 
-Every KKE game has the same menus in the same places, so a player who knows
+Every Khymera game has the same menus in the same places, so a player who knows
 one game knows them all (Kees, 2026-09-28). They look like the kke_demo
 pause menu (a column of rows on the left over the dimmed game) and work the
 same with a **controller**, the **keyboard** and the **mouse**.
@@ -98,7 +98,7 @@ Dutch and Spanish (`assets/locales/nl.json`, `es.json`).
 - **Quality presets** set the costly settings together (shadows,
   anti-aliasing, light, detail, textures, clouds, render scale). High is the
   engine's default (the best look that holds 60 fps, Kees's rule); Ultra
-  adds bounced light, KKE reflections, light in the air and KKE ray-traced
+  adds bounced light, Khymera reflections, light in the air and Khymera ray-traced
   shadows. Taste settings (depth of field, motion blur, brightness, the
   weather and sky amounts) stay as the player set them.
 - **The player's feel reaches every game.** Stick dead zone and trigger

@@ -1,6 +1,6 @@
 # Sound
 
-KKE's sounds are mostly **synthesized from impacts**: a body with a sound
+Khymera's sounds are mostly **synthesized from impacts**: a body with a sound
 material hits something, and the engine makes the right thump, clink or
 crack, louder for a harder hit, placed in 3D where it happened, muffled
 behind walls. A script's job is to say what things are made of.

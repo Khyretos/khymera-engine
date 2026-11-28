@@ -2,7 +2,7 @@
 
 # Make this: a dark dungeon crawler lit by a torch (souls-like, horror)
 
-*KKE Dungeon by Torchlight* (`demos/dungeon_demo/`). Near-total darkness, one torch that is the real light, ray-traced shadows, prefabs, interactions and co-op.
+*Khymera Dungeon by Torchlight* (`demos/dungeon_demo/`). Near-total darkness, one torch that is the real light, ray-traced shadows, prefabs, interactions and co-op.
 
 Run it: `cd build/bin && ./kke demo dungeon`. The page that describes the demo: [dungeon_demo](../../demos/dungeon_demo.md).
 

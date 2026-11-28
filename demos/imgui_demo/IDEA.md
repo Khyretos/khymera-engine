@@ -1,4 +1,4 @@
-# KKE ImGui Demo: the idea
+# Khymera ImGui Demo: the idea
 
 A dedicated demo for Dear ImGui: wraps ImGui's own built-in ShowDemoWindow(), the library's canonical showcase of every widget type it supports (buttons, sliders, color pickers, drag/drop, tables, trees, tabs, menus, popups, text editing, plotting, and more), against a minimal grid + orbit-camera backdrop.
 

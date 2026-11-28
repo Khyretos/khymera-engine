@@ -1,4 +1,4 @@
-# docs/ROADMAP.md — Kreative Kompas Engine, current state by system
+# docs/ROADMAP.md — Khymera Engine, current state by system
 
 **This file answers "what can this engine actually do right now?"** —
 distinct from `docs/HISTORY.md`'s "Immediate next slices," which is a
@@ -33,7 +33,7 @@ limitations. 🔴 Not started / stub.
 | Debug pause/step | 🟢 | Real: freezes `fixedUpdate`/physics while still rendering, `Step one frame` for single-tick advance. |
 | Build system, both `KKE_ENABLE_FEMFX` on/off | 🟢 | Both configurations verified to build clean and run clean every session this file's history covers. |
 | Test suite | 🟢 | ~800 GoogleTest tests in 78 files covering the pure-logic systems (AI, locomotion, climbing, net, orders, packs, audio, data files, ...) and the cookbook recipes. GPU/Vulkan code is verified by build-and-run: every demo runs headless in CI under lavapipe with virtual controllers. Line coverage is reported on every CI run but not enforced during the POC (target 85%). |
-| Icon / branding | 🟡 | Kreative Kompas logo is the window icon (SDL3, embedded) and the Windows `.exe` icon (`.rc`, not yet built on Windows); every game opens with the animated 3D logo intro (`kke::LogoIntro`, skippable, `KKE_SKIP_INTRO=1`). Missing: macOS `.icns` + bundle. |
+| Icon / branding | 🟡 | The Khymera icon is the window icon (SDL3, embedded), the Windows `.exe` icon (`.rc`, not yet built on Windows), the Linux desktop entry, Android and iOS icons ([BRANDING.md](BRANDING.md)); every game opens with the Khymera intro (`kke::LogoIntro`, skippable, `KKE_SKIP_INTRO=1`). Missing: macOS `.icns` + bundle. |
 | Shader path resolution | 🟢 | Games switch to the executable's folder when the working directory has no `engine/shaders/` (`enterRuntimeDirectory`, docs/RELEASES.md), so packaged builds start from anywhere. |
 | Platform layer + hardware targets (`kke/Platform.h`, `kke/HardwareTarget.h`) | 🟡 | One interface for the OS services SDL3 doesn't cover; targets desktop, desktop-low, steam-deck, handheld-pc, android, ios pick per-device default settings (the player's own settings always win), custom `targets.yml`, a CMake preset per target (docs/PLATFORMS.md). **Not yet:** render backends beside Vulkan (#68), console basics (#69), Steam Deck Verified (#70). |
 | Resource governor (`kke/ResourceGovernor.h`) | 🟢 | Turns the Performance settings and the machine into one budget: worker threads (affinity-aware), fps cap, background fps, render scale; `KKE_USE_EVERYTHING`. |
@@ -80,7 +80,7 @@ limitations. 🔴 Not started / stub.
 |---|---|---|
 | Tetrahedral deformable-body simulation | 🟢 | Real FEMFX integration, not a stub — see docs/HISTORY.md "Physics: AMD FEMFX integration." |
 | Real fracture | 🟢 | Verified with real, measured piece counts across many real drops — see `docs/BUGS.md` BUG-007 for the shape-resolution fix that made this visually convincing. Fractured pieces now all actually render (they mostly didn't — BUG-026). |
-| Natural fracture patterns (Voronoi, KKE-driven breaking) | 🟢 | `kke::VoronoiFracture` (random-angle cracks, same tet count) + `kke::BreakGraph` + `PhysicsModule::Breakable` (plain FEMFX bodies swapped at break time, not FEMFX's own fracture: BUG-046). Seeds: world x object (`kke::fractureSeed`). Damage scales with the hit (break window + grace, BUG-051). Physics demo "Break test" scene. Thresholds measured with `tools/physics_lab`. |
+| Natural fracture patterns (Voronoi, Khymera-driven breaking) | 🟢 | `kke::VoronoiFracture` (random-angle cracks, same tet count) + `kke::BreakGraph` + `PhysicsModule::Breakable` (plain FEMFX bodies swapped at break time, not FEMFX's own fracture: BUG-046). Seeds: world x object (`kke::fractureSeed`). Damage scales with the hit (break window + grace, BUG-051). Physics demo "Break test" scene. Thresholds measured with `tools/physics_lab`. |
 | Rigid bodies + world collision + character controller (Jolt) | 🟡 | `kke::RigidWorld` / `RigidBodyModule` on Jolt 5.6 (MIT): static/kinematic/dynamic bodies (box, sphere, capsule, convex hull, triangle mesh), ray casts, contact events with material ids, `CharacterVirtual` controller (walk, slopes, stairs, jump, push). 1,000 falling boxes: 1.56 ms/step avg on one thread (FEMFX: ~0.2 ms *per body*). FEMFX <-> Jolt collision through `kke/PhysicsBridge.h` (docs/PHYSICS_BRIDGE.md). **Not yet:** rubble can't break again, heavy FEMFX bodies push Jolt one step late, FEMFX pieces pass through rubble, Jolt-native breakables. |
 | FEMFX on ARM / WebAssembly | 🔴 | FEMFX's vector math is x86 AVX intrinsics: no Android, Apple Silicon or browser build until a SIMDe port (docs/SCALING.md D). |
 | Real plasticity | 🟢 | Verified via real vertex-distance measurement (not FEMFX's own rest-position API, which doesn't track this — see `docs/BUGS.md` BUG-003). |
@@ -230,7 +230,7 @@ limitations. 🔴 Not started / stub.
   in the same session.
 - **`docs/PERFORMANCE_NOTES.md`** — real, researched architecture notes on
   how production destruction systems (RayFire, Chaos) actually solve
-  the performance problems KKE is hitting, plus a "Status" section at
+  the performance problems Khymera is hitting, plus a "Status" section at
   the top with measured before/after numbers and the current next steps.
 - **`docs/HARDWARE_TESTS.md`** — what needs a real machine to check (a real
   GPU, many cores, the min-spec emulation, how it looks and feels), with

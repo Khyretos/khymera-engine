@@ -1,4 +1,4 @@
-# RESEARCH.md: where KKE looks for better ways to do things
+# RESEARCH.md: where Khymera looks for better ways to do things
 
 Sources the engine's work starts from when a gap is closed or something is
 optimised. The rule for every gap still holds (docs/GAPS.md): beat the

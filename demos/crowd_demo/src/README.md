@@ -1,6 +1,6 @@
-# KKE Crowds: src/
+# Khymera Crowds: src/
 
-The C++ of KKE Crowds. It uses only the engine's API (`kke/...`); no SDL, RmlUi, ImGui or Vulkan header is included here
+The C++ of Khymera Crowds. It uses only the engine's API (`kke/...`); no SDL, RmlUi, ImGui or Vulkan header is included here
 (`python3 tools/ci/check_layer.py` checks that). Quoted includes resolve across `src/` and `animation/`.
 
 - `CityGen.cpp`: The crowd demo's town as a world generator (CityGen.h, task 170).

@@ -1,6 +1,6 @@
 # Determinism: runs you can repeat
 
-A game made with KKE should run the same way twice when it gets the same
+A game made with Khymera should run the same way twice when it gets the same
 inputs. That's what makes a bug report reproducible, a replay exact, a test
 trustworthy, and a server able to check a player's run by playing it again
 (docs/ANTI_CHEAT.md).

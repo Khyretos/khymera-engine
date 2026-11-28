@@ -1,0 +1,100 @@
+# Branding: Khymera Engine
+
+The engine is **Khymera Engine**, a product of **Kreative Kompas**. Its motto is
+**Fuse your ideas**. Until 2026-11 it was called Kreative Kompas Engine (KKE,
+repository `kk-engine`). The code names did not change (the list at the end).
+
+## Where the names live
+
+| Place | What to edit |
+|---|---|
+| Programs (window titles, launcher, About, installer, error boxes, loading screen) | [`engine/include/kke/Branding.h`](../engine/include/kke/Branding.h); `kke/EngineName.h` takes them from there |
+| The manual (offline and online) | [`tools/docs_site/book.py`](../tools/docs_site/book.py) (home page, footer, link previews), `book/book.css` |
+| The website | `docs/website/hugo.toml` (`title`, `tagline`, `maker`), `layouts/`, `assets/css/` |
+| The intro and the loading screen | [`engine/src/LogoIntro.cpp`](../engine/src/LogoIntro.cpp), `engine/shaders/logo_backdrop.frag` |
+
+## The art
+
+Everything is in `assets/branding/`:
+
+| Path | What it is |
+|---|---|
+| `app-icon.png` | **The app icon's one source** (1024 px, square, opaque). Variant A of the kit: the reduced isotipo on black |
+| `khymera/logo/` | The logos used (SVG and PNG): vertical, horizontal and the reduced isotipo (no particles), each for dark (`negativo`) and light (`positivo`) backgrounds |
+| `khymera/icon-variants/` | The icon variants A to D to choose from |
+| `khymera/web/` | The kit's favicons, web manifest, social picture, colour tokens and head snippet |
+| `khymera/LEEME.md` | The brand kit's own rules (Spanish) |
+| `generated/` | Every size and format made from the sources: never edit by hand |
+| `banner.png` | The README banner |
+| `kreative-kompas-logo.svg` | The company's logo (`kke/LogoMesh.h` builds a 3D mesh from it) |
+
+### Swapping the app icon
+
+```bash
+python3 tools/branding/make_icons.py --use C   # one of the variants A to D
+```
+
+or replace `assets/branding/app-icon.png` with any square picture of 512 px or
+more and run `python3 tools/branding/make_icons.py`. Rebuild: the window and
+taskbar icon, the Linux desktop entry (`./kke install-icon`), the Windows
+`.exe` icon, the macOS `.icns`, the iOS icons and the Android launcher icons
+(every density and the adaptive icon, on the picture's corner colour) all
+follow. `make_icons.py --check` fails when `generated/` is older than its
+sources. The website's and manual's favicons are the kit's own files in
+`khymera/web/` and `docs/website/static/`.
+
+### Rules from the brand manual
+
+- Never stretch, rotate, recolour or rearrange a logo; never on a busy or
+  low-contrast background.
+- Smallest widths: vertical logo 120 px, horizontal 160 px, isotipo 48 px,
+  reduced isotipo 24 px. Under 120 px drop "GAME ENGINE". Use the reduced
+  isotipo (no particles) for small sizes.
+- Clear space round a logo: twice the height of the "GAME ENGINE" bar.
+
+### Colours and type
+
+| Colour | Hex |
+|---|---|
+| Black Quimera | `#0A0A0A` |
+| Ignition Orange | `#F56E0A` |
+| White | `#FFFFFF` |
+| Carbon | `#17171A` |
+| Steel | `#2A2A30` |
+| Smoke | `#8A8A93` |
+| Bone | `#F2F0EB` |
+
+About 60 % black, 25 % white, 10 % orange, 5 % neutrals. Text on orange is
+black; running text is not orange.
+
+Headings: Saira Condensed Black Italic; text: Saira (both SIL OFL). The font
+files are **not in the repository yet**: the website and manual use Saira when
+the reader has it and Inter otherwise (no fonts from other sites), and the
+loading screen's lines use Noto Sans Bold.
+
+## Intro and loading screen
+
+Every game opens with the Khymera intro (4.5 s, skippable;
+`setIntroEnabled(false)` or `KKE_SKIP_INTRO=1` turn it off): the brand kit's
+loading screen, with the stripes sliding in, the logo, the motto and who makes
+it. The last frame stays up as the loading screen with an orange progress bar,
+in games and in the editor.
+
+## Old names kept on purpose
+
+| Kept | Why |
+|---|---|
+| The `kke` C++ namespace and `kke/` headers, `kke_*` programs and targets, the `./kke` launcher (also `./khymera`), `KKE_*` options and environment variables | Code names: renaming them is its own step (every game and script uses them) |
+| `.kke/` project folders, the `kke.project` and other `kke.*` file formats, `.kkb` and `.ktx2` files | Saved projects must keep opening |
+| `com.kreativekompas.*` application ids | The ids of installed apps and desktop entries; the maker's name |
+| Saves and settings under `KreativeKompas/`, the `Kreative Kompas Projects` folder, the installed folder (`kreative-kompas`, `Programs\Kreative Kompas`) and its registry key | Existing games, recent lists and installs must keep working |
+| `~/.cache/kk-engine`, `~/.config/kk-engine`, the benchmark's `Kreative Kompas/KKE Benchmark` and `Download/KKE Benchmark` result folders | Existing caches, signing keys and results |
+| The repository `kk-engine`, its GitHub and Pages addresses, `engine.kreative-kompas.com` | Hosting: renaming the repository is a separate decision |
+| Download file names (`kk-engine-<version>-*`, `kke-*.apk`) | Release and packaging scripts read them; rename with the code names |
+| The release title in `.github/workflows/` | CI configuration, left to the maintainer |
+| The editor themes **Kreative Kompas** and **Kreative Kompas Light** (`kk`, `kk-light`) | The company's colour themes, saved by name in the editor's settings. A Khymera theme could be added |
+| `kreative-kompas-logo.svg`, `kke/LogoMesh.h`, `logo.vert`/`logo.frag` | The company's logo, still available to games; the intro no longer draws it |
+| "KKE virtual gamepad" and the other virtual device names | Input settings can match a device by its name |
+| `docs/HISTORY.md`, dated devlog posts, `docs/qwen-log/`, `docs/qwen-situations/`, games' task and decision logs, `third_party/FEMFX` (`KKE_FORK.md`, `kke:` patch marks) | Records of what happened under the old name |
+| *Kreative Destruction* | A game's own name |
+| `Kreative Kompas` in the licence, certificates and "a product of" lines | The company |

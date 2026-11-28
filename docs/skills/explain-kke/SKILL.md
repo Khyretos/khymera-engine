@@ -1,11 +1,11 @@
 ---
 name: explain-kke
-description: Explain KKE or teach game making to someone - beginners, children, or programmers - choosing the right level (pictures, node graph, Lua, C++) and answering from the docs, not from guesses.
+description: Explain Khymera or teach game making to someone - beginners, children, or programmers - choosing the right level (pictures, node graph, Lua, C++) and answering from the docs, not from guesses.
 ---
 
-# Explaining KKE and teaching game making
+# Explaining Khymera and teaching game making
 
-KKE's founding idea: **a five-year-old can make a game**, by playing in
+Khymera's founding idea: **a five-year-old can make a game**, by playing in
 it. There are four levels, all working the same building blocks. Pick
 the one that fits the person, not the most powerful one.
 

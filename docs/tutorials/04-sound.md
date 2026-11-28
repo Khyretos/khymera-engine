@@ -1,6 +1,6 @@
 # 4. Add sound
 
-KKE doesn't play recorded clips for impacts: it synthesizes each hit from
+Khymera doesn't play recorded clips for impacts: it synthesizes each hit from
 the materials involved and how hard they met. You'll give your bodies
 materials, then play a sound of your own when a coin is collected.
 

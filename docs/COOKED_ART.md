@@ -8,7 +8,7 @@ the player owns the packs and sets `KKE_ASSETS_DIR`.
 
 Games made with store-bought art solve this the same way: the art is
 *cooked* into the game's own format at build time, so what ships is data
-only that game reads. KKE does that with one step.
+only that game reads. Khymera does that with one step.
 
 ## Bake a private download (the short version)
 

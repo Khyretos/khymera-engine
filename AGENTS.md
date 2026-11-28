@@ -1,7 +1,7 @@
 # AGENTS.md
 
 Instructions for AI assistants (any model, any tool) helping someone with
-Kreative Kompas Engine (KKE). People use KKE to **make games**; most of
+Khymera Engine. People use Khymera to **make games**; most of
 the time that's what you're helping with, and it's mostly Lua.
 
 ## 1. Find the job, read its skill

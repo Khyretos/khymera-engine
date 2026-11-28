@@ -25,7 +25,7 @@ download:
 | `assets/sounds/` | Your sound packs: the files `tools/sounds/map_sounds.py` picked from them, and `sound_events.yaml`, which event plays which file. See docs/AUDIO.md "Sound library" | **No**, ignored: packs are licensed to you | Every impact, step, menu sound, shot and ambience (`kke::SoundLibrary`) |
 | `assets/ambience/` | Looping background sounds (`.flac`, `.wav`, `.mp3`), named after what they are (`wind_soft.flac`) | Yes (CC0 only) | Moods (docs/MOODS.md) |
 | `assets/moods/` | Mood files: sky, sun, fog, look (`<name>.yaml`) | Yes | Every demo (docs/MOODS.md) |
-| `assets/branding/` | The Kreative Kompas logo, icon and banner | Yes | Window icon, intro, README |
+| `assets/branding/` | The Khymera Engine and Kreative Kompas logos, the app icon and banner | Yes | Window icon, intro, README |
 | `assets/textures/` | Small test images the engine's own tests use | Yes | Tests |
 | `bin/runtime/assets/skies/` | HDR sky pictures (Poly Haven, CC0), downloaded when you configure the build, straight into the build folder | No | Moods |
 

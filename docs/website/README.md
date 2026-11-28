@@ -57,5 +57,6 @@ builds the manual, which opens straight from that folder (docs/DOCS_SITE.md).
 
 Screenshots come from the demos running headless (Xvfb and lavapipe);
 paid asset-pack files are never committed, only screenshots of scenes.
-The style follows kees.kreative-kompas.com: Inter, the electric purple and
-the Kreative Kompas orange, glow blobs, dark by default with a light theme.
+The style follows the Khymera brand kit (docs/BRANDING.md): Black Quimera, Ignition
+Orange and the neutrals from `assets/css/khymera-tokens.css`, Saira where a visitor
+has it (Inter otherwise: no fonts from other sites), dark by default with a light theme.

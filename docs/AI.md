@@ -1,6 +1,6 @@
 # AI.md — animals, enemies, companions and soldiers
 
-Everything that thinks for itself in a KKE game runs on one core,
+Everything that thinks for itself in a Khymera game runs on one core,
 `kke::ai` (`engine/include/kke/ai/`). A sheep that bolts from a dog, a
 goose that chases it off, a companion that fetches a stick and a soldier
 holding a line are the same machine with different settings.

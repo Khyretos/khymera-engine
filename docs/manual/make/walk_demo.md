@@ -2,7 +2,7 @@
 
 # Make this: a body that reacts to the world (slopes, stairs, tight spaces, reaching, carrying)
 
-*KKE Walking Tour* (`demos/walk_demo/`). One walk clip and a procedural layer that reads the world with rays every frame.
+*Khymera Walking Tour* (`demos/walk_demo/`). One walk clip and a procedural layer that reads the world with rays every frame.
 
 Run it: `cd build/bin && ./kke demo walk`. The page that describes the demo: [walk_demo](../../demos/walk_demo.md).
 

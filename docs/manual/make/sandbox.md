@@ -2,7 +2,7 @@
 
 # Make this: a toy box or level editor where players make the game while playing
 
-*KKE Sandbox* (`games/sandbox/`). Drag things in, hit them, see the node graph that makes the bat work, change it live.
+*Khymera Sandbox* (`games/sandbox/`). Drag things in, hit them, see the node graph that makes the bat work, change it live.
 
 Run it: `cd build/bin && ./kke game sandbox`. The page that describes the game: [sandbox](../../demos/sandbox.md).
 

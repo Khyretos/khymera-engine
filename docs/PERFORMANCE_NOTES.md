@@ -1,4 +1,4 @@
-# PERFORMANCE_NOTES.md — what RayFire and Chaos actually do, and what it means for KKE
+# PERFORMANCE_NOTES.md — what RayFire and Chaos actually do, and what it means for Khymera
 
 This file exists because the physics demo's performance was genuinely
 bad, and rather than guess at fixes, this is a real study of how two
@@ -6,7 +6,7 @@ production destruction systems (RayFire, a mature Unity/3ds Max plugin;
 Chaos, Unreal's own in-house solver) actually keep hundreds of fracturing
 objects fast. **Nothing here is copied** — no code, no assets, no direct
 ports. This is architecture-level notes: the *shape* of the optimization,
-re-derived and re-implemented for KKE's own FEMFX-based, Vulkan-based
+re-derived and re-implemented for Khymera's own FEMFX-based, Vulkan-based
 stack. Sources: RayFire's own component documentation (Rigid, Connectivity,
 Debris, Dust, Shatter, Unyielding — user-provided), and Epic's public Chaos
 Destruction documentation plus their own published performance writeups.
@@ -129,7 +129,7 @@ a different processor** — see below.
   check finds it's lost its path back to a designated "Unyielding" (fixed,
   load-bearing) shard — e.g. the ground, or a wall's foundation. Only the
   specific piece that lost support gets promoted to `Dynamic`. This is
-  exactly the missing piece in KKE's own fracture scenes right now: every
+  exactly the missing piece in Khymera's own fracture scenes right now: every
   fragment becomes fully simulated the instant it exists, whether or not
   it's actually falling.
 - **Object pooling for anything expensive to create.** RayFire's Debris
@@ -140,7 +140,7 @@ a different processor** — see below.
   `Skip` (if the pool runs dry, degrade gracefully — use what's available
   — rather than force-creating everything in one frame and spiking).
   `Overflow` lets the pool temporarily grow under real demand, then
-  shrink back. This maps directly onto KKE's own per-fragment GPU buffer
+  shrink back. This maps directly onto Khymera's own per-fragment GPU buffer
   (`vertexBuffer`/`indexBuffer`) allocation — right now, every new
   fragment from a fracture event allocates fresh VMA-backed buffers,
   which is exactly the "instantiate every time" cost RayFire's docs call
@@ -155,14 +155,14 @@ a different processor** — see below.
 - **Broad-phase filtering for objects that spawn already touching.**
   `Ignore Near` explicitly disables collision pairs between shards whose
   bounding boxes already overlap at spawn time — the exact situation
-  every one of KKE's own fracture scenes creates (a shattered object's
+  every one of Khymera's own fracture scenes creates (a shattered object's
   pieces all start adjacent to each other), and a likely real, direct
   contributor to the contact-count/instability cost seen during fracture
   events.
 - **Real Voronoi fracture, not a uniform grid.** RayFire's Shatter tool
   scatters a point cloud (with density, center-bias, and divergence
   controls) and computes a Voronoi diagram from it, producing irregular,
-  natural-looking fragments. KKE's own `buildGridBox()` produces uniform
+  natural-looking fragments. Khymera's own `buildGridBox()` produces uniform
   cube-cells — functionally fine for proving fracture mechanics work, but
   visually nothing like real broken glass or rock. This is a real,
   separate, valuable piece of future work independent of performance.
@@ -190,7 +190,7 @@ a different processor** — see below.
   once a fragment is small enough (or has settled, or is far enough from
   the camera/player) it is deleted from the physics solver entirely and
   replaced with a Niagara (GPU) particle or mesh that just visually
-  exists — no more rigid-body simulation cost for it at all. **KKE
+  exists — no more rigid-body simulation cost for it at all. **Khymera
   already has exactly the tool this needs**: `ParticleModule` is a real,
   proven GPU-driven particle system. Small/settled fracture fragments
   are a real, natural candidate to hand off to it instead of staying as
@@ -206,7 +206,7 @@ a different processor** — see below.
   played-back simulation specifically for destruction that happens in
   the background or doesn't involve player interaction — the physics is
   solved once (e.g. at build/bake time), recorded, and *played back* at
-  runtime for a fraction of the cost. Directly relevant to any KKE scene
+  runtime for a fraction of the cost. Directly relevant to any Khymera scene
   where the same destruction sequence repeats (a demo loop, a scripted
   cutscene-style moment) rather than needing to be freshly simulated
   every single time.
@@ -215,17 +215,17 @@ a different processor** — see below.
   every particle in a volume in one pass, evaluated at each particle's
   position, rather than looping per-object in gameplay code. A real,
   data-oriented alternative to "for each object, check a condition, do a
-  thing" — worth keeping in mind if KKE's own per-object update loops
+  thing" — worth keeping in mind if Khymera's own per-object update loops
   start showing up as a real cost in profiling.
 - **Multi-threaded CPU solve via a task graph, explicit thread
   separation (game/physics/render).** Confirms the "GPU doesn't do the
   actual solve" finding above, and confirms real multi-threading (not
   single-core) is where Chaos gets its own scaling — the same shape of
-  optimization KKE's own `ThreadPool` is already aimed at, just not yet
+  optimization Khymera's own `ThreadPool` is already aimed at, just not yet
   verified to be doing meaningful, well-distributed work under real
   fracture load (worth profiling directly, not assumed).
 
-## What this means for KKE, concretely — real, actionable next steps
+## What this means for Khymera, concretely — real, actionable next steps
 
 Roughly in order of expected impact vs. effort, as originally planned
 (item 3 is now done — see "Status" at the top for what's done and the
@@ -236,7 +236,7 @@ current order of what's next):
    threshold, or fragments that have settled — velocity near zero for N
    ticks) off to `ParticleModule` as visual-only GPU particles instead of
    live physics bodies. This is the single highest-leverage change found
-   in this whole investigation, and KKE already has the GPU particle
+   in this whole investigation, and Khymera already has the GPU particle
    system this needs.
 2. **Pool `vertexBuffer`/`indexBuffer` allocations for fragments**
    instead of allocating fresh VMA buffers per fragment per fracture
@@ -264,10 +264,10 @@ current order of what's next):
    replace `buildGridBox()`'s uniform grid — a visual-quality
    improvement, not a performance one, but real, separate, valuable
    future work in the same area.
-7. **Cached/recorded playback** for any KKE scene where the same
+7. **Cached/recorded playback** for any Khymera scene where the same
    destruction sequence would otherwise be freshly re-simulated
    repeatedly (e.g. a demo that loops) — lowest priority here since
-   KKE's current scenes are all genuinely interactive/one-shot, but worth
+   Khymera's current scenes are all genuinely interactive/one-shot, but worth
    keeping in mind as the engine grows scripted/repeated destruction use
    cases.
 

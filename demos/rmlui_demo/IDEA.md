@@ -1,4 +1,4 @@
-# KKE RmlUi Demo: the idea
+# Khymera RmlUi Demo: the idea
 
 A dedicated demo for RmlUi: real <input> (text/checkbox/radio/range), <select>, <textarea>, <tabset>, and <progress> elements -- all confirmed part of RmlUi 6.3's Core library directly, styled via RCSS, rendered through this engine's real Vulkan text pipeline.
 

@@ -13,21 +13,22 @@ Run `kke_assets` to see what the engine found and what each game needs.
 | `fonts/` | Noto fonts (OFL) | Yes |
 | `ambience/` | Looping background sounds for moods (CC0) | Yes |
 | `moods/` | Mood files: sky, sun, fog, look | Yes |
-| `branding/` | Logo, icon, banner | Yes |
+| `branding/` | Logos, app icon, banner | Yes |
 | `textures/` | Test images | Yes |
 
 ## Branding — `assets/branding/`
 
-The Kreative Kompas logo and banner (Kreative Kompas's own, committed):
+Khymera Engine's brand art and Kreative Kompas's logo (committed, the
+project's own; rules and how to swap the icon: [docs/BRANDING.md](../docs/BRANDING.md)).
 
-- `kreative-kompas-logo.svg` — the source of truth. The startup intro's 3D
-  logo is built from it: run `tools/branding/make_logo_outlines.py` after
-  changing it (regenerates `engine/src/LogoOutlines.inc`).
-- `logo-128.png` — embedded into the engine as every window's icon
-- `logo-16.png` ... `logo-256.png` — the logo at each size the editor draws it (the launcher, the menu bar), each shrunk from `logo-1024.png` with a proper filter (premultiplied alpha: colours kept, edges not darkened)
-  (`engine/CMakeLists.txt`); `kk-engine.ico` + `kk-engine.rc` give the
-  Windows `.exe` files the same icon.
-- `logo-512.png`, `logo-1024.png`, `banner.png` — README and store art.
+- `app-icon.png` — the app icon's one source (1024 px). After changing it run
+  `python3 tools/branding/make_icons.py`.
+- `khymera/` — the logos from the brand kit, and the icon variants A to D.
+- `generated/` — every size and format the engine, the packages and the
+  phones use, made by `make_icons.py` (never edit these by hand).
+- `banner.png` — README and store art (also made by `make_icons.py`).
+- `kreative-kompas-logo.svg` — the company logo; `kke/LogoMesh.h` builds its
+  3D mesh from it (`tools/branding/make_logo_outlines.py`).
 
 ## Button prompts — `assets/prompts/xelu/`
 

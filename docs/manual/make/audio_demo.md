@@ -2,7 +2,7 @@
 
 # Make this: a game where sound carries information (stealth, horror, a game for blind players)
 
-*KKE Audio Demo* (`demos/audio_demo/`). Sounds are made from materials and rooms are found by casting rays, so nothing is a recorded loop.
+*Khymera Audio Demo* (`demos/audio_demo/`). Sounds are made from materials and rooms are found by casting rays, so nothing is a recorded loop.
 
 Run it: `cd build/bin && ./kke demo audio`. The page that describes the demo: [audio_demo](../../demos/audio_demo.md).
 

@@ -82,7 +82,7 @@ H or the d-pad down hides it. The docs' screenshots leave it out
 
 ### Startup and the frame
 
-[main.cpp](src/main.cpp) makes a 1280 x 720 application called "KKE
+[main.cpp](src/main.cpp) makes a 1280 x 720 application called "Khymera
 Cookbook", sets the `playful` mood and adds: `SettingsModule`,
 `InputModule("input.json")`, `RigidBodyModule`, `ModelModule`,
 `UiModule`, `AudioModule` (panel hidden), `ScriptModule` (scripts from the

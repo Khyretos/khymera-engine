@@ -20,7 +20,8 @@ The idea of one Markdown file for the contents comes from mdBook's SUMMARY.md (h
 
 - [About this manual](index.md)
 - [The engine at a glance](../index.md)
-- [Install Kreative Kompas](../INSTALL.md)
+- [Install Khymera Engine](../INSTALL.md)
+- [Branding: the name, the logo, the icon](../BRANDING.md)
 - [Install and build](../BUILDING.md)
 - [Where is what](../WHERE_IS_WHAT.md)
 - [Projects: what a game folder is](projects.md)
@@ -232,7 +233,7 @@ The idea of one Markdown file for the contents comes from mdBook's SUMMARY.md (h
 - [The kke_ tools](../TOOLS.md)
 - [Skills for AI assistants](../skills/make-a-game/SKILL.md)
   - [Make a game](../skills/make-a-game/SKILL.md)
-  - [Explain KKE](../skills/explain-kke/SKILL.md)
+  - [Explain Khymera](../skills/explain-kke/SKILL.md)
   - [Check and debug](../skills/check-and-debug/SKILL.md)
 - [Lessons for models (MCP plan)](../lessons/MCP_PLAN.md)
 - [The local Coder: lessons learned](../lessons-learned.md)

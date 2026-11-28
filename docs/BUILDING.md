@@ -1,4 +1,4 @@
-# Building and running Kreative Kompas Engine
+# Building and running Khymera Engine
 
 This document exists because a real person, on real hardware (AMD
 Radeon RX 9070XT + Ryzen 7 9800X3D, Arch Linux), tried to build this

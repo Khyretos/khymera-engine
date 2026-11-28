@@ -1,7 +1,7 @@
 # C++
 
 Lua is for the game; C++ is for the engine and for anything that needs
-to be fast or to talk to the engine directly. A KKE game in C++ is a list
+to be fast or to talk to the engine directly. A Khymera game in C++ is a list
 of **modules**, and this page shows how to write one, give Lua a way to
 use it, and test it.
 
@@ -40,7 +40,7 @@ reason in the log); `false` is optional, and `app.getModule<T>()` returns
 null when it's missing. Then `main.cpp` lists the modules:
 
 ```cpp
-kke::Application app("KKE Cookbook", 1280, 720);
+kke::Application app("Khymera Cookbook", 1280, 720);
 app.addModule<kke::SettingsModule>("settings.json");
 app.addModule<kke::InputModule>("input.json");
 app.addModule<kke::RigidBodyModule>();

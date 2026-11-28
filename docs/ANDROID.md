@@ -1,6 +1,6 @@
 # Android
 
-KKE games run on Android phones and tablets with Vulkan: Android 9 or
+Khymera games run on Android phones and tablets with Vulkan: Android 9 or
 newer, a 64-bit (arm64) CPU, and a GPU driver with Vulkan 1.0 or newer.
 That covers nearly every phone sold since 2019.
 
@@ -27,7 +27,7 @@ developer account and isn't done by any script here.
    someone sent you).
 2. Open it. Android asks to allow installing apps from this source (your
    browser or file manager): allow it, then tap **Install**.
-3. The app appears with the Kreative Kompas icon. The first start takes a
+3. The app appears with the Khymera icon. The first start takes a
    few seconds longer: it unpacks the game's files.
 
 If an update won't install ("App not installed as package conflicts"),
@@ -38,7 +38,7 @@ the new APK was signed with a different key: uninstall the old one first.
 | APK | What it holds |
 |---|---|
 | `kk-engine-<version>-android-arm64.apk` (Releases) | Every demo, with a list to pick one from |
-| `kk-engine-benchmark-<version>-android-arm64.apk` (Releases) | **KKE Benchmark**: plays every demo and sends back the results (below) |
+| `kk-engine-benchmark-<version>-android-arm64.apk` (Releases) | **Khymera Benchmark**: plays every demo and sends back the results (below) |
 | a single-game APK (`--game NAME`) | One game that starts straight away |
 
 Each game in an APK is its own library (`lib<game>.so`) with the engine
@@ -52,7 +52,7 @@ makes private APKs with the art cooked in (below).
 
 ## The benchmark app
 
-KKE Benchmark runs the same suite as `kke_benchmark` on a PC
+Khymera Benchmark runs the same suite as `kke_benchmark` on a PC
 (docs/BENCHMARKS.md, `tools/benchmarks/suite.yaml`): **Run the benchmark**
 (every demo) or **Quick run**. Every demo runs twice: all of them
 sideways (landscape) first, then all of them upright (portrait); the
@@ -69,9 +69,9 @@ and the next one starts. At the end:
 
 Step by step:
 
-1. Install `kke-benchmark.apk` (above). It shows up as **KKE Benchmark**.
+1. Install `kke-benchmark.apk` (above). It shows up as **Khymera Benchmark**.
 2. Plug the phone in or charge it well, close other apps, and open
-   KKE Benchmark.
+   Khymera Benchmark.
 3. Tap **Run the benchmark**. The demos open one after another, each
    plays by itself for a short while; don't touch the screen. The whole
    run takes about twenty minutes (every demo sideways, then upright). (**Quick run** is shorter, for trying it out.)

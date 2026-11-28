@@ -1,4 +1,4 @@
-# KKE Cloth and Hair Demo: tasks
+# Khymera Cloth and Hair Demo: tasks
 
 - [x] On the engine API only (no SDL, RmlUi or ImGui includes), task 223
 - [x] Project layout: `src/`, `animation/`, `assets/`, `docs/`, README per folder

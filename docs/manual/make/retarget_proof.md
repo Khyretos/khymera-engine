@@ -2,7 +2,7 @@
 
 # Make this: playing a clip made for one skeleton on a body with differently named bones
 
-*KKE Retarget Proof* (`demos/retarget_proof/`). Clips from UAL2, Mixamo and Mesh2Motion on two bodies side by side, with the bones mapped by name and then by shape.
+*Khymera Retarget Proof* (`demos/retarget_proof/`). Clips from UAL2, Mixamo and Mesh2Motion on two bodies side by side, with the bones mapped by name and then by shape.
 
 Run it: `cd build/bin && ./kke demo retarget_proof`. The page that describes the demo: [retarget_proof](../../demos/retarget_proof.md).
 

@@ -1,15 +1,16 @@
 # Documentation
 
-Design notes for Kreative Kompas Engine, one file per system. The same
+Design notes for Khymera Engine, one file per system. The same
 pages, searchable, are at <https://khyretos.github.io/kk-engine/>. Start with the
 [project README](../README.md); the live status of every system is in
 [docs/ROADMAP.md](ROADMAP.md) and known defects are in [docs/BUGS.md](BUGS.md).
 
 | Document | Contents |
 |---|---|
+| [BRANDING.md](BRANDING.md) | The Khymera Engine name, logo and colours, how to swap the app icon, and where old names are kept on purpose |
 | [BUILDING.md](BUILDING.md) | System packages, build presets, running each demo, troubleshooting |
 | [WHERE_IS_WHAT.md](WHERE_IS_WHAT.md) | Where everything is, in the repository and in the build folder, and how to start it |
-| [DEPENDENCIES.md](DEPENDENCIES.md) | Every third-party library, tool, font and asset: version, licence, and what the licence asks of games shipped with KKE |
+| [DEPENDENCIES.md](DEPENDENCIES.md) | Every third-party library, tool, font and asset: version, licence, and what the licence asks of games shipped with Khymera |
 | [RELEASES.md](RELEASES.md) | Downloadable Windows and Linux builds: how a tag becomes a release |
 | [RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.md) | What must happen before the first public push (history rewrite, art and privacy checks) and before each release |
 | [tutorials/](tutorials/index.md) | Make your own game from the starter template, then walk, break, pick up and add sound |
@@ -68,12 +69,12 @@ pages, searchable, are at <https://khyretos.github.io/kk-engine/>. Start with th
 | [PROCEDURAL_WORLDS.md](PROCEDURAL_WORLDS.md) | The procedural worlds plan: which technique goes where (voxels, marching cubes, dual contouring, clipmaps, WFC, dungeons, FEMFX patches), how they hand data on, modules, budgets, phases |
 | [MOODS.md](MOODS.md) | Moods: sky (gradient or CC0 HDR picture), sun, fog, colour look and ambience from one YAML file; which ones ship |
 | [RENDERING_PRINCIPLES.md](RENDERING_PRINCIPLES.md) | Rendering doctrine: no dithering, a clean image every frame, what we took from Threat Interactive |
-| [PERFORMANCE_NOTES.md](PERFORMANCE_NOTES.md) | What RayFire and Chaos do for destruction at scale, and what KKE took from it |
+| [PERFORMANCE_NOTES.md](PERFORMANCE_NOTES.md) | What RayFire and Chaos do for destruction at scale, and what Khymera took from it |
 | [PLATFORMS.md](PLATFORMS.md) | What runs where, hardware targets (Steam Deck, phones...), build presets, consoles |
 | [SCALING.md](SCALING.md) | Worst cases, multiplayer limits and platform support |
 | [BENCHMARKS.md](BENCHMARKS.md) | The stress test, kke_bench, hardware profiles, tracked results |
 | [HARDWARE_TESTS.md](HARDWARE_TESTS.md) | Checks only real hardware can answer |
 | [PLAYTEST_CHECKLIST.md](PLAYTEST_CHECKLIST.md) | Look-and-feel pass through every demo, with a box to tick per check |
 | [lessons/index.md](lessons/index.md) | Lessons: every fix Kees asked for and every rule for how games should feel and look, with the settings that worked (`tools/lessons/lessons.py find ...`) |
-| [GO_TO_MARKET.md](GO_TO_MARKET.md) | How KKE reaches people, and how it is funded |
+| [GO_TO_MARKET.md](GO_TO_MARKET.md) | How Khymera reaches people, and how it is funded |
 | [DOCS_SITE.md](DOCS_SITE.md) | The docs website: how it is built and published |
