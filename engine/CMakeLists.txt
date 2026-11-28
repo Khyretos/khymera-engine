@@ -99,6 +99,7 @@ set(ENGINE_SOURCES
     src/EngineSettings.cpp
     src/SettingsCatalog.cpp
     src/SettingsReference.cpp
+    src/ConvexPieces.cpp
     src/ModelAsset.cpp
     src/ModelShape.cpp
     src/GltfAsset.cpp

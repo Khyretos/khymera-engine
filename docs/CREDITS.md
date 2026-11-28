@@ -6,7 +6,7 @@ top of each file; edit the file, not this page. Libraries are in
 [DEPENDENCIES.md](DEPENDENCIES.md). We learn and write anew; where code was taken, the
 block names the licence.
 
-**234 files cited, 0 still to trace** (the list is in
+**235 files cited, 0 still to trace** (the list is in
 `tools/ci/credits_pending.json` and may only shrink; releases need it empty).
 
 ## `engine/include/kke/Accessibility.h`
@@ -371,6 +371,22 @@ and a test all use the same rule (docs/COMBAT.md "Targeting").
   - approach(): the turn and the step to the chosen enemy, within the body: it turns no faster than turnRate and steps no faster than
     stepSpeed, and an enemy out of reach is only faced (no teleport, no sliding past a person's running speed).
 include "kke/Combat.h"
+```
+
+## `engine/include/kke/ConvexPieces.h`
+
+```text
+pragma once
+A concave mesh cut into a few convex pieces for a moving body's collision (a hollow container, a vase): each piece is
+the points of one group of the mesh's triangles, and the physics wraps each in a convex hull
+(RigidWorld::Shape::Compound). A simple, fast stand-in for V-HACD / CoACD: the biggest piece is cut in two along its
+longest side at its triangles' middle, until there are maxPieces. Thin walls come out as thin pieces, so a box open
+at the top stays open. Collision benchmark (Kees 2026-11-28, "why collision shapes aren't the render mesh").
+
+Credit (idea only, nothing copied): approximate convex decomposition, Mamou & Ghorbel 2009 (V-HACD,
+https://github.com/kmammou/v-hacd) and Wei et al. 2022 (CoACD, https://github.com/SarahWeiii/CoACD); this keeps only
+"several hulls instead of one" and cuts by bounding boxes, not by a concavity measure.
+include <glm/glm.hpp>
 ```
 
 ## `engine/include/kke/Csg.h`

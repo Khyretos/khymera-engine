@@ -61,7 +61,12 @@ public:
         float radius = 0.5f;                 // Sphere, Capsule
         float halfHeight = 0.5f;             // Capsule: half the cylinder part (along Y)
         std::vector<glm::vec3> points;       // ConvexHull points / Mesh vertices (body space)
-        std::vector<uint32_t> indices;       // Mesh triangles (Static/Kinematic only)
+        std::vector<uint32_t> indices;       // Mesh triangles (Static/Kinematic; Dynamic only with exactMoving)
+        // Mesh + Dynamic: keep the exact triangles while it moves (mass and inertia from its hull) instead of the hull.
+        // Measured in tests/test_collision_shapes.cpp: it costs more per contact, and two moving meshes never touch each
+        // other (Jolt has no mesh-against-mesh test), so keep it for experiments; Compound pieces are the way to move a
+        // hollow thing (docs/PHYSICS.md, "Why collision shapes aren't the render mesh").
+        bool exactMoving = false;
         // Compound: one convex hull per part (body space), glued into one
         // body: a breakable's pieces while they still hold together
         // (kke::RigidBreakables). Mass and inertia from all of them. At most 4096.

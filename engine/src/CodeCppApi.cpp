@@ -2545,6 +2545,7 @@ constexpr ApiEntry kEntries[] = {
     { "convertToRubble", "bool convertToRubble(ObjectHandle piece)", "Takes the piece out of the FEMFX simulation.", "kke/modules/PhysicsModule.h" },
     { "ConvexHull", "kke::Shape::ConvexHull", "One of kke::Shape: The shapes a body can have.", "kke/RigidWorld.h" },
     { "convexHullTriangles", "std::vector<glm::vec3> convexHullTriangles(const std::vector<glm::vec3>& points, float tolerance)", "The convex hull of `points` as a triangle list (every 3 = one triangle, counter-clockwise seen from outside), points closer than `tolerance` to it left out: ...", "kke/RigidWorld.h" },
+    { "convexPieces", "std::vector<std::vector<glm::vec3>> convexPieces(const std::vector<glm::vec3>& points, const std::vector<uint32_t>& indices, int maxPieces)", "Pieces of the mesh (points, triangle indices), at most maxPieces, each at least 4 points.", "kke/ConvexPieces.h" },
     { "ConvexPolygon", "struct kke::ConvexPolygon", "A convex solid as convex polygons (counter-clockwise seen from outside), each with a tag the caller chooses (what the face is: outside, a crack towards a nei...", "kke/ImpactFracture.h" },
     { "ConvexSolid", "struct kke::ConvexSolid", "A solid made of flat faces.", "kke/ImpactFracture.h" },
     { "cook", "bool cook(const std::vector<uint8_t>& plain, std::vector<uint8_t>& out, std::string* error = nullptr)", "Plain bytes -> a cooked file's bytes (a fresh random nonce each time), and back.", "kke/CookedFile.h" },
