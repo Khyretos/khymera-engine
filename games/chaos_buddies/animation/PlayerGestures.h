@@ -7,6 +7,7 @@
 
 #include <glm/glm.hpp>
 
+#include <algorithm>
 #include <functional>
 #include <optional>
 
@@ -56,6 +57,9 @@ public:
         float slopeMaxLean = 12.0f;     // degrees, at most
         float wallTouchReach = 0.62f;   // m from the shoulder to a wall a hand brushes
         float lookWeight = 0.85f;       // how far the head turns to what it looks at (0..1)
+        // How much of a reach holds while a swing clip plays on the arms (PlayerBody::strike): 0 the clip (and its
+        // editor fixes, editor_animation.json) wins, 1 the reach wins. A reach with its own weight ignores it.
+        float reachOverStrike = 0.35f;
         bool headLayer = true;          // turn the head here (LookAt); off when the body's kke::Gaze does it from focus() (task 122d)
         // Task 122b: a hand sent somewhere stops at what is in the way
         // (a ray from the shoulder), and its skin stays out of that surface
@@ -110,7 +114,11 @@ public:
 
     // A hand to `point` (world) for `holdSeconds`, then back. hand: 0
     // left, 1 right, -1 the one on that side. False when off or the rig has no arms.
-    bool reach(const glm::vec3& point, int hand = -1, float holdSeconds = 0.6f);
+    // weight 0..1: how much of the reach shows over the clip (an IK weight); below 0: settings().reachOverStrike while
+    // a swing plays, else all of it.
+    bool reach(const glm::vec3& point, int hand = -1, float holdSeconds = 0.6f, float weight = -1.0f);
+    // How much a swing clip shows on the arms now (0..1; the body sets it every frame before apply).
+    void setStriking(float w) { m_strikeW = std::clamp(w, 0.0f, 1.0f); }
     // Bend down to `point` (world, on or near the ground) with the right
     // hand; `onGrab` runs when the hand is there. False when off, busy picking, or out of reach later (it gives up).
     bool pickUp(const glm::vec3& point, OnGrab onGrab);
@@ -165,8 +173,10 @@ private:
         glm::vec3 point{0.0f};
         int hand = 1;
         float hold = 0.0f, t = 0.0f;
+        float weight = -1.0f; // below 0: the default (reachOverStrike under a swing)
         bool on = false;
     } m_reach;
+    float m_strikeW = 0.0f;
     // The pick-up: down (bend), grab, up (rise).
     struct Pick {
         glm::vec3 point{0.0f};

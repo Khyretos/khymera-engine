@@ -74,7 +74,7 @@ function p2.pressed(action) end
 
 --- As player.reach; the hand holds out for `hold` seconds. Call it again with a new point to move the hand along a path.
 ---@param pos Vec World point
----@param opts? table {hand = "left" or "right", hold = 0.6}
+---@param opts? table {hand = "left" or "right", hold = 0.6, weight}, as player.reach
 ---@return boolean ok true when started
 function p2.reach(pos, opts) end
 

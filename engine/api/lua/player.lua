@@ -50,7 +50,7 @@ function player.freeMouse(on) end
 ---@return table state {squeeze, balance, slope, lean, reach, crouch, picking, touchLeft, touchRight}: 0 to 1, lean in degrees
 function player.gesture() end
 
---- Pass only what you change. Flags: reach, squeeze, balance, slope, wallTouch, look, pickUp. Numbers: squeezeTurn (62), slopeLean (0.5), balanceArms (1), balanceSway (1), wallTouchReach (0.62).
+--- Pass only what you change. Flags: reach, squeeze, balance, slope, wallTouch, look, pickUp. Numbers: squeezeTurn (62), slopeLean (0.5), balanceArms (1), balanceSway (1), wallTouchReach (0.62), lookWeight (0.85), reachOverStrike (0.35: how much of a reach shows over a playing swing clip, so the clip's editor fixes show; 1 the reach wins).
 ---@param settings table {reach = true, squeeze = true, ..., squeezeTurn = 62, ...}
 function player.gestures(settings) end
 
@@ -138,7 +138,7 @@ function player.position() end
 
 --- A gesture; the hand holds out for `hold` seconds.
 ---@param pos Vec World point
----@param opts? table {hand = "left" or "right", hold = 0.6}
+---@param opts? table {hand = "left" or "right", hold = 0.6, weight} (weight 0..1, an IK weight: how much shows over the clip; left out, a playing swing clip mostly wins, gestures reachOverStrike)
 ---@return boolean ok true when started
 function player.reach(pos, opts) end
 

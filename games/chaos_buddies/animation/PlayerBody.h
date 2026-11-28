@@ -409,6 +409,8 @@ private:
     float m_twistWant = 0.0f, m_twistNow = 0.0f; // the wind-up's chest turn, radians (+ about up)
     float m_armBackWant = 0.0f, m_armBackNow = 0.0f; // 0..1: the arm drawn back by hand (a clip with no wind-up)
     bool m_windLeft = false;                         // the wind-up is the left hand's
+    float m_openWant = 0.0f, m_openNow = 0.0f;      // 0..1: that hand open (a slap), from the wind-up to the swing's end
+    float m_reachOutT = -1.0f, m_reachOutHitS = 0.2f; // the swing out after a wind-up: s since the release (-1 none), s to the hit
     void twistPose(kke::Pose& pose, const glm::vec3& facing, float dt);
     int m_holdSide = 1;                      // task 175b: the hand hold() carries in (0 left, 1 right)
     kke::EquipSlot holdSlot() const { return m_holdSide == 0 ? kke::EquipSlot::LeftHand : kke::EquipSlot::RightHand; }

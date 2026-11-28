@@ -962,8 +962,8 @@ if mode == "windup" then
       if clock >= 1 + step * 2.5 then step = step + 1 end
     elseif step == #holds * #views + 1 then
       step = step + 1
-      shared.cb.slapPose("p1", nil)
-      shared.cb.slapAs("p1", 1.05)
+      player.view("third", -8, 100)
+      shared.cb.slapAs("p1", 1.05) -- plays on from the held full wind-up
       print("proof windup: a full slap let go")
     end
   end)
