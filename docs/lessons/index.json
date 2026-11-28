@@ -5410,7 +5410,7 @@
    "how": "breakable.box takes any shared material id; a material with a shell keeps only the tets near the model's faces.",
    "source": "engine thread 2026-11-28, Kees asked for a hollow cardboard box and cement pipes",
    "path": "destruction/a-prop-breaks-as-what-it-is-made-of.md",
-   "words": 388
+   "words": 508
   },
   {
    "id": "destruction/a-thrown-stone-is-a-rigid-sphere",

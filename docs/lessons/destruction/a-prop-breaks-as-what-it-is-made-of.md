@@ -40,3 +40,15 @@ MaterialInfo::impact 7 ns.
 **Cardboard caves in.** A whole cardboard (or plastic) model keeps a kke::Dents of its own triangles: a blow dents it
 (MaterialInfo::impact) and, past the material's crease, folds it along a line through the hit; contacts faster than
 1 m/s and breakable.blast do it, and its picture stays on (the triangles keep their order).
+
+## Thin shells break as flat wall pieces (2026-11-28)
+
+A box voxelised at 3 cm broke into sawtooth slats (build thread). A
+material with `shell` > 0 (cardboard, plastic) now cuts the model's own
+surface instead (kke::shellTets): the triangles are subdivided, pushed in
+by the wall thickness into prisms (split into 3 tets each, Dompierre et
+al. 1999), and grouped into flat pieces of about `chunk` size around
+farthest-point seeds, at most 64 pieces. Measured on the 0.6 m box (cloud,
+4 cores): cardboard make 12 -> 26 ms, break 4.7 -> 1.9 ms, 53 -> 23
+pieces, step with 50 broken 2.8 -> 1.9 ms (worst 15 -> 14 ms). [theory]
+for the look until a shot is checked.

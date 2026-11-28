@@ -11733,6 +11733,7 @@ constexpr ApiEntry kEntries[] = {
     { "Shatter", "kke::BreakStyle::Shatter", "breaks into sharp pieces from where it was hit: plain glass, ice", "kke/MaterialLibrary.h" },
     { "shatter", "size_t shatter(ObjectId object, const glm::vec3& dir = glm::vec3(0.0f), float push = 0.0f)", "Every bond goes and nothing is held any more: all of it falls apart where it is (tempered glass hit hard enough dices all at once and drops out of its frame).", "kke/RigidBreakables.h" },
     { "Shelf", "struct kke::Shelf", "Head shadow (Brown & Duda 1998) for an ear `angle` radians away from the source (0 = facing it, pi = opposite side): a one-pole shelf that lifts highs up to ...", "kke/AudioMixer.h" },
+    { "ShellCut", "struct kke::ShellCut", "A wall cut into pieces: its tets, which piece each is in, and how many pieces.", "kke/ShellTets.h" },
     { "Shield", "kke::softlab::Kind::Shield", "One of kke::softlab::Kind: Muscle on a bone, a shield on the forearm, or a sword in the hand.", "kke/SoftBodyLabScene.h" },
     { "ShieldBlock", "kke::softlab::Case::ShieldBlock", "One of kke::softlab::Case: The tests of the lab: shield block, sword on arm, arrow, or all.", "kke/SoftBodyLabScene.h" },
     { "ShieldOptions", "struct kke::softlab::ShieldOptions", "A round wooden shield: a board in the XY plane, `thickness` along Z (front face toward +Z), cut from a cells x cells grid to a disc.", "kke/SoftBodyLab.h" },

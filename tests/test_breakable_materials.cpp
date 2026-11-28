@@ -8,7 +8,10 @@
 #include "kke/RigidWorld.h"
 #include "kke/ScriptBreakables.h"
 #include "kke/net/ScriptSpawns.h"
+#include "kke/ShellTets.h"
 #include "kke/VoxelTets.h"
+#include "kke/RigidFracture.h"
+
 
 #include <gtest/gtest.h>
 
@@ -157,4 +160,31 @@ TEST(BreakableMaterials, ACardboardBoxCavesInWhereItIsHitAndStaysWholeAConcreteO
                 if (std::abs(v.position.x) < 0.06f && std::abs(v.position.y - 0.31f) < 0.06f && v.position.z > 0.0f) front = std::max(front, v.position.z);
     EXPECT_GT(front, 0.0f);
     EXPECT_LT(front, 0.29f) << "the drawn side is pushed in";
+}
+
+TEST(BreakableMaterials, ShellTetsCutAWallIntoFlatPiecesThatHoldTogether) {
+    const kke::Dents box = kke::Dents::box(glm::vec3(0.6f), 2); // a low-poly box, as a game's cardboard box is
+    std::vector<glm::vec3> p;
+    std::vector<uint32_t> idx;
+    for (uint32_t i : box.indices()) {
+        idx.push_back(uint32_t(p.size()));
+        p.push_back(box.positions()[i]);
+    }
+    const kke::ShellCut cut = kke::shellTets(p, idx, 0.012f, 0.15f, 64, 1);
+    ASSERT_FALSE(cut.mesh.tets.empty());
+    EXPECT_GE(cut.pieces, 10u);
+    EXPECT_LE(cut.pieces, 64u);
+    // Every tet lies in the wall: within the thickness of the surface, nothing in the middle.
+    for (const auto& t : cut.mesh.tets) {
+        const glm::vec3 mid = (cut.mesh.vertices[t[0]] + cut.mesh.vertices[t[1]] + cut.mesh.vertices[t[2]] + cut.mesh.vertices[t[3]]) * 0.25f;
+        const glm::vec3 a = glm::abs(mid);
+        EXPECT_GT(std::max({ a.x, a.y, a.z }), 0.3f - 0.02f);
+    }
+    // One body until it breaks: the pieces are bonded through shared faces.
+    const kke::RigidFracture f = kke::makeRigidFracture(cut.mesh, cut.chunkOfTet, 400.0f, 0.001f);
+    EXPECT_EQ(f.chunks.size(), cut.pieces);
+    EXPECT_GE(f.bonds.size(), cut.pieces - 1);
+    std::vector<uint32_t> all(f.chunks.size());
+    for (uint32_t i = 0; i < all.size(); ++i) all[i] = i;
+    EXPECT_EQ(f.islands(all).size(), 1u) << "every piece holds on to its neighbours";
 }
