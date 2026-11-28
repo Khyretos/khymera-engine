@@ -1,0 +1,59 @@
+table: video
+module: ''
+tip: Films what the window shows
+doc: 'Records what the window shows, with the game''s sound, to an AV1 WebM file: a trailer or a cutscene
+  (Application::startVideoRecording).'
+functions:
+- name: record
+  returns_vary: true
+  tip: Starts recording to a video file.
+  doc: |
+    A relative file goes in the game's folder. With KKE_FIXED_DT every frame is one picture, so a slow computer still
+    makes a smooth film. Gives nil and the reason when it can't record (no recording in this build, one already
+    going, no renderer).
+  params:
+  - name: file
+    type: string
+    doc: Where to write the .webm
+  - name: opts
+    type: table
+    doc: How to record
+    fields:
+    - name: fps
+      type: integer
+      optional: true
+      doc: Pictures a second (30)
+    - name: quality
+      type: integer
+      optional: true
+      doc: 'CRF: lower is better and bigger (30)'
+    - name: speed
+      type: integer
+      optional: true
+      doc: SVT-AV1 preset, higher is faster (8)
+    - name: seconds
+      type: number
+      optional: true
+      doc: Stop by itself after that much game time
+    optional: true
+  returns:
+  - type: boolean
+    doc: true, or nil and the reason
+- name: stop
+  returns_vary: true
+  tip: Ends the recording and writes the file.
+  doc: |
+    The encoding that is left takes a moment. Gives nil and the reason when nothing was recording or the file could not
+    be written.
+  params: []
+  returns:
+  - type: boolean
+    doc: true, or nil and the reason
+- name: recording
+  tip: How many seconds have been recorded.
+  doc: |
+    Gives nil when nothing is recording.
+  params: []
+  returns:
+  - type: number
+    doc: Seconds recorded so far, or nil

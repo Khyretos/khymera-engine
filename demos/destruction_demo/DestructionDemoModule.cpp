@@ -19,6 +19,10 @@
 #include "kke/modules/DemoPanelModule.h"
 #include "kke/modules/AudioModule.h"
 #include "kke/modules/InputModule.h"
+#include "kke/modules/ModelModule.h"
+#include "kke/modules/ScriptModule.h"
+#include "kke/Log.h"
+#include "kke/Window.h"
 #include "kke/modules/RigidBodyModule.h"
 #include "kke/modules/UiModule.h"
 #include "kke/net/ScriptSpawns.h"
@@ -236,7 +240,7 @@ void DestructionDemoModule::defineInput() {
     c.prompt("aim", "aim: see where it lands", [this] { return (grenadeTool() || m_tool == kC4) && m_scene != kCar && !m_inCrane; });
     c.prompt("fire", "launch the car", [this] { return m_scene == kCar; });
     c.prompt("interact", "get in the crane", [this] { return m_scene == kCrane && !m_inCrane; });
-    c.prompt("move", "turn the crane, trolley out / in", [this] { return m_inCrane; });
+    c.prompt("move", "move the ball (away from the camera, left, right)", [this] { return m_inCrane; });
     c.prompt("fire", "lower the ball", [this] { return m_inCrane; });
     c.prompt("aim", "raise the ball", [this] { return m_inCrane; });
     c.prompt("interact", "get out", [this] { return m_inCrane; });
@@ -316,6 +320,7 @@ void DestructionDemoModule::clearScene() {
     if (m_crane.trolley != kke::RigidWorld::kNoBody) w.remove(m_crane.trolley);
     m_crane.rope = 0;
     m_crane.ball = m_crane.trolley = kke::RigidWorld::kNoBody;
+    hideCraneModels();
     m_charges.clear();
     m_frame = {};
     m_sinceDetonate = -1.0f;
@@ -939,11 +944,22 @@ void DestructionDemoModule::updateCrane(float dt) {
     if (m_input) {
         // In the cab (interact): the walking stick drives the crane, R2 / L2
         // (left / right mouse) let the ball down and pull it up.
+        // Like a third-person controller (Kees 2026-11-26): the stick moves the ball the way the camera looks
+        // (forward = away from the camera); the boom slews there at m_craneTurn and the trolley runs out or in.
         const glm::vec2 stick = m_inCrane ? m_input->map(0).axis2("move") : glm::vec2(0.0f);
-        const float turn = -stick.x;
-        m_crane.yaw += turn * m_craneTurn * dt;
-        const float out = stick.y;
-        m_crane.reach = std::clamp(m_crane.reach + out * 2.5f * dt, 4.0f, 18.0f);
+        if (glm::length(stick) > 0.05f) {
+            const float cy = glm::radians(m_craneCamYaw);
+            const glm::vec3 fwd(-std::sin(cy), 0.0f, -std::cos(cy)); // from the camera towards the crane
+            const glm::vec3 right(-fwd.z, 0.0f, fwd.x);
+            const float yawR = glm::radians(m_crane.yaw);
+            const glm::vec3 tipFlat(std::cos(yawR) * m_crane.reach, 0.0f, std::sin(yawR) * m_crane.reach);
+            const glm::vec3 want = tipFlat + (fwd * stick.y + right * stick.x) * (m_craneBallSpeed * dt);
+            float wantYaw = glm::degrees(std::atan2(want.z, want.x));
+            float delta = std::remainder(wantYaw - m_crane.yaw, 360.0f);
+            const float most = m_craneTurn * dt;
+            m_crane.yaw += std::clamp(delta, -most, most);
+            m_crane.reach = std::clamp(glm::length(glm::vec2(want.x, want.z)), 4.0f, 18.0f);
+        }
         const float down = m_inCrane ? (held("fire") ? 1.0f : 0.0f) - (held("aim") ? 1.0f : 0.0f) : 0.0f;
         if (down != 0.0f) {
             // A new rope length: the joint again, longer or shorter.
@@ -965,6 +981,98 @@ void DestructionDemoModule::updateCrane(float dt) {
         }
     }
     // The trolley itself moves in fixedUpdate (moveTrolley), not here.
+}
+
+// Synty's tower crane on the crane's bodies (POLYGON_Construction, Kees 2026-11-26: "use the crane of the construction
+// Synty assets"): tower sections up to the boom's height, the turning top (jib and counter-jib) at the boom's yaw, the
+// trolley, the wire and the wrecking ball hanging along the rope. The pack's pieces are placed by their bounds
+// (assets/kits/POLYGON_Construction.kit.json): a section is 6.89 m from its foot, the top's jib runs along its +z.
+void DestructionDemoModule::showCraneModels() {
+    auto* models = m_app->getModule<kke::ModelModule>();
+    if (!models) return;
+    if (!m_craneLook.tried) {
+        m_craneLook.tried = true;
+        auto* scripts = m_app->getModule<kke::ScriptModule>();
+        auto load = [scripts](const char* name) { return scripts ? scripts->loadAsset(std::string("POLYGON_Construction/") + name) : kke::ModelModule::ModelId(0); };
+        m_craneLook.section = load("SM_Bld_Crane_Section_01");
+        m_craneLook.top = load("SM_Bld_Crane_Top_01");
+        m_craneLook.slide = load("SM_Bld_Crane_Slide_01");
+        m_craneLook.wire = load("SM_Bld_Crane_Hook_Wire_01");
+        m_craneLook.ball = load("SK_Veh_Crane_01_WreckingBall_01");
+        if (!m_craneLook.section || !m_craneLook.top || !m_craneLook.ball)
+            kke::log::get(name())->info("crane: POLYGON_Construction's tower crane isn't installed here; the crane is drawn as boxes");
+    }
+    const bool can = m_craneLook.section && m_craneLook.top && m_craneLook.ball;
+    if (!can || m_crane.trolley == kke::RigidWorld::kNoBody || m_crane.ball == kke::RigidWorld::kNoBody) {
+        hideCraneModels();
+        return;
+    }
+    m_craneLook.have = true;
+    kke::RigidWorld& w = m_rigid->world();
+    constexpr float kSection = 6.891f, kBallRadius = 0.751f, kChainTop = 1.953f, kWire = 6.853f;
+    const int n = std::max(1, int(std::ceil(m_crane.height / kSection)));
+    const float foot = m_crane.height - float(n) * kSection; // the lowest section a little into the ground
+    while (int(m_craneLook.sections.size()) < n) m_craneLook.sections.push_back(models->spawn(m_craneLook.section));
+    for (int i = 0; i < n; ++i)
+        models->setTransform(m_craneLook.sections[size_t(i)], glm::translate(glm::mat4(1.0f), m_crane.mast + glm::vec3(0.0f, foot + float(i) * kSection, 0.0f)));
+    // model +z along the boom: (cos yaw, 0, sin yaw) is the rotation by 90 - yaw degrees about y
+    const glm::mat4 turn = glm::rotate(glm::mat4(1.0f), glm::radians(90.0f - m_crane.yaw), glm::vec3(0.0f, 1.0f, 0.0f));
+    if (!m_craneLook.topInst) m_craneLook.topInst = models->spawn(m_craneLook.top);
+    models->setTransform(m_craneLook.topInst, glm::translate(glm::mat4(1.0f), m_crane.mast + glm::vec3(0.0f, m_crane.height, 0.0f)) * turn);
+    const glm::vec3 tip = glm::vec3(w.transform(m_crane.trolley)[3]);
+    if (m_craneLook.slide) {
+        if (!m_craneLook.slideInst) m_craneLook.slideInst = models->spawn(m_craneLook.slide);
+        models->setTransform(m_craneLook.slideInst, glm::translate(glm::mat4(1.0f), tip) * turn);
+    }
+    // The ball hangs along its rope, chain up (it doesn't spin with the physics body's turns), at the body's size.
+    const glm::vec3 at = glm::vec3(w.transform(m_crane.ball)[3]);
+    glm::vec3 up = tip - at;
+    up = glm::length(up) > 1e-3f ? glm::normalize(up) : glm::vec3(0.0f, 1.0f, 0.0f);
+    const glm::vec3 x = glm::normalize(glm::cross(up, std::fabs(up.z) < 0.9f ? glm::vec3(0, 0, 1) : glm::vec3(1, 0, 0)));
+    const glm::mat4 hang(glm::vec4(x, 0.0f), glm::vec4(up, 0.0f), glm::vec4(glm::cross(x, up), 0.0f), glm::vec4(at, 1.0f));
+    const float s = m_craneBallRadius / kBallRadius;
+    if (!m_craneLook.ballInst) m_craneLook.ballInst = models->spawn(m_craneLook.ball);
+    models->setTransform(m_craneLook.ballInst, hang * glm::scale(glm::mat4(1.0f), glm::vec3(s)));
+    if (m_craneLook.wire) {
+        const glm::vec3 chain = at + up * (kChainTop * s);
+        const float len = glm::length(tip - chain);
+        if (!m_craneLook.wireInst) m_craneLook.wireInst = models->spawn(m_craneLook.wire);
+        glm::mat4 m = hang;
+        m[3] = glm::vec4(chain, 1.0f);
+        models->setTransform(m_craneLook.wireInst, m * glm::scale(glm::mat4(1.0f), glm::vec3(1.0f, std::max(len, 0.01f) / kWire, 1.0f)));
+    }
+}
+
+void DestructionDemoModule::hideCraneModels() {
+    auto* models = m_app ? m_app->getModule<kke::ModelModule>() : nullptr;
+    if (models) {
+        for (auto id : m_craneLook.sections) models->remove(id);
+        for (auto id : { m_craneLook.topInst, m_craneLook.slideInst, m_craneLook.wireInst, m_craneLook.ballInst })
+            if (id) models->remove(id);
+    }
+    m_craneLook.sections.clear();
+    m_craneLook.topInst = m_craneLook.slideInst = m_craneLook.wireInst = m_craneLook.ballInst = 0;
+    m_craneLook.have = false;
+}
+
+// The cab's camera: round the crane like a third-person camera round a player, looking at the middle between the
+// boom's tip and the ball, so both the ball and what it is about to hit are in view. Never under the ground.
+void DestructionDemoModule::craneCamera(float /*dt*/) {
+    if (m_crane.trolley == kke::RigidWorld::kNoBody || !m_input) return;
+    kke::InputMap& in = m_input->map(0);
+    const glm::vec2 look = in.axis2("look");
+    m_craneCamYaw -= look.x * 0.15f;
+    m_craneCamPitch = std::clamp(m_craneCamPitch + look.y * 0.12f, 3.0f, 75.0f);
+    m_craneCamDist = std::clamp(m_craneCamDist - m_app->window().mouseState().scrollDelta * 2.5f, 10.0f, 80.0f); // the wheel brings it in
+    kke::RigidWorld& w = m_rigid->world();
+    const glm::vec3 tip = glm::vec3(w.transform(m_crane.trolley)[3]);
+    const glm::vec3 ball = m_crane.ball != kke::RigidWorld::kNoBody ? glm::vec3(w.transform(m_crane.ball)[3]) : tip;
+    const glm::vec3 target = (tip + ball) * 0.5f;
+    const float yaw = glm::radians(m_craneCamYaw), pitch = glm::radians(m_craneCamPitch);
+    glm::vec3 eye = target + glm::vec3(std::sin(yaw) * std::cos(pitch), std::sin(pitch), std::cos(yaw) * std::cos(pitch)) * m_craneCamDist;
+    eye.y = std::max(eye.y, 1.5f);
+    m_app->camera().position = eye;
+    m_app->camera().target = target;
 }
 
 // The trolley goes where the stick put it, once a physics tick, over exactly that tick. It used to be moved here every FRAME
@@ -1037,7 +1145,7 @@ void DestructionDemoModule::buildPanel() {
     s.choice("Scene", &m_scene, { "Field: the ball walls", "Field: the shooting range", "Wrecking ball crane", "Implosion", "Jackhammer: street", "Stunt car: shopfront", "Field: C4 the house", "Slab: the whole ground breaks", "Field: every material", "Field: fracture modes" }, [this] { loadScene(m_scene); });
     s.toggle("Steel frame building", &m_steelFrame, [this] { loadScene(m_scene); }).showIf([this] { return m_scene == kCrane; });
     s.text("C4: walk up to a wall; {fire} sticks a charge where the green one shows (up to 4), {use} sets them off.").showIf([this] { return m_tool == kC4; });
-    s.text("Crane: {interact} gets in; then {move} turns it and runs the trolley, {fire} lowers the ball, {aim} raises it.").showIf([this] { return m_scene == kCrane; });
+    s.text("Crane: {interact} gets in; then {move} moves the ball the way the camera looks, the mouse turns the camera round the crane (the wheel brings it in), {fire} lowers the ball, {aim} raises it.").showIf([this] { return m_scene == kCrane; });
     s.slider("Wrecking ball", &m_craneBallMass, 500.0f, 6000.0f, "%.0f kg", [this] { loadScene(m_scene); }, 100.0f).showIf([this] { return m_scene == kCrane; });
     s.slider("Crane turn speed", &m_craneTurn, 5.0f, 60.0f, "%.0f deg/s", {}, 1.0f).showIf([this] { return m_scene == kCrane; });
     s.text("Jackhammer: it stands in front of you; hold {fire} and walk it over the street.").showIf([this] { return m_scene == kStreet; });
@@ -1506,8 +1614,8 @@ void DestructionDemoModule::rebuildMeshes() {
     idx.clear();
     for (auto b : m_crates) appendBox(v, idx, w.transform(b), glm::vec3(0.25f), glm::vec3(0.62f, 0.45f, 0.28f));
     for (const Post& p : m_statics) appendBox(v, idx, w.transform(p.body), p.half, glm::vec3(0.3f, 0.3f, 0.32f));
-    if (m_crane.trolley != kke::RigidWorld::kNoBody) {
-        // Mast, boom (and its counter-jib), trolley and rope, in crane yellow.
+    if (m_crane.trolley != kke::RigidWorld::kNoBody && !m_craneLook.have) {
+        // Mast, boom (and its counter-jib), trolley and rope, in crane yellow (Synty's crane when the pack is in).
         const glm::vec3 yellow(0.85f, 0.65f, 0.1f);
         const float yaw = glm::radians(m_crane.yaw);
         const glm::vec3 along(std::cos(yaw), 0.0f, std::sin(yaw));
@@ -1596,9 +1704,18 @@ void DestructionDemoModule::update(const kke::UpdateContext& ctx) {
     if (m_input) {
         // Tools and scenes follow the d-pad, the number keys, LB/RB and Tab
         // through kke::DemoControlsModule (defineInput).
-        if (m_scene == kCrane && pressed("interact")) {
+        // KKE_DESTRUCT_CAB=1: in the cab from the start, the camera turning round the crane (pictures of the orbit camera)
+        static const bool cabEnv = std::getenv("KKE_DESTRUCT_CAB") != nullptr;
+        const bool cabNow = cabEnv && m_scene == kCrane && !m_inCrane && m_crane.trolley != kke::RigidWorld::kNoBody;
+        if (cabEnv && m_inCrane) m_craneCamYaw += 12.0f * dt;
+        if (m_scene == kCrane && (pressed("interact") || cabNow)) {
             m_inCrane = !m_inCrane;
             if (m_player) m_player->setControlsTaken(m_inCrane);
+            if (m_inCrane) {
+                // the orbit starts where the walking camera looked from
+                const glm::vec3 off = m_app->camera().position - m_crane.mast;
+                m_craneCamYaw = glm::degrees(std::atan2(off.x, off.z));
+            }
         }
         if (m_scene != kCrane && m_inCrane) {
             m_inCrane = false;
@@ -1743,6 +1860,8 @@ void DestructionDemoModule::update(const kke::UpdateContext& ctx) {
     }
     m_time += dt;
     updateCrane(dt);
+    showCraneModels();
+    if (m_inCrane) craneCamera(dt);
     updateCharges(dt);
     updateCar();
     if (std::getenv("KKE_DESTRUCT_DEBUG") && every(60))
@@ -1976,7 +2095,7 @@ void DestructionDemoModule::render(const kke::RenderContext& ctx) {
     m_caseMesh->draw(ctx, glm::mat4(1.0f), 0.9f, 0.35f);
     kke::RigidWorld& w = m_rigid->world();
     for (const Ball& b : m_balls) m_ballMesh->draw(ctx, w.transform(b.body) * glm::scale(glm::mat4(1.0f), glm::vec3(0.15f)), 0.9f, 0.3f);
-    if (m_crane.ball != kke::RigidWorld::kNoBody)
+    if (m_crane.ball != kke::RigidWorld::kNoBody && !m_craneLook.have)
         m_ballMesh->draw(ctx, w.transform(m_crane.ball) * glm::scale(glm::mat4(1.0f), glm::vec3(m_craneBallRadius)), 0.8f, 0.45f);
     for (const Plate& p : m_plates) p.mesh->draw(ctx, p.transform, 0.6f, 0.4f);
     if (m_car.body != kke::RigidWorld::kNoBody) m_car.mesh->draw(ctx, w.transform(m_car.body), 0.5f, 0.3f); // car paint
@@ -2004,7 +2123,7 @@ void DestructionDemoModule::renderShadow(const kke::ShadowRenderContext& ctx) {
     m_caseMesh->drawShadow(ctx);
     kke::RigidWorld& w = m_rigid->world();
     for (const Ball& b : m_balls) m_ballMesh->drawShadow(ctx, w.transform(b.body) * glm::scale(glm::mat4(1.0f), glm::vec3(0.15f)));
-    if (m_crane.ball != kke::RigidWorld::kNoBody) m_ballMesh->drawShadow(ctx, w.transform(m_crane.ball) * glm::scale(glm::mat4(1.0f), glm::vec3(m_craneBallRadius)));
+    if (m_crane.ball != kke::RigidWorld::kNoBody && !m_craneLook.have) m_ballMesh->drawShadow(ctx, w.transform(m_crane.ball) * glm::scale(glm::mat4(1.0f), glm::vec3(m_craneBallRadius)));
     for (const Plate& p : m_plates) p.mesh->drawShadow(ctx, p.transform);
     if (m_car.body != kke::RigidWorld::kNoBody) m_car.mesh->drawShadow(ctx, w.transform(m_car.body));
 }

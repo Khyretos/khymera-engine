@@ -367,6 +367,23 @@ private:
         float ropeLength = 11.0f;
         float lastDust = -1.0f;
     } m_crane;
+    // Synty's tower crane (POLYGON_Construction SM_Bld_Crane_*, the wrecking ball from SK_Veh_Crane_01): drawn on the
+    // crane's bodies every frame; without the pack the yellow boxes stay (showCraneModels).
+    struct CraneLook {
+        bool tried = false, have = false;
+        kke::ModelModule::ModelId section = 0, top = 0, slide = 0, wire = 0, ball = 0;
+        std::vector<kke::ModelModule::InstanceId> sections;
+        kke::ModelModule::InstanceId topInst = 0, slideInst = 0, wireInst = 0, ballInst = 0;
+    } m_craneLook;
+    void showCraneModels();
+    void hideCraneModels();
+    // In the cab, a third-person camera orbits the crane (the mouse turns it, the wheel brings it in and out);
+    // the stick moves the ball the way the camera looks (craneCamera).
+    void craneCamera(float dt);
+    float m_craneCamYaw = 0.0f;     // degrees, round the crane
+    float m_craneCamPitch = 22.0f;  // degrees above level
+    float m_craneCamDist = 34.0f;   // m from what it looks at
+    float m_craneBallSpeed = 4.0f;  // m/s the stick moves the trolley at
     float m_craneBallMass = 2500.0f; // kg
     float m_craneTurn = 20.0f;       // degrees per second
     float m_craneBallRadius = 0.6f;

@@ -617,8 +617,9 @@ hook.Add("Think", "cb.rival.slap", function()
   end)
 end)
 
--- Player 2 joins the blue team: the rival steps aside (D24).
-hook.Add("CbPlayerJoined", "cb.rival.retire", function()
+-- Player 2 joins the blue team, or a friend online (online.lua, "CbOnlineJoined"): the rival
+-- steps aside (D24).
+local function retire(why)
   if retired then return end
   retired = true
   dropCrate()
@@ -627,8 +628,10 @@ hook.Add("CbPlayerJoined", "cb.rival.retire", function()
   if inst then models.remove(inst); inst = nil end
   if hint then sign.remove(hint); hint = nil end
   pos = Vec(0, -100, 0) -- out of every hit test
-  print("rival: player 2 took the blue team, the rival steps aside")
-end)
+  print("rival: " .. why .. ", the rival steps aside")
+end
+hook.Add("CbPlayerJoined", "cb.rival.retire", function() retire("player 2 took the blue team") end)
+hook.Add("CbOnlineJoined", "cb.rival.retire", function() retire("a friend joined online") end)
 
 -- ---------------------------------------------------------------- every frame
 local openedOwn = false

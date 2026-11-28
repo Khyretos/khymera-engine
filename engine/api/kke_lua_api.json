@@ -2,10 +2,10 @@
  "version": 1,
  "generator": "tools/api_index/lua_index.py",
  "counts": {
-  "functions": 1000,
-  "documented": 997,
+  "functions": 1009,
+  "documented": 1009,
   "draft": 0,
-  "missing": 3
+  "missing": 0
  },
  "tables": [
   {
@@ -239,7 +239,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 483
+       "line": 476
       },
       {
        "path": "games/chaos_buddies/scripts/knockout.lua",
@@ -704,7 +704,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/rival.lua",
-       "line": 626
+       "line": 627
       },
       {
        "path": "games/first_lua_game/scripts/targets.lua",
@@ -2942,7 +2942,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 1248
+       "line": 1261
       }
      ]
     },
@@ -3038,7 +3038,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 1089
+       "line": 1102
       }
      ]
     },
@@ -3289,7 +3289,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 471
+       "line": 490
       }
      ]
     },
@@ -3532,7 +3532,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 1131
+       "line": 1144
       }
      ]
     },
@@ -4247,7 +4247,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 462
+       "line": 23
       }
      ]
     },
@@ -4492,7 +4492,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 522
+       "line": 535
       }
      ]
     },
@@ -4665,7 +4665,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 1138
+       "line": 1151
       }
      ]
     },
@@ -4714,7 +4714,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 1149
+       "line": 1162
       }
      ]
     },
@@ -4821,7 +4821,11 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/rules.lua",
-       "line": 135
+       "line": 136
+      },
+      {
+       "path": "games/chaos_buddies/scripts/zz_proof.lua",
+       "line": 1235
       },
       {
        "path": "games/kreative_destruction/scripts/job.lua",
@@ -5063,7 +5067,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 1151
+       "line": 1164
       }
      ]
     }
@@ -5517,7 +5521,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 58
+       "line": 64
       },
       {
        "path": "games/first_lua_game/scripts/targets.lua",
@@ -5588,7 +5592,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 168
+       "line": 174
       }
      ]
     },
@@ -5713,7 +5717,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 67
+       "line": 73
       }
      ]
     }
@@ -6247,7 +6251,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 478
+       "line": 497
       }
      ]
     },
@@ -6774,6 +6778,373 @@
       {
        "path": "games/chaos_buddies/scripts/zz_proof.lua",
        "line": 1039
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "lua-table:cbnet",
+   "name": "cbnet",
+   "module": "",
+   "tip": "Online play of Chaos Buddies",
+   "doc": "Chaos Buddies with friends on other PCs (games/chaos_buddies/src/Online.h, scripts/online.lua): the friends' bodies, what they hold and swing, the shared base walls. A game table, not the engine.",
+   "functions": [
+    {
+     "id": "lua:cbnet.endStrike",
+     "name": "endStrike",
+     "qualified": "cbnet.endStrike",
+     "signature": "cbnet.endStrike(id)",
+     "tip": "Stops the swing on a friend's body.",
+     "doc": "See cbnet.strike.\n",
+     "params": [
+      {
+       "name": "id",
+       "type": "integer",
+       "doc": "The friend's player id (cbnet.remotes)"
+      }
+     ],
+     "returns": [],
+     "side": "client",
+     "sources": [
+      "games/chaos_buddies/src/Online.cpp:444"
+     ],
+     "stability": "experimental"
+    },
+    {
+     "id": "lua:cbnet.hold",
+     "name": "hold",
+     "qualified": "cbnet.hold",
+     "signature": "cbnet.hold(id, model?, opts?) -> ok",
+     "tip": "Puts a model in a friend's body's hand; nil empties it.",
+     "doc": "The model is one loaded here (models.load). Holding the same model again does nothing.\n",
+     "params": [
+      {
+       "name": "id",
+       "type": "integer",
+       "doc": "The friend's player id (cbnet.remotes)"
+      },
+      {
+       "name": "model",
+       "type": "integer",
+       "doc": "A model id, or nil for empty hands",
+       "optional": true
+      },
+      {
+       "name": "opts",
+       "type": "table",
+       "doc": "How it is held",
+       "fields": [
+        {
+         "name": "grip",
+         "type": "number",
+         "optional": true,
+         "doc": "Where along the model the hand closes, 0 bottom to 1 top (0.25)"
+        },
+        {
+         "name": "radius",
+         "type": "number",
+         "optional": true,
+         "doc": "The handle's radius in metres (0.02)"
+        }
+       ],
+       "optional": true
+      }
+     ],
+     "returns": [
+      {
+       "name": "ok",
+       "type": "boolean",
+       "doc": "true when the body took it"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "games/chaos_buddies/src/Online.cpp:398"
+     ],
+     "stability": "experimental",
+     "examples": [
+      {
+       "path": "games/chaos_buddies/scripts/online.lua",
+       "line": 198
+      }
+     ]
+    },
+    {
+     "id": "lua:cbnet.playerId",
+     "name": "playerId",
+     "qualified": "cbnet.playerId",
+     "signature": "cbnet.playerId(slot?) -> id",
+     "tip": "This screen's player's id in the online game (0 offline).",
+     "doc": "Slot 0 is player 1, slot 1 the split-screen player 2.\n",
+     "params": [
+      {
+       "name": "slot",
+       "type": "integer",
+       "doc": "0 or 1",
+       "optional": true,
+       "default": "0"
+      }
+     ],
+     "returns": [
+      {
+       "name": "id",
+       "type": "integer",
+       "doc": "The player id, 0 until the host gave one"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "games/chaos_buddies/src/Online.cpp:343"
+     ],
+     "stability": "experimental",
+     "examples": [
+      {
+       "path": "games/chaos_buddies/scripts/online.lua",
+       "line": 67
+      }
+     ]
+    },
+    {
+     "id": "lua:cbnet.remotes",
+     "name": "remotes",
+     "qualified": "cbnet.remotes",
+     "signature": "cbnet.remotes() -> list",
+     "tip": "The friends on other PCs, with where their bodies stand here.",
+     "doc": "Each entry has id, name, pos, facing, speed, held (the item number cbnet.setHeld sent), flags, and while\ntheir body is shown top and head (the held model's ends) and body (the model instance).\n",
+     "params": [],
+     "returns": [
+      {
+       "name": "list",
+       "type": "table[]",
+       "doc": "{id, name, pos, facing, speed, held, flags, top, head, body} each"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "games/chaos_buddies/src/Online.cpp:355"
+     ],
+     "stability": "experimental",
+     "examples": [
+      {
+       "path": "games/chaos_buddies/scripts/online.lua",
+       "line": 190
+      },
+      {
+       "path": "games/chaos_buddies/scripts/zz_proof.lua",
+       "line": 1247
+      }
+     ]
+    },
+    {
+     "id": "lua:cbnet.replicate",
+     "name": "replicate",
+     "qualified": "cbnet.replicate",
+     "signature": "cbnet.replicate(ids) -> count",
+     "tip": "The breakables that break along the host's cuts, the same order on every PC.",
+     "doc": "Calling it again replaces the list. Scripts call it as they load, host and joiner alike.\n",
+     "params": [
+      {
+       "name": "ids",
+       "type": "integer[]",
+       "doc": "Breakable ids (breakable.structure)"
+      }
+     ],
+     "returns": [
+      {
+       "name": "count",
+       "type": "integer",
+       "doc": "How many are shared"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "games/chaos_buddies/src/Online.cpp:455"
+     ],
+     "stability": "experimental",
+     "examples": [
+      {
+       "path": "games/chaos_buddies/scripts/online.lua",
+       "line": 47
+      }
+     ]
+    },
+    {
+     "id": "lua:cbnet.setHeld",
+     "name": "setHeld",
+     "qualified": "cbnet.setHeld",
+     "signature": "cbnet.setHeld(kind, flags?, slot?)",
+     "tip": "Tells the others what this screen's player holds.",
+     "doc": "The number is the script's own (online.lua: the item's place in the menu order, 0 nothing).\n",
+     "params": [
+      {
+       "name": "kind",
+       "type": "integer",
+       "doc": "0..255"
+      },
+      {
+       "name": "flags",
+       "type": "integer",
+       "doc": "8 bits of the script's own",
+       "optional": true,
+       "default": "0"
+      },
+      {
+       "name": "slot",
+       "type": "integer",
+       "doc": "0 player 1, 1 player 2",
+       "optional": true,
+       "default": "0"
+      }
+     ],
+     "returns": [],
+     "side": "client",
+     "sources": [
+      "games/chaos_buddies/src/Online.cpp:348"
+     ],
+     "stability": "experimental",
+     "errors": [
+      "cbnet.setHeld: slot 0 (player 1) or 1 (player 2)"
+     ],
+     "examples": [
+      {
+       "path": "games/chaos_buddies/scripts/online.lua",
+       "line": 187
+      }
+     ]
+    },
+    {
+     "id": "lua:cbnet.state",
+     "name": "state",
+     "qualified": "cbnet.state",
+     "signature": "cbnet.state() -> role, online",
+     "tip": "How this PC plays and whether it is online.",
+     "doc": "\"offline\", \"host\" or \"client\", and true while connected (or hosting).\n",
+     "params": [],
+     "returns": [
+      {
+       "name": "role",
+       "type": "string",
+       "doc": "\"offline\", \"host\" or \"client\""
+      },
+      {
+       "name": "online",
+       "type": "boolean",
+       "doc": "Connected or hosting"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "games/chaos_buddies/src/Online.cpp:337"
+     ],
+     "stability": "experimental",
+     "examples": [
+      {
+       "path": "games/chaos_buddies/scripts/online.lua",
+       "line": 31
+      },
+      {
+       "path": "games/chaos_buddies/scripts/zz_proof.lua",
+       "line": 1246
+      }
+     ]
+    },
+    {
+     "id": "lua:cbnet.stepAside",
+     "name": "stepAside",
+     "qualified": "cbnet.stepAside",
+     "signature": "cbnet.stepAside(slot?)",
+     "tip": "This screen's player was just put somewhere; steps aside if someone stands there.",
+     "doc": "A joiner calls it once it stands at its spawn: from then on the host sees it (else after 10 s).\n",
+     "params": [
+      {
+       "name": "slot",
+       "type": "integer",
+       "doc": "0 player 1, 1 player 2",
+       "optional": true,
+       "default": "0"
+      }
+     ],
+     "returns": [],
+     "side": "client",
+     "sources": [
+      "games/chaos_buddies/src/Online.cpp:448"
+     ],
+     "stability": "experimental",
+     "errors": [
+      "cbnet.stepAside: slot 0 (player 1) or 1 (player 2)"
+     ],
+     "examples": [
+      {
+       "path": "games/chaos_buddies/scripts/online.lua",
+       "line": 166
+      }
+     ]
+    },
+    {
+     "id": "lua:cbnet.strike",
+     "name": "strike",
+     "qualified": "cbnet.strike",
+     "signature": "cbnet.strike(id, clips, opts?) -> ok",
+     "tip": "Plays a swing on a friend's body's arms.",
+     "doc": "The clips are the ones person.strike played on their PC (online.lua sends them).\n",
+     "params": [
+      {
+       "name": "id",
+       "type": "integer",
+       "doc": "The friend's player id"
+      },
+      {
+       "name": "clips",
+       "type": "string[]",
+       "doc": "Clip names, or one name"
+      },
+      {
+       "name": "opts",
+       "type": "table",
+       "doc": "How it plays",
+       "fields": [
+        {
+         "name": "rate",
+         "type": "number",
+         "optional": true,
+         "doc": "Speed, above 0 (1)"
+        },
+        {
+         "name": "mirror",
+         "type": "boolean",
+         "optional": true,
+         "doc": "The other arm"
+        },
+        {
+         "name": "hitAt",
+         "type": "number",
+         "optional": true,
+         "doc": "Seconds in where the blow lands"
+        }
+       ],
+       "optional": true
+      }
+     ],
+     "returns": [
+      {
+       "name": "ok",
+       "type": "boolean",
+       "doc": "true when a clip played"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "games/chaos_buddies/src/Online.cpp:420"
+     ],
+     "stability": "experimental",
+     "errors": [
+      "cbnet.strike: a rate above 0 and hitAt of 0 or more"
+     ],
+     "examples": [
+      {
+       "path": "games/chaos_buddies/scripts/online.lua",
+       "line": 140
       }
      ]
     }
@@ -9828,7 +10199,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 558
+       "line": 571
       }
      ]
     },
@@ -9895,7 +10266,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 567
+       "line": 580
       }
      ]
     },
@@ -15808,7 +16179,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 1189
+       "line": 1202
       }
      ]
     },
@@ -17079,7 +17450,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 783
+       "line": 796
       }
      ]
     },
@@ -17559,7 +17930,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 250
+       "line": 256
       }
      ]
     },
@@ -18608,7 +18979,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 245
+       "line": 251
       }
      ]
     },
@@ -18679,7 +19050,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 782
+       "line": 795
       }
      ]
     },
@@ -20226,6 +20597,10 @@
       {
        "path": "demos/dungeon_demo/scripts/sparring.lua",
        "line": 72
+      },
+      {
+       "path": "games/chaos_buddies/scripts/online.lua",
+       "line": 56
       }
      ]
     },
@@ -24756,7 +25131,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/PlayerModule.cpp:1431"
+      "games/chaos_buddies/src/PlayerModule.cpp:1434"
      ],
      "stability": "stable",
      "examples": [
@@ -24967,7 +25342,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/PlayerModule.cpp:1570",
+      "games/chaos_buddies/src/PlayerModule.cpp:1573",
       "games/kreative_destruction/src/PlayerModule.cpp:1380",
       "games/template/src/PlayerModule.cpp:1015"
      ],
@@ -25054,7 +25429,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 166
+       "line": 172
       }
      ]
     },
@@ -25075,7 +25450,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/PlayerModule.cpp:1618",
+      "games/chaos_buddies/src/PlayerModule.cpp:1621",
       "games/kreative_destruction/src/PlayerModule.cpp:1428",
       "games/template/src/PlayerModule.cpp:1063"
      ],
@@ -25108,7 +25483,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/PlayerModule.cpp:1590",
+      "games/chaos_buddies/src/PlayerModule.cpp:1593",
       "games/kreative_destruction/src/PlayerModule.cpp:1400",
       "games/template/src/PlayerModule.cpp:1035"
      ],
@@ -25202,7 +25577,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/PlayerModule.cpp:1389",
+      "games/chaos_buddies/src/PlayerModule.cpp:1392",
       "games/kreative_destruction/src/PlayerModule.cpp:1227",
       "games/template/src/PlayerModule.cpp:845"
      ],
@@ -25423,7 +25798,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/PlayerModule.cpp:1582",
+      "games/chaos_buddies/src/PlayerModule.cpp:1585",
       "games/kreative_destruction/src/PlayerModule.cpp:1392",
       "games/template/src/PlayerModule.cpp:1027"
      ],
@@ -25452,7 +25827,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/PlayerModule.cpp:1436",
+      "games/chaos_buddies/src/PlayerModule.cpp:1439",
       "games/kreative_destruction/src/PlayerModule.cpp:1251",
       "games/template/src/PlayerModule.cpp:885"
      ],
@@ -25605,7 +25980,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/PlayerModule.cpp:1458",
+      "games/chaos_buddies/src/PlayerModule.cpp:1461",
       "games/kreative_destruction/src/PlayerModule.cpp:1273",
       "games/template/src/PlayerModule.cpp:907"
      ],
@@ -25726,7 +26101,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/PlayerModule.cpp:1441",
+      "games/chaos_buddies/src/PlayerModule.cpp:1444",
       "games/kreative_destruction/src/PlayerModule.cpp:1256",
       "games/template/src/PlayerModule.cpp:890"
      ],
@@ -25799,7 +26174,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/PlayerModule.cpp:1404",
+      "games/chaos_buddies/src/PlayerModule.cpp:1407",
       "games/template/src/PlayerModule.cpp:860"
      ],
      "stability": "experimental",
@@ -25833,7 +26208,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/PlayerModule.cpp:1650",
+      "games/chaos_buddies/src/PlayerModule.cpp:1653",
       "games/kreative_destruction/src/PlayerModule.cpp:1460",
       "games/template/src/PlayerModule.cpp:1095"
      ],
@@ -26080,7 +26455,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/PlayerModule.cpp:1529",
+      "games/chaos_buddies/src/PlayerModule.cpp:1532",
       "games/kreative_destruction/src/PlayerModule.cpp:1344",
       "games/template/src/PlayerModule.cpp:979"
      ],
@@ -26123,7 +26498,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/PlayerModule.cpp:1575",
+      "games/chaos_buddies/src/PlayerModule.cpp:1578",
       "games/kreative_destruction/src/PlayerModule.cpp:1385",
       "games/template/src/PlayerModule.cpp:1020"
      ],
@@ -26317,7 +26692,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/PlayerModule.cpp:1419",
+      "games/chaos_buddies/src/PlayerModule.cpp:1422",
       "games/kreative_destruction/src/PlayerModule.cpp:1240",
       "games/template/src/PlayerModule.cpp:874"
      ],
@@ -28326,7 +28701,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/rival.lua",
-       "line": 676
+       "line": 679
       },
       {
        "path": "games/chaos_buddies/scripts/zz_proof.lua",
@@ -28415,7 +28790,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/rival.lua",
-       "line": 680
+       "line": 683
       }
      ]
     },
@@ -30790,7 +31165,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/rival.lua",
-       "line": 691
+       "line": 694
       }
      ]
     },
@@ -30821,7 +31196,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/rival.lua",
-       "line": 628
+       "line": 629
       }
      ]
     },
@@ -37145,7 +37520,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 290
+       "line": 296
       },
       {
        "path": "games/first_lua_game/scripts/targets.lua",
@@ -37328,7 +37703,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 152
+       "line": 158
       },
       {
        "path": "games/kreative_destruction/scripts/foreman.lua",
@@ -37398,7 +37773,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 134
+       "line": 140
       }
      ]
     },
@@ -37554,56 +37929,106 @@
    "id": "lua-table:video",
    "name": "video",
    "module": "",
-   "tip": "",
-   "doc": "",
+   "tip": "Films what the window shows",
+   "doc": "Records what the window shows, with the game's sound, to an AV1 WebM file: a trailer or a cutscene (Application::startVideoRecording).",
    "functions": [
     {
      "id": "lua:video.record",
      "name": "record",
      "qualified": "video.record",
-     "signature": "video.record()",
-     "tip": "",
-     "doc": "",
-     "params": [],
-     "returns": [],
+     "signature": "video.record(file, opts?) -> boolean",
+     "tip": "Starts recording to a video file.",
+     "doc": "A relative file goes in the game's folder. With KKE_FIXED_DT every frame is one picture, so a slow computer still\nmakes a smooth film. Gives nil and the reason when it can't record (no recording in this build, one already\ngoing, no renderer).\n",
+     "params": [
+      {
+       "name": "file",
+       "type": "string",
+       "doc": "Where to write the .webm"
+      },
+      {
+       "name": "opts",
+       "type": "table",
+       "doc": "How to record",
+       "fields": [
+        {
+         "name": "fps",
+         "type": "integer",
+         "optional": true,
+         "doc": "Pictures a second (30)"
+        },
+        {
+         "name": "quality",
+         "type": "integer",
+         "optional": true,
+         "doc": "CRF: lower is better and bigger (30)"
+        },
+        {
+         "name": "speed",
+         "type": "integer",
+         "optional": true,
+         "doc": "SVT-AV1 preset, higher is faster (8)"
+        },
+        {
+         "name": "seconds",
+         "type": "number",
+         "optional": true,
+         "doc": "Stop by itself after that much game time"
+        }
+       ],
+       "optional": true
+      }
+     ],
+     "returns": [
+      {
+       "type": "boolean",
+       "doc": "true, or nil and the reason"
+      }
+     ],
      "side": "client",
      "sources": [
       "engine/src/modules/ScriptBindings.cpp:2652"
      ],
-     "stability": "stable",
-     "review": "missing"
+     "stability": "stable"
     },
     {
      "id": "lua:video.recording",
      "name": "recording",
      "qualified": "video.recording",
-     "signature": "video.recording()",
-     "tip": "",
-     "doc": "",
+     "signature": "video.recording() -> number",
+     "tip": "How many seconds have been recorded.",
+     "doc": "Gives nil when nothing is recording.\n",
      "params": [],
-     "returns": [],
+     "returns": [
+      {
+       "type": "number",
+       "doc": "Seconds recorded so far, or nil"
+      }
+     ],
      "side": "client",
      "sources": [
       "engine/src/modules/ScriptBindings.cpp:2685"
      ],
-     "stability": "stable",
-     "review": "missing"
+     "stability": "stable"
     },
     {
      "id": "lua:video.stop",
      "name": "stop",
      "qualified": "video.stop",
-     "signature": "video.stop()",
-     "tip": "",
-     "doc": "",
+     "signature": "video.stop() -> boolean",
+     "tip": "Ends the recording and writes the file.",
+     "doc": "The encoding that is left takes a moment. Gives nil and the reason when nothing was recording or the file could not\nbe written.\n",
      "params": [],
-     "returns": [],
+     "returns": [
+      {
+       "type": "boolean",
+       "doc": "true, or nil and the reason"
+      }
+     ],
      "side": "client",
      "sources": [
       "engine/src/modules/ScriptBindings.cpp:2674"
      ],
-     "stability": "stable",
-     "review": "missing"
+     "stability": "stable"
     }
    ]
   },

@@ -1156,8 +1156,11 @@ void PlayerModule::update(const kke::UpdateContext& ctx) {
         return hit.hit ? hit.distance : maxDist;
     }, inputPlayer == 0 ? m_app->camera() : m_ownCamera);
     // The camera never moves on its own (Kees 2026-11-25 23:21): what is between it and you is cut away round you.
-    kke::showThroughWalls(m_app->lighting(), inputPlayer, m_rig);
-    metInTheWay(inputPlayer == 0 ? m_app->camera().position : m_ownCamera.position, drawFeet + glm::vec3(0.0f, 1.6f, 0.0f));
+    // A friend's body online (Online.cpp: inputPlayer 99, no screen of its own) cuts nothing away.
+    if (inputPlayer < int(m_app->lighting().cutouts.size())) {
+        kke::showThroughWalls(m_app->lighting(), inputPlayer, m_rig);
+        metInTheWay(inputPlayer == 0 ? m_app->camera().position : m_ownCamera.position, drawFeet + glm::vec3(0.0f, 1.6f, 0.0f));
+    }
     g_updateTiming.mark(2);
     // The carried crate's sides for the hands, where it is drawn this frame.
     if (m_mannequin && m_carrySize > 0.0f) m_mannequin->carryBox(glm::vec3(carryFrame()[3]), m_carrySize * 0.5f, facing());
@@ -1290,7 +1293,7 @@ void PlayerModule::firstPersonEyes(const glm::vec3& drawFeet, float dt) {
             });
         // Split screen (Kees 2026-11-25 19:31, "why is the head missing"): the folded head only in
         // this player's own view; the other views draw an unfolded twin (engine, CB 1.29).
-        if (found) models->setModifierViews(drawn, 1u << uint32_t(inputPlayer));
+        if (found && inputPlayer >= 0 && inputPlayer < 32) models->setModifierViews(drawn, 1u << uint32_t(inputPlayer));
     }
     if (m_rig.mode != kke::CameraRig::Mode::FirstPerson || !m_fp.attached()) {
         m_fp.reset();

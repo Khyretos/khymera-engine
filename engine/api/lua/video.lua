@@ -3,15 +3,23 @@
 -- Do not edit: change the YAML and re-run (docs/API_INDEX.md).
 
 
----
+--- Records what the window shows, with the game's sound, to an AV1 WebM file: a trailer or a cutscene (Application::startVideoRecording).
 video = {}
 
----
-function video.record() end
+--- A relative file goes in the game's folder. With KKE_FIXED_DT every frame is one picture, so a slow computer still
+--- makes a smooth film. Gives nil and the reason when it can't record (no recording in this build, one already
+--- going, no renderer).
+---@param file string Where to write the .webm
+---@param opts? {fps?: integer, quality?: integer, speed?: integer, seconds?: number} How to record
+---@return boolean  true, or nil and the reason
+function video.record(file, opts) end
 
----
+--- Gives nil when nothing is recording.
+---@return number  Seconds recorded so far, or nil
 function video.recording() end
 
----
+--- The encoding that is left takes a moment. Gives nil and the reason when nothing was recording or the file could not
+--- be written.
+---@return boolean  true, or nil and the reason
 function video.stop() end
 
