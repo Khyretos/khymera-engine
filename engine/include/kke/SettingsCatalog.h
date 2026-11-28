@@ -29,6 +29,23 @@ const char* settingsTabName(SettingsTab tab);
 // From a name, any case ("graphics"); false when there is no such tab.
 bool settingsTabFromName(std::string_view name, SettingsTab& out);
 
+// What a setting, or one of its choices, needs from this computer besides Vulkan (G149: the menu greys out what this
+// machine can't run and says why, as Unity, Godot and Unreal hide or grey a quality option the hardware lacks).
+// Credit: see engine/src/SettingsReference.cpp.
+struct SettingNeed {
+    enum Gpu : uint8_t { None = 0, RayQuery = 1, SoftwareRays = 2, ShadingRate = 4 };
+    uint8_t gpu = None;      // all of these (Gpu flags)
+    unsigned cpuThreads = 0; // at least this many processor threads (0: any)
+};
+// What this computer has, for SettingNeed (Application::machineCaps on the running game).
+struct MachineCaps {
+    bool vulkan = true;        // false: the OpenGL tier (rows marked vulkanOnly are greyed out)
+    bool rayQuery = false;     // hardware ray tracing (VK_KHR_ray_query)
+    bool softwareRays = false; // the compute ray tracer can run (buffer device addresses)
+    bool shadingRate = false;  // variable-rate shading
+    unsigned cpuThreads = 0;   // processor threads (0: unknown, no check)
+};
+
 // One setting a player can change: its key, label, and how to read and write it.
 struct SettingInfo {
     // What kind of control: a toggle, a slider or a choice.
@@ -67,11 +84,21 @@ struct SettingInfo {
     bool restart = false;    // takes effect the next time the game starts
     bool vulkanOnly = false; // the GL tier has none of it: greyed out there
     bool display = false;    // changes the window or the picture size: the menu asks to keep it
+    SettingNeed needs;                     // the whole row
+    std::vector<SettingNeed> optionNeeds;  // a Choice: each option's own (empty: none), beside `options`
 };
 
 // The whole list, in the menu's order (tab by tab, heading by heading).
 const std::vector<SettingInfo>& settingsCatalog();
 const SettingInfo* findSetting(std::string_view key);
+// Why this machine can't use the setting ("" when it can): "Vulkan only", "Needs ray tracing hardware", ...
+std::string settingLockedBy(const SettingInfo& info, const MachineCaps& caps);
+// Why it can't use choice `option` of a Choice setting ("" when it can).
+std::string settingOptionLockedBy(const SettingInfo& info, size_t option, const MachineCaps& caps);
+// A SettingNeed in words, for the manual ("ray tracing hardware, 8 processor threads"); "" for none.
+std::string settingNeedText(const SettingNeed& need);
+// docs/SETTINGS_REFERENCE.md: every setting, its key, range, default, needs and how to use it (SettingsReference.cpp).
+std::string settingsReferenceMarkdown();
 
 // A setting's value as text: "true" / "false", a number ("0.75", "80"), or the choice's value
 // ("fsr2", "1920x1080"). Setting it back clamps numbers into range; false (and `why`) for a value

@@ -568,9 +568,10 @@ std::string GameShellModule::tabsRml() const {
 }
 
 void GameShellModule::addSettingsTab(SettingsTab tab, EngineSettings& s) {
-    // What the GL tier has none of (docs/plans/rhi.md R4): greyed out there. KKE_RENDERER=vulkan
-    // (or the Renderer row) brings it back.
-    const std::string vulkanOnly = m_app && m_app->glTier() ? "Vulkan only" : "";
+    // What this machine can't run is greyed out with why (G149): the GL tier has none of the vulkanOnly rows (docs/plans/rhi.md
+    // R4; KKE_RENDERER=vulkan or the Renderer row brings them back), and rows or choices needing ray tracing, variable-rate
+    // shading or more processor threads than there are.
+    const MachineCaps caps = m_app ? m_app->machineCaps() : MachineCaps{};
     std::string group;
     auto heading = [&](const std::string& g) {
         if (g == group) return;
@@ -583,13 +584,13 @@ void GameShellModule::addSettingsTab(SettingsTab tab, EngineSettings& s) {
     for (const SettingInfo& info : settingsCatalog()) {
         if (info.tab != tab) continue;
         heading(info.group);
-        addSettingRow(info, s, vulkanOnly);
+        addSettingRow(info, s, &caps);
     }
     for (const GameSetting& g : m_gameSettings) {
         if (g.tab != tab) continue;
         const SettingInfo info = gameSettingInfo(g);
         heading(info.group);
-        addSettingRow(info, s, "");
+        addSettingRow(info, s, nullptr);
     }
     for (const auto& sec : m_sections) {
         if (sec->tab != tab || sec->rows.m_rows.empty()) continue;
@@ -598,13 +599,18 @@ void GameShellModule::addSettingsTab(SettingsTab tab, EngineSettings& s) {
     }
 }
 
-void GameShellModule::addSettingRow(const SettingInfo& info, EngineSettings& s, const std::string& vulkanOnly) {
+void GameShellModule::addSettingRow(const SettingInfo& info, EngineSettings& s, const MachineCaps* caps) {
     Row r;
     r.label = info.label;
     r.hint = tr(info.hint);
     if (info.restart) r.hint += " " + tr("Changes after a restart.");
     if (info.visible) r.visible = [&s, v = info.visible] { return v(s); };
-    if (info.vulkanOnly && !vulkanOnly.empty()) r.locked = vulkanOnly;
+    if (caps) r.locked = tr(settingLockedBy(info, *caps));
+    if (caps && r.locked.empty())
+        for (size_t k = 0; k < info.optionNeeds.size(); ++k) {
+            r.optionLocked.resize(info.optionNeeds.size());
+            r.optionLocked[k] = tr(settingOptionLockedBy(info, k, *caps));
+        }
     const std::string key = info.key;
     const bool display = info.display;
     const bool game = findGameSetting(key) != nullptr;
@@ -1675,7 +1681,7 @@ void GameShellModule::refresh() {
             if (bindingsView() && r.kind == Row::Kind::Binding && m_bindCol == 2)
                 about = tr("Press: the moment it goes down. While held: as long as it is down. Release: when it comes up. Hold: after holding it a "
                            "moment. Tap: a short press. Double tap: two quick presses. Toggle: one press on, the next off.");
-            if (!r.locked.empty()) about = tr("Not on this renderer.") + " " + about;
+            if (!r.locked.empty()) about = r.locked + ". " + about;
         }
         if (about != m_aboutShown) {
             m_aboutShown = about;
@@ -1774,7 +1780,15 @@ void GameShellModule::change(int direction) {
         break;
     case Row::Kind::Choice:
         if (int* v = r.i ? r.i() : nullptr) {
-            *v = DemoPanelModule::cycle(*v, static_cast<int>(r.options.size()), direction);
+            // (Past the options this machine can't run, G149.)
+            const int n = static_cast<int>(r.options.size());
+            int next = *v;
+            for (int tries = 0; tries < n; ++tries) {
+                next = DemoPanelModule::cycle(next, n, direction);
+                if (static_cast<size_t>(next) >= r.optionLocked.size() || r.optionLocked[static_cast<size_t>(next)].empty()) break;
+            }
+            if (next == *v) break;
+            *v = next;
             if (r.onChange) r.onChange();
         }
         break;
@@ -1953,7 +1967,8 @@ void GameShellModule::onClick(ui::Element target, float mouseX, bool down) {
             // The pane's list of choices (full screen): that one, for the focused row.
             Row& r = m_rows[m_focus];
             const int k = el.attributeInt("data-pick", 0);
-            if (r.kind == Row::Kind::Choice && r.i && r.i() && k >= 0 && k < static_cast<int>(r.options.size()) && *r.i() != k) {
+            const bool pickLocked = k >= 0 && static_cast<size_t>(k) < r.optionLocked.size() && !r.optionLocked[static_cast<size_t>(k)].empty();
+            if (r.kind == Row::Kind::Choice && !pickLocked && r.i && r.i() && k >= 0 && k < static_cast<int>(r.options.size()) && *r.i() != k) {
                 *r.i() = k;
                 if (r.onChange) r.onChange();
             } else if (r.kind == Row::Kind::Toggle && r.b && r.b() && *r.b() != (k == 1)) {

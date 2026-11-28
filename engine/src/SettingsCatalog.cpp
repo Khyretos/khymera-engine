@@ -248,6 +248,7 @@ std::vector<SettingInfo> build() {
              KKE_FIELD(graphics.shadowRays), { "off", "kke", "classic", "kke_software", "classic_software" },
              { "Off", "Far away (KKE)", "Everywhere", "Far away, software", "Everywhere, software" })
         .vulkanOnly = true;
+    b.out.back().optionNeeds = { SettingNeed{}, SettingNeed{ SettingNeed::RayQuery, 0 }, SettingNeed{ SettingNeed::RayQuery, 0 }, SettingNeed{ SettingNeed::SoftwareRays, 0 }, SettingNeed{ SettingNeed::SoftwareRays, 0 } };
     b.group("LIGHT");
     b.toggle("graphics.globalIllumination", "Bounced light", "Light bouncing between nearby surfaces and soft shade in corners.",
              KKE_FIELD(graphics.globalIllumination))
@@ -255,6 +256,7 @@ std::vector<SettingInfo> build() {
     b.choice("graphics.reflections", "Reflections", "Reflections on smooth surfaces: from the screen, with rays past its edge (KKE), or all with rays.",
              KKE_FIELD(graphics.reflections), { "off", "screen", "kke", "classic" }, { "Off", "From the screen", "Screen and rays (KKE)", "All rays" })
         .vulkanOnly = true;
+    b.out.back().optionNeeds = { SettingNeed{}, SettingNeed{}, SettingNeed{ SettingNeed::RayQuery, 0 }, SettingNeed{ SettingNeed::RayQuery, 0 } };
     b.toggle("graphics.probeVisibility", "Keep light out of walls", "Stops light probes leaking light through walls. Costs a little time.",
              KKE_FIELD(graphics.probeVisibility))
         .vulkanOnly = true;
@@ -268,9 +270,11 @@ std::vector<SettingInfo> build() {
              KKE_FIELD(graphics.shadingRate), { "game", "off", "foveated", "adaptive", "both" },
              { "As the game sets it", "Off", "Sharp where you look", "Sharp where there is detail", "Both" })
         .vulkanOnly = true;
+    b.out.back().optionNeeds = { SettingNeed{}, SettingNeed{}, SettingNeed{ SettingNeed::ShadingRate, 0 }, SettingNeed{ SettingNeed::ShadingRate, 0 }, SettingNeed{ SettingNeed::ShadingRate, 0 } };
     b.slider("graphics.shadingRateStrength", "Shading savings", "How much variable-rate shading saves: more is faster and coarser.",
              KKE_FIELD(graphics.shadingRateStrength), 0.0f, 2.0f, 0.25f, "%.2fx")
         .vulkanOnly = true;
+    b.out.back().needs.gpu = SettingNeed::ShadingRate;
     b.out.back().visible = [](const EngineSettings& s) { return s.graphics.shadingRate != "off"; };
     b.group("DETAIL");
     b.toggle("graphics.autoLod", "Simpler far models", "Small, far objects use simpler shapes. Much faster in big scenes.", KKE_FIELD(graphics.autoLod));
@@ -310,6 +314,7 @@ std::vector<SettingInfo> build() {
     b.choiceInt("performance.workerThreads", "Worker threads", "How many processor threads the game works on. Automatic leaves the rest for the computer.",
                 KKE_FIELD(performance.workerThreads), { 0, 2, 4, 6, 8, 12, 16 }, { "Automatic", "2", "4", "6", "8", "12", "16" })
         .restart = true;
+    b.out.back().optionNeeds = { SettingNeed{}, SettingNeed{ 0, 2 }, SettingNeed{ 0, 4 }, SettingNeed{ 0, 6 }, SettingNeed{ 0, 8 }, SettingNeed{ 0, 12 }, SettingNeed{ 0, 16 } };
 
     // ------------------------------------------------------------ Effects
     b.tab(T::Effects);
@@ -452,6 +457,44 @@ bool settingsTabFromName(std::string_view name, SettingsTab& out) {
 const std::vector<SettingInfo>& settingsCatalog() {
     static const std::vector<SettingInfo> list = build();
     return list;
+}
+
+namespace {
+std::string needLockedBy(const SettingNeed& n, const MachineCaps& c) {
+    if ((n.gpu & SettingNeed::RayQuery) && !c.rayQuery) return "Needs ray tracing hardware";
+    if ((n.gpu & SettingNeed::SoftwareRays) && !c.softwareRays) return "Needs a newer graphics driver (buffer addresses)";
+    if ((n.gpu & SettingNeed::ShadingRate) && !c.shadingRate) return "Needs variable-rate shading";
+    if (n.cpuThreads > 0 && c.cpuThreads > 0 && c.cpuThreads < n.cpuThreads)
+        return "More threads than this processor has";
+    return {};
+}
+} // namespace
+
+std::string settingLockedBy(const SettingInfo& info, const MachineCaps& caps) {
+    if (info.vulkanOnly && !caps.vulkan) return "Vulkan only";
+    if (std::string why = needLockedBy(info.needs, caps); !why.empty()) return why;
+    // A choice none of whose options runs here is locked as a whole.
+    if (!info.optionNeeds.empty()) {
+        for (size_t k = 0; k < info.options.size(); ++k)
+            if (settingOptionLockedBy(info, k, caps).empty()) return {};
+        return settingOptionLockedBy(info, 0, caps);
+    }
+    return {};
+}
+
+std::string settingOptionLockedBy(const SettingInfo& info, size_t option, const MachineCaps& caps) {
+    if (option >= info.optionNeeds.size()) return {};
+    return needLockedBy(info.optionNeeds[option], caps);
+}
+
+std::string settingNeedText(const SettingNeed& n) {
+    std::string out;
+    auto add = [&out](const std::string& w) { out += (out.empty() ? "" : ", ") + w; };
+    if (n.gpu & SettingNeed::RayQuery) add("ray tracing hardware (VK_KHR_ray_query)");
+    if (n.gpu & SettingNeed::SoftwareRays) add("buffer device addresses (the compute ray tracer)");
+    if (n.gpu & SettingNeed::ShadingRate) add("variable-rate shading (fragment shading rate)");
+    if (n.cpuThreads > 0) add(std::to_string(n.cpuThreads) + " processor threads");
+    return out;
 }
 
 const SettingInfo* findSetting(std::string_view key) {

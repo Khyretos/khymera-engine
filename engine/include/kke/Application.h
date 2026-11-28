@@ -55,6 +55,7 @@
 #include <vector>
 
 namespace kke {
+struct MachineCaps; // kke/SettingsCatalog.h
 
 class InputDevices;
 
@@ -1078,6 +1079,9 @@ public:
     std::vector<BenchmarkReport::KeyValue> systemInfo();
     // True when the GPU traces rays in hardware (ray query).
     bool rayQuery();
+    // What this computer can run, for the settings menu (G149: rows and choices it lacks are greyed out with why).
+    // Without a renderer (headless) nothing is checked but the CPU.
+    MachineCaps machineCaps();
     // True when the mouse is over a panel or menu, so the game should ignore clicks.
     bool uiCapturesMouse() const { return m_uiCapturesMouse; }
     // The developer panels (the debug UI) want the mouse: a game does not take a click they are using.

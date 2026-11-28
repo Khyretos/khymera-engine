@@ -98,6 +98,7 @@ set(ENGINE_SOURCES
     src/GameManifest.cpp
     src/EngineSettings.cpp
     src/SettingsCatalog.cpp
+    src/SettingsReference.cpp
     src/ModelAsset.cpp
     src/ModelShape.cpp
     src/GltfAsset.cpp
