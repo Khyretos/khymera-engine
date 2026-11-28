@@ -23,6 +23,7 @@
 #include "kke/ProjectHistory.h"
 #include "kke/RuntimeFolder.h"
 #include "kke/modules/ScriptModule.h"
+#include "kke/UserData.h"
 
 #include "kke/AnimRig.h"
 #include "kke/Mocap.h"
@@ -194,6 +195,29 @@ std::filesystem::path ScriptModule::editsDir() const {
 std::filesystem::path ScriptModule::gameFile(const std::string& dataPath, const std::filesystem::path& own) const {
     if (std::filesystem::path p = m_mods.packFile(dataPath); !p.empty()) return p;
     return own;
+}
+
+std::filesystem::path videoRecordPath(const std::string& asked, const std::string& project, const std::string& recordings, std::string* why) {
+    namespace fs = std::filesystem;
+    auto no = [&](const std::string& reason) {
+        if (why) *why = reason;
+        return fs::path();
+    };
+    const std::string user = "user://";
+    const bool inUser = asked.rfind(user, 0) == 0;
+    const fs::path rel = fs::path(inUser ? asked.substr(user.size()) : asked);
+    if (rel.empty() || rel.is_absolute() || rel.has_root_name() || rel.has_root_directory())
+        return no("video.record: give a file in the game's folder (\"clips/intro.webm\") or \"user://name.webm\", not a full path");
+    const std::string rootText = inUser ? recordings : project;
+    if (rootText.empty()) return no(inUser ? "video.record: this user's recordings folder could not be made" : "video.record: the game has no folder to record into");
+    if (rel.extension() != ".webm") return no("video.record: the file must end in .webm");
+    std::error_code ec;
+    const fs::path root = fs::weakly_canonical(fs::absolute(fs::path(rootText), ec), ec);
+    const fs::path file = fs::weakly_canonical(root / rel, ec); // (a link inside that leads out is followed, then refused)
+    const fs::path back = file.lexically_relative(root);
+    if (ec || back.empty() || back.is_absolute() || *back.begin() == "..")
+        return no("video.record: '" + asked + "' leads outside " + (inUser ? "the recordings folder" : "the game's folder"));
+    return file;
 }
 
 namespace {
@@ -2647,11 +2671,18 @@ void ScriptModule::bindWindow() {
     ScriptVM& vm = *m_vm;
     // video.record(file [, {fps, quality, speed, seconds}]) -> true, or nil + reason: records what the window shows, with
     // the game's sound, to an AV1 WebM (a trailer, a cutscene; Application::startVideoRecording). A relative file goes in
-    // the game's folder. fps 30, quality 30 (CRF: lower is better and bigger), speed 8 (SVT-AV1 preset: higher is
-    // faster), seconds: stop by itself after that much game time. With KKE_FIXED_DT=<fps> every frame is one picture.
+    // the game's folder, "user://name.webm" in this user's recordings folder; nothing else (a script or a mod may not
+    // write outside those two, as Godot keeps scripts to res:// and user://), and only a .webm. fps 30, quality 30 (CRF:
+    // lower is better and bigger), speed 8 (SVT-AV1 preset: higher is faster), seconds: stop by itself after that much
+    // game time. With KKE_FIXED_DT=<fps> every frame is one picture.
     vm.registerFunction("video", "record", [this](lua_State* L) {
-        std::filesystem::path file = luaL_checkstring(L, 1);
-        if (file.is_relative() && !projectFolder().empty()) file = std::filesystem::path(projectFolder()) / file;
+        std::string why;
+        const std::filesystem::path file = videoRecordPath(luaL_checkstring(L, 1), projectFolder(), userDataFolder("recordings"), &why);
+        if (file.empty()) {
+            lua_pushnil(L);
+            lua_pushstring(L, why.c_str());
+            return 2;
+        }
         int fps = 30, quality = 30, speed = 8;
         double seconds = -1.0;
         if (lua_istable(L, 2)) {
@@ -2660,7 +2691,6 @@ void ScriptModule::bindWindow() {
             speed = int(finiteField(L, 2, "speed", 8.0f));
             seconds = double(finiteField(L, 2, "seconds", -1.0f));
         }
-        std::string why;
         if (!m_app->startVideoRecording(file.string(), fps, quality, speed, &why)) {
             lua_pushnil(L);
             lua_pushstring(L, why.c_str());

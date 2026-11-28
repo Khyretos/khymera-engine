@@ -166,6 +166,7 @@ const std::vector<std::string>& luaApiNames() {
         "tuning.json",
         "ui.load",
         "ui.rml",
+        "video.record",
         "view.mode",
         "voxel.create",
         "wfc.solve",

@@ -58,6 +58,7 @@ add_executable(kke_tests
     test_play_block_files.cpp
     test_rules_script.cpp
     test_tune_script.cpp
+    test_video_record_path.cpp
     test_ai.cpp
     test_ai_wild.cpp
     test_terrain.cpp

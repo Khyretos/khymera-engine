@@ -13905,6 +13905,7 @@ constexpr ApiEntry kEntries[] = {
     { "Video", "kke::assetimport::Kind::Video", "One of kke::assetimport::Kind: What kind of file it is (kindOf): where it goes and what is done with it.", "kke/AssetImport.h" },
     { "videoDetails", "void videoDetails(const std::string& path)", "a video's details, playable or not, and Encode to AV1 (the Inspector)", "kke/modules/EditorModule.h" },
     { "videoRecording", "bool videoRecording(double* seconds = nullptr) const", "True while recording; seconds recorded so far in *seconds when given.", "kke/Application.h" },
+    { "videoRecordPath", "std::filesystem::path videoRecordPath(const std::string& asked, const std::string& project, const std::string& recordings, std::string* why = nullptr)", "Where Lua's video.record(asked) may write (security, 2026-11-28): a relative .webm under `project`, or \"user://<name>.webm\" under `recordings`; any other pat...", "kke/modules/ScriptModule.h" },
     { "videoRecordTick", "void videoRecordTick(float dt)", "Each frame: asks the renderer for a picture when the game clock reaches the next one; stops at the set length.", "kke/Application.h" },
     { "videoWindow", "void videoWindow()", "the video player (mediaWindows draws it)", "kke/modules/EditorModule.h" },
     { "view", "MenuView view() const", "", "kke/KidsMenu.h" },
