@@ -1,5 +1,10 @@
 /* The Khymera manual's look (tools/docs_site/book.py), in the brand kit's colours (docs/BRANDING.md). Layout after the Godot manual (docs.godotengine.org): a dark side
    bar with the parts and chapters, a reading column, "on this page" on the right. Fonts from assets/fonts (OFL). */
+/* The brand's faces (docs/BRANDING.md): Saira for text, Saira Condensed for the big headings; Noto Sans covers the
+   letters Saira lacks. */
+@font-face{font-family:"Saira";src:url(fonts/Saira-Variable.ttf);font-weight:100 900;font-display:swap}
+@font-face{font-family:"Saira Condensed";src:url(fonts/SairaCondensed-Bold.ttf);font-weight:700;font-display:swap}
+@font-face{font-family:"Saira Condensed";src:url(fonts/SairaCondensed-BlackItalic.ttf);font-weight:900;font-style:italic;font-display:swap}
 @font-face{font-family:"KKE Sans";src:url(fonts/NotoSans-Regular.ttf);font-weight:400;font-display:swap}
 @font-face{font-family:"KKE Sans";src:url(fonts/NotoSans-Bold.ttf);font-weight:700;font-display:swap}
 @font-face{font-family:"KKE Sans";src:url(fonts/NotoSans-Italic.ttf);font-style:italic;font-display:swap}
@@ -39,7 +44,7 @@
 
 *{box-sizing:border-box}
 html{scroll-padding-top:72px}
-body{margin:0;background:var(--bg);color:var(--text);font:17px/1.7 "KKE Sans",system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+body{margin:0;background:var(--bg);color:var(--text);font:17px/1.7 "Saira","KKE Sans",system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
 a{color:var(--link);text-decoration:none}
 a:hover{color:var(--link-hover);text-decoration:underline}
 .icon{width:1.15em;height:1.15em;vertical-align:-.2em;flex:none}
@@ -113,8 +118,9 @@ main{flex:1;min-width:0;max-width:var(--read);padding:28px 0 64px}
 
 /* ---- the text */
 .doc h1,.doc h2,.doc h3,.doc h4{font-family:"KKE Head",system-ui,sans-serif;font-weight:600;line-height:1.25;letter-spacing:-.01em;color:var(--text)}
-.doc h1{font-family:"Saira Condensed","KKE Head",system-ui,sans-serif;font-weight:900;font-style:italic;text-transform:uppercase;font-size:2.35rem;margin:.4em 0 .35em;letter-spacing:0}
-.doc h2{font-size:1.6rem;margin:2.1em 0 .6em;padding-bottom:.3em;border-bottom:1px solid var(--line)}
+.doc h1{font-family:"Saira Condensed","KKE Head",system-ui,sans-serif;font-weight:900;font-style:italic;text-transform:uppercase;font-size:2.55rem;margin:.4em 0 .35em;letter-spacing:0}
+.doc h2{font-family:"Saira Condensed","KKE Head",system-ui,sans-serif;font-weight:700;letter-spacing:.01em;font-size:1.75rem;margin:2.1em 0 .6em;padding-bottom:.3em;border-bottom:1px solid var(--line)}
+.doc h3,.doc h4{font-family:"Saira","KKE Head",system-ui,sans-serif}
 .doc h3{font-size:1.25rem;margin:1.8em 0 .5em}
 .doc h4{font-size:1.05rem;margin:1.5em 0 .4em}
 .doc h1 code,.doc h2 code,.doc h3 code{font-size:.85em;background:none;padding:0}
@@ -249,7 +255,7 @@ code.type{background:none;color:var(--t-ty)}
 @media (max-width:700px){.hero{flex-direction:column;align-items:flex-start}.hero-logo{width:150px}}
 .tagline{font-family:"Saira Condensed","KKE Head",system-ui,sans-serif;font-weight:700;font-size:1.35rem!important;letter-spacing:.12em;text-transform:uppercase;margin:0 0 .6em!important;color:var(--text)!important}
 .tagline small{display:block;font:400 .85rem "KKE Sans",system-ui,sans-serif;letter-spacing:0;text-transform:none;color:var(--dim)}
-.hero h1{font-size:2.8rem!important;margin:0 0 .2em!important}
+.hero h1{font-size:3.4rem!important;margin:0 0 .2em!important}
 .hero .lead{max-width:640px}
 .hero-search{position:relative;max-width:620px;margin:16px 0}
 .hero-search .icon{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:var(--dim)}

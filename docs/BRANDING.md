@@ -67,10 +67,23 @@ sources. The website's and manual's favicons are the kit's own files in
 About 60 % black, 25 % white, 10 % orange, 5 % neutrals. Text on orange is
 black; running text is not orange.
 
-Headings: Saira Condensed Black Italic; text: Saira (both SIL OFL). The font
-files are **not in the repository yet**: the website and manual use Saira when
-the reader has it and Inter otherwise (no fonts from other sites), and the
-loading screen's lines use Noto Sans Bold.
+Headings: **Saira Condensed Black Italic**; text: **Saira** (Omnibus-Type,
+[Google Fonts](https://fonts.google.com/specimen/Saira), SIL Open Font License
+1.1, [`Saira-OFL.txt`](../assets/fonts/Saira-OFL.txt), shipped with the
+programs, the manual and the website). The files:
+
+| File | What it is |
+|---|---|
+| `assets/fonts/Saira-Variable.ttf` | Saira as Google Fonts ships it (all weights and widths): the manual's text |
+| `assets/fonts/Saira-Regular.ttf` | The loading screen's small line |
+| `assets/fonts/SairaCondensed-BlackItalic.ttf` | Headings and the motto on the loading screen, in the manual and on the website |
+| `assets/fonts/SairaCondensed-Bold.ttf` | Subheadings |
+| `docs/website/static/fonts/saira*.woff2` | The website's compressed copies |
+
+The condensed styles are cut from Saira's variable fonts at width 75
+(`tools/branding/make_fonts.py`; Google Fonts has no condensed italic file).
+The editor's panels keep their own text face (Inter, or the one picked in
+Settings).
 
 ## Intro and loading screen
 

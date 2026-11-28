@@ -51,12 +51,14 @@ private:
         std::unique_ptr<Texture> texture;
         rhi::BindGroup set{};
         glm::vec2 size{0.0f}; // pixels
+        float capHeight = 0.0f; // a line of text: its capitals' height in those pixels
     };
 
     void makeArt(Art& art, const unsigned char* rgba, int width, int height);
     void loadLogo();
-    // A line of text in capitals, letter spaced, rasterized once with stb_truetype (white; alpha = coverage).
-    void makeLine(Art& art, const char* text, float pixelHeight, float tracking);
+    // A line of text in capitals, letter spaced, rasterized once from a font file with stb_truetype (white; alpha =
+    // coverage).
+    void makeLine(Art& art, const char* fontPath, const char* text, float pixelHeight, float tracking);
     // Draws `art` centred on x 0, its middle at screen height `centre` (0 top .. 1 bottom), `height` screen heights tall.
     void draw(rhi::CommandList& list, const Art& art, float centre, float height, const glm::vec4& tint);
 

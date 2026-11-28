@@ -955,6 +955,10 @@ foreach(shader sky.frag cube.frag model.frag model_toon.frag terrain.frag ocean.
     engine_add_gl_shader(kke_engine ${CMAKE_SOURCE_DIR}/engine/shaders/${shader})
 endforeach()
 engine_copy_runtime_file(kke_engine ${CMAKE_SOURCE_DIR}/assets/fonts/NotoSans-Bold.ttf assets/fonts/NotoSans-Bold.ttf)
+# The brand's faces for the intro and loading screen (docs/BRANDING.md), with their licence.
+foreach(font SairaCondensed-BlackItalic.ttf Saira-Regular.ttf Saira-OFL.txt)
+    engine_copy_runtime_file(kke_engine ${CMAKE_SOURCE_DIR}/assets/fonts/${font} assets/fonts/${font})
+endforeach()
 # The icon as a file, for the desktop entry `kke install-icon` and the installer
 # write (the window's own copy is built in, Window.cpp), and the mark the
 # editor draws at each size (tools/branding/make_icons.py).

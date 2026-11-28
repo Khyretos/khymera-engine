@@ -43,7 +43,7 @@ IOS = (("AppIcon.png", 1024), ("AppIcon60x60@2x.png", 120), ("AppIcon60x60@3x.pn
 def sources():
     return [SOURCE, LOGOS / "isotipo_reducido_negativo.png", LOGOS / "isotipo_reducido_positivo.png",
             LOGOS / "vertical_negativo.png", LOGOS / "vertical_positivo.png", LOGOS / "horizontal_negativo.png",
-            pathlib.Path(__file__).resolve()]
+            ROOT / "assets/fonts/SairaCondensed-BlackItalic.ttf", ROOT / "assets/fonts/Saira-Regular.ttf", pathlib.Path(__file__).resolve()]
 
 
 def stamp_text():
@@ -112,8 +112,8 @@ def banner():
     out.alpha_composite(logo, (90, 80))
     draw = ImageDraw.Draw(out)
     fonts = ROOT / "assets/fonts"
-    tracked(draw, (96, 80 + logo.height + 46), "FUSE YOUR IDEAS", ImageFont.truetype(str(fonts / "Inter-SemiBold.ttf"), 40), (255, 255, 255), 9)
-    draw.text((96, 80 + logo.height + 108), "A product of Kreative Kompas", font=ImageFont.truetype(str(fonts / "Inter-Regular.ttf"), 28),
+    tracked(draw, (96, 80 + logo.height + 30), "FUSE YOUR IDEAS", ImageFont.truetype(str(fonts / "SairaCondensed-BlackItalic.ttf"), 60), (255, 255, 255), 6)
+    draw.text((96, 80 + logo.height + 108), "A product of Kreative Kompas", font=ImageFont.truetype(str(fonts / "Saira-Regular.ttf"), 28),
               fill=(138, 138, 147))
     save(out.convert("RGB"), BRAND / "banner.png")
 
@@ -190,7 +190,7 @@ def make():
     splash.paste((255, 255, 255, 0), mask=clear)
     save(splash, OUT / "splash-logo.png")
     STAMP.write_text(stamp_text(), encoding="utf-8")
-    print(f"make_icons:{sum(1 for p in OUT.rglob('*') if p.is_file())} files in {OUT.relative_to(ROOT)}/")
+    print(f"make_icons: {sum(1 for p in OUT.rglob('*') if p.is_file())} files in {OUT.relative_to(ROOT)}/")
 
 
 def main():

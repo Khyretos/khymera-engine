@@ -15,12 +15,35 @@
   src: url("../fonts/jetbrains-mono-latin-wght.woff2") format("woff2-variations"), url("../fonts/jetbrains-mono-latin-wght.woff2") format("woff2");
 }
 
+/* The brand's faces (SIL OFL 1.1, static/fonts/Saira-OFL.txt), served from
+   this site (tools/branding/make_fonts.py). */
+@font-face {
+  font-family: "Saira";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("../fonts/saira-variable.woff2") format("woff2-variations"), url("../fonts/saira-variable.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Saira Condensed";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("../fonts/sairacondensed-bold.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Saira Condensed";
+  font-style: italic;
+  font-weight: 900;
+  font-display: swap;
+  src: url("../fonts/sairacondensed-blackitalic.woff2") format("woff2");
+}
+
 /* engine.kreative-kompas.com, Khymera Engine. Colours and type from the brand
    kit (khymera-tokens.css, concatenated before this file; docs/BRANDING.md):
    Black Quimera, white, Ignition Orange as the accent. Text on orange is
    black, running text is never orange. Dark by default; html:not(.dark) is
-   the light theme. Saira is used where the visitor has it, Inter otherwise
-   (no fonts from other sites). */
+   the light theme. */
 :root {
   --accent-brand: var(--kh-naranja-ignicion);
   --link: #9a4300;                 /* the orange, darkened to read on Bone */

@@ -54,7 +54,10 @@ constexpr float kLogoWidth = 0.511f;
 constexpr float kLogoCentre = 0.46f;
 constexpr float kArtWidthPx = 1024.0f, kMarginPx = 32.0f;
 constexpr float kClearSpace = 74.0f / 552.0f; // of the logo's width
-constexpr float kTaglineCap = 0.036f, kMakerCap = 0.026f; // line box heights
+constexpr float kTaglineCap = 0.030f, kMakerCap = 0.018f; // capital heights
+// The brand's faces (docs/BRANDING.md), next to every program (engine/CMakeLists.txt).
+constexpr const char* kHeadingFont = "assets/fonts/SairaCondensed-BlackItalic.ttf";
+constexpr const char* kTextFont = "assets/fonts/Saira-Regular.ttf";
 
 } // namespace
 
@@ -81,8 +84,8 @@ LogoIntro::LogoIntro(Application& app) : m_app(app) {
     m_picture = std::make_unique<Pipeline>(app.gpu(), pass, "shaders/splash_art.vert.spv", "shaders/splash_art.frag.spv", picture);
 
     loadLogo();
-    makeLine(m_tagline, branding::kTagline, 96.0f, 0.22f);
-    makeLine(m_maker, branding::kProductLine, 64.0f, 0.14f);
+    makeLine(m_tagline, kHeadingFont, branding::kTagline, 110.0f, 0.08f);
+    makeLine(m_maker, kTextFont, branding::kProductLine, 80.0f, 0.12f);
 }
 
 LogoIntro::~LogoIntro() {
@@ -116,9 +119,8 @@ void LogoIntro::loadLogo() {
     stbi_image_free(pixels);
 }
 
-void LogoIntro::makeLine(Art& art, const char* text, float pixelHeight, float tracking) {
+void LogoIntro::makeLine(Art& art, const char* fontPath, const char* text, float pixelHeight, float tracking) {
     std::vector<unsigned char> font;
-    const char* fontPath = "assets/fonts/NotoSans-Bold.ttf";
     if (!readFile(fontPath, font)) {
         log::get("Intro")->warn("'{}' not found next to the executable; the intro plays without its lines", fontPath);
         return;
@@ -139,7 +141,7 @@ void LogoIntro::makeLine(Art& art, const char* text, float pixelHeight, float tr
         advanceSum += static_cast<float>(advance) * scale + tracking * pixelHeight;
         if (c[1]) advanceSum += static_cast<float>(stbtt_GetCodepointKernAdvance(&info, c[0], c[1])) * scale;
     }
-    const int pad = 8;
+    const int pad = static_cast<int>(pixelHeight * 0.2f); // room for italic letters leaning past their advance
     const int width = static_cast<int>(std::ceil(advanceSum - tracking * pixelHeight)) + 2 * pad;
     const int height = static_cast<int>(std::ceil(pixelHeight)) + 2 * pad;
     std::vector<uint8_t> rgba(static_cast<size_t>(width) * static_cast<size_t>(height) * 4, 0);
@@ -148,7 +150,8 @@ void LogoIntro::makeLine(Art& art, const char* text, float pixelHeight, float tr
     // Capitals only: centre the cap height in the line box.
     int x0 = 0, y0 = 0, x1 = 0, y1 = 0;
     stbtt_GetCodepointBox(&info, 'H', &x0, &y0, &x1, &y1);
-    const float baseline = (static_cast<float>(height) + static_cast<float>(y1) * scale) * 0.5f;
+    art.capHeight = static_cast<float>(y1) * scale;
+    const float baseline = (static_cast<float>(height) + art.capHeight) * 0.5f;
     float x = static_cast<float>(pad);
     for (const char* c = caps.c_str(); *c; ++c) {
         int advance = 0, lsb = 0;
@@ -215,9 +218,11 @@ void LogoIntro::render(rhi::CommandList& list) {
     const float below = kLogoCentre + logoHeight * 0.5f + logoWidth * kClearSpace;
     const float textScale = std::min(1.0f, aspect / 0.9f);
     const float a = easeOutCubic(progress(t, 1.3f, 0.7f));
-    draw(list, m_tagline, below + kTaglineCap * textScale * 0.5f + 0.008f * (1.0f - a), kTaglineCap * textScale, { 1.0f, 1.0f, 1.0f, a });
+    // The whole picture's height that gives the capitals theirs.
+    auto lineHeight = [textScale](const Art& art, float cap) { return art.capHeight > 0.0f ? cap * textScale * art.size.y / art.capHeight : 0.0f; };
+    draw(list, m_tagline, below + kTaglineCap * textScale * 0.5f + 0.008f * (1.0f - a), lineHeight(m_tagline, kTaglineCap), { 1.0f, 1.0f, 1.0f, a });
     // Smoke #8A8A93.
-    draw(list, m_maker, 0.925f, kMakerCap * textScale,
+    draw(list, m_maker, 0.925f, lineHeight(m_maker, kMakerCap),
          { 138.0f / 255.0f, 138.0f / 255.0f, 147.0f / 255.0f, easeOutCubic(progress(t, 1.7f, 0.7f)) });
 
     // The load screen's bar.

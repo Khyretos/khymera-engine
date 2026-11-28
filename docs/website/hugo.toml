@@ -8,7 +8,9 @@ enableRobotsTXT = true
 disableKinds = ["taxonomy", "term"]
 
 [params]
+  # description: search results and link previews. summary: the line under the home page's title.
   description = "Fuse your ideas. Khymera Engine by Kreative Kompas: a modular, open-source Vulkan game engine in C++20 with Lua scripting. Runs on a single core with no GPU, scales up from there."
+  summary = "A modular, open-source Vulkan game engine in C++20 with Lua scripting. Runs on a single core with no GPU, scales up from there."
   tagline = "Fuse your ideas"
   maker = "Kreative Kompas"
   makerSite = "https://kreative-kompas.com/"

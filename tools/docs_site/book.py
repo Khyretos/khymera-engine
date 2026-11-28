@@ -1228,7 +1228,8 @@ MIT licence · <a href="{up}/contents.html">Contents</a> · <a href="{up}/llms.t
             shutil.copy2(src, st / name)
         fonts = st / "fonts"
         fonts.mkdir(exist_ok=True)
-        for f in ("Inter-Regular.ttf", "Inter-SemiBold.ttf", "NotoSans-Regular.ttf", "NotoSans-Bold.ttf", "NotoSans-Italic.ttf", "FiraCode-Regular.ttf"):
+        for f in ("Saira-Variable.ttf", "SairaCondensed-Bold.ttf", "SairaCondensed-BlackItalic.ttf", "Saira-OFL.txt",
+                  "Inter-Regular.ttf", "Inter-SemiBold.ttf", "NotoSans-Regular.ttf", "NotoSans-Bold.ttf", "NotoSans-Italic.ttf", "FiraCode-Regular.ttf"):
             if (ROOT / "assets/fonts" / f).is_file():
                 shutil.copy2(ROOT / "assets/fonts" / f, fonts / f)
         part_icons = {p.icon: ICONS.get(p.icon, "") for p in self.parts}
