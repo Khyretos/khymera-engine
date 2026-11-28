@@ -19,7 +19,7 @@
 // kke::FluidSurfaceRenderer's clear water. See WaterDemoModule.h.
 int main() {
     try {
-        kke::Application app("Kreative Kompas Engine - Water Demo", 1280, 720);
+        kke::Application app("Khymera Engine - Water Demo", 1280, 720);
         // Bright and clear, so the water's colour and what's under it read (assets/moods/clear_day.yaml).
         app.setMood("clear_day");
         app.addModule<kke::InputModule>("water_demo_input.json");

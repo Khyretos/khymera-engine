@@ -39,7 +39,7 @@
 int main(int argc, char** argv) {
     if (argc > 0 && argv[0] && std::strstr(argv[0], "kke_editor")) kke::setEnvironment("KKE_EDITOR", "1", false);
     try {
-        kke::Application app("Kreative Kompas Engine - Showcase", 1280, 720);
+        kke::Application app("Khymera Engine - Showcase", 1280, 720);
         // A bright day with fair-weather clouds over the course (assets/moods/clear_day.yaml).
         app.setMood("clear_day");
         app.camera().farPlane = 1500.0f; // the open world is 1.4 km across
@@ -63,7 +63,7 @@ int main(int argc, char** argv) {
         // RmlUi: documents made by Lua scripts (ui.*), e.g. break-the-targets' HUD.
         app.addModule<kke::UiModule>();
         // The shared menus: title, settings, controls, pause (docs/GAME_SHELL.md).
-        auto& shell = app.addModule<kke::GameShellModule>("KKE Demo", "Everything the engine does, in one place");
+        auto& shell = app.addModule<kke::GameShellModule>("Khymera Demo", "Everything the engine does, in one place");
         // Stress test plays the game, not the title.
         const char* st = std::getenv("KKE_STRESS_TEST");
         if (st && *st && *st != '0') {

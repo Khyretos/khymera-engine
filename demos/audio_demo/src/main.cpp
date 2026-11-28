@@ -21,7 +21,7 @@
 // AudioDemoModule.h and docs/AUDIO.md "Audio demo".
 int main() {
     try {
-        kke::Application app("Kreative Kompas Engine - Audio Demo", 1280, 720);
+        kke::Application app("Khymera Engine - Audio Demo", 1280, 720);
         // A clear day in an open field, so the sounds are the story (assets/moods/clear_day.yaml).
         app.setMood("clear_day");
         app.camera().farPlane = 200.0f;

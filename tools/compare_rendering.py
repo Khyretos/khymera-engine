@@ -50,11 +50,11 @@ MODES = {
                   {"KKE_SHADOW_RAYS": "off", "KKE_REFLECTIONS": "screen", "KKE_GI": "1", "KKE_OPTION_PROBES": "1", "KKE_LIGHT_PROBES": "1",
                    # Relit within their 2 ms a frame as in a game, not the test harness's fixed count a frame.
                    "KKE_PROBES_TIMED": "1"}),
-    "hw_kke": ("Hardware rays, KKE: shadow rays past the shadow map's reach, ray-traced reflections",
+    "hw_kke": ("Hardware rays, Khymera: shadow rays past the shadow map's reach, ray-traced reflections",
                {"KKE_SHADOW_RAYS": "kke", "KKE_REFLECTIONS": "kke"}),
     "hw_classic": ("Hardware rays, classic: a shadow ray for every pixel, ray-traced reflections",
                    {"KKE_SHADOW_RAYS": "classic", "KKE_REFLECTIONS": "classic"}),
-    "sw_kke": ("Software rays (compute BVH), KKE shadows; reflections stay screen-space",
+    "sw_kke": ("Software rays (compute BVH), Khymera shadows; reflections stay screen-space",
                {"KKE_SHADOW_RAYS": "kke_software", "KKE_REFLECTIONS": "screen"}),
     "sw_classic": ("Software rays (compute BVH), classic shadows; reflections stay screen-space",
                    {"KKE_SHADOW_RAYS": "classic_software", "KKE_REFLECTIONS": "screen"}),
@@ -134,11 +134,11 @@ def hyprland_rules(workspace, window):
     and doesn't take the focus (a tiled window takes its tile's size).
     Hyprland configured in Lua (0.57 on) takes hl.window_rule; older ones
     take windowrulev2 keywords. Returns what takes the rules away again
-    (they would otherwise keep shrinking every KKE Biomes window)."""
+    (they would otherwise keep shrinking every Khymera Biomes window)."""
     if not os.environ.get("HYPRLAND_INSTANCE_SIGNATURE"):
         sys.exit("compare_rendering: --workspace is for Hyprland (no HYPRLAND_INSTANCE_SIGNATURE here)")
     w, _, h = window.partition("x")
-    title = "^(KKE Biomes)$"
+    title = "^(Khymera Biomes)$"
 
     def hyprctl(*argv):
         r = subprocess.run(["hyprctl", *argv], capture_output=True, text=True)
@@ -153,7 +153,7 @@ def hyprland_rules(workspace, window):
 
         def forget_keywords():
             # Keyword rules can't be taken back one by one: only a config reload drops them.
-            print("-- the windowrulev2 rules for 'KKE Biomes' stay until Hyprland reloads its config (hyprctl reload)")
+            print("-- the windowrulev2 rules for 'Khymera Biomes' stay until Hyprland reloads its config (hyprctl reload)")
         return forget_keywords
     # Lua config: the rule registers even though hyprctl answers "expected a dispatcher".
     def lua_rule(enabled):

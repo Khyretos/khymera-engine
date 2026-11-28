@@ -251,8 +251,9 @@ std::string htmlToMarkdown(const std::string& html) {
 std::string titleOf(const std::string& html, const fs::path& file) {
     const size_t a = html.find("<title>"), b = html.find("</title>");
     std::string t = a != std::string::npos && b != std::string::npos && b > a ? decodeEntities(html.substr(a + 7, b - a - 7)) : file.stem().string();
-    static const std::string tail = " - KKE manual";
-    if (t.size() > tail.size() && t.compare(t.size() - tail.size(), tail.size(), tail) == 0) t.erase(t.size() - tail.size());
+    // The book's "Page · Khymera manual" (book.py): the page's own name only.
+    for (const std::string_view tail : { std::string_view(" \u00b7 Khymera manual"), std::string_view(" - Khymera manual") })
+        if (t.size() > tail.size() && t.compare(t.size() - tail.size(), tail.size(), tail) == 0) t.erase(t.size() - tail.size());
     return t;
 }
 
@@ -298,7 +299,7 @@ void scan(ManualState& s) {
         if (ia != ib) return ia;
         return a.title < b.title;
     });
-    // The start page: the manual's own front page ("The Kreative Kompas Engine manual", docs/manual/index.md), else
+    // The start page: the manual's own front page ("The Khymera Engine manual", docs/manual/index.md), else
     // the first index.html.
     s.picked = -1;
     for (size_t i = 0; i < s.pages.size() && s.picked < 0; ++i)

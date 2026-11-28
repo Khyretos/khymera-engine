@@ -1,6 +1,6 @@
 {
   "id": "engine.kke.ragdoll_demo",
-  "title": "KKE Ragdoll Demo",
+  "title": "Khymera Ragdoll Demo",
   "description": "One body, five scenes: a fall down stairs, an explosion that throws it into a wall, a run into a wall, a light hit, a heavy hit and a knockdown that gets up, and a slide down a slope. Arms flail and slap the wall without passing through it. Every number is a setting; R plays the scene again, T slows time, F4 flies the camera.",
   "version": "0.1.0",
   "icon": "",

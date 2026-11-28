@@ -1,3 +1,4 @@
+#include "kke/Branding.h"
 #include "Xr.h"
 
 #include "kke/Log.h"
@@ -320,7 +321,7 @@ std::unique_ptr<XrSession> XrSession::start(const std::string& appName, std::str
     if (m.handExtension) enabled.push_back(XR_EXT_HAND_TRACKING_EXTENSION_NAME);
     XrInstanceCreateInfo ci = made<XrInstanceCreateInfo>(XR_TYPE_INSTANCE_CREATE_INFO);
     std::strncpy(ci.applicationInfo.applicationName, appName.empty() ? "kke game" : appName.c_str(), XR_MAX_APPLICATION_NAME_SIZE - 1);
-    std::strncpy(ci.applicationInfo.engineName, "Kreative Kompas Engine", XR_MAX_ENGINE_NAME_SIZE - 1);
+    std::strncpy(ci.applicationInfo.engineName, branding::kEngineName, XR_MAX_ENGINE_NAME_SIZE - 1);
     ci.applicationInfo.applicationVersion = 1;
     ci.applicationInfo.engineVersion = 1;
     ci.applicationInfo.apiVersion = XR_MAKE_VERSION(1, 0, 0); // every 1.x runtime takes it; nothing here needs 1.1

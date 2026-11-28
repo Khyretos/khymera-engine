@@ -59,7 +59,7 @@ std::string BenchmarkReport::toJson() const {
 
 std::string BenchmarkReport::toText() const {
     std::ostringstream out;
-    out << "=== KKE benchmark: " << name << " ===\n\n";
+    out << "=== Khymera benchmark: " << name << " ===\n\n";
     auto section = [&](const char* title, const std::vector<KeyValue>& list) {
         out << title << "\n";
         size_t width = 0;

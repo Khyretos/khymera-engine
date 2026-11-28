@@ -41,7 +41,7 @@ int main(int argc, char** argv) {
             const std::filesystem::path abs = std::filesystem::absolute(argv[1], ec);
             game = ec ? std::string(argv[1]) : abs.lexically_normal().string();
         }
-        kke::Application app("Kreative Kompas Engine - Sandbox", 1280, 720);
+        kke::Application app("Khymera Engine - Sandbox", 1280, 720);
         // A bright day to build in (assets/moods/clear_day.yaml).
         app.setMood("clear_day");
         app.window().setQuitOnEscape(false); // Esc puts the tool down, then opens the pause menu

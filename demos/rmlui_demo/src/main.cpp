@@ -18,7 +18,7 @@
 // screen, over a small lit 3D scene. See ShowcaseModule.h and ui/*.rml.
 int main() {
     try {
-        kke::Application app("Kreative Kompas Engine - UI Showcase", 1280, 720);
+        kke::Application app("Khymera Engine - UI Showcase", 1280, 720);
         // A calm neutral backdrop for a test bench (assets/moods/studio.yaml).
         app.setMood("studio");
         app.window().setQuitOnEscape(false); // Esc = back to the main menu (see ShowcaseModule)

@@ -1,5 +1,5 @@
 # A 3 m pillar, 50 cm square.
-# Kreative Kompas Engine blockout kit (task 79): plain shapes to block out a level, bottom at y = 0, metres.
+# Khymera Engine blockout kit (task 79): plain shapes to block out a level, bottom at y = 0, metres.
 o pillar_3m
 v -0.25 0 -0.25
 v 0.25 0 -0.25

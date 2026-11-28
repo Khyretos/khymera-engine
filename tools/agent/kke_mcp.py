@@ -29,7 +29,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import kke_agent  # noqa: E402
 
 PROTOCOL = "2025-06-18"
-INSTRUCTIONS = """Kreative Kompas Engine (KKE). Read the manual before asking: `docs` searches it, `read` opens a file.
+INSTRUCTIONS = """Khymera Engine (by Kreative Kompas; code names are kke). Read the manual before asking: `docs` searches it, `read` opens a file.
 Start with `projects`, then `project NAME` for one project's files, docs and manifest.
 Change a game: edit its Lua with `read`/`write` (or JSON with `get`/`set`), then `run NAME` (errors, warnings, script prints)
 and `shot NAME` to see it. C++ changes need `build NAME` first. `check` runs the repository checks; `test` the unit tests.

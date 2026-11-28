@@ -24,7 +24,7 @@
 
 int main() {
     try {
-        kke::Application app("Kreative Kompas Engine - Ragdoll Demo", 1280, 720);
+        kke::Application app("Khymera Engine - Ragdoll Demo", 1280, 720);
         app.setMood("clear_day"); // plain daylight: nothing hides how the body lies
 
         app.addModule<kke::SettingsModule>("settings.json");

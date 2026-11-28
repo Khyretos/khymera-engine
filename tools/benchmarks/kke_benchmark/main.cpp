@@ -510,7 +510,7 @@ std::string textSummary(const json& all) {
     std::ostringstream t;
     const json& sys = all["system"];
     auto s = [&sys](const char* k) { return sys.contains(k) ? sys[k].get<std::string>() : std::string("unknown"); };
-    t << "Kreative Kompas Engine benchmark, " << all["started"].get<std::string>() << "\n";
+    t << "Khymera Engine benchmark, " << all["started"].get<std::string>() << "\n";
     t << "Engine " << s("engine_version") << " (" << s("engine_commit") << "), " << s("build_type") << " build\n\n";
     t << "Machine\n";
     t << "  OS       " << s("os_version") << "\n";
@@ -716,7 +716,7 @@ int run(int argc, char** argv) {
 
     double total = 0.0;
     for (const Demo& d : demos) total += d.warmup + d.seconds + 5.0;
-    std::printf("Kreative Kompas Engine benchmark\n\n");
+    std::printf("Khymera Engine benchmark\n\n");
     if (!collecting) std::printf("%zu demos, about %d minutes. Each opens its own window and plays by itself:\n", demos.size(), static_cast<int>(total / 60.0 + 0.99));
     if (!collecting) std::printf("please don't touch the mouse or keyboard, and keep other programs closed.\n");
     std::printf("Results go to %s\n\n", utf8(outDir).c_str());

@@ -63,7 +63,7 @@ const std::vector<KnownPack> kPacks = {
       "the full mannequin library (CC0); the games already ship its Standard set (the duel adds its kick, dodges and body hits)" },
     { "ANIMATION_Base_Locomotion", "Animations", "assets/synty", { "A_BodyLook_Additive_Neut.fbx" }, {}, "Synty's walk, run and jump clips" },
     { "POLYGON_Particle_FX", "Effects", "assets/synty", { "FX_CrystalShard_01.fbx" }, {}, "Synty's particle meshes and textures" },
-    { "SIDEKICK_Starter", "Characters", "assets/synty", { "StarterPack.uproject" }, {}, "an Unreal project: KKE can't read .uasset files" },
+    { "SIDEKICK_Starter", "Characters", "assets/synty", { "StarterPack.uproject" }, {}, "an Unreal project: Khymera can't read .uasset files" },
     { "Fish Pack Animated by Quaternius", "Characters", "assets/synty", { "Manta ray.fbx" }, {}, "fish, sharks and a dolphin (CC0)" },
     { "Easy Animated Enemy Pack", "Characters", "assets/synty", { "Snake_angry.fbx" }, {}, "small animated enemies" },
     { "Xelu_Free_Controller&Key_Prompts", "Sprites", "assets/sprites", { "XboxSeriesX_A.png" }, {},

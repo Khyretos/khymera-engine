@@ -1,6 +1,7 @@
 // Recording AV1 WebM (kke/Video.h Recorder): RGBA pictures made into YUV 4:2:0 (BT.709, limited range), encoded by
 // SVT-AV1 on a thread of its own, the sound by Opus, and both written by libwebm's mkvmuxer when the recording ends.
 
+#include "kke/Branding.h"
 #include "kke/Video.h"
 
 #include <algorithm>
@@ -180,7 +181,7 @@ public:
         if (!seg.Init(&m_writer)) return fail(error, "can't write " + m_file.string());
         seg.set_mode(mkvmuxer::Segment::kFile);
         seg.OutputCues(true);
-        seg.GetSegmentInfo()->set_writing_app("Kreative Kompas Engine");
+        seg.GetSegmentInfo()->set_writing_app(branding::kEngineName);
         const uint64_t vt = seg.AddVideoTrack(m_width, m_height, 0);
         auto* video = static_cast<mkvmuxer::VideoTrack*>(seg.GetTrackByNumber(vt));
         if (!video) return fail(error, "can't write " + m_file.string());

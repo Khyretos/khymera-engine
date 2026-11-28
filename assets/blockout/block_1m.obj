@@ -1,5 +1,5 @@
 # A 1 m block.
-# Kreative Kompas Engine blockout kit (task 79): plain shapes to block out a level, bottom at y = 0, metres.
+# Khymera Engine blockout kit (task 79): plain shapes to block out a level, bottom at y = 0, metres.
 o block_1m
 v -0.5 0 -0.5
 v 0.5 0 -0.5

@@ -1,6 +1,6 @@
 {
   "id": "engine.kke.showcase",
-  "title": "KKE Showcase",
+  "title": "Khymera Showcase",
   "description": "Walk around a small level with an animated character and try every engine system: Jolt collision and rigid bodies, the camera rig, animation blending, FEMFX breakables, lighting.",
   "version": "0.2.0",
   "icon": "",

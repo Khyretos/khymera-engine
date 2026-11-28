@@ -625,7 +625,7 @@ bool copyTemplate(const std::filesystem::path& repo, const std::filesystem::path
     j["tags"] = nlohmann::ordered_json::array();
     j["host"] = "starter_game";
     std::ofstream(to / "game.json") << j.dump(2) << "\n";
-    std::ofstream(to / "README.md") << "# " << title << "\n\nMade with Kreative Kompas from the starter template. Its level, rules and controls are the\n"
+    std::ofstream(to / "README.md") << "# " << title << "\n\nMade with Khymera Engine from the starter template. Its level, rules and controls are the\n"
                                        "Lua files in scripts/; they reload while the game runs.\n";
     return true;
 }
@@ -890,7 +890,7 @@ bool makeIn(const std::filesystem::path& repo, const std::filesystem::path& fold
     j["version"] = "0.1.0";
     j["host"] = "starter_game";
     std::ofstream(dir / "game.json") << j.dump(2) << "\n";
-    std::ofstream(dir / "README.md") << "# " << shown << "\n\nMade with Kreative Kompas. Its level, rules and controls are the Lua files in\n"
+    std::ofstream(dir / "README.md") << "# " << shown << "\n\nMade with Khymera Engine. Its level, rules and controls are the Lua files in\n"
                                         "scripts/; they reload while the game runs. Its pictures, models and sounds go in assets/.\n";
     if (!applyKit(repo, kit.empty() ? "blank" : kit, dir, error)) return false;
     // Its .kke/ registry from the start (the project's id, kke/ProjectRegistry.h), not only from its first save: tools and

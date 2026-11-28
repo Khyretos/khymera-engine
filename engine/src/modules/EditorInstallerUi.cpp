@@ -4,6 +4,7 @@
 // "Open the editor". The layout idea, one clear page that says where things go and what is happening, is the
 // Longshot launcher's (longshot.magicbean.dev, GPL-3.0-or-later; ideas only, no code or art). The copying itself is
 // kke::installer (engine/src/Installer.cpp), on its own thread.
+#include "kke/Branding.h"
 #include "kke/modules/EditorModule.h"
 
 #include "../Installer.h"
@@ -105,7 +106,7 @@ bool EditorModule::installerScreen() {
         ++s.frames;
         gui::setNextWindowFocus();
     }
-    gui::begin("Install Kreative Kompas###Installer", nullptr,
+    gui::begin("Install Khymera Engine###Installer", nullptr,
                gui::WindowFlags::NoDecoration | gui::WindowFlags::NoMove | gui::WindowFlags::NoSavedSettings | gui::WindowFlags::NoDocking);
     gui::popStyleColor();
     // One centred column, as wide as reads well.
@@ -115,13 +116,14 @@ bool EditorModule::installerScreen() {
     gui::beginChild("##column", glm::vec2(width, vp->size.y - 4.0f * fs));
 
     // The logo and the name.
-    editor::kompasLogo(5.0f * fs, 1);
+    editor::engineLogo(5.0f * fs);
     gui::sameLine(0.0f, 1.2f * fs);
     gui::beginGroup();
     gui::dummy(glm::vec2(0.0f, 0.9f * fs));
     ui::pushFont(ui::Font::Big);
-    gui::textUnformatted("Kreative Kompas");
+    gui::textUnformatted(branding::kEngineName);
     gui::popFont();
+    gui::textDisabled("%s. %s.", branding::kTagline, branding::kProductLine);
     gui::textDisabled("The engine and its editor: make games, with your own AI if you like.");
     gui::endGroup();
     gui::dummy(glm::vec2(0.0f, 1.2f * fs));
@@ -132,7 +134,7 @@ bool EditorModule::installerScreen() {
         ui::heading(tb::Folder, "Where it goes");
         gui::setNextItemWidth(-(gui::calcTextSize("Browse").x + gui::calcTextSize("Default").x + 9.0f * fs));
         gui::inputText("##folder", s.folder);
-        ui::itemTip("The folder Kreative Kompas is installed in. Your games go in its games/ folder.");
+        ui::itemTip("The folder Khymera Engine is installed in. Your games go in its games/ folder.");
         gui::sameLine();
         if (ui::button(tb::FolderOpen, "Browse", "Pick the folder with your system's folder dialog.") && m_app)
             m_app->window().openFolderDialog(fs::path(s.folder).parent_path().string(), [&s](const std::string& f) {
@@ -143,7 +145,7 @@ bool EditorModule::installerScreen() {
         gui::sameLine();
         if (ui::button(tb::ArrowBackUp, "Default", "Back to the usual place for programs of your own.")) s.folder = installer::defaultFolder().string();
         if (installer::isInstalled(s.folder))
-            ui::message(ui::Colour::Info, "Kreative Kompas is in this folder already: it is updated. Your games, skills and AI settings stay as they are.");
+            ui::message(ui::Colour::Info, "Khymera Engine is in this folder already: it is updated. Your games, skills and AI settings stay as they are.");
         gui::dummy(glm::vec2(0.0f, 0.6f * fs));
 
         // The choices.
@@ -156,9 +158,9 @@ bool EditorModule::installerScreen() {
         gui::sameLine();
         ui::toggle(tb::Pinned, "Add to the menu", &s.options.shortcut,
 #ifdef _WIN32
-                   "A Kreative Kompas entry in the Start menu.",
+                   "A Khymera Engine entry in the Start menu.",
 #else
-                   "A Kreative Kompas entry with its logo in your desktop's menu.",
+                   "A Khymera Engine entry with its logo in your desktop's menu.",
 #endif
                    "You can always start it with kke editor in the folder too.");
         gui::dummy(glm::vec2(0.0f, 0.6f * fs));
@@ -203,7 +205,7 @@ bool EditorModule::installerScreen() {
                 ui::message(ui::Colour::Bad, why.c_str());
                 if (ui::button(tb::ArrowLeft, "Back", "Change the folder or the choices and try again.")) s.run.reset();
             } else {
-                const std::string where = "Kreative Kompas is in " + run->options().to.string() + ".";
+                const std::string where = "Khymera Engine is in " + run->options().to.string() + ".";
                 ui::message(ui::Colour::Good, where.c_str());
                 ui::pushIconTint(ui::colour(ui::Colour::Orange));
                 const bool open = ui::button(tb::PlayerPlay, "Open the editor", "Start the installed editor on your projects, and close this window.");

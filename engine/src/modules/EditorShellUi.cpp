@@ -36,12 +36,18 @@
 #include "kke/ProjectHealth.h"
 #include "kke/ProjectRegistry.h"
 #include "kke/ProjectHistory.h"
-#include "kke/LogoMesh.h"
 #include "kke/Window.h"
 #include "kke/modules/ModelModule.h"
 #include "kke/modules/ScriptModule.h"
 
 #include "kke/Gui.h"
+
+#ifndef KKE_VERSION_NAME // engine/CMakeLists.txt sets both
+#define KKE_VERSION_NAME "dev"
+#endif
+#ifndef KKE_GIT_COMMIT
+#define KKE_GIT_COMMIT "unknown"
+#endif
 
 #include <algorithm>
 #include <chrono>
@@ -323,7 +329,7 @@ std::string gameName(Application& app) {
     if (const char* project = std::getenv("KKE_PROJECT_DIR"); project && *project)
         if (const GameManifest m = currentProjectManifest(project); !m.title.empty()) return m.title;
     // A project opened from the launcher in the same program: its game.json's title (R9: a Blank project's root read
-    // "Kreative Kompas Engine", the launcher's window title).
+    // "Khymera Engine", the launcher's window title).
     if (auto* scripts = app.getModule<ScriptModule>(); scripts && !scripts->projectFolder().empty()) {
         // Read once per folder (this runs every frame), again when game.json changes (a rename in Project settings).
         static std::string folder, title;
@@ -338,11 +344,11 @@ std::string gameName(Application& app) {
         }
         if (!title.empty()) return title;
     }
-    if (const std::string& t = app.window().title(); !t.empty() && t != "Kreative Kompas Engine") {
-        // "Kreative Kompas Engine - Crowds": the game's part only.
+    if (const std::string& t = app.window().title(); !t.empty() && t != branding::kEngineName) {
+        // "Khymera Engine - Crowds": the game's part only.
         std::string title = t;
-        static constexpr std::string_view kEngine = "Kreative Kompas Engine - ";
-        if (title.size() > kEngine.size() && title.compare(0, kEngine.size(), kEngine) == 0) title.erase(0, kEngine.size());
+        const std::string engine = std::string(branding::kEngineName) + " - ";
+        if (title.size() > engine.size() && title.compare(0, engine.size(), engine) == 0) title.erase(0, engine.size());
         return title;
     }
     if (auto* scripts = app.getModule<ScriptModule>()) {
@@ -808,6 +814,8 @@ void EditorModule::registerCommands() {
     add("view.zoomOut", "View", "Zoom Out", "Ctrl+-", tb::ZoomOut, "Smaller text, buttons and gaps everywhere (down to 80%).", [zoomBy] { zoomBy(-0.1f); });
     add("view.zoomReset", "View", "Reset Zoom", "Ctrl+0", tb::Minimize, "Text and spacing back to 100%.", [zoomBy] { zoomBy(0.0f); });
     add("view.manualTab", "Help", "Manual in the Editor", "", tb::Book, "The manual as a tab in the editor: every page, with a search.", tab(Tab::Manual));
+    add("help.about", "Help", "About Khymera Engine", "", tb::InfoCircle, "The engine's logo, name and version: Khymera Engine, a product of Kreative Kompas.",
+        [this] { m_aboutAsked = true; });
     add("view.welcome", "Help", "Welcome", "", tb::Home, "The welcome page: the layout explained, shortcuts and what comes next.", tab(Tab::Welcome));
     add("view.settings", "Preferences", "Editor Settings", "Ctrl+,", tb::Settings, "The editor's own settings: font, strict mode, pause on error, frame budget.",
         tab(Tab::Settings));
@@ -1810,71 +1818,60 @@ void EditorModule::chrome() {
     if (!m_open || !m_app || installerActive() || startScreenActive() || assistantAlone()) return;
     menuBar();
     scenePopups();
+    aboutPopup();
     statusBar();
     activityBar();
 }
 
 namespace editor {
 
-// The Kreative Kompas logo, flat, from its own outlines (assets/branding/kreative-kompas-logo.svg through
-// kke/LogoMesh.h): in the text colour with the Monochrome icon theme, in the brand's orange and purple with Colourful.
-void kompasLogo(float size, int colours) {
-    // Each outline cut into triangles once (logo::triangulate: ear clipping, in the logo's own +Y-up units).
-    struct Shape {
-        std::vector<glm::vec2> points;
-        std::vector<uint32_t> triangles;
-        glm::vec3 colour;
-    };
-    static const std::vector<Shape> shapes = [] {
-        std::vector<Shape> out;
-        for (const logo::Piece& p : logo::buildPieces())
-            for (const logo::Outline& o : p.outlines) out.push_back({ o.points, logo::triangulate(o.points), p.color });
-        return out;
-    }();
+// A picture in runtime/assets/branding/ for the theme in use: <name>-dark[-<suffix>].png on dark themes (light art),
+// <name>-light[-<suffix>].png on light ones.
+static std::string brandImage(const char* name, const std::string& suffix) {
+    const uint32_t night = ui::themeHex(ui::theme(), ui::Colour::Night);
+    const bool lightTheme = 299u * ((night >> 16) & 0xffu) + 587u * ((night >> 8) & 0xffu) + 114u * (night & 0xffu) > 128000u;
+    const char* base = runtimeBasePath();
+    return std::string(base ? base : "") + "assets/branding/" + name + (lightTheme ? "-light" : "-dark") + (suffix.empty() ? "" : "-" + suffix) + ".png";
+}
+
+// The engine's mark: Khymera's reduced isotipo (no particles, for small sizes), in a `size` square at the cursor, the
+// light art on dark themes and the dark art on light ones. assets/branding/mark-<theme>-<px>.png, each made from the
+// logo with a proper filter (tools/branding/make_icons.py). The size made just below this one is drawn pixel for pixel,
+// centred, when it is close (sharp); else the next size up is shrunk a little. Never recoloured or stretched
+// (docs/BRANDING.md).
+void engineLogo(float size) {
     const glm::vec2 at = gui::cursorScreenPos();
     gui::dummy(glm::vec2(size, size));
-    // The app icon as a picture at every size (Kees, 2026-11-24: the shapes drawn as triangles came out distorted, and
-    // at menu size their lines ran together). assets/branding/logo-<px>.png are each shrunk from logo-1024.png with a
-    // proper filter (colours kept exactly, edges not darkened). The size made just below this one is drawn pixel for
-    // pixel, centred, when it is close (sharp); else the next size up is shrunk a little.
-    {
-        static const int made[] = { 16, 20, 24, 28, 32, 40, 48, 56, 64, 72, 80, 96, 128, 160, 192, 256, 512, 1024 };
-        int pick = 1024;
-        float drawn = size;
-        for (int px : made)
-            if (float(px) >= size) {
-                pick = px;
-                break;
-            }
-        for (int i = int(std::size(made)) - 1; i >= 0; --i)
-            if (float(made[i]) <= size) {
-                if (float(made[i]) >= size * 0.85f) {
-                    pick = made[i];
-                    drawn = float(made[i]);
-                }
-                break;
-            }
-        const char* base = runtimeBasePath();
-        const bool inColour = colours > 0 || (colours < 0 && ui::iconTheme() == ui::IconTheme::Colourful);
-        if (const gui::TextureId id = gui::imageFile(std::string(base ? base : "") + (inColour ? "assets/branding/logo-" : "assets/branding/logo-mono-") + std::to_string(pick) + ".png")) {
-            const glm::vec2 corner = glm::floor(at + glm::vec2((size - drawn) * 0.5f));
-            gui::windowDrawList().addImage(id, corner, corner + glm::vec2(drawn), glm::vec2(0.0f), glm::vec2(1.0f), inColour ? 0xFFFFFFFFu : gui::colorU32(gui::StyleColor::Text));
-            return;
+    static const int made[] = { 16, 20, 24, 28, 32, 40, 48, 56, 64, 72, 80, 96, 128, 160, 192, 256, 512 };
+    int pick = made[std::size(made) - 1];
+    float drawn = size;
+    for (int px : made)
+        if (float(px) >= size) {
+            pick = px;
+            break;
         }
+    for (int i = int(std::size(made)) - 1; i >= 0; --i)
+        if (float(made[i]) <= size) {
+            if (float(made[i]) >= size * 0.85f) {
+                pick = made[i];
+                drawn = float(made[i]);
+            }
+            break;
+        }
+    if (const gui::TextureId id = gui::imageFile(brandImage("mark", std::to_string(pick)))) {
+        const glm::vec2 corner = glm::floor(at + glm::vec2((size - drawn) * 0.5f));
+        gui::windowDrawList().addImage(id, corner, corner + glm::vec2(drawn));
     }
-    // No pictures (a renderer that can't show them in panels): the logo's shapes.
-    // The logo spans x -1..1, y -1..1.49 (+Y up): fit its height, centre it.
-    const float scale = size / 2.55f;
-    const glm::vec2 centre = at + glm::vec2(size * 0.5f, size * 1.52f / 2.55f);
-    const bool colour = colours > 0 || (colours < 0 && ui::iconTheme() == ui::IconTheme::Colourful);
-    const uint32_t mono = gui::colorU32(gui::StyleColor::Text);
-    const gui::DrawList draw = gui::windowDrawList();
-    auto screen = [&](const glm::vec2& q) { return centre + glm::vec2(q.x, -q.y) * scale; };
-    for (const Shape& s : shapes) {
-        const uint32_t c = colour ? gui::toU32(glm::vec4(s.colour, 1.0f)) : mono;
-        for (size_t i = 0; i + 2 < s.triangles.size(); i += 3)
-            draw.addTriangleFilled(screen(s.points[s.triangles[i]]), screen(s.points[s.triangles[i + 1]]), screen(s.points[s.triangles[i + 2]]), c);
-    }
+}
+
+// The whole logo (mark, KHYMERA, GAME ENGINE), `width` wide and at least 120 (the brand manual's smallest size), at the
+// cursor, for the current theme.
+void engineLogoFull(float width) {
+    width = std::max(width, 120.0f);
+    const float height = std::round(width * 1002.0f / 1024.0f); // the art's own shape (vertical_negativo.png)
+    const glm::vec2 at = gui::cursorScreenPos();
+    gui::dummy(glm::vec2(width, height));
+    if (const gui::TextureId id = gui::imageFile(brandImage("logo", ""))) gui::windowDrawList().addImage(id, at, at + glm::vec2(width, height));
 }
 
 } // namespace editor
@@ -1892,12 +1889,13 @@ void EditorModule::menuBar() {
     }
     // The menus keep the bar's padding (their words sit in its middle); the logo and the buttons get the normal size,
     // moved down to the middle.
-    const float barTop = gui::cursorPosY(), logo = std::round(gui::windowHeight() * 0.72f);
+    // At least 24 wide: the brand manual's smallest size for the mark.
+    const float barTop = gui::cursorPosY(), logo = std::max(24.0f, std::round(gui::windowHeight() * 0.72f));
     gui::beginGroup(); // the group starts at the bar's top, so the menus after it stay level
     gui::setCursorPosY(barTop + std::round((gui::windowHeight() - logo) * 0.5f));
-    editor::kompasLogo(logo, 0); // monochrome; whole pixels: a size made for it is drawn 1:1
+    editor::engineLogo(logo); // whole pixels: a size made for it is drawn 1:1
     gui::endGroup();
-    ui::explain("Kreative Kompas editor", "The editor runs on top of the game: F2 shows and hides it, and the game keeps running underneath.");
+    ui::explain(branding::kEngineName, "The editor runs on top of the game: F2 shows and hides it, and the game keeps running underneath.");
     auto item = [this](const char* id) {
         const editor::Command* c = m_commands.find(id);
         if (!c) return;
@@ -2100,13 +2098,15 @@ void EditorModule::menuBar() {
             runCommand("problems.pauseOnError");
         gui::endMenu();
     }
-    if (ui::beginMenu({}, "Help", "Open the manual (Shift+F1), the list of every command, or the welcome page. Your game is not changed.")) {
+    if (ui::beginMenu({}, "Help", "Open the manual (Shift+F1), the list of every command, the welcome page, or About. Your game is not changed.")) {
         item("help.manual");
         item("docs.help");
         item("view.docs");
         gui::separator();
         item("view.welcome");
         item("palette.open");
+        gui::separator();
+        item("help.about");
         gui::endMenu();
     }
     // Undo, redo and save, then the command centre in the middle: a search
@@ -3807,11 +3807,52 @@ void EditorModule::centre() {
     gui::popStyleVar(2);
 }
 
+// Help > About (and the launcher's logo): the logo, the engine's name and motto, who makes it and which version this is.
+void EditorModule::aboutPopup() {
+    const std::string title = std::string("About ") + branding::kEngineName + "###About";
+    if (m_aboutAsked) {
+        m_aboutAsked = false;
+        gui::openPopup(title.c_str());
+    }
+    const float fs = gui::fontSize();
+    const gui::Viewport* vp = gui::mainViewport();
+    gui::setNextWindowPos(vp->pos + vp->size * 0.5f, gui::Cond::Appearing, glm::vec2(0.5f));
+    // As wide as fits the compact launcher too (854 x 480): the whole window stays on screen.
+    const float width = std::min(fs * 24.0f, vp->size.x - 2.0f * fs);
+    gui::setNextWindowSize(glm::vec2(width, 0.0f), gui::Cond::Always);
+    if (!gui::beginPopupModal(title.c_str(), nullptr, gui::WindowFlags::AlwaysAutoResize | gui::WindowFlags::NoSavedSettings)) return;
+    const float inner = gui::contentRegionAvail().x;
+    auto centre = [inner](float w) { gui::setCursorPosX(gui::cursorPosX() + std::max(0.0f, std::round((inner - w) * 0.5f))); };
+    auto line = [&](const char* text, bool muted) {
+        centre(gui::calcTextSize(text).x);
+        if (muted) gui::textDisabled("%s", text);
+        else gui::textUnformatted(text);
+    };
+    const float logo = std::clamp(std::min(fs * 12.0f, vp->size.y * 0.4f), 120.0f, inner);
+    centre(logo);
+    editor::engineLogoFull(logo);
+    ui::gap();
+    ui::pushFont(ui::Font::Heading);
+    line(branding::kEngineName, false);
+    gui::popFont();
+    line(branding::kTagline, false);
+    line(branding::kProductLine, true);
+    gui::separator();
+    const std::string version = std::string("Version ") + KKE_VERSION_NAME + "  ·  build " + KKE_GIT_COMMIT;
+    line(version.c_str(), false);
+    line("Open source, MIT licence.", true);
+    ui::gap();
+    centre(ui::buttonWidth(tb::X, "Close"));
+    if (ui::button(tb::X, "Close", "Closes this window (Esc).") || gui::isKeyPressed(gui::Key::Escape)) gui::closeCurrentPopup();
+    gui::endPopup();
+}
+
 void EditorModule::welcomePage() {
     const float fs = gui::fontSize();
     ui::pushFont(ui::font(ui::Font::Heading));
     gui::textUnformatted(branding::kEngineName);
     gui::popFont();
+    gui::textUnformatted(branding::kTagline);
     ui::hintf("Opening a project is playing it; the editor sits around the running game.");
     ui::gap();
     // Two halves, each on its own panel colour with a line between them, and each part under a title band

@@ -29,7 +29,7 @@
 
 int main() {
     try {
-        kke::Application app("Kreative Kompas Engine - Walking Tour", 1280, 720);
+        kke::Application app("Khymera Engine - Walking Tour", 1280, 720);
         // Late afternoon until the script's clock takes over (walk.lua).
         app.setMood("golden_hour");
 

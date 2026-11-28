@@ -576,7 +576,7 @@ std::string Profiler::buildJson(const std::vector<Event>& events, double endUs) 
     });
 
     std::string out = "{\"traceEvents\":[\n";
-    out += "{\"ph\":\"M\",\"name\":\"process_name\",\"pid\":1,\"args\":{\"name\":\"kk-engine\"}}";
+    out += "{\"ph\":\"M\",\"name\":\"process_name\",\"pid\":1,\"args\":{\"name\":\"Khymera Engine\"}}";
     {
         std::lock_guard buffers(m_buffersMutex);
         for (const auto& b : m_buffers) {

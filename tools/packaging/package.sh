@@ -191,11 +191,11 @@ fi
 if [ "$platform" = macos ]; then
 	app_version="$(echo "$version" | sed -E 's/^v//; s/[^0-9.].*$//')"
 	[ -n "$app_version" ] || app_version="0.0.0"
-	"$repo/tools/packaging/macos_app.sh" --bin "$bin" --game kke_demo --out "$stage" --name "KK Engine Demo" \
+	"$repo/tools/packaging/macos_app.sh" --bin "$bin" --game kke_demo --out "$stage" --name "Khymera Engine Demo" \
 		--id com.kreativekompas.kke-demo --version "$app_version" ${moltenvk:+--moltenvk "$moltenvk"}
 	# The programs in games/, demos/ ... take it from lib/ (engine/src/VulkanLibrary.cpp).
 	mkdir -p "$stage/lib"
-	cp "$stage/KK Engine Demo.app/Contents/Frameworks/libMoltenVK.dylib" "$stage/lib/libMoltenVK.dylib"
+	cp "$stage/Khymera Engine Demo.app/Contents/Frameworks/libMoltenVK.dylib" "$stage/lib/libMoltenVK.dylib"
 fi
 
 # --- Every demo must be there and executable. ---------------------------
@@ -272,8 +272,8 @@ python3 "$repo/tools/packaging/install_layout.py" --payload ${editor_only:+--edi
 if [ "$platform" = windows ]; then
 	# Double-click to install (the editor opens on its installer screen). A setup .exe that
 	# does the same is windows_setup.nsi, made below when NSIS is installed.
-	printf '@echo off\r\nrem Installs Kreative Kompas (docs/INSTALL.md): the editor opens on its installer screen.\r\nset "KKE_INSTALLER=1"\r\nstart "" "%%~dp0editor\\kke_editor.exe"\r\n' \
-		>"$stage/Install Kreative Kompas.cmd"
+	printf '@echo off\r\nrem Installs Khymera Engine (docs/INSTALL.md): the editor opens on its installer screen.\r\nset "KKE_INSTALLER=1"\r\nstart "" "%%~dp0editor\\kke_editor.exe"\r\n' \
+		>"$stage/Install Khymera Engine.cmd"
 fi
 
 # Paid or third-party art must not be in the package (checked last, on everything
@@ -294,7 +294,8 @@ fi
 
 # --- README. -------------------------------------------------------------
 {
-	echo "Kreative Kompas Engine $version ($platform, $arch)"
+	echo "Khymera Engine $version ($platform, $arch): fuse your ideas"
+	echo "A product of Kreative Kompas."
 	echo "https://github.com/Khyretos/kk-engine"
 	echo
 	echo "In this folder:"
@@ -322,7 +323,7 @@ fi
 			echo "warn that it is unrecognised (not code-signed yet): 'More info', then 'Run anyway'."
 		else
 			echo "Start the editor: ./kke editor, or double-click editor/kke_editor."
-			echo "./kke install-icon puts the Kreative Kompas icon on the taskbar and in the menu."
+			echo "./kke install-icon puts the Khymera icon on the taskbar and in the menu."
 			echo "Built on Ubuntu 24.04: needs glibc 2.39 or newer (Ubuntu 24.04+, Debian 13+,"
 			echo "Fedora 40+) and FreeType, X11 or Wayland."
 		fi
@@ -332,7 +333,7 @@ fi
 		echo "not code-signed yet. Choose 'More info' then 'Run anyway'."
 	elif [ "$platform" = macos ]; then
 		if [ "$arch" = arm64 ]; then echo "Built for Apple Silicon Macs (M1 or newer), macOS 11 or newer."; else echo "Built for Intel Macs (x86_64), macOS 11 or newer."; fi
-		echo "Double-click 'KK Engine Demo' to start the main demo, or run any demo"
+		echo "Double-click 'Khymera Engine Demo' to start the main demo, or run any demo"
 		echo "from Terminal in this folder (./kke editor, ./kke game kke_demo, ./kke list)."
 		echo "Vulkan comes with it (MoltenVK, lib/libMoltenVK.dylib): nothing else to"
 		echo "install. The demos are not signed by a"
@@ -341,7 +342,7 @@ fi
 	else
 		echo "Run a program from a terminal in this folder (./kke editor,"
 		echo "./kke game kke_demo, ./kke demo cloth, ./kke list) or double-click it in"
-		echo "your file manager. ./kke install-icon puts the Kreative Kompas icon on the"
+		echo "your file manager. ./kke install-icon puts the Khymera icon on the"
 		echo "taskbar and in the menu. Built on Ubuntu 24.04: needs glibc 2.39 or newer"
 		echo "(Ubuntu 24.04+, Debian 13+, Fedora 40+) and FreeType, X11 or Wayland."
 	fi
@@ -400,7 +401,7 @@ if [ "$platform" = windows ]; then
 		makensis -V2 -DREPO="$repo" -DSTAGE="$stage" -DOUT="$out/kreative-kompas-$version-setup.exe" -DVERSION="$version" \
 			"$repo/tools/packaging/windows_setup.nsi" || die "makensis failed"
 	else
-		echo "package.sh: NSIS (makensis) is not installed: no setup .exe, the zip's 'Install Kreative Kompas.cmd' installs" >&2
+		echo "package.sh: NSIS (makensis) is not installed: no setup .exe, the zip's 'Install Khymera Engine.cmd' installs" >&2
 	fi
 else
 	archive="$name.tar.gz"

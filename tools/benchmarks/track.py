@@ -149,7 +149,7 @@ def write_readme(directory, history):
     latest = history[-1]
     metrics = sorted({m for h in history for m in h["numbers"]})
     lines = [
-        "# KKE benchmark history",
+        "# Khymera Engine benchmark history",
         "",
         "Written by `tools/benchmarks/track.py` from the Benchmarks workflow on every push to `main`; "
         "don't edit by hand. What the numbers mean: "

@@ -1741,7 +1741,7 @@ bool Application::startGpu() {
         const std::string text = "The editor needs a graphics driver with Vulkan 1.3. This PC started with OpenGL, which plays games but "
                                  "can't show the editor. Update the graphics driver, or use a PC with a newer graphics card.";
         logger->error("{}", text);
-        if (!dev::env("KKE_QUIT_AT_FRAME")) m_window.showError("Kreative Kompas editor", text); // a test run has no one to click it
+        if (!dev::env("KKE_QUIT_AT_FRAME")) m_window.showError("Khymera Engine editor", text); // a test run has no one to click it
     }
     logger->info("Renderer: {} ({})", gpuBackendName(m_window.backend()),
                  m_window.backendSource() == "default" ? std::string("automatic") : m_window.backendSource());

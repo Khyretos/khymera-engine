@@ -46,7 +46,7 @@ int main() {
     return 1;
 #else
     try {
-        kke::Application app("Kreative Kompas Engine - Physics Demo", 1280, 720);
+        kke::Application app("Khymera Engine - Physics Demo", 1280, 720);
         // A neutral backdrop so the physics is what you look at (assets/moods/studio.yaml).
         app.setMood("studio");
 

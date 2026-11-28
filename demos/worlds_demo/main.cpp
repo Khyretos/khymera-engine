@@ -30,7 +30,7 @@
 
 int main() {
     try {
-        kke::Application app("Kreative Kompas Engine - World Algorithms", 1280, 720);
+        kke::Application app("Khymera Engine - World Algorithms", 1280, 720);
         app.setMood("clear_day"); // until a scene sets its own
 
         // gen.run("city", ...) and gen.start("city", ...) from the city scene.
@@ -42,7 +42,7 @@ int main() {
         app.addModule<kke::RigidBodyModule>();                    // Jolt: the character, voxel chunks, walls, breakables
         app.addModule<kke::ModelModule>();                        // the Synty pieces (models.* in Lua)
         app.addModule<kke::UiModule>();                           // the panel and menus
-        app.addModule<kke::GameShellModule>("World Algorithms", "Every way KKE builds worlds, one scene per algorithm: terrain, voxels, marching cubes, dual contouring, far land, WFC, kits, dungeons, cities, deformable zones");
+        app.addModule<kke::GameShellModule>("World Algorithms", "Every way Khymera builds worlds, one scene per algorithm: terrain, voxels, marching cubes, dual contouring, far land, WFC, kits, dungeons, cities, deformable zones");
         app.addModule<kke::AudioModule>().setUiVisible(false);
         std::error_code ec;
         const bool fromSource = !kke::isExportedGame() && std::filesystem::is_directory(GAME_SCRIPTS_SOURCE, ec); // an exported game runs its own copy of the scripts, never the source tree's

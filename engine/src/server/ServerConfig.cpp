@@ -476,7 +476,7 @@ std::string ServerConfig::describe() const {
 }
 
 std::string ServerConfig::usage() {
-    return "kke_server: a KKE game server (docs/SERVER_HOSTING.md)\n"
+    return "kke_server: a Khymera Engine game server (docs/SERVER_HOSTING.md)\n"
            "  --config FILE         settings file (default server.json)\n"
            "  --name TEXT           shown in server lists\n"
            "  --game ID             which game's players may join (default kke)\n"

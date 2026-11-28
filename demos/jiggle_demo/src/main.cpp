@@ -17,7 +17,7 @@
 // character with soft-tissue bones (kke::JiggleRig, kke::JiggleSkin).
 int main() {
     try {
-        kke::Application app("Kreative Kompas Engine - Jiggle Demo", 1280, 720);
+        kke::Application app("Khymera Engine - Jiggle Demo", 1280, 720);
         // A bright cartoon sky for bouncy things (assets/moods/playful.yaml).
         app.setMood("playful");
         app.camera().farPlane = 100.0f;

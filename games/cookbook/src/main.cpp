@@ -23,7 +23,7 @@
 
 int main() {
     try {
-        kke::Application app("KKE Cookbook", 1280, 720);
+        kke::Application app("Khymera Cookbook", 1280, 720);
         // A bright cartoon sky behind every recipe (assets/moods/playful.yaml).
         app.setMood("playful");
 

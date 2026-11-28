@@ -18,7 +18,7 @@
 // CCD against FABRIK (ENG-G19).
 int main() {
     try {
-        kke::Application app("Kreative Kompas Engine - Animation Demo", 1280, 720);
+        kke::Application app("Khymera Engine - Animation Demo", 1280, 720);
         app.setMood("playful");
         app.addModule<kke::InputModule>("anim_demo_input.json");
         // The controls every demo shares, and the bar at the bottom that shows them (kke/DemoControls.h).

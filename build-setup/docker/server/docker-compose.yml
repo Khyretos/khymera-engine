@@ -15,7 +15,7 @@ services:
     ports: [ "27960:27960/udp", "27960:27960/tcp" ] # TCP: browser players (WebSocket)
     volumes: [ "./data:/data" ]
     environment:
-      KKE_SERVER_NAME: "My KKE server"
+      KKE_SERVER_NAME: "My Khymera server"
       KKE_SERVER_PASSWORD: ""                  # set one to keep it private
       KKE_SERVER_MAX_PLAYERS: "16"
       KKE_SERVER_ROLES: "players,leaderboard"  # add scripts to run the game's sv_*.lua from ./data/scripts

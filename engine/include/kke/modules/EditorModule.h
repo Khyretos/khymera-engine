@@ -551,6 +551,7 @@ private:
     void sceneMenuItems();
     void sceneBadge();                 // the open scene's name in the menu bar, * when it has unsaved changes
     void scenePopups();                // the Save changes? and name popups, and the window's title
+    void aboutPopup();                 // Help > About: logo, name, motto and version (EditorShellUi.cpp)
     void sceneRequest(const std::string& action, const std::string& target); // "open", "new", "saveas"
     void sceneRun();                   // the asked open, new or save as, now
     void sceneChangedUnderUs();        // another scene opened: the undo steps and the selection go
@@ -1211,6 +1212,7 @@ private:
     bool m_exportOpen = false;
     bool m_rewindOpen = false; // View > Motion Recorder (EditorRewindUi.cpp)
     bool m_showSourceControl = false; // Source Control (EditorSourceControlUi.cpp, G151)
+    bool m_aboutAsked = false;        // Help > About, or the launcher's i button: opened on the next frame (aboutPopup)
     bool m_exportGo = false; // export.go: start the export the window shows (tests and pictures)
     std::string m_newProjectAsk; // project.new=<name>: the Projects page makes that game, as New game + Make (pictures)
     void exportWindow();

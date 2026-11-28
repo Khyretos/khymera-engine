@@ -18,7 +18,7 @@
 // roaming a meadow, and the particle systems rebuilt for our particles.
 int main() {
     try {
-        kke::Application app("Kreative Kompas Engine - Unity Import Demo", 1280, 720);
+        kke::Application app("Khymera Engine - Unity Import Demo", 1280, 720);
         app.setMood("playful");
         app.addModule<kke::InputModule>("unity_import_demo_input.json");
         // The controls every demo shares, and the bar at the bottom that shows them (kke/DemoControls.h).

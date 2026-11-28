@@ -71,7 +71,7 @@
     <div class="modal-backdrop" data-if="show_credits" data-event-click="show_credits = false"></div>
     <div class="modal panel glass credits" data-if="show_credits">
         <h2>Credits</h2>
-        <p>Engine: Kreative Kompas Engine (AI-coded, see README)</p>
+        <p>Engine: Khymera Engine, by Kreative Kompas (AI-coded, see README)</p>
         <p>UI: RmlUi · Debug UI: Dear ImGui · Physics: AMD FEMFX</p>
         <p>Fonts: Noto Sans, Noto Color Emoji (SIL OFL)</p>
         <p class="muted">Click anywhere outside to close.</p>

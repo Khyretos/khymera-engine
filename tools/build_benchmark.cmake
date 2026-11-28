@@ -82,7 +82,7 @@ function(log_line text)
 endfunction()
 
 log_line("=================================================================")
-log_line("Kreative Kompas Engine — build/test benchmark log")
+log_line("Khymera Engine — build/test benchmark log")
 log_line("=================================================================")
 log_line("Generated:        ${TIMESTAMP_READABLE}")
 log_line("Hostname:         ${HOSTNAME}")

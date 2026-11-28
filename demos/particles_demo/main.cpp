@@ -16,7 +16,7 @@
 // Every effect in kke::ParticleLibrary, one at a time or all at once.
 int main() {
     try {
-        kke::Application app("Kreative Kompas Engine - Particles Demo", 1280, 720);
+        kke::Application app("Khymera Engine - Particles Demo", 1280, 720);
         // Dusk: fire, sparks and magic glow against a darker sky, and the
         // sun is still low enough to light smoke and confetti from the side.
         app.setMood("dusk");

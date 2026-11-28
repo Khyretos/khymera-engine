@@ -33,7 +33,7 @@
 
 int main() {
     try {
-        kke::Application app("Kreative Kompas Engine - Dungeon by Torchlight", 1280, 720);
+        kke::Application app("Khymera Engine - Dungeon by Torchlight", 1280, 720);
         // Dark until the script sets the demo's own mood (moods/dungeon.yaml:
         // no sky, no sun, almost no fill; the light is what you carry).
         app.setMood("cave");

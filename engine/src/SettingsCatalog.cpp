@@ -244,17 +244,17 @@ std::vector<SettingInfo> build() {
         .vulkanOnly = true;
     b.out.back().visible = [](const EngineSettings& s) { return s.graphics.shadows; };
     b.choice("graphics.shadowRays", "Ray-traced shadows",
-             "Shadows traced for real: far away only (KKE) or everywhere (classic). Software runs on any graphics card, slower.",
+             "Shadows traced for real: far away only (Khymera) or everywhere (classic). Software runs on any graphics card, slower.",
              KKE_FIELD(graphics.shadowRays), { "off", "kke", "classic", "kke_software", "classic_software" },
-             { "Off", "Far away (KKE)", "Everywhere", "Far away, software", "Everywhere, software" })
+             { "Off", "Far away (Khymera)", "Everywhere", "Far away, software", "Everywhere, software" })
         .vulkanOnly = true;
     b.out.back().optionNeeds = { SettingNeed{}, SettingNeed{ SettingNeed::RayQuery, 0 }, SettingNeed{ SettingNeed::RayQuery, 0 }, SettingNeed{ SettingNeed::SoftwareRays, 0 }, SettingNeed{ SettingNeed::SoftwareRays, 0 } };
     b.group("LIGHT");
     b.toggle("graphics.globalIllumination", "Bounced light", "Light bouncing between nearby surfaces and soft shade in corners.",
              KKE_FIELD(graphics.globalIllumination))
         .vulkanOnly = true;
-    b.choice("graphics.reflections", "Reflections", "Reflections on smooth surfaces: from the screen, with rays past its edge (KKE), or all with rays.",
-             KKE_FIELD(graphics.reflections), { "off", "screen", "kke", "classic" }, { "Off", "From the screen", "Screen and rays (KKE)", "All rays" })
+    b.choice("graphics.reflections", "Reflections", "Reflections on smooth surfaces: from the screen, with rays past its edge (Khymera), or all with rays.",
+             KKE_FIELD(graphics.reflections), { "off", "screen", "kke", "classic" }, { "Off", "From the screen", "Screen and rays (Khymera)", "All rays" })
         .vulkanOnly = true;
     b.out.back().optionNeeds = { SettingNeed{}, SettingNeed{}, SettingNeed{ SettingNeed::RayQuery, 0 }, SettingNeed{ SettingNeed::RayQuery, 0 } };
     b.toggle("graphics.probeVisibility", "Keep light out of walls", "Stops light probes leaking light through walls. Costs a little time.",

@@ -66,7 +66,7 @@ namespace {
 // ---- The start-up path: plain C, internal linkage (see the top) ----------
 
 constexpr const char* kDocsLink = "https://khyretos.github.io/kk-engine/PLATFORMS.html#cpus-without-avx2";
-[[maybe_unused]] constexpr const char* kTitle = "Kreative Kompas Engine: this CPU is too old for this build";
+[[maybe_unused]] constexpr const char* kTitle = "Khymera Engine: this CPU is too old for this build";
 
 struct FeatureName {
     uint32_t bit;
@@ -101,10 +101,10 @@ void messageC(uint32_t missing, char* buf, size_t size) {
     if (missing == 0) return;
     if (missing & kke::cpu::AVX2)
         append(buf, size,
-               "This build of Kreative Kompas Engine needs a CPU with AVX2, and this CPU does not have it.\n"
+               "This build of Khymera Engine needs a CPU with AVX2, and this CPU does not have it.\n"
                "(Most PCs from 2013 to 2015 on have AVX2.)\n");
     else
-        append(buf, size, "This build of Kreative Kompas Engine was made for a newer CPU than this one.\n");
+        append(buf, size, "This build of Khymera Engine was made for a newer CPU than this one.\n");
     char names[160];
     namesC(missing, names, sizeof(names));
     append(buf, size, "Missing: ");

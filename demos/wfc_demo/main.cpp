@@ -27,7 +27,7 @@
 
 int main() {
     try {
-        kke::Application app("Kreative Kompas Engine - World Builder (Wave Function Collapse)", 1280, 720);
+        kke::Application app("Khymera Engine - World Builder (Wave Function Collapse)", 1280, 720);
         app.setMood("cave"); // until the script sets the scene's own
 
         app.addModule<kke::SettingsModule>("settings.json");  // graphics, audio, accessibility
