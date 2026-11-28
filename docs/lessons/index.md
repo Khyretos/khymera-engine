@@ -121,7 +121,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Doors are held and pushed; locked doors budge and say why](feel/doors-you-open-on-purpose.md) | technique | 210 | Opening a door is a deliberate act - the hand reaches the handle, the stick pushes or pulls - and a locked door tells you it is locked by not moving. |
 | [Hold a button for a tool wheel; a tap of the same button keeps its old job](feel/hold-for-a-tool-wheel.md) | technique | 220 | Tools were picked from a menu in a corner the player could not always reach, or by stepping through them one by one. |
 
-### animation (52)
+### animation (54)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -145,6 +145,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [A two-handed carry keeps the chest square; an overhead blow slides the top hand down](animation/carry-in-both-hands-keeps-the-chest-square.md) | fix | 224, B14, B15 | Running with the sledgehammer: 84 of 140 frames with an arm fault. Overhead onto the ground: 41 of 230 frames bad (the lower hand pushed into the face, the tool 4 cm through the head, the handle's end in the belly). |
 | [Getting up from a crawl: the still frame stays until the crawl has faded out](animation/crawl-keeps-its-still-frame-until-up.md) | fix | 122h | Standing up out of the crawl the pelvis, thighs and arms turned 31-49 degrees in one frame, and the crawl meter showed a limb at 10.3 m/s (limit 6). |
 | [Too low to crouch: crawl on hands and knees, fitted under the roof](animation/crawl-through-low-spaces.md) | fix | 122d, 122e | Kees's walking simulator needed a low cave the character crawls through, but the starter player could not even crouch on the ground, and no crawl clip ships with the engine (UAL1 has a crouch walk only). |
+| [A gap lower than the body: duck, then crouch, then crawl, read from four rays](animation/duck-under-a-low-gap.md) | fix | G120 | Kees (Chaos Buddies C4 hole): the character could not get through a hole lower than itself. The only step down from standing was the crouch, at 1.85 m of room, with a 1.2 m capsule that needed 1.3 m; a hole between 1.3 and 1.85 m had no posture of its own, and the room was read only straight up over the feet and two points ahead. |
 | [Feet touch the ground, never float above it](animation/feet-touch-the-ground.md) | fix | 122c, 133h, 122d | The walking character looked like it floated above the surface instead of standing on it. |
 | [Fingers on the ledge lip: knuckles on the corner, fingers solved against the block](animation/fingers-on-the-ledge-lip.md) | fix | 121c | In the braced hang the fingers curled in the air above the ledge top or dipped into it, and a burst of right-arm pops came at the start of the hang. |
 | [Hands stop at the surface and grip real edges](animation/hands-stop-at-surfaces.md) | fix | 122b, 132e, 121c | The hand went inside the lantern while picking it up. A hand must stop at the object's surface with only a small squeeze and hold a real grip point or edge from the object's geometry or collider. |
@@ -161,6 +162,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Stairs: plan each step as the foot lifts, so the whole sole lands on one tread](animation/plan-each-step-onto-one-tread.md) | fix | 122g | On the stairs the feet floated over the steps and landed across a step's edge (heel on one tread, toes over the next riser). |
 | [Animations get weight: no pops, planted feet, a turn order](animation/real-weight-starts-stops-and-planted-feet.md) | fix | 121 | Movement felt weightless: arm flips on stairs, sliding feet, pops between clips. Kees: animations must feel heavy and grounded. |
 | [The run's stride matches the ground: slow the clip a little, shorten the steps](animation/run-stride-matches-the-ground.md) | fix | 122c | The UAL jog covers 5.9 m/s of ground but the player runs at 3.6 m/s, so the feet slid forward on every run step. |
+| [Attachment slots are data on the character, made in the editor and used from Lua](animation/slots-are-data-on-the-character.md) | fix | G135 | Kees (voice note 0): the editor's assistant said the engine has no hip slots; the only slots were six fixed C++ ones (hands, back, hips, head) in kke::Equipment, with nothing a game or Lua could add or move. |
 | [Stair feet never jump in one frame: probes look only where the foot goes](animation/stair-feet-never-jump-a-frame.md) | fix | 218 | Walking up stairs the legs jerked: a foot shot up 15 cm in one frame just before it landed and dropped 17 cm as it landed; at every lift-off the ankle jumped 4 cm; a leg reaching for the tread above snapped straight and bent again, the knee 16 cm in one frame. |
 | [Stairs: the body rises after the foot lands, not with the capsule](animation/stairs-body-rises-after-the-foot.md) | fix | 122i | Going up stairs the character's body went up before its foot reached the step: it looked as if it hit air and was lifted by nothing. |
 | [Stairs: hand the feet over in the air, measure the feet that are drawn](animation/stairs-feet-handed-over-in-the-air.md) | fix | 122i | After 122i the PC check_log failed the stairs parts on slide, standing foot, soles, pelvis and knee. The meters took planted from the clip while the stair gait drew the feet, and entering/leaving the stairs mixed a planted stair foot with a moving clip foot; the heel roll slid the ball 3-5 cm. |
@@ -373,10 +375,11 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Probe the real asset before guessing its convention](assets/probe-before-guessing-asset-conventions.md) | method | earlier | Synty trees rendered as stacked atlas boxes because the material convention was guessed. |
 | [Test with the same assets as the target machine](assets/test-with-the-target-asset-set.md) | method | 121b, 46c | The cloud said the ledge hands were inside the wall in 2 frames, the PC said 380: the cloud's Mixamo copy was missing one clip. |
 
-### editor (30)
+### editor (31)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
+| [A game's own switch sits on its script's Inspector page, not in the engine's bars](editor/a-games-switches-sit-on-its-script.md) | direction | G140 | Kees (voice note 5): the see-through was an engine setting on the Camera page, though it is Chaos Buddies' own feature; he wants to click the script and tick its booleans in the Inspector. |
 | [Every demo and game opens in the editor, with its effects, sounds, scripts and events](editor/every-demo-opens-in-the-editor.md) | fix | 158 | Kees could not open a demo in the editor and see how it was made: particle effects, where they sit and when they emit or finish, sounds, scripts and events were not listed. |
 | [The inspector shows what drives a thing](editor/inspector-shows-what-drives-it.md) | fix | 158 | A character's inspector showed only where it stands and its file; its animations, state machine and scripts were in other panels with nothing pointing there. The Output log looked like plain text, not a console. |
 | [Editor layouts are stored as shares and refitted to the window](editor/layout-as-shares.md) | fix | 149, 150 | An editor layout saved on a 3840-wide screen left a game view of about 190 px at 1900 wide. |
@@ -408,7 +411,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [World Blueprint - graph, grid and 3D of one generated world, picked and edited together](editor/world-blueprint-three-panes.md) | technique | 174 | A generated world could be seen only as pieces in the scene or as a printed map; its room graph, its walls and its colliders and navmesh were never seen together, and nothing showed it being built stage by stage. |
 | [A UI that copies a row must rebuild what can change behind it](editor/rebuild-what-can-change-behind-a-copy.md) | method | 128 | The Inspector title kept the mood name from when the row was picked. |
 
-### ui (9)
+### ui (10)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -418,6 +421,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [The demos' help panel stays small: under half the screen width](ui/help-panel-stays-small.md) | fix | 196 | The shared demo help bar took about 90% of the screen width; now it is 46% (440 to 820 dp, 92% on phones) with 15/12/12 px text, and the health bars are RmlUi over the fighters and in the HUD corners. |
 | [Game prompts stay readable over developer panels, and panels start out of the middle](ui/prompts-stay-clear-of-dev-panels.md) | fix | 166c | On soucouyant the KKE Showcase panel sat across the middle of the screen in every kke_demo still, over 'E Start target practice', even after 166b drew the prompt again over covering panels. |
 | [Every scene has a name in the demo's bottom bar](ui/scene-bar-names.md) | fix | 218 | The destruction demo's bottom bar said "Breach a house" on the concrete slab scene, because the list of scene names had 7 entries for 8 scenes. |
+| [The Settings page has an Apply button and says what is kept](ui/settings-have-an-apply-button.md) | fix | G147 | Kees (voice note 13, after Vulkan on Windows worked): changing a setting there was no button to apply it. Rows already changed the game as they were picked and Back saved them, but nothing said so, and the GPU API waits for a restart. |
 | [The tap that skips the intro does not reach the game](ui/tap-that-skips-the-intro.md) | fix | 218, 218i | On the phone, tapping to skip the intro of a demo left its menu useless. |
 | [A tool lists the words a game shows and the languages that lack them](ui/finding-untranslated-words.md) | technique | F84 | Translators had no way to know which words of a game still lacked a translation, or whether a translation had lost a {placeholder}. |
 | [One list drives the settings menu, the scripts and the tests](ui/one-list-drives-the-settings-menu.md) | technique | earlier | A settings menu written row by row drifts: saved but never shown, untranslated rows. |
@@ -592,7 +596,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Unit tests pass, the real game still finds the gaps](testing/unit-tests-pass-real-game-finds-gaps.md) | method | earlier | LOD cross-fades, impostors and streaming passed their tests and still had gaps in a real game. |
 | [Prove backtracking with a tile set that traps plain WFC](testing/wfc-prove-backtracking-with-a-trap.md) | method | 162 | A test must show that backtracking solves what plain Wave Function Collapse cannot, not only that it does no harm. |
 
-### process (22)
+### process (23)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -604,6 +608,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [A sent game talks to the friend, the export window talks to the maker](process/a-sent-game-shows-no-maker-notes.md) | fix | 223 | An exported voxel demo told its player to open the editor's Voxels view, the Controls menu offered a Developer panels key that does nothing there, and a dungeon game with no dungeon was exported without a word to its maker. |
 | [A download shipped this PC's screenshots, saves and settings: pack by allow-list](process/downloads-ship-an-allow-list.md) | fix | 223 | The batch 60 editor download had 17 test screenshots, four save files, editor_cloth.json and a settings.json in runtime/; b52 Linux exports packed saves their own check run wrote. |
 | [Exported art could be lifted out: one sealed bundle, and no cooked art in caches](process/exported-art-is-sealed.md) | fix | 223 | In every export, CC0 art, fonts and sounds were ordinary files that tar, unzip, unsquashfs or 7z hand out; and exported games wrote the meshes of cooked (paid) FBX models into the player's model cache, unencrypted. |
+| [Lua's video.record writes only into the game's folder or user://, and only a .webm](process/scripts-write-only-inside-the-game.md) | fix | rule | video.record took any absolute path, so a script or a downloaded mod could write (overwrite) any file the player can, outside the game. |
 | [A callback that keeps a reference outlives what it points at](process/a-callback-that-keeps-a-reference.md) | technique | PF6b, 15f | Load options held lambdas that looked up a local catalog that was gone when used. |
 | [A game diagram runs as tokens that move only on the fixed tick](process/a-diagram-runs-as-tokens-on-a-fixed-tick.md) | technique | 209 | kke::ProcessRun plays a checked process diagram: tokens wait on events, pass through steps, split and join at gateways, and its whole state saves to JSON. |
 | ["Can this game be finished" is a bounded search of token states](process/a-game-that-cannot-be-finished-is-a-state-search.md) | technique | 209 | The process validator proves a diagram can always reach an end by exploring every marking of tokens, not by walking the drawing. |

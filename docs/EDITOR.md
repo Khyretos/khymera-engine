@@ -764,8 +764,10 @@ model makes it a prefab first.
   only for physics: every copy in the scene carries its prefab's layers (`ModelModule::layers`, kke/Layers.h), so another
   system tests one bit: the camera's see-through cuts only the layers in `Lighting::CameraCutout::layers` (all by
   default; put walls on a "Walls" layer and set it to that layer so floors and props stay drawn). Which layers it cuts is
-  ticked on the **Camera** page under **See through** (`game.json` `"seeThroughLayers"`), and a game reads it with
-  `physics.seeThroughLayers()`, no Lua table to write.
+  the game's own choice (G140): its script passes them (Chaos Buddies: `player.seeThrough(on, 0.8, WALLS)` in
+  `arena.lua`), and the switch itself is that script's `tune.flag`, ticked on the script's own Inspector page (pick the
+  script in the scene tree: its **Settings** list every `tune.flag` and `tune.number` it declares). The engine has no
+  see-through switch of its own. `game.json` `"seeThroughLayers"` is still read (`physics.seeThroughLayers()`).
 - **Trigger area**: a box that notices who walks or falls in (yellow wireframe). `prefab.inside(copy)` lists them. With **Only the player** on it ignores crates and enemies and notices only the game's character or a copy with Player control (`"onlyPlayer": true`).
 - **Script**: `scripts/<prefab>.lua`, made and opened for you: `prefab.behaviour(name, { start = fn(copy),
   update = fn(copy, dt), entered = fn(copy, who) })`. `prefab.body(copy)` is the copy's own body: `physics.impulse` and

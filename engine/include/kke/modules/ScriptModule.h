@@ -59,6 +59,10 @@
 
 namespace kke {
 
+// Where Lua's video.record(asked) may write (security, 2026-11-28): a relative .webm under `project`, or
+// "user://<name>.webm" under `recordings`; any other path, "..", or a link leading out gives "" and the reason.
+std::filesystem::path videoRecordPath(const std::string& asked, const std::string& project, const std::string& recordings, std::string* why = nullptr);
+
 namespace script_net {
 struct BodySpawn; // ScriptBodySpawn.h / net/ScriptSpawns.h
 } // namespace script_net
@@ -917,6 +921,7 @@ private:
     // Removes all those boxes.
     void dropAssetBodies();
     void bindInteractions(); // interact.* (ScriptInteractions.cpp)
+    void bindSlots();        // slots.* (ScriptSlots.cpp, G135)
     void bindInteractables(); // interact.add / set / remove / focus / look (task 208, ScriptInteractions.cpp)
     void applySurface(ModelModule::InstanceId instance, const std::string& key); // the saved texture, if any (ScriptSurfaces.cpp)
     void applyAssetSurfaces();                                                     // every instance's asset texture (start, C++ models)

@@ -1,4 +1,5 @@
 #include "PlayerBody.h"
+#include "kke/LowGap.h"
 #include "kke/AssetWarnings.h"
 #include "kke/Text.h"
 #include "kke/Parse.h"
@@ -2377,6 +2378,14 @@ void PlayerBody::pose(const kke::Locomotion& loco, kke::RigidWorld& world, kke::
     const bool clipFeet = (st == State::Climb && realMantle) || (st == State::Hang && m_hang[m_hangKind].idle) || (st == State::Vault && m_vault);
     g_bodyTiming.mark(3);
     m_ik.feetOnGround(groundOn, !groundOn && clipFeet);
+    // G120: the duck under a low roof (kke/LowGap.h): the back and neck bend forward until the head fits; the hips and
+    // legs stay where the IK put them.
+    if (m_headRoom < 2.5f) {
+        const glm::mat4 toWorld = m_models->transform(m_instance);
+        const glm::vec3 feet = world.characterPosition(id);
+        const glm::vec4 roof = glm::inverse(toWorld) * glm::vec4(feet.x, feet.y + m_headRoom, feet.z, 1.0f);
+        kke::duckHead(m_rig, pose, roof.y / roof.w);
+    }
     // Hands on the top edge while going over it, unless a real clip does it.
     const bool standInVault = st == State::Vault && !m_vault && progress < 0.45f;
     const bool standInClimb = st == State::Climb && !realMantle && progress < 0.7f;

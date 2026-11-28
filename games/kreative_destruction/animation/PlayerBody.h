@@ -293,6 +293,8 @@ public:
         m_wantCrouch = crouch;
         m_wantCrawl = crawl;
     }
+    // G120: how high over the floor the head bone may be, metres (3 or more: no roof): the duck.
+    void setHeadRoom(float metres) { m_headRoom = metres; }
     Crawl& crawl() { return m_crawl; }
     const kke::Gaze& gaze() const { return m_gaze; }
     // player.teleport: the next update resets the IK, foot locks, limiter and gaze as after any jump in
@@ -391,7 +393,7 @@ private:
     bool m_gazeOn = true;
     kke::AnimState* m_crouchMove = nullptr; // Crouch_Idle_Loop .. Crouch_Fwd_Loop (task 122d)
     float m_crouchStride = 0.0f, m_crouchAt = 1.4f; // the crouch walk's own stride speed, and the controller's
-    float m_wantCrouch = 0.0f, m_wantCrawl = 0.0f;
+    float m_wantCrouch = 0.0f, m_wantCrawl = 0.0f, m_headRoom = 3.0f;
     bool m_swingStance = false; // setSwingStance
     float m_modelYaw = 0.0f; // turns the model to face -Z, like Locomotion's yaw 0
     // States (null = the clip isn't there).

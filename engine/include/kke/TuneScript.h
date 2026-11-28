@@ -29,6 +29,7 @@ struct Tunable {
     double min = 0.0, max = 1.0;
     double value = 0.0;    // what the game uses now
     bool saved = false;    // the value came from tuning.json (else it is the default)
+    std::string source;    // the script that declared it (its path): the editor shows it on that script's Inspector too (G140)
 };
 
 // The game settings scripts declared (tune.flag, tune.number) and their values, kept in tuning.json.

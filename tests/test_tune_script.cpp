@@ -107,6 +107,8 @@ TEST(TuneScript, FlagAndNumberInLua) {
     EXPECT_EQ(tune.list[0].hint, "The hero can shoot");
     EXPECT_TRUE(tune.list[0].saved);
     EXPECT_FALSE(tune.list[1].saved);
+    // G140: each setting knows the script that declared it, so the editor shows it on that script's page.
+    for (const Tunable& t : tune.list) EXPECT_EQ(t.source, "tune_test.lua") << t.key;
     fs::remove_all(dir);
 }
 #endif

@@ -8,7 +8,7 @@
   },
   "animation": {
    "about": "bodies, weight, IK, hands and feet, clips",
-   "count": 52
+   "count": 54
   },
   "camera": {
    "about": "framing, follow cameras, close-ups",
@@ -48,11 +48,11 @@
   },
   "editor": {
    "about": "the editor, its panels, themes and layout",
-   "count": 30
+   "count": 31
   },
   "ui": {
    "about": "game menus, settings screens, HUD and text",
-   "count": 9
+   "count": 10
   },
   "performance": {
    "about": "frame budget, profiling, making things cheaper",
@@ -80,7 +80,7 @@
   },
   "process": {
    "about": "how the work runs: threads, hand-offs, docs",
-   "count": 22
+   "count": 23
   }
  },
  "kinds": [
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 415,
+ "count": 420,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -998,6 +998,18 @@
   "G119": [
    "animation/a-fast-spin-steps-round-after-the-hips"
   ],
+  "G120": [
+   "animation/duck-under-a-low-gap"
+  ],
+  "G135": [
+   "animation/slots-are-data-on-the-character"
+  ],
+  "G140": [
+   "editor/a-games-switches-sit-on-its-script"
+  ],
+  "G147": [
+   "ui/settings-have-an-apply-button"
+  ],
   "M2": [
    "feel/game-vision"
   ],
@@ -1122,6 +1134,7 @@
    "process/learn-reimplement-cite",
    "process/modular-lego-bricks",
    "process/move-to-bottom-means-good-enough",
+   "process/scripts-write-only-inside-the-game",
    "testing/speed-videos-show-fps",
    "testing/the-verifier-sees-limbs-in-walls",
    "testing/visual-work-needs-kees-look",
@@ -1217,9 +1230,9 @@
    ],
    "what": "Kees (Destruction demo, PC and Android): spinning fast, the legs crossed and stayed behind. The held feet only stepped once the clip's foot was 20 cm from the held spot, about half a turn for a foot under the body; meanwhile the hips spun over them, and both feet could step at once.",
    "why": "Like GTA or Assassin's Creed the facing may follow a stick flick at once, but the body must stay grounded: steps at a person's pace, a foot always under it.",
-   "how": "CharacterIk, standing (0.25 s under 0.5 m/s): a held foot steps round once the hips turned FootLock::turnStep (25 degrees) over it, only while the other is down and not stepping; turnTo keeps the hips within TurnOrder::overFeet (40) of the held feet, at no more than standingSpeed (300 deg/s), the facing counted on round and round (half a turn ahead, the short way flipped the hips). [theory] until a PC film.",
+   "how": "CharacterIk, standing (0.25 s under 0.5 m/s): a held foot steps round once the hips turned FootLock::turnStep (25 degrees) over it, only while the other is down and not stepping; turnTo keeps the hips within TurnOrder::overFeet (40) of the held feet, at no more than standingSpeed (300 deg/s), the facing counted on round and round (half a turn ahead, the short way flipped the hips). Round 2 (walking, W A S D tapped or the stick spun): the body went sideways over a held foot and it ended under the other leg; now a held foot past the hips' middle and FootLock::crossRelease (10 cm) further over than the clip steps out, and steps and glides keep stepAround (5 cm) on their own side. Hip-rate or hip-clamp limits did nothing (tested). [theory] until a PC film.",
    "purpose": "Any turn on the spot: the upper body may lead, the feet decide how fast the hips follow.",
-   "source": "TASKS G119 (Kees 2026-11-26 18:47 and 18:48 NL)",
+   "source": "TASKS G119 (Kees 2026-11-26 18:47 and 18:48 NL; round 2 2026-11-28 12:44 NL)",
    "proof": [
     "tests/test_animation_weight.cpp",
     "engine/src/animation/procedural/CharacterIk.cpp"
@@ -1228,7 +1241,7 @@
     "animation/a-jump-winds-up-first"
    ],
    "path": "animation/a-fast-spin-steps-round-after-the-hips.md",
-   "words": 71
+   "words": 92
   },
   {
    "id": "animation/a-held-foot-settles-onto-the-ground",
@@ -1874,6 +1887,41 @@
    ],
    "path": "animation/crawl-through-low-spaces.md",
    "words": 333
+  },
+  {
+   "id": "animation/duck-under-a-low-gap",
+   "title": "A gap lower than the body: duck, then crouch, then crawl, read from four rays",
+   "area": "animation",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-11-26",
+   "tasks": [
+    "G120"
+   ],
+   "tags": [
+    "crouch",
+    "crawl",
+    "duck",
+    "low-roof",
+    "capsule",
+    "rays",
+    "c4-hole"
+   ],
+   "what": "Kees (Chaos Buddies C4 hole): the character could not get through a hole lower than itself. The only step down from standing was the crouch, at 1.85 m of room, with a 1.2 m capsule that needed 1.3 m; a hole between 1.3 and 1.85 m had no posture of its own, and the room was read only straight up over the feet and two points ahead.",
+   "why": "Only a gap too small for every posture may stop the body; anything bigger is a bug the player sees as a wall that is not there.",
+   "how": "kke/LowGap.h: forward rays from the head, torso, hips and knees (shares 0.93, 0.65, 0.5, 0.28 of the height, 0.85 m ahead) plus up rays over the feet, ahead and under the front edge each forward ray met give the room. Under 1.85 m: a duck, the capsule cut to the room (down to 1.25 m) and duckHead bends the spine (75 %) and neck (25 %) forward, the head turned back up, until the head is under the roof (the game passes the roof's height in model space); hips and legs keep the IK's pose. Under 1.3 m: the crouch walk, ducking further, capsule down to 0.9 m. Under 0.95 m: hands and knees. All three players. [theory] until a PC film.",
+   "purpose": "Any character and any opening: measure where the body is going, pick the tallest posture that fits, and fit the drawn pose under the roof with a small procedural bend instead of a clip per height.",
+   "source": "TASKS G120 (Kees 2026-11-26 19:54 and 19:57 NL)",
+   "proof": [
+    "tests/test_low_gap.cpp",
+    "engine/src/animation/procedural/LowGap.cpp"
+   ],
+   "related": [
+    "animation/crawl-through-low-spaces",
+    "animation/a-body-over-you-is-not-a-ceiling"
+   ],
+   "path": "animation/duck-under-a-low-gap.md",
+   "words": 129
   },
   {
    "id": "animation/feet-touch-the-ground",
@@ -2978,6 +3026,37 @@
    ],
    "path": "animation/run-stride-matches-the-ground.md",
    "words": 190
+  },
+  {
+   "id": "animation/slots-are-data-on-the-character",
+   "title": "Attachment slots are data on the character, made in the editor and used from Lua",
+   "area": "animation",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-11-28",
+   "tasks": [
+    "G135"
+   ],
+   "tags": [
+    "slots",
+    "sockets",
+    "equipment",
+    "attach",
+    "interactions",
+    "lua"
+   ],
+   "what": "Kees (voice note 0): the editor's assistant said the engine has no hip slots; the only slots were six fixed C++ ones (hands, back, hips, head) in kke::Equipment, with nothing a game or Lua could add or move.",
+   "why": "Where a character carries things differs per character and per game; a fixed list makes every game inherit one body plan.",
+   "how": "A slot is an interactions.json shape of kind slot on the character's model: a bone, a place and turn in its space, and fits tags. Lua: slots.list, where, attach (ModelModule::attach every frame), detach, add and remove (the running game only; the editor's Save interactions keeps them). editor.shape returns a slot's frame for the character viewer (editor thread). Equipment's six C++ defaults stay for the hands until part 2. [theory]",
+   "purpose": "Anything worn or carried on a body: a named frame on a bone, kept as the asset's data (Unreal's sockets, Godot's BoneAttachment3D).",
+   "source": "Voice notes 2026-11-28 note 0, TASKS G135",
+   "proof": [
+    "engine/src/modules/ScriptSlots.cpp",
+    "engine/src/Interactions.cpp"
+   ],
+   "related": [],
+   "path": "animation/slots-are-data-on-the-character.md",
+   "words": 74
   },
   {
    "id": "animation/stair-feet-never-jump-a-frame",
@@ -6254,6 +6333,38 @@
    ],
    "path": "destruction/whole-ground-breaks.md",
    "words": 95
+  },
+  {
+   "id": "editor/a-games-switches-sit-on-its-script",
+   "title": "A game's own switch sits on its script's Inspector page, not in the engine's bars",
+   "area": "editor",
+   "kind": "direction",
+   "status": "queued",
+   "date": "2026-11-28",
+   "tasks": [
+    "G140"
+   ],
+   "tags": [
+    "inspector",
+    "tune",
+    "see-through",
+    "script",
+    "settings",
+    "chaos-buddies"
+   ],
+   "what": "Kees (voice note 5): the see-through was an engine setting on the Camera page, though it is Chaos Buddies' own feature; he wants to click the script and tick its booleans in the Inspector.",
+   "why": "The engine's panels are for the engine. A feature one game made belongs to that game, where its maker looks for it, and a clean game shows none of it.",
+   "how": "tune.flag and tune.number now record the script that declared them; the Script row's Inspector lists them under Settings as tick boxes and sliders (the same tuning.json values as the game's own page). arena.lua declares \"See-through walls\" and follows it every frame. The Camera page's See through layer list is gone. [theory] until a PC look.",
+   "purpose": "Any game feature with an on/off or a number: declare it in the script that owns it with tune.flag / tune.number, never as an engine setting.",
+   "source": "Voice notes 2026-11-28 note 5, TASKS G140",
+   "proof": [
+    "tests/test_tune_script.cpp",
+    "engine/src/modules/EditorWatchUi.cpp",
+    "games/chaos_buddies/scripts/arena.lua"
+   ],
+   "related": [],
+   "path": "editor/a-games-switches-sit-on-its-script.md",
+   "words": 78
   },
   {
    "id": "editor/data-driven-picture-blocks",
@@ -12868,6 +12979,37 @@
    "words": 256
   },
   {
+   "id": "process/scripts-write-only-inside-the-game",
+   "title": "Lua's video.record writes only into the game's folder or user://, and only a .webm",
+   "area": "process",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-11-28",
+   "tasks": [
+    "rule"
+   ],
+   "tags": [
+    "security",
+    "sandbox",
+    "lua",
+    "mods",
+    "video",
+    "paths"
+   ],
+   "what": "video.record took any absolute path, so a script or a downloaded mod could write (overwrite) any file the player can, outside the game.",
+   "why": "A game's scripts and its mods are other people's code; what they may touch on the player's computer has to be the engine's rule, not their good manners.",
+   "how": "kke::videoRecordPath (ScriptModule.h): a relative path under the game's folder or 'user://name' under userDataFolder(\"recordings\"); no full path, no '..' out, no link that leads out (weakly_canonical, then the path must stay under the root), and only .webm so it can't replace a script. Refused with the reason as video.record's second result. Same idea as Godot's res:// and user://. Tests: VideoRecordPath.*.",
+   "purpose": "Every Lua call that writes a file: resolve it against the game's folder or user://, refuse the rest with a reason.",
+   "source": "Coordinator 2026-11-28 13:54 NL (gap found on claude/integration since 481b83bc0)",
+   "proof": [
+    "tests/test_video_record_path.cpp",
+    "engine/src/modules/ScriptBindings.cpp"
+   ],
+   "related": [],
+   "path": "process/scripts-write-only-inside-the-game.md",
+   "words": 60
+  },
+  {
    "id": "process/the-last-one-to-write-wins",
    "title": "The last one to write wins",
    "area": "process",
@@ -14209,6 +14351,35 @@
    "proof": [],
    "path": "ui/scene-bar-names.md",
    "words": 115
+  },
+  {
+   "id": "ui/settings-have-an-apply-button",
+   "title": "The Settings page has an Apply button and says what is kept",
+   "area": "ui",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-11-28",
+   "tasks": [
+    "G147"
+   ],
+   "tags": [
+    "settings",
+    "menu",
+    "apply",
+    "vulkan",
+    "game-shell"
+   ],
+   "what": "Kees (voice note 13, after Vulkan on Windows worked): changing a setting there was no button to apply it. Rows already changed the game as they were picked and Back saved them, but nothing said so, and the GPU API waits for a restart.",
+   "why": "A player who sees no Apply does not trust that a change took, and leaves the page to find out.",
+   "how": "GameShellModule's Settings page: an Apply button (uses every change, saves it now, the bindings too) and a live line under it, 'Changed: Apply keeps it.' or 'Applied and kept.'; its hint says a new GPU API is used from the next start. [theory] until a PC look.",
+   "purpose": "Any settings screen: an explicit Apply, and a line that says whether everything is kept, even when changes show at once.",
+   "source": "Voice notes 2026-11-28 note 13, TASKS G147",
+   "proof": [
+    "engine/src/modules/GameShellModule.cpp"
+   ],
+   "related": [],
+   "path": "ui/settings-have-an-apply-button.md",
+   "words": 60
   },
   {
    "id": "ui/tap-that-skips-the-intro",

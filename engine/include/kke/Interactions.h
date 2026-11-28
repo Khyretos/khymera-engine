@@ -29,6 +29,7 @@ enum class ShapeKind : uint8_t {
     Sit,  // where a body sits: a box, or a plane when the height is 0
     Use,  // where to stand (or reach into) to use it: a door's handle side, a lever's front
     Body, // a solid box the physics keeps where each copy stands: a character's or a prop's collider (halfSize: its half extents)
+    Slot, // G135: a place on a character's body where something can be worn or carried (a hip, the back): on a bone, in its space
     Count,
 };
 
@@ -93,6 +94,10 @@ struct Shape {
     // into the sledgehammer's handle). 0: they close onto it. interactions.json "room"; the ghost hand shows it.
     float fingerRoom = 0.0f;
     Hands hands = Hands::Either;
+    // Slot only (G135): the bone it rides on (any spelling canonicalBoneName matches: "Pelvis", "pelvis"); position and
+    // rotationDegrees are then in that bone's own space. `fits`: tags an item must carry one of to go there (empty: anything).
+    std::string bone;
+    std::vector<std::string> fits;
 
     glm::mat4 local() const; // place and turn in the model's space (no size)
     // Grab: y runs along the handle, the palm comes from +z (it faces -z, toward the object).

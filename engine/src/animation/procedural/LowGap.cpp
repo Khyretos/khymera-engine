@@ -1,0 +1,158 @@
+// Low gaps: see kke/LowGap.h.
+#include "kke/LowGap.h"
+
+#include "kke/ProceduralAnim.h"
+
+#include <glm/gtc/quaternion.hpp>
+
+#include <algorithm>
+#include <cmath>
+#include <string>
+
+namespace kke {
+
+namespace {
+
+glm::quat rotationOf(const glm::mat4& m) {
+    glm::mat3 r(m);
+    for (int c = 0; c < 3; ++c) {
+        const float len = glm::length(r[c]);
+        if (len > 1e-6f) r[c] /= len;
+    }
+    return glm::normalize(glm::quat_cast(r));
+}
+
+glm::vec3 level(const glm::vec3& v) { return glm::vec3(v.x, 0.0f, v.z); }
+
+// The bones of the duck, by canonical name: spine_01.. in order, neck_01/02, the head.
+struct DuckBones {
+    std::vector<int> spine, neck;
+    int head = -1;
+};
+
+DuckBones duckBones(const ModelData& rig) {
+    DuckBones b;
+    for (size_t i = 0; i < rig.bones.size(); ++i) {
+        const std::string c = canonicalBoneName(rig.bones[i].name);
+        const int at = static_cast<int>(i);
+        if (c.rfind("spine_0", 0) == 0) b.spine.push_back(at);
+        else if (c == "neck_01" || c == "neck_02") b.neck.push_back(at);
+        else if (c == "head") b.head = at;
+    }
+    return b;
+}
+
+// Turns bone `b` of `pose` by `q` (an axis in model space), keeping `world` current.
+void turnBone(const ModelData& rig, Pose& pose, std::vector<glm::mat4>& world, int b, const glm::quat& q) {
+    const int parent = rig.bones[static_cast<size_t>(b)].parent;
+    const glm::quat P = parent >= 0 ? rotationOf(world[static_cast<size_t>(parent)]) : glm::quat(1.0f, 0.0f, 0.0f, 0.0f);
+    pose[static_cast<size_t>(b)].r = glm::normalize(glm::inverse(P) * q * P * pose[static_cast<size_t>(b)].r);
+    updateModelBelow(rig, pose, b, world);
+}
+
+} // namespace
+
+LowGapProbe probeLowGap(const RigidWorld& world, const glm::vec3& feet, const glm::vec3& aheadIn, const LowGapSettings& s,
+                        const std::function<bool(RigidWorld::BodyId, RigidWorld::Motion)>& accept) {
+    LowGapProbe p;
+    glm::vec3 ahead = level(aheadIn);
+    ahead = glm::length(ahead) > 1e-4f ? glm::normalize(ahead) : glm::vec3(0.0f, 0.0f, 1.0f);
+    const auto ray = [&](const glm::vec3& from, const glm::vec3& dir, float len) {
+        return accept ? world.raycast(from, dir, len, accept) : world.raycast(from, dir, len);
+    };
+    // Kees's four forward rays: which parts of the body would meet something on the way in.
+    for (int i = 0; i < 4; ++i) {
+        const RigidWorld::RayHit h = ray(feet + glm::vec3(0.0f, s.rayAt[i] * s.height, 0.0f), ahead, s.reach);
+        p.hit[i] = h.hit;
+        p.hitDistance[i] = h.hit ? h.distance : 0.0f;
+    }
+    // The room: up over the feet, 0.45 m and `reach` ahead, and just under the front edge of what a
+    // forward ray met (the roof of a hole whose edge is between those). The up rays start 0.3 m over the
+    // floor; one ahead counts only where the body could go (a low ray to it is clear): a point inside a
+    // wall or a plinth reads the inside of its top as a roof.
+    float at[3 + 4] = { 0.0f, 0.45f, s.reach };
+    int n = 3;
+    for (int i = 0; i < 4; ++i)
+        if (p.hit[i]) at[n++] = p.hitDistance[i] + 0.08f;
+    const glm::vec3 low = feet + glm::vec3(0.0f, 0.3f, 0.0f);
+    for (int i = 0; i < n; ++i) {
+        const float d = at[i];
+        if (d > 0.0f && ray(low, ahead, d + 0.3f).hit) continue;
+        const RigidWorld::RayHit h = ray(low + ahead * d, glm::vec3(0.0f, 1.0f, 0.0f), 2.0f);
+        if (h.hit && h.normal.y < -0.3f) p.room = std::min(p.room, h.distance + 0.3f);
+    }
+    return p;
+}
+
+LowGapPosture choosePosture(float room, const LowGapSettings& s, bool crouchToggle) {
+    if (room < s.crouchRoom) return LowGapPosture::Crawl;
+    if (room < s.duckRoom || crouchToggle) return LowGapPosture::Crouch;
+    if (room < s.standRoom) return LowGapPosture::Duck;
+    return LowGapPosture::Stand;
+}
+
+float postureCapsule(LowGapPosture p, float room, const LowGapSettings& s) {
+    const float step = std::max(0.01f, s.capsuleStep);
+    const float fit = std::floor((room - s.margin) / step) * step; // rounded down: never taller than the room
+    switch (p) {
+        case LowGapPosture::Stand: return s.height;
+        case LowGapPosture::Duck: return std::clamp(fit, s.duckRoom - s.margin, s.height);
+        case LowGapPosture::Crouch: return std::clamp(fit, s.crouchRoom - s.margin, s.crouchCapsule);
+        case LowGapPosture::Crawl: return s.crawlCapsule;
+    }
+    return s.height;
+}
+
+float duckHead(const ModelData& rig, Pose& pose, float maxHeadY, float weight, float maxBend) {
+    weight = std::clamp(weight, 0.0f, 1.0f);
+    if (weight <= 0.0f || !std::isfinite(maxHeadY) || pose.size() != rig.bones.size()) return 0.0f;
+    const DuckBones b = duckBones(rig);
+    if (b.spine.empty() || b.head < 0) return 0.0f;
+    const float target = maxHeadY;
+    const Pose start = pose;
+    std::vector<glm::mat4> world = poseToModel(rig, start);
+    if (world[static_cast<size_t>(b.head)][3].y <= target) return 0.0f; // the clip's head already fits
+    const glm::vec3 U(0.0f, 1.0f, 0.0f);
+    glm::vec3 F = level(modelForward(rig));
+    F = glm::length(F) > 1e-4f ? glm::normalize(F) : glm::vec3(0.0f, 0.0f, 1.0f);
+    const glm::vec3 axis = glm::normalize(glm::cross(U, F)); // turns up toward forward: a bow
+    // Bend `a` degrees: 75 % through the spine, 25 % in the neck; the head turned back up by most of
+    // it, so the face looks ahead under the roof (an arch, not a nod to the floor).
+    const auto bend = [&](float a, Pose& out, std::vector<glm::mat4>& w) {
+        out = start;
+        w = poseToModel(rig, out);
+        const float spineEach = glm::radians(a * 0.75f) / static_cast<float>(b.spine.size());
+        for (const int s : b.spine) turnBone(rig, out, w, s, glm::angleAxis(spineEach, axis));
+        const float neck = glm::radians(a * 0.25f);
+        if (!b.neck.empty()) {
+            const float each = neck / static_cast<float>(b.neck.size());
+            for (const int nb : b.neck) turnBone(rig, out, w, nb, glm::angleAxis(each, axis));
+        }
+        turnBone(rig, out, w, b.head, glm::angleAxis(-glm::radians(a) * 0.6f, axis));
+    };
+    // The least bend that brings the head under the target (bisection: the head drops as the bend grows).
+    Pose trial;
+    std::vector<glm::mat4> w;
+    float lo = 0.0f, hi = std::clamp(maxBend, 0.0f, 85.0f);
+    bend(hi, trial, w);
+    if (w[static_cast<size_t>(b.head)][3].y > target) lo = hi; // the most it bends: as low as it goes
+    else
+        for (int it = 0; it < 14; ++it) {
+            const float mid = 0.5f * (lo + hi);
+            bend(mid, trial, w);
+            (w[static_cast<size_t>(b.head)][3].y > target ? lo : hi) = mid;
+        }
+    const float used = hi * weight;
+    bend(used, pose, w);
+    return used;
+}
+
+float duckHead(const ModelData& rig, std::vector<glm::mat4>& modelBones, float maxHeadY, float weight, float maxBend) {
+    if (weight <= 0.0f || modelBones.size() != rig.bones.size()) return 0.0f;
+    Pose pose = poseFromModel(rig, modelBones);
+    const float used = duckHead(rig, pose, maxHeadY, weight, maxBend);
+    if (used > 0.0f) modelBones = poseToModel(rig, pose);
+    return used;
+}
+
+} // namespace kke

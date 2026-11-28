@@ -24,7 +24,7 @@ glm::vec3 turnOfFrame(glm::mat4 m) {
 
 
 namespace {
-constexpr const char* kKindNames[] = { "grab", "sit", "use", "body" };
+constexpr const char* kKindNames[] = { "grab", "sit", "use", "body", "slot" };
 constexpr const char* kHandNames[] = { "power", "pinch", "two_hands", "by_leg", "by_handle", "trigger" };
 constexpr const char* kHandsNames[] = { "either", "right", "left", "both" };
 static_assert(std::size(kKindNames) == size_t(ShapeKind::Count));
@@ -245,7 +245,7 @@ bool fromJson(const std::string& text, std::map<std::string, Entry>& out, std::s
                 Shape s;
                 const std::string kind = sj.value("kind", std::string());
                 s.name = sj.value("name", std::string());
-                if (!kindFromName(kind, s.kind)) return fail("\"" + it.key() + "\" shape \"" + s.name + "\": unknown kind \"" + kind + "\" (grab, sit, use, body)");
+                if (!kindFromName(kind, s.kind)) return fail("\"" + it.key() + "\" shape \"" + s.name + "\": unknown kind \"" + kind + "\" (grab, sit, use, body, slot)");
                 if (s.name.empty()) s.name = e.uniqueName(kind);
                 if (e.find(s.name) >= 0) return fail("\"" + it.key() + "\": two shapes are called \"" + s.name + "\"");
                 if (s.kind == ShapeKind::Sit) s.halfSize = { 0.22f, 0.0f, 0.22f };
@@ -259,6 +259,15 @@ bool fromJson(const std::string& text, std::map<std::string, Entry>& out, std::s
                 }
                 if (const std::string hand = sj.value("hand", std::string()); !hand.empty() && !handFromName(hand, s.hand))
                     return fail("\"" + it.key() + "\" shape \"" + s.name + "\": unknown hand \"" + hand + "\" (power, pinch, two_hands, by_leg, by_handle, trigger)");
+                if (s.kind == ShapeKind::Slot) {
+                    s.bone = sj.value("bone", std::string());
+                    if (s.bone.empty()) return fail("\"" + it.key() + "\" slot \"" + s.name + "\": no \"bone\" (the bone it rides on, e.g. \"pelvis\")");
+                    if (const auto fits = sj.find("fits"); fits != sj.end()) {
+                        if (!fits->is_array()) return fail("\"" + it.key() + "\" slot \"" + s.name + "\": \"fits\" is not a list of tags");
+                        for (const auto& f : *fits)
+                            if (f.is_string()) s.fits.push_back(f.get<std::string>());
+                    }
+                }
                 if (const std::string hands = sj.value("hands", std::string()); !hands.empty() && !handsFromName(hands, s.hands))
                     return fail("\"" + it.key() + "\" shape \"" + s.name + "\": unknown hands \"" + hands + "\" (either, right, left, both)");
                 e.shapes.push_back(std::move(s));
@@ -316,6 +325,10 @@ std::string toJson(const std::map<std::string, Entry>& entries) {
                 if (s.kind == ShapeKind::Grab) sj["hand"] = handName(s.hand);
                 if (s.kind == ShapeKind::Grab && s.fingerRoom > 0.0f) sj["room"] = std::round(s.fingerRoom * 10000.0f) / 10000.0f;
                 if (s.hands != Hands::Either) sj["hands"] = handsName(s.hands);
+                if (s.kind == ShapeKind::Slot) {
+                    sj["bone"] = s.bone;
+                    if (!s.fits.empty()) sj["fits"] = s.fits;
+                }
                 shapes.push_back(std::move(sj));
             }
             ej["shapes"] = std::move(shapes);
@@ -424,6 +437,7 @@ const char* defaultName(ShapeKind kind) {
     case ShapeKind::Sit: return "seat";
     case ShapeKind::Use: return "front";
     case ShapeKind::Body: return "body";
+    case ShapeKind::Slot: return "slot";
     case ShapeKind::Count: break;
     }
     return "shape";
@@ -445,6 +459,11 @@ void placeDefault(Shape& s, const glm::vec3& lo, const glm::vec3& hi, bool chara
         s.halfSize = character ? glm::vec3(std::min(half.x, 0.25f), half.y, std::min(half.z, 0.25f)) : glm::max(half * 0.95f, glm::vec3(0.02f));
         break;
     }
+    case ShapeKind::Slot: // on its bone, at the bone itself until moved (the bone is the caller's to pick)
+        s.position = glm::vec3(0.0f);
+        s.halfSize = glm::vec3(0.05f);
+        if (s.bone.empty()) s.bone = "pelvis";
+        break;
     case ShapeKind::Use:
     case ShapeKind::Count:
         s.position = { mid.x, lo.y + 0.9f, hi.z + 0.45f };

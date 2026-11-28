@@ -1956,6 +1956,7 @@ void ScriptModule::bindAll() {
     bindModels();
     bindPrefabs();
     bindInteractions();
+    bindSlots();
     bindInteractables();
     bindGenPlace();
     // hearing.* and door.* (task 210, kke/Hearing.h, kke/Door.h): the straight way a noise takes is

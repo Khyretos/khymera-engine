@@ -702,6 +702,15 @@ void CharacterIk::lockFeet(const ModelData& rig, Pose& pose, const glm::mat4& to
         }
     }
     m_clipClock += dt;
+    // G119 round 2: the hips' left and middle (world, level), for how far each foot is on its own side.
+    const glm::vec3 thighW[2] = { glm::vec3(toWorld * glm::vec4(positionOf(world[size_t(m_leg[0].upper)]), 1.0f)),
+                                  glm::vec3(toWorld * glm::vec4(positionOf(world[size_t(m_leg[1].upper)]), 1.0f)) };
+    glm::vec3 sideLeft = thighW[0] - thighW[1];
+    sideLeft.y = 0.0f;
+    const bool sidesOk = glm::length(sideLeft) > 1e-4f;
+    if (sidesOk) sideLeft = glm::normalize(sideLeft);
+    const glm::vec3 sideMid = 0.5f * (thighW[0] + thighW[1]);
+    auto ownSide = [&](int i, const glm::vec3& p) { return (i == 0 ? 1.0f : -1.0f) * glm::dot(glm::vec3(p.x - sideMid.x, 0.0f, p.z - sideMid.z), sideLeft); };
     // G119: the yaw of the feet that hold the body, standing (turnTo keeps the hips within TurnOrder::overFeet of it).
     {
         float sx = 0.0f, sz = 0.0f;
@@ -897,6 +906,14 @@ void CharacterIk::lockFeet(const ModelData& rig, Pose& pose, const glm::mat4& to
                     L.state = LockState::Free;
                     L.wait = 0.0f;
                 }
+            } else if (f.crossRelease > 0.0f && sidesOk && m_standTime <= 0.25f && ownSide(i, L.at) < 0.0f &&
+                       ownSide(i, L.at) < ownSide(i, placed) - f.crossRelease) {
+                // G119 round 2: moving, the body went sideways or turned over it (a sharp turn at a walk) and the held foot is
+                // under the other leg, where the clip never has it: it steps out to the clip's spot, round the other leg
+                // (stepAround). Let go to glide instead, it skated 35 cm on the ground; held, the legs crossed.
+                L.state = LockState::Stepping;
+                L.step = 0.0f;
+                L.wait = 0.0f;
             } else if (stretch > maxStretch && !single && !otherStepping) {
                 // Turned or shifted too far over it while standing: a step
                 // (never on one leg: there is nothing to stand on meanwhile).
@@ -971,7 +988,12 @@ void CharacterIk::lockFeet(const ModelData& rig, Pose& pose, const glm::mat4& to
                 L.weight = 0.0f;
                 L.shift = glm::vec3(0.0f);
             }
-            const glm::vec3 p = balanced(placed + L.shift, L.weight > 0.0f);
+            glm::vec3 p = balanced(placed + L.shift, L.weight > 0.0f);
+            // (Moving, the glide back goes round the other leg too, as a step does: FootLock::stepAround.)
+            if (f.stepAround > 0.0f && sidesOk && m_standTime <= 0.25f) {
+                const float want = std::min(ownSide(i, placed), f.stepAround), now = ownSide(i, p);
+                if (now < want) p += (i == 0 ? 1.0f : -1.0f) * (want - now) * sideLeft;
+            }
             L.balanced = p - (placed + L.shift);
             const glm::vec3 goal = p + (ankleNow - placed);
             if (glm::length(goal - ankleNow) >= 1e-4f) solveLeg(i, goal);
@@ -1022,6 +1044,12 @@ void CharacterIk::lockFeet(const ModelData& rig, Pose& pose, const glm::mat4& to
             // height, dropped by that much in one frame: a 33 degree knee pop on stopping).
             target = glm::mix(glm::vec3(L.at.x, L.at.y + lift + L.settle, L.at.z), placed, p);
             target.y += f.stepHeight * std::sin(3.14159265f * L.step);
+            // G119 round 2: moving, a step goes round the other leg, not under it (from a spot the body went sideways over,
+            // the straight line passed under the other hip: the legs crossed for 0.1 s).
+            if (f.stepAround > 0.0f && sidesOk && m_standTime <= 0.25f) {
+                const float want = std::min(ownSide(i, placed), f.stepAround), now = ownSide(i, target);
+                if (now < want) target += (i == 0 ? 1.0f : -1.0f) * (want - now) * sideLeft;
+            }
         }
         // Held by the ball: the ankle goes where the foot, turned as it is
         // now (the heel up in a push-off), has its ball on that spot.

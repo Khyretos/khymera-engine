@@ -96,6 +96,13 @@ public:
             // the stretch above makes it step: a foot under the body reached it after half a turn).
             float turnStep = 25.0f;
             float turnStepSpeed = 0.5f; // m/s: slower than this the body counts as standing for turnStep
+            // G119 round 2 (Kees 2026-11-28: W, A, S, D tapped or the stick spun WHILE walking): moving, a held foot that ends
+            // up under the other leg (over the hips' middle) and this much further over than the clip has it steps out to the
+            // clip's spot (metres; the body went sideways over it in a sharp turn and the legs crossed). 0 = off.
+            float crossRelease = 0.10f;
+            // ... and a step while moving keeps at least this far on its own side of the hips (metres; it goes round the other
+            // leg, not under it). 0 = a straight line.
+            float stepAround = 0.05f;
             // Task 122b (Kees: "she drags the other foot"): the foot that
             // carries the body stays put until the weight is on the other one.
             //  - ballPivot: held by the ball of the foot, not the ankle. When

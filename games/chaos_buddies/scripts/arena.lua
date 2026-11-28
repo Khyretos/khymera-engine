@@ -524,5 +524,20 @@ if player and player.teleport and shared.cb.bases.red then player.teleport(share
 
 print(string.format("arena: level %s, %d bases (%s frame), red house %d parts, red wall %d parts", LEVEL, #order, frameMat, #shared.cb.bases.red.parts, #shared.cb.bases.red.wall.parts))
 
--- The camera's see-through on the walls' layer only, 80% of the screen (player.seeThrough; every player)
-if player and player.seeThrough and WALLS then player.seeThrough(true, 0.8, WALLS) end
+-- The camera's see-through on the walls' layer only, 80% of the screen (player.seeThrough; every player). G140 (Kees
+-- 2026-11-28): a switch of this script, not of the engine: pick arena.lua in the editor's scene tree and tick
+-- "See-through walls" in its Inspector (kept in tuning.json; the game follows it at once).
+local function seeThroughWanted()
+    return tune.flag("arena.seeThrough", true, "See-through walls",
+                     "When a wall is between the camera and you, the camera cuts a clear circle round you through it.")
+end
+local seeThroughOn = nil
+local function applySeeThrough()
+    local on = seeThroughWanted()
+    if on ~= seeThroughOn and player and player.seeThrough and WALLS then
+        player.seeThrough(on, 0.8, WALLS)
+        seeThroughOn = on
+    end
+end
+applySeeThrough()
+hook.Add("Think", "cb.arena.seeThrough", applySeeThrough)

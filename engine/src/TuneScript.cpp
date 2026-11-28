@@ -66,6 +66,7 @@ Tunable& ScriptTune::declare(Tunable t) {
         // Declared again (every frame, or after a reload): keep the value set since, take the new label, range and default.
         const bool kept = old->saved;
         const double now = old->value;
+        if (t.source.empty()) t.source = old->source;
         *old = t;
         if (kept) old->saved = true, old->value = clampTo(*old, now);
         return *old;
@@ -169,12 +170,14 @@ std::string optText(lua_State* L, int index, const std::string& fallback) {
 
 void bindTune(ScriptVM& vm, ScriptTune& tune) {
     ScriptTune* t = &tune;
+    ScriptVM* v = &vm;
     for (const ApiFunction& api : tuneApiFunctions()) {
         ScriptVM::Fn f;
         const std::string& n = api.name;
         if (n == "flag") {
-            f = [t](lua_State* L) {
+            f = [t, v](lua_State* L) {
                 Tunable d;
+                d.source = v->currentSourceCopy();
                 d.key = luaL_checkstring(L, 1);
                 d.kind = Tunable::Kind::Flag;
                 d.fallback = lua_isnoneornil(L, 2) ? 0.0 : (lua_toboolean(L, 2) ? 1.0 : 0.0);
@@ -185,8 +188,9 @@ void bindTune(ScriptVM& vm, ScriptTune& tune) {
                 return 1;
             };
         } else if (n == "number") {
-            f = [t](lua_State* L) {
+            f = [t, v](lua_State* L) {
                 Tunable d;
+                d.source = v->currentSourceCopy();
                 d.key = luaL_checkstring(L, 1);
                 d.kind = Tunable::Kind::Number;
                 d.fallback = luaL_checknumber(L, 2);
