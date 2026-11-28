@@ -29,8 +29,31 @@ local SKIP = {
   vanishFxScale = 0.7,
   liftNear = 1.5,      -- m from the skip a carried piece rides up over the rim
   lift = 0.6,          -- m it rides up
+  -- Kees 2026-11-28 ("a nice CACHING sound ... depending on how much the piece is worth a different sound"): each piece
+  -- that pays rings its tier's sound event, the first tier whose upTo ($) is at least what it paid; the last tier takes the
+  -- rest. Pieces pay out vanishEvery apart, so the rings chain and overlap. The events' files are picked in
+  -- tools/sounds/sound_rules.json (money.tier1..); a tier with no recording rings "money.coin", then a UI click.
+  kaching = {
+    { upTo = 1, event = "money.tier1" },
+    { upTo = 5, event = "money.tier2" },
+    { upTo = 15, event = "money.tier3" },
+    { event = "money.tier4" },
+  },
+  kachingPitch = 0.06,   -- +- this share of pitch, at random, so a run of the same tier never sounds stamped
+  kachingVolume = 0.9,
 }
 shared.skipTuning = SKIP
+
+-- The piece's ka-ching (SKIP.kaching): its value's tier, a little off pitch each time.
+local function kaching(dollars, pos)
+  local tier
+  for _, t in ipairs(SKIP.kaching or {}) do
+    tier = t
+    if t.upTo and dollars <= t.upTo then break end
+  end
+  local opts = { pos = pos, volume = SKIP.kachingVolume, pitch = 1 + (math.random() * 2 - 1) * (SKIP.kachingPitch or 0) }
+  if not (tier and audio.event(tier.event, opts)) and not audio.event("money.coin", opts) then audio.event("ui.activate", opts) end
+end
 
 local LO, HI, MID, SIZE
 -- Where the skip stands now (yard_kit.lua can move it; SITE.skip = nil while it is in your inventory): the
@@ -101,7 +124,7 @@ local function pay(p)
   S.xp = S.xp + mass * B.xpPerKg -- hud.lua turns it into levels
   S.delivered = S.delivered + mass
   float(('+$%.2f <span class="what">%s %.0f kg</span>'):format(dollars, mat, mass), p.pos)
-  audio.event("money.coin", { pos = p.pos }) -- The Mint coin drops (Shapeforms, tools/sounds/sound_rules.json); ui.activate when the library has none
+  kaching(dollars, p.pos)
   hook.Run("Paid", p, dollars, mat, mass)
   return dollars
 end

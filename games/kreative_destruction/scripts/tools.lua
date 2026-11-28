@@ -42,6 +42,8 @@ local function equip(id)
     if player.stowed and player.stowed() then player.stow(false) end
     -- Where it goes when the hands are needed (carrying): the tool's holster (00_balance.lua), else the back.
     if player.holster then player.holster(t.holster or { slot = "back" }) end
+    -- The charged swing (Kees 2026-11-28): the tool's charge block (00_balance.lua), none = a plain swing.
+    if player.charge then player.charge(t.charge) end
     if m then
       player.hold(m, { grip = t.grip, grab = true, twoHands = t.twoHands, support = t.support, kg = t.headMass + 1.0, low = t.low, restTilt = t.restTilt }) -- D-51: the editor's grips (interactions.json) first, grip/support the fallback; kg: head + ~1 kg handle
     else
@@ -126,7 +128,8 @@ local HIT_DEFAULT = { sound = "impact.stone", chips = "stone_chips" }
 
 -- The swing lands where it was aimed when it started (D-46): the crosshair's point, looked for again
 -- from the chest (the body stepped into the swing, and the wall may have lost pieces since).
-local function land(t, target)
+-- rel: a charged swing's release (player.chargeTick): its damage, force and radius shares scale the hit.
+local function land(t, target, rel)
   local hit
   if target then
     local chest = player.position() + Vec(0, 1.2, 0)
@@ -152,12 +155,14 @@ local function land(t, target)
     hook.Run("ToolHit", t, hit, 0, mat) -- the grinder's disc only cuts steel
     return
   end
-  local power = t.impulse * B.strengthBonus(S.strength)
+  local power = t.impulse * B.strengthBonus(S.strength) * (rel and rel.damage or 1)
+  local radius, push = t.radius * (rel and rel.radius or 1), t.push * (rel and rel.force or 1)
+  if rel and rel.sweet then fx.play("sparks", hit.pos, { normal = hit.normal, scale = 0.8 }) end
   -- On the surface, a centimetre in: the bonds are inside the wall (D-37).
-  local broken = breakable.blast(hit.pos - hit.normal * 0.01, t.radius, power, t.push)
+  local broken = breakable.blast(hit.pos - hit.normal * 0.01, radius, power, push)
   if broken > 40 then fx.play("dust", hit.pos, { normal = hit.normal, scale = 0.5 + 0.1 * t.power }) end
   if t.shake > 0 and camera.shake then camera.shake(t.shake, 0.2) end
-  hook.Run("ToolHit", t, hit, broken, mat)
+  hook.Run("ToolHit", t, hit, broken, mat, rel)
 end
 
 local ready = 0      -- seconds until the next swing may start
@@ -244,16 +249,17 @@ local function swing(style)
     -- so the hit lands when the swing itself reaches hitAt (the Think hook below), not on a timer
     if player.swinging then
       landing = { t = t, target = target, waited = 0 }
-      shared.tools.landing = landing
     end
   elseif player.strike and t.clip then
     target = nil
     player.strike(t.clip, { hitAt = t.hitAt })
+    if t.charge and player.chargeTick then landing = { t = t, clip = true, waited = 0 } end -- lands after the release (Think)
   else
     target = nil
   end
   audio.event("weapon.swing", { pos = player.position() + Vec(0, 1.3, 0), intensity = math.min(1, 0.3 + 0.15 * t.power) })
   if not landing then timer.Simple(t.hitAt, function() land(t, target) end) end
+  if landing then shared.tools.landing = landing end
   return true
 end
 shared.tools.swing = swing
@@ -275,17 +281,78 @@ end)
 
 shared.tools.use = { breaker = breakerTick, stick = stickCharge, detonate = detonate } -- tests
 
+-- The charge meter (Kees 2026-11-28): a bar under the crosshair while a swing charges, the sweet spot a green band on
+-- it; the fill turns white inside the sweet spot. What you can edit: CHARGE_METER below (its place and size).
+local CHARGE_METER = { below = 4, width = 9, height = 0.9 } -- below the middle, width, height: % of the screen
+local meter = ui.open(([[
+<rml><head><style>
+  body { width: 100%%; height: 100%%; }
+  div { display: block; }
+  #bar { position: absolute; left: %.1f%%; top: %.1f%%; width: %.1f%%; height: %.1f%%; min-height: 6dp; border-radius: 3dp;
+         background-color: #00000088; border-width: 1dp; border-color: #ffffff66; display: none; }
+  #sweet { position: absolute; top: 0dp; height: 100%%; background-color: #7cf08a99; }
+  #fill { position: absolute; left: 0dp; top: 0dp; height: 100%%; width: 0%%; background-color: #ffd84a; border-radius: 3dp; }
+  #fill.sweet { background-color: #ffffff; }
+</style></head>
+<body><div id="bar"><div id="sweet"></div><div id="fill"></div></div></body></rml>]]):format(
+  50 - CHARGE_METER.width / 2, 50 + CHARGE_METER.below, CHARGE_METER.width, CHARGE_METER.height))
+local function showMeter(st, t)
+  if not st or not st.charging or st.windBack <= 0 then
+    ui.property(meter, "bar", "display", "none")
+    return
+  end
+  local sw = t.charge and t.charge.sweet or { 0.78, 1 }
+  local from, to = sw[1] or sw.from or 0.78, sw[2] or sw.to or 1
+  ui.property(meter, "bar", "display", "block")
+  ui.property(meter, "sweet", "left", ("%.0f%%"):format(from * 100))
+  ui.property(meter, "sweet", "width", ("%.0f%%"):format((to - from) * 100))
+  ui.property(meter, "fill", "width", ("%.0f%%"):format(st.charge * 100))
+  ui.class(meter, "fill", "sweet", st.sweet)
+end
+ui.show(meter, not shared.hudShown or shared.hudShown())
+hook.Add("HudShown", "tools.meter", function(on) ui.show(meter, on) end)
+
+-- The charged swing's button (the one that started it) and its release, for the hit. Tests drive the buttons through
+-- shared.tools.fakeInput = { held = function(action) ... end, pressed = ... } (nil: the real input).
+local chargeButton
+local function held(a) local f = shared.tools.fakeInput; if f and f.held and f.held(a) then return true end return input.held(a) end
+local function pressed(a) local f = shared.tools.fakeInput; if f and f.pressed and f.pressed(a) then return true end return input.pressed(a) end
 hook.Add("Think", "tools.input", function(dt)
   ready = math.max(0, ready - dt)
+  local st
+  if chargeButton and player.chargeTick then
+    st = player.chargeTick(dt, held(chargeButton))
+    local cur = byId[S.tool]
+    showMeter(st, cur)
+    local l = shared.tools.landing
+    if st and st.charging then
+      ready = math.max(ready, 0.2) -- no new swing while this one charges
+      if l then l.waited = 0 end
+    else
+      chargeButton = nil
+      if l and l.clip and not (st and st.released) then shared.tools.landing = nil end -- the tool changed mid-charge
+      if l and st and st.released then
+        l.rel = st
+        if st.sweet then audio.event("ui.toggle_on", { intensity = 0.8 }) end
+        print(("tools.lua: charged swing let go: charge %.2f%s, force x%.2f, radius x%.2f, damage x%.2f"):format(
+          st.charge, st.sweet and " (SWEET SPOT)" or (st.tap and " (a tap)" or ""), st.force, st.radius, st.damage))
+        if l.clip then
+          shared.tools.landing = nil
+          -- the clip plays on from where it waited: the hit comes the rest of the way to hitAt later
+          timer.Simple(l.t.hitAt * (1 - st.windBack), function() land(l.t, nil, st) end)
+        end
+      end
+    end
+  end
   local l = shared.tools.landing
-  if l then
+  if l and not l.clip then
     -- The two-handed swing's hit: when the swing is hitAt seconds in (after any walk-up), or when it
     -- has ended or never started, or after 6 s at most.
     l.waited = l.waited + dt
     local s = player.swinging()
     if (type(s) == "number" and s >= l.t.hitAt) or s == nil or l.waited > 6 then
       shared.tools.landing = nil
-      land(l.t, l.target)
+      land(l.t, l.target, l.rel)
     end
   end
   sinceSwing = sinceSwing + dt
@@ -298,8 +365,12 @@ hook.Add("Think", "tools.input", function(dt)
   elseif not shared.panelOpen and cur and cur.kind == "c4" then
     if input.pressed("fire") then stickCharge(cur) elseif input.pressed("aim") then detonate(cur) end
   elseif not shared.panelOpen then -- a click on the shop is not a swing
-    if input.pressed("fire") then swing("side")
-    elseif input.pressed("aim") and byId[S.tool] and byId[S.tool].twoHands then swing("overhead") end -- alt fire (right mouse, LT)
+    local t = byId[S.tool]
+    if pressed("fire") then
+      if swing("side") and t and t.charge then chargeButton = "fire" end
+    elseif pressed("aim") and t and t.twoHands then -- alt fire (right mouse, LT)
+      if swing("overhead") and t.charge then chargeButton = "aim" end
+    end
   end
   if input.pressed("tool.next") then cycle(1) end
   if input.pressed("tool.prev") then cycle(-1) end

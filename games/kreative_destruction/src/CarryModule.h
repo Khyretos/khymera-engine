@@ -4,6 +4,7 @@
 #include "kke/RigidWorld.h"
 
 #include <string>
+#include <vector>
 
 struct lua_State;
 
@@ -40,6 +41,12 @@ public:
     float chestUp = 1.12f; // m above the feet: the piece's middle, between the hips and the chest
     float maxSpeed = 9.0f; // m/s the pull may reach
     float letGoAt = 2.5f;  // m: stuck further than this behind a wall -> dropped
+    // G163 (Kees 2026-11-28: "the hands should always touch the object"): the piece is put where the palms are, its grip
+    // slots on them (PlayerBody::carryContact), eased in over pinIn s after the pick-up; pushed this far off where it was put
+    // (a wall in the way), it is dropped.
+    float pinIn = 0.15f;
+    float caughtAt = 0.3f;
+    float maxTilt = 8.0f;   // degrees the piece tips onto the palms' line at most (more: the hands come to its faces)
     float turnRate = 7.0f;  // rad/s: the piece swings round the body this fast when you turn
     float turnTime = 0.15f; // s: the piece turns into the arms (long side across, flat side down) this fast
     float lift = 0.0f;     // m over chestUp, set from Lua (carry.lift): skip.lua raises the piece over the skip's rim
@@ -59,6 +66,7 @@ private:
     };
     kke::RigidBreakables* breakables();
     bool describe(kke::RigidWorld::BodyId body, Piece& out);
+    void pieceFaces(kke::RigidWorld::BodyId body, std::vector<glm::vec3>& tris);
     void push(lua_State* L, const Piece& p);
     void registerLua();
 
@@ -72,6 +80,16 @@ private:
     bool m_lastMidSet = false;
     float m_logClock = 0.0f; // KKE_CARRY_LOG=1
     bool m_armsOn = false; // the player's arms are on the piece (PlayerModule::carryBox)
+    float m_pin = 0.0f;              // 0..1: how far the piece is on the palms (G163)
+    bool m_placedSet = false;        // where the piece was put last frame, and how fast it was going then
+    glm::vec3 m_placedMid{0.0f}, m_placedVel{0.0f};
+    kke::RigidWorld::BodyId m_ghost = kke::RigidWorld::kNoBody; // the held piece made debris (G163), and whether it was before
+    bool m_ghostWas = false;
+    float m_worstGap = 0.0f;
+    float m_lastGap = 0.0f;
+    int m_gapFrames = 0, m_gapOver = 0;
+    float m_lastDrawnGap = 0.0f, m_worstDrawnGap = 0.0f; // mm: palm skin to the piece's drawn faces (G163)
+    std::vector<glm::vec3> m_tris;   // the held piece's drawn faces this frame (pieceFaces)         // mm: the worst palm-to-slot gap this carry (KKE_CARRY_LOG)
 };
 
 } // namespace starter

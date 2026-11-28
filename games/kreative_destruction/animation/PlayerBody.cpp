@@ -833,11 +833,27 @@ bool PlayerBody::strike(const std::string& name, float rate, bool mirror, float 
         rate = kke::rateToReachAt(kke::boneStrikeAt(*m_set, m_rig, handBone, c, boneNamed(m_rig, "pelvis")), hitAt, rate);
     }
     how.speed = std::clamp(rate, 0.1f, 4.0f);
+    m_strikeHitAt = hitAt;
+    m_strikeRate = std::clamp(rate, 0.1f, 4.0f);
     how.inertialize = false;
     m_player->play(*s, how);
     m_player->layer(1).fadeTo(1.0f, std::max(0.02f, fade));
     m_strike = s;
     return true;
+}
+
+void PlayerBody::holdWindUp(bool hold, float windBack, float extraWind, float extraTwist) {
+    m_windHold = hold;
+    if (!hold) return;
+    m_windBack = std::clamp(windBack, 0.0f, 1.0f);
+    if (m_twoHand.active()) {
+        if (m_windBaseDegrees < 0.0f) {
+            m_windBaseDegrees = m_twoHand.windupDegrees;
+            m_windBaseTwist = m_twoHand.windupTwist;
+        }
+        m_twoHand.windupDegrees = m_windBaseDegrees * (1.0f + std::max(0.0f, extraWind) * m_windBack);
+        m_twoHand.windupTwist = m_windBaseTwist * (1.0f + std::max(0.0f, extraTwist) * m_windBack);
+    }
 }
 
 void PlayerBody::endStrike(float fade) {
@@ -1339,6 +1355,11 @@ void PlayerBody::update(const kke::Locomotion& loco, kke::RigidWorld& world, kke
     const auto t0 = std::chrono::steady_clock::now();
     // The clip first (task 122b): where its standing foot pushes the body
     // decides where the body is drawn (stancePush), before the IK sees it.
+    if (m_strike && m_windHold && m_strikeHitAt > 0.0f) {
+        // Charging a one-handed strike: the clip waits in its wind-up, windBack of the way to the hit (CB's slap does the same).
+        const float holdAt = m_windBack * m_strikeHitAt * m_strikeRate;
+        if (m_strike->time() > holdAt) m_strike->setTime(holdAt);
+    }
     animate(loco, world, dt);
     // Task 175: a swing that has played out hands the arms back to the walk.
     if (m_strike && m_strike->isFinished()) endStrike(0.15f);
@@ -1772,6 +1793,11 @@ void PlayerBody::setSwingStyle(TwoHandSwing::Style st) {
 bool PlayerBody::swingTwoHands(float seconds, float hitAt, const std::optional<glm::vec3>& target, const glm::vec3& face) {
     if (!twoHands() || m_held->stowed || m_held->lowering) return false;
     // D-46: aimed at the target (the crosshair's hit), else at a point ahead at chest height.
+    if (m_windBaseDegrees >= 0.0f) { // the last charged swing's deeper wind-up back to the swing's own
+        m_twoHand.windupDegrees = m_windBaseDegrees;
+        m_twoHand.windupTwist = m_windBaseTwist;
+        m_windBaseDegrees = -1.0f;
+    }
     m_twoHand.aim(target ? *target : glm::vec3(0.35f * m_twoHand.side, 1.25f, 0.9f), face, m_held->length, m_held->faceOffset);
     m_twoHand.solid = target.has_value(); // aimed at a surface: the head stops on it (D-51)
     if (!target) m_twoHand.reached = true; // a swing through the air: the point ahead is only a direction, nothing to reach
@@ -1876,6 +1902,13 @@ void PlayerBody::carryClearOfWalls(const kke::Locomotion& loco, kke::RigidWorld&
 // D-43: the tool posed in both hands (TwoHandSwing), the arms brought to it with IK.
 void PlayerBody::poseTwoHands(const kke::Locomotion& loco, kke::Pose& pose, const glm::mat4& toWorld) {
     m_twoHand.advance(m_dt);
+    if (m_windHold && m_twoHand.active()) {
+        // Charging: the swing goes into its wind-up as far as the charge says and waits there (TwoHandSwing::at:
+        // the wind-up is reached at 0.55 of hitAt), the arms' speed limits kept off while it waits.
+        const float wind = m_twoHand.hitAt * 0.55f;
+        m_twoHand.t = std::min(m_twoHand.t, wind * m_windBack);
+        m_limiter.unlimited(m_twoHand.seconds - m_twoHand.t);
+    }
     // The body's part and the hands' targets are the engine's (kke/TwoHandBody.h), shared with every game.
     m_steadyNow = kke::steadyChest(m_rig, pose, m_twoHand, loco.facing(), toWorld, m_steadyNow, m_dt, steadyShare);
     kke::twistSpine(m_rig, pose, m_twoHand);
@@ -1967,13 +2000,16 @@ void PlayerBody::carryFingers(kke::Pose& pose) {
 // and the body leans against its weight (holdSteady). Only with the hands free: nothing held, or the
 // tool on the back.
 void PlayerBody::poseCarry(const kke::Locomotion& loco) {
+    m_carryContact = false;
     if (!m_carryBox) return;
     if (m_held->model && !m_held->stowed) return; // a tool in the hands: CarryModule never carries then
     using State = kke::Locomotion::State;
     if (loco.state() != State::Ground && loco.state() != State::Air) return;
     const glm::mat4 toWorld = m_models->transform(m_instance);
     const glm::vec3 feet(toWorld[3]);
+    if (m_carryBoxLocal) m_carryBox = toWorld * *m_carryBoxLocal; // where the body is now (G163)
     const glm::mat4& box = *m_carryBox;
+    m_carryPosedBox = box;
     const glm::vec3 c(box[3]);
     // The way to the piece (it swings round the body when you turn, CarryModule), else the facing.
     glm::vec3 fwd = c - feet;
@@ -2000,15 +2036,18 @@ void PlayerBody::poseCarry(const kke::Locomotion& loco) {
         const auto side = static_cast<kke::CharacterIk::Side>(i);
         const float s = side == kke::CharacterIk::Left ? -1.0f : 1.0f;
         glm::vec3 hand, face; // face: the way out of the piece where the hand is on it
+        m_carryUnder = eR > kSideMax;
         if (eR <= kSideMax) {
-            hand = c + right * (s * (eR + 0.02f)) - up * (0.25f * eU);
+            hand = c + right * (s * eR) - up * (0.25f * eU);
             face = right * s;
         } else {
-            hand = c + right * (s * kUnderApart) - up * (eU + 0.03f);
+            hand = c + right * (s * kUnderApart) - up * eU;
             face = -up;
         }
         hand += fwd * (handAlong - along);
+        hand += m_surfaceFix[i]; // where the piece's drawn face really is (CarryModule, G163)
         m_carryHandAt[i] = hand;
+        m_carrySlotInBox[i] = glm::vec3(glm::inverse(box) * glm::vec4(hand, 1.0f));
         // Kees 2026-11-28 ("the hands are fists and not with the palm open and fingers touching the piece"): the
         // palm flat on the face it holds (its normal into the piece), the fingers pointing forward along it; the
         // fingers then close until they touch it (after the IK, carryFingers).
@@ -2027,6 +2066,7 @@ void PlayerBody::poseCarry(const kke::Locomotion& loco) {
         // The IK puts the hand bone (the wrist) on the point: the wrist goes where it must for the palm to be on it.
         glm::vec3 wrist = hand;
         if (turn) wrist = hand - *turn * glm::vec3(m_held->equip.hand(i).palm[3]);
+        wrist += m_palmFix[i]; // where the palm fell short last frame (G163)
         m_ik.hand(side, wrist, wrist + right * (s * 0.25f) - fwd * 0.3f - up * 0.35f, turn);
         // The hand stays out of the piece through the face it holds: the box kept out of is the piece seen
         // square to the body, made deeper away from that face, so a thin board's nearest face is always the
@@ -2684,7 +2724,10 @@ void PlayerBody::pose(const kke::Locomotion& loco, kke::RigidWorld& world, kke::
     // tool in both hands, the tool's own path (TwoHandSwing, eased) is what the arms follow; the limits only
     // made them lag off the handle.
     const bool bothHands = m_held->model && m_held->support >= 0 && !m_held->stowed;
-    m_limiter.setActive(st == State::Ground && !(clipFeet && contactOn) && !m_gestures.state().handOnContact && !bothHands);
+    // G163 (Kees 2026-11-28: "hands should always touch the object"): carrying a piece the hands are on it, like a
+    // contact: the limits let them lag off it (0.56-0.65 m walking and turning).
+    const bool carrying = m_carryBox && !(m_held->model && !m_held->stowed);
+    m_limiter.setActive(st == State::Ground && !(clipFeet && contactOn) && !m_gestures.state().handOnContact && !bothHands && !carrying);
     const bool carryGuard = m_weight.carryClear && m_heldCapsule && m_held->model && m_limiter.settings().on;
     if (carryGuard) m_preLimit = pose;
     m_limiter.apply(m_player->pose(), pose, dt);
@@ -2785,6 +2828,31 @@ void PlayerBody::pose(const kke::Locomotion& loco, kke::RigidWorld& world, kke::
     }
     placeFingers(pose, clipFeet && contactOn, dt); // task 121c: on the edge a hand holds
     carryFingers(pose); // G155: open hands round a carried piece
+    // G163: where the palms are now, as drawn: CarryModule puts the piece's grip slots on them.
+    constexpr float kPalmFixMax = 0.2f; // m
+    if (!m_carryBox) m_palmFix[0] = m_palmFix[1] = m_surfaceFix[0] = m_surfaceFix[1] = glm::vec3(0.0f);
+    for (glm::vec3& f : m_surfaceFix)
+        if (glm::length(f) > kPalmFixMax) f *= kPalmFixMax / glm::length(f);
+    if (m_carryBox && !(m_held->model && !m_held->stowed) && m_held->equip.valid()) {
+        const std::vector<glm::mat4> model = kke::poseToModel(m_rig, pose);
+        bool ok = true;
+        for (int i = 0; i < 2 && ok; ++i) {
+            const int b = m_handBone[i];
+            if (b < 0 || static_cast<size_t>(b) >= model.size() || !m_held->equip.hand(i).valid()) ok = false;
+            else {
+                const glm::mat4 palmW = bodyToWorld * model[static_cast<size_t>(b)] * m_held->equip.hand(i).palm;
+                m_carryPalm[i] = glm::vec3(palmW[3]);
+                m_carryPalmOut[i] = glm::normalize(glm::vec3(palmW[2]));
+                // G163: the palm short of its slot (the wrist's turn kept in range): the next wrist target that much further.
+                // Eased and capped, so an unreachable slot never runs away.
+                const glm::vec3 err = m_carryHandAt[i] - m_carryPalm[i];
+                m_palmFix[i] += err * std::min(1.0f, 12.0f * m_dt);
+                const float l = glm::length(m_palmFix[i]);
+                if (l > kPalmFixMax) m_palmFix[i] *= kPalmFixMax / l;
+            }
+        }
+        m_carryContact = ok;
+    }
     if (m_held->model && !m_held->stowed) {
         m_held->equip.closeHand(m_rig, pose, m_holdSide, std::min(1.0f, m_held->raise * 3.0f));
         // D-43: the lower hand round the end of the handle.
