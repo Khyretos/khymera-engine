@@ -63,6 +63,7 @@ glm::vec3 nearestOnTriangle(const glm::vec3& p, const glm::vec3& a, const glm::v
 // its hulls; the hands measure against what is drawn.
 void CarryModule::pieceFaces(BodyId body, std::vector<glm::vec3>& tris) {
     tris.clear();
+    m_chunkStart.clear();
     kke::RigidBreakables* rb = breakables();
     if (!rb) return;
     const uint32_t object = rb->ownerOf(body);
@@ -71,6 +72,7 @@ void CarryModule::pieceFaces(BodyId body, std::vector<glm::vec3>& tris) {
     for (uint32_t c = 0; c < f->chunks.size(); ++c) {
         if (rb->bodyOf(object, c) != body) continue;
         const glm::mat4 m = rb->chunkTransform(object, c);
+        m_chunkStart.push_back(tris.size());
         for (const auto* list : { &f->chunks[c].outerFaces, &f->chunks[c].crackFaces })
             for (const glm::vec3& v : *list) tris.push_back(glm::vec3(m * glm::vec4(v, 1.0f)));
     }
@@ -293,16 +295,19 @@ void CarryModule::update(const kke::UpdateContext& ctx) {
         // onto the face). What is left is the gap as drawn: Kees's rule, 1 cm at most.
         pieceFaces(m_held, m_tris);
         if (m_tris.size() >= 3) {
-            glm::vec3 miss[2];
+            glm::vec3 miss[2], faceOut[2];
             for (int i = 0; i < 2; ++i) {
                 float best = 1e9f;
                 miss[i] = glm::vec3(0.0f);
+                faceOut[i] = palmOut[i];
                 for (size_t t = 0; t + 2 < m_tris.size(); t += 3) {
                     const glm::vec3 n = nearestOnTriangle(palm[i], m_tris[t], m_tris[t + 1], m_tris[t + 2]);
                     const float d = glm::length(n - palm[i]);
                     if (d < best) {
                         best = d;
                         miss[i] = n - palm[i]; // palm -> face
+                        const glm::vec3 fn = glm::cross(m_tris[t + 1] - m_tris[t], m_tris[t + 2] - m_tris[t]);
+                        if (glm::dot(fn, fn) > 1e-12f) faceOut[i] = glm::normalize(fn);
                     }
                 }
             }
@@ -312,9 +317,30 @@ void CarryModule::update(const kke::UpdateContext& ctx) {
             m_world->setTransform(m_held, shifted, rot);
             mid -= common * w;
             float drawn = 0.0f;
+            // The fingers' surface (Kees 2026-11-28: each finger bone bends until it lies on the surface): each chunk a
+            // convex hull of its faces' planes, in the piece's box frame (the hands' next box is this box moved).
+            const glm::mat4 boxNow = glm::translate(glm::mat4(1.0f), mid) * glm::mat4_cast(rot);
+            const glm::mat4 toBox = glm::inverse(boxNow);
+            std::vector<kke::GripSurface::Hull> hulls;
+            for (size_t k = 0; k < m_chunkStart.size(); ++k) {
+                const size_t from = m_chunkStart[k], to = k + 1 < m_chunkStart.size() ? m_chunkStart[k + 1] : m_tris.size();
+                kke::GripSurface::Hull hull;
+                for (size_t t = from; t + 2 < to + 0 && t + 2 < m_tris.size(); t += 3) {
+                    glm::vec3 nrm = glm::cross(m_tris[t + 1] - m_tris[t], m_tris[t + 2] - m_tris[t]);
+                    if (glm::dot(nrm, nrm) < 1e-12f) continue;
+                    nrm = glm::normalize(glm::mat3(toBox) * nrm);
+                    const glm::vec3 pt(toBox * glm::vec4(m_tris[t], 1.0f));
+                    bool same = false; // a face is several triangles: one plane each
+                    for (const auto& pl : hull.planes)
+                        if (glm::dot(pl.normal, nrm) > 0.999f && std::abs(glm::dot(pt - pl.point, pl.normal)) < 1e-3f) same = true;
+                    if (!same) hull.planes.push_back({ pt, nrm });
+                }
+                if (hull.planes.size() >= 4) hulls.push_back(std::move(hull));
+            }
+            player->carryHulls(std::move(hulls));
             for (int i = 0; i < 2; ++i) {
                 const glm::vec3 own = miss[i] - common;
-                player->carrySurfaceMiss(i, own);
+                player->carrySurfaceMiss(i, own, glm::mat3(toBox) * faceOut[i]);
                 drawn = std::max(drawn, glm::length(own));
             }
             m_lastDrawnGap = drawn * 1000.0f;
@@ -324,7 +350,6 @@ void CarryModule::update(const kke::UpdateContext& ctx) {
                 if (m_lastDrawnGap > 10.0f) ++m_gapOver; // Kees's rule: 1 cm at most
             }
         }
-        (void)palmOut;
         if (m_pin >= 1.0f) {
             float worst = 0.0f;
             const glm::vec3 line = glm::length(vp) > 0.01f ? glm::normalize(vp) : glm::vec3(0.0f);

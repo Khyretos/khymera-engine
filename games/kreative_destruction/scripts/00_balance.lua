@@ -45,7 +45,7 @@ B.tools = {
     -- The charged swing (as the claw's): wind_extra / twist_extra: the wind-up goes that share further back, the
     -- shoulders that share further round, at a full charge.
     charge = { max_s = 1.3, wind_back = 1, sweet = { 0.8, 1 }, sweet_over_s = 0.3, sweet_bonus = 1.5,
-               force = { 0.6, 1.5 }, radius = { 0.75, 1.3 }, tap_s = 0.12, wind_extra = 0.3, twist_extra = 0.25 },
+               force = { 0.6, 1.5 }, radius = { 0.75, 1.3 }, tap_s = 0.12, wind_extra = 0, twist_extra = 0 },
     about = "Two hands, slow, about 4 times the claw hammer's blow: a hit bursts a wall open. Costs more stamina." },
   -- Kees 2026-11-26 (the mini demo): more tools, cheap to add. kind "breaker": hold fire, it hits where you
   -- aim every `every` s (no swing); kind "c4": fire sticks a charge where you aim (up to `charges`), alt

@@ -711,3 +711,52 @@ functions:
   example: player.windup({"Melee_Hook"}, cs.windBack, {twist = 35})
   source: games/chaos_buddies/src/PlayerModule.cpp
   stability: experimental
+- name: gripRolls
+  tip: How many rolls round a two-handed handle each palm tries for its best fit.
+  doc: |
+    After the tool is fitted to both hands, each hand turns onto the handle: a round handle can be held at any roll, so this
+    many rolls are tried (every 360/n degrees), each cut back to the wrist's natural range, and the one whose palm ends
+    nearest the handle wins. With a number, sets it; always returns the value now.
+  params:
+  - name: n
+    type: number
+    optional: true
+    doc: Tries round the handle (1..360, default 24)
+  returns:
+  - name: n
+    type: number
+    doc: The value now
+  source: games/kreative_destruction/src/PlayerModule.cpp
+  stability: experimental
+- name: handsInPiece
+  tip: How deep the hands went into the carried piece, and what the finger wrap cost.
+  doc: |
+    Every carry frame each finger's segments, the thumb's and the palm are measured against the piece's own chunks as
+    drawn (kke::surfaceDepth). Returns the worst since the last reset; a test fails above 0 mm.
+  params:
+  - name: reset
+    type: boolean
+    optional: true
+    doc: true clears the numbers after reading them
+  returns:
+  - name: r
+    type: table
+    doc: '{worst = mm, part = "right index segment 2", frames, inFrames (over 0.5 mm), fingerUs (mean per frame), fingerUsMax}'
+  source: games/kreative_destruction/src/PlayerModule.cpp
+  stability: experimental
+- name: swingClearance
+  tip: How deep the two-handed tool went into the body in a swing, and the palms off the handle.
+  doc: |
+    The whole tool (a capsule along its longest side) against the body's parts but the arms, every swing frame, after the
+    tool is fitted to the drawn hands. Returns the worst since the last reset.
+  params:
+  - name: reset
+    type: boolean
+    optional: true
+    doc: true clears the numbers after reading them
+  returns:
+  - name: r
+    type: table
+    doc: '{worst = mm, at = s into the swing, frames, inFrames (over 5 mm), gripOff, topOff, lowOff = mm palm skin to the handle axis}'
+  source: games/kreative_destruction/src/PlayerModule.cpp
+  stability: experimental

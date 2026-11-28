@@ -598,8 +598,8 @@ void PlayerModule::registerLua() {
         kke::ChargeSettings cs;
         const char* why = nullptr;
         if (!kke::readChargeSettings(L, 1, cs, &why)) return luaL_error(L, "player.charge: %s", why ? why : "a bad charge block");
-        m_chargeWind = std::max(0.0f, static_cast<float>(kke::ScriptVM::fieldNumber(L, 1, "wind_extra", 0.3f)));
-        m_chargeTwist = std::max(0.0f, static_cast<float>(kke::ScriptVM::fieldNumber(L, 1, "twist_extra", 0.25f)));
+        m_chargeWind = std::max(0.0f, static_cast<float>(kke::ScriptVM::fieldNumber(L, 1, "wind_extra", 0.0f)));
+        m_chargeTwist = std::max(0.0f, static_cast<float>(kke::ScriptVM::fieldNumber(L, 1, "twist_extra", 0.0f)));
         m_charge.emplace(cs);
         lua_pushboolean(L, 1);
         return 1;
@@ -615,6 +615,58 @@ void PlayerModule::registerLua() {
         const kke::ChargeState& st = m_charge->state();
         if (m_mannequin) m_mannequin->holdWindUp(st.charging, st.windBack, m_chargeWind, m_chargeTwist);
         kke::pushChargeState(L, st);
+        return 1;
+    });
+    // player.swingClearance(reset) -> {worst = mm, at = s into the swing, frames, inFrames, gripOff = mm the palms were off their grips at worst}: how deep the two-handed tool
+    // went into the body (head, neck, trunk, legs) while swinging, since the last reset (true resets after reading).
+    // player.gripRolls([n]) -> n: how many rolls round a two-handed tool's handle each palm tries for its best fit within
+    // the wrist's range (default 24, one every 15 degrees; the wrist range is the pose check's ArmLimits). Sets it with a number.
+    vm.registerFunction("player", "gripRolls", [this](lua_State* L) {
+        if (!m_mannequin) return 0;
+        if (lua_isnumber(L, 1)) m_mannequin->setGripRolls(static_cast<int>(lua_tointeger(L, 1)));
+        lua_pushinteger(L, m_mannequin->gripRolls());
+        return 1;
+    });
+    // player.handsInPiece(reset) -> {worst = mm, part = "right index segment 2", frames, inFrames (over 0.5 mm), fingerUs (mean),
+    // fingerUsMax}: how deep the hands went into the carried piece as drawn, and the finger wrap's cost, since the last reset.
+    vm.registerFunction("player", "handsInPiece", [this](lua_State* L) {
+        if (!m_mannequin) return 0;
+        const PlayerBody::CarryClearance c = m_mannequin->handsInPiece();
+        if (lua_toboolean(L, 1)) m_mannequin->resetHandsInPiece();
+        lua_createtable(L, 0, 6);
+        lua_pushnumber(L, c.worstMm);
+        lua_setfield(L, -2, "worst");
+        lua_pushlstring(L, c.worstPart.data(), c.worstPart.size());
+        lua_setfield(L, -2, "part");
+        lua_pushinteger(L, c.frames);
+        lua_setfield(L, -2, "frames");
+        lua_pushinteger(L, c.inFrames);
+        lua_setfield(L, -2, "inFrames");
+        lua_pushnumber(L, c.fingerCalls > 0 ? c.fingerUs / static_cast<float>(c.fingerCalls) : 0.0f);
+        lua_setfield(L, -2, "fingerUs");
+        lua_pushnumber(L, c.fingerUsMax);
+        lua_setfield(L, -2, "fingerUsMax");
+        return 1;
+    });
+    vm.registerFunction("player", "swingClearance", [this](lua_State* L) {
+        if (!m_mannequin) return 0;
+        const PlayerBody::SwingClearance c = m_mannequin->swingClearance();
+        if (lua_toboolean(L, 1)) m_mannequin->resetSwingClearance();
+        lua_createtable(L, 0, 4);
+        lua_pushnumber(L, c.worstMm);
+        lua_setfield(L, -2, "worst");
+        lua_pushnumber(L, c.worstAt);
+        lua_setfield(L, -2, "at");
+        lua_pushinteger(L, c.frames);
+        lua_setfield(L, -2, "frames");
+        lua_pushinteger(L, c.inFrames);
+        lua_setfield(L, -2, "inFrames");
+        lua_pushnumber(L, c.gripWorstMm);
+        lua_setfield(L, -2, "gripOff");
+        lua_pushnumber(L, c.topOffMm);
+        lua_setfield(L, -2, "topOff");
+        lua_pushnumber(L, c.lowOffMm);
+        lua_setfield(L, -2, "lowOff");
         return 1;
     });
     // player.stow(true): the held tool goes on the back, the hands free (to carry); player.stow(false)
@@ -780,8 +832,12 @@ bool PlayerModule::carryContact(glm::mat4& box, glm::vec3 slotInBox[2], glm::vec
     return m_mannequin && m_mannequin->carryContact(box, slotInBox, palm, slides, palmOut);
 }
 
-void PlayerModule::carrySurfaceMiss(int side, const glm::vec3& miss) {
-    if (m_mannequin) m_mannequin->carrySurfaceMiss(side, miss);
+void PlayerModule::carrySurfaceMiss(int side, const glm::vec3& miss, const glm::vec3& faceOutInBox) {
+    if (m_mannequin) m_mannequin->carrySurfaceMiss(side, miss, faceOutInBox);
+}
+
+void PlayerModule::carryHulls(std::vector<kke::GripSurface::Hull> boxLocal) {
+    if (m_mannequin) m_mannequin->carryHulls(std::move(boxLocal));
 }
 
 glm::vec3 PlayerModule::facing() const { return m_loco ? m_loco->facing() : glm::vec3(0.0f, 0.0f, -1.0f); }

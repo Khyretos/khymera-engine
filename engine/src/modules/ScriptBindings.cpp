@@ -2140,7 +2140,7 @@ void ScriptModule::bindAudio() {
         return 1;
     });
     // Plays `d` (its sound, gain and pitch set) with the options table at index 2 ({pos, volume, pitch,
-    // loop, category, near, range, fade}): audio.play's and audio.event's shared half.
+    // loop, category, near, range, fade, priority}): audio.play's and audio.event's shared half.
     // -> voice id, or nil + reason (dropped: too quiet or too far)
     auto playVoice = [this, audio](lua_State* L, VoiceDesc d, const char* fn) -> int {
         const std::string src = m_vm->currentSource();
@@ -2167,6 +2167,9 @@ void ScriptModule::bindAudio() {
             d.minDistance = std::max(0.05f, finiteField(L, 2, "near", 1.0f));
             d.maxDistance = std::max(d.minDistance + 0.1f, finiteField(L, 2, "range", 60.0f));
             d.fadeIn = std::max(0.0f, finiteField(L, 2, "fade", 0.0f));
+            // priority: how much this sound counts when the 32 voices are full (its loudness times this): a sound
+            // that must be heard (a pay-out's ka-ching) takes the voice of a quieter one instead of being dropped.
+            d.priority = std::clamp(finiteField(L, 2, "priority", 1.0f), 0.0f, 100.0f);
             if (lua_getfield(L, 2, "category") != LUA_TNIL) d.category = checkCategory(L, -1, fn);
             else d.category = d.spatial ? SoundCategory::Impact : SoundCategory::Ui;
             lua_pop(L, 1);
@@ -2186,7 +2189,7 @@ void ScriptModule::bindAudio() {
         lua_pushinteger(L, lua_Integer(voice));
         return 1;
     };
-    // audio.play(sound, {pos, volume, pitch, loop, category, near, range, fade})
+    // audio.play(sound, {pos, volume, pitch, loop, category, near, range, fade, priority})
     //   -> voice id, or nil + reason (no such file; dropped: too quiet or too far)
     vm.registerFunction("audio", "play", [soundArg, playVoice](lua_State* L) {
         std::string why;
@@ -2200,7 +2203,7 @@ void ScriptModule::bindAudio() {
         d.sound = std::move(s);
         return playVoice(L, std::move(d), "audio.play");
     });
-    // audio.event(name, {pos, volume, pitch, loop, category, near, range, fade, intensity})
+    // audio.event(name, {pos, volume, pitch, loop, category, near, range, fade, intensity, priority})
     //   -> voice id, or nil + reason: a sound event of the sound library (kke::SoundLibrary,
     //   assets/sounds/sound_events.yaml), one of its recordings picked, played as audio.play plays.
     vm.registerFunction("audio", "event", [audio, playVoice](lua_State* L) {

@@ -159,6 +159,11 @@ namespace {
 // Human finger joint ranges (degrees): knuckle, middle, tip; the thumb's.
 constexpr float kFingerMax[3] = { 90.0f, 105.0f, 75.0f };
 constexpr float kThumbMax[3] = { 40.0f, 50.0f, 65.0f };
+// How far each joint bends back past straight (hyperextension), kept under a person's: the American Academy of
+// Orthopaedic Surgeons' average ranges give about 45 at the finger knuckle, 0 in the middle, 10 at the tip; the thumb's
+// tip about 20 (AAOS, "Joint Motion: Method of Measuring and Recording", 1965). A little under, so it never looks forced.
+constexpr float kFingerBack[3] = { 30.0f, 5.0f, 10.0f };
+constexpr float kThumbBack[3] = { 40.0f, 10.0f, 20.0f }; // the first joint is the thumb's base (CMC), which opens wide (AAOS: about 50 radial abduction)
 
 // A segment (capsule `seg`) against a box: sampled along it, the distance from the point to the block under the radius.
 bool touchesBox(const Capsule& seg, const GripSurface::Box& b) {
@@ -171,9 +176,28 @@ bool touchesBox(const Capsule& seg, const GripSurface::Box& b) {
     return false;
 }
 
+// A segment against a convex hull: sampled along it, a point within the radius of it is behind every plane pushed out by
+// the radius (exact over a face, a little early round an edge or a corner: the finger stops a hair before it there).
+bool touchesHull(const Capsule& seg, const GripSurface::Hull& h) {
+    if (h.planes.empty()) return false;
+    for (int i = 0; i <= 4; ++i) {
+        const glm::vec3 p = glm::mix(seg.a, seg.b, static_cast<float>(i) * 0.25f);
+        bool inside = true;
+        for (const GripSurface::Plane& pl : h.planes)
+            if (glm::dot(p - pl.point, pl.normal) >= seg.radius) {
+                inside = false;
+                break;
+            }
+        if (inside) return true;
+    }
+    return false;
+}
+
 bool touches(const Capsule& seg, const GripSurface& s) {
     for (const GripSurface::Box& b : s.boxes)
         if (touchesBox(seg, b)) return true;
+    for (const GripSurface::Hull& h : s.hulls)
+        if (touchesHull(seg, h)) return true;
     for (const Capsule& c : s.capsules) {
         glm::vec3 dir;
         if (capsuleOverlap(seg, c, dir) > 0.0f) return true;
@@ -183,41 +207,97 @@ bool touches(const Capsule& seg, const GripSurface& s) {
     return false;
 }
 
-// One finger (or the thumb): joints bones[0..2], tip bones[3] or `tipLength` on.
-void curlToContact(const std::vector<glm::mat4>& world, Pose& pose, const ModelData& model, const int* bones, float tipLength, const glm::vec3& palm,
-                   const float* maxDeg, float close, float radius, const GripSurface& surface) {
-    if (bones[0] < 0 || bones[1] < 0 || bones[2] < 0 || close <= 0.0f) return;
-    glm::vec3 p[4];
-    glm::quat rot[3];
-    for (int j = 0; j < 3; ++j) {
-        p[j] = positionOf(world[static_cast<size_t>(bones[j])]);
-        rot[j] = rotationOf(world[static_cast<size_t>(bones[j])]);
+} // namespace
+
+namespace {
+// A finger or thumb as a BendChain: joints bones[0..2], the tip bones[3] or `tip` m on, bending toward the palm.
+BendChain digitChain(const int* bones, float tip, const float* maxDeg, const float* extendDeg, const glm::vec3& palm, float radius) {
+    BendChain c;
+    if (bones[0] < 0 || bones[1] < 0 || bones[2] < 0) return c;
+    c.bones = { bones[0], bones[1], bones[2] };
+    if (bones[3] >= 0) c.bones.push_back(bones[3]);
+    else c.tipLength = tip;
+    c.maxDegrees = { maxDeg[0], maxDeg[1], maxDeg[2] };
+    c.extendDegrees = { extendDeg[0], extendDeg[1], extendDeg[2] };
+    c.bendToward = palm;
+    c.radius = radius;
+    return c;
+}
+} // namespace
+
+int conformChain(const ModelData& model, Pose& pose, const std::vector<glm::mat4>& world, const BendChain& chain, const GripSurface& surface, float close) {
+    const size_t nb = chain.bones.size();
+    if (nb < 2 && !(nb == 1 && chain.tipLength > 0.0f)) return 0;
+    if (close <= 0.0f) return 0;
+    for (int b : chain.bones)
+        if (b < 0 || static_cast<size_t>(b) >= world.size() || static_cast<size_t>(b) >= pose.size()) return 0;
+    // The chain's points: each bone, then the tip.
+    std::vector<glm::vec3> p;
+    std::vector<glm::quat> rot;
+    p.reserve(nb + 1);
+    for (int b : chain.bones) {
+        p.push_back(positionOf(world[static_cast<size_t>(b)]));
+        rot.push_back(rotationOf(world[static_cast<size_t>(b)]));
     }
-    p[3] = bones[3] >= 0 ? positionOf(world[static_cast<size_t>(bones[3])]) : p[2] + glm::normalize(p[2] - p[1]) * tipLength;
-    const int parent = model.bones[static_cast<size_t>(bones[0])].parent;
+    if (chain.tipLength > 0.0f) {
+        const glm::vec3 d = nb >= 2 ? p[nb - 1] - p[nb - 2] : rot[0] * glm::vec3(0.0f, 1.0f, 0.0f);
+        p.push_back(p[nb - 1] + (glm::length(d) > 1e-6f ? glm::normalize(d) : glm::vec3(0.0f, 1.0f, 0.0f)) * chain.tipLength);
+    }
+    const size_t joints = p.size() - 1; // each joint turns the points past it
+    const int parent = model.bones[static_cast<size_t>(chain.bones[0])].parent;
     glm::quat parentRot = parent >= 0 ? rotationOf(world[static_cast<size_t>(parent)]) : glm::quat(1, 0, 0, 0);
-    // Curling turns the finger toward the palm: about finger x palm.
-    glm::vec3 axis = glm::cross(p[1] - p[0], palm);
-    if (glm::length(axis) < 1e-6f) return;
-    axis = glm::normalize(axis);
-    for (int j = 0; j < 3; ++j) {
+    int touched = 0;
+    for (size_t j = 0; j < joints; ++j) {
+        glm::vec3 axis(0.0f);
+        if (j < chain.hinges.size() && glm::length(chain.hinges[j]) > 1e-6f) axis = rot[j] * chain.hinges[j];
+        else axis = glm::cross(p[j + 1] - p[j], chain.bendToward);
+        if (glm::length(axis) < 1e-6f) {
+            parentRot = rot[j];
+            continue;
+        }
+        axis = glm::normalize(axis);
         auto hit = [&](float angle) {
             const glm::quat q = glm::angleAxis(angle, axis);
             glm::vec3 prev = p[j];
-            for (int k = j + 1; k <= 3; ++k) {
+            for (size_t k = j + 1; k < p.size(); ++k) {
                 const glm::vec3 next = p[j] + q * (p[k] - p[j]);
-                if (touches({ prev, next, radius }, surface)) return true;
+                if (touches({ prev, next, chain.radius }, surface)) return true;
                 prev = next;
             }
             return false;
         };
-        const float maxA = glm::radians(maxDeg[j]) * close;
+        const float maxA = glm::radians(j < chain.maxDegrees.size() ? chain.maxDegrees[j] : 90.0f) * close;
         float angle = 0.0f;
-        if (!hit(0.0f)) {
-            constexpr int kSteps = 8;
+        if (hit(0.0f)) {
+            ++touched;
+            // Already in: bend back out, at most extendDegrees, to the first angle clear of it (then halve to the contact).
+            const float back = glm::radians(j < chain.extendDegrees.size() ? chain.extendDegrees[j] : 0.0f);
+            if (back > 0.0f) {
+                const int steps = std::max(1, chain.steps);
+                float in = 0.0f, out = 1.0f;
+                for (int i = 1; i <= steps; ++i) {
+                    const float a = -back * static_cast<float>(i) / static_cast<float>(steps);
+                    if (!hit(a)) {
+                        out = a;
+                        break;
+                    }
+                    in = a;
+                }
+                if (out > 0.0f) {
+                    angle = -back; // never clear within its range: as far out as it goes
+                } else {
+                    for (int i = 0; i < chain.refine; ++i) {
+                        const float m = (in + out) * 0.5f;
+                        (hit(m) ? in : out) = m;
+                    }
+                    angle = out;
+                }
+            }
+        } else {
+            const int steps = std::max(1, chain.steps);
             float lo = 0.0f, hi = -1.0f;
-            for (int i = 1; i <= kSteps; ++i) {
-                const float a = maxA * static_cast<float>(i) / kSteps;
+            for (int i = 1; i <= steps; ++i) {
+                const float a = maxA * static_cast<float>(i) / static_cast<float>(steps);
                 if (hit(a)) {
                     hi = a;
                     break;
@@ -227,25 +307,25 @@ void curlToContact(const std::vector<glm::mat4>& world, Pose& pose, const ModelD
             if (hi < 0.0f) {
                 angle = maxA;
             } else {
-                for (int i = 0; i < 6; ++i) {
+                for (int i = 0; i < chain.refine; ++i) {
                     const float m = (lo + hi) * 0.5f;
                     (hit(m) ? hi : lo) = m;
                 }
                 angle = lo;
+                ++touched;
             }
         }
-        if (angle > 0.0f) {
+        if (angle != 0.0f && j < nb) {
             const glm::quat q = glm::angleAxis(angle, axis);
-            for (int k = j + 1; k <= 3; ++k) p[k] = p[j] + q * (p[k] - p[j]);
-            BoneTRS& b = pose[static_cast<size_t>(bones[j])];
-            b.r = glm::normalize(glm::angleAxis(angle, glm::inverse(parentRot) * axis) * b.r);
-            for (int k = j; k < 3; ++k) rot[k] = q * rot[k];
+            for (size_t k = j + 1; k < p.size(); ++k) p[k] = p[j] + q * (p[k] - p[j]);
+            BoneTRS& bt = pose[static_cast<size_t>(chain.bones[j])];
+            bt.r = glm::normalize(glm::angleAxis(angle, glm::inverse(parentRot) * axis) * bt.r);
+            for (size_t k = j; k < nb; ++k) rot[k] = q * rot[k];
         }
         parentRot = rot[j];
     }
+    return touched;
 }
-
-} // namespace
 
 void wrapFingers(const ModelData& model, Pose& pose, const HandRig& hand, const GripSurface& surface, float close, float thumb, const float* fingerClose) {
     if (!hand.valid() || close <= 0.0f) return;
@@ -264,9 +344,10 @@ void wrapFingers(const ModelData& model, Pose& pose, const HandRig& hand, const 
         bool shared = false; // a chain several fingers share curls once
         for (int g = 0; g < f; ++g) shared = shared || (hand.finger[f][0] >= 0 && hand.finger[f][0] == hand.finger[g][0]);
         if (shared) continue;
-        curlToContact(world, pose, model, hand.finger[f], hand.fingerTip[f], palm, kFingerMax, close * (fingerClose ? fingerClose[f] : 1.0f), hand.fingerRadius, surface);
+        conformChain(model, pose, world, digitChain(hand.finger[f], hand.fingerTip[f], kFingerMax, kFingerBack, palm, hand.fingerRadius), surface,
+                     close * (fingerClose ? fingerClose[f] : 1.0f));
     }
-    if (thumb > 0.0f) curlToContact(world, pose, model, hand.thumb, hand.thumbTip, palm, kThumbMax, close * thumb, hand.fingerRadius * 1.1f, surface);
+    if (thumb > 0.0f) conformChain(model, pose, world, digitChain(hand.thumb, hand.thumbTip, kThumbMax, kThumbBack, palm, hand.fingerRadius * 1.1f), surface, close * thumb);
     updateModelBelow(model, pose, hand.hand, world);
 }
 
@@ -434,6 +515,27 @@ const char* gripKindName(ItemGrip::Kind kind) {
     case ItemGrip::Kind::Trigger: return "trigger";
     }
     return "power";
+}
+
+float surfaceDepth(const Capsule& seg, const GripSurface& surface) {
+    float worst = 0.0f;
+    for (int i = 0; i <= 4; ++i) {
+        const glm::vec3 p = glm::mix(seg.a, seg.b, static_cast<float>(i) * 0.25f);
+        for (const GripSurface::Hull& h : surface.hulls) {
+            if (h.planes.empty()) continue;
+            float far = -1e9f;
+            for (const GripSurface::Plane& pl : h.planes) far = std::max(far, glm::dot(p - pl.point, pl.normal));
+            worst = std::max(worst, seg.radius - far);
+        }
+        for (const GripSurface::Box& b : surface.boxes) {
+            const glm::vec3 l(glm::inverse(b.frame) * glm::vec4(p, 1.0f));
+            const glm::vec3 q = glm::abs(l) - b.half;
+            const float out = glm::length(glm::max(q, glm::vec3(0.0f))); // exact distance outside a box
+            const float far = out > 0.0f ? out : std::max(q.x, std::max(q.y, q.z));
+            worst = std::max(worst, seg.radius - far);
+        }
+    }
+    return worst;
 }
 
 } // namespace kke

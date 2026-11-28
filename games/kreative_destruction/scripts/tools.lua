@@ -366,10 +366,16 @@ hook.Add("Think", "tools.input", function(dt)
     if input.pressed("fire") then stickCharge(cur) elseif input.pressed("aim") then detonate(cur) end
   elseif not shared.panelOpen then -- a click on the shop is not a swing
     local t = byId[S.tool]
+    -- The charge starts on the press itself (a tap let go before the next frame is still a tap: the build check at
+    -- 30 fps, a 0.06 s click landed at full power with no release).
+    local function startCharge(button)
+      chargeButton = button
+      if player.chargeTick then player.chargeTick(0, true) end
+    end
     if pressed("fire") then
-      if swing("side") and t and t.charge then chargeButton = "fire" end
+      if swing("side") and t and t.charge then startCharge("fire") end
     elseif pressed("aim") and t and t.twoHands then -- alt fire (right mouse, LT)
-      if swing("overhead") and t.charge then chargeButton = "aim" end
+      if swing("overhead") and t.charge then startCharge("aim") end
     end
   end
   if input.pressed("tool.next") then cycle(1) end

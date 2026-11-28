@@ -70,6 +70,13 @@ function player.gestures(settings) end
 ---@return number edge Edge height, m
 function player.grip() end
 
+--- After the tool is fitted to both hands, each hand turns onto the handle: a round handle can be held at any roll, so this
+--- many rolls are tried (every 360/n degrees), each cut back to the wrist's natural range, and the one whose palm ends
+--- nearest the handle wins. With a number, sets it; always returns the value now.
+---@param n? number Tries round the handle (1..360, default 24)
+---@return number n The value now
+function player.gripRolls(n) end
+
 --- "interactions.json" (the editor's grips) or "the model's shape" (the old shares of the tool's length).
 ---@return string source The source
 function player.grips() end
@@ -78,6 +85,12 @@ function player.grips() end
 ---@param side? string "left" or "right" (default "right")
 ---@return Vec pos Hand position; nil without a body
 function player.hand(side) end
+
+--- Every carry frame each finger's segments, the thumb's and the palm are measured against the piece's own chunks as
+--- drawn (kke::surfaceDepth). Returns the worst since the last reset; a test fails above 0 mm.
+---@param reset? boolean true clears the numbers after reading them
+---@return table r {worst = mm, part = "right index segment 2", frames, inFrames (over 0.5 mm), fingerUs (mean per frame), fingerUsMax}
+function player.handsInPiece(reset) end
 
 --- Read in an update it is where the body put it last frame: use player.onHeld to move things with it. Raise is 0 at the side to 1 carried up.
 ---@return Vec top Top of the item
@@ -220,6 +233,12 @@ function player.superpower(seconds) end
 ---@param opts? table {seconds = 1.2, hitAt = 0.6, target = Vec, face = Vec}
 ---@return boolean ok true when a swing started
 function player.swing(opts) end
+
+--- The whole tool (a capsule along its longest side) against the body's parts but the arms, every swing frame, after the
+--- tool is fitted to the drawn hands. Returns the worst since the last reset.
+---@param reset? boolean true clears the numbers after reading them
+---@return table r {worst = mm, at = s into the swing, frames, inFrames (over 5 mm), gripOff, topOff, lowOff = mm palm skin to the handle axis}
+function player.swingClearance(reset) end
 
 --- Lets a script land the hit when the head really gets there.
 ---@return number state Seconds into the swing, or the string "walking"; nil when not swinging
