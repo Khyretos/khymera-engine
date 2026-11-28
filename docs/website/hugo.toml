@@ -38,10 +38,6 @@ disableKinds = ["taxonomy", "term"]
     url = "/showcase/"
     weight = 20
   [[menus.main]]
-    name = "Get started"
-    url = "/#start"
-    weight = 30
-  [[menus.main]]
     name = "Docs"
     url = "/docs/"
     weight = 40
@@ -49,3 +45,7 @@ disableKinds = ["taxonomy", "term"]
     name = "Devlog"
     url = "/devlog/"
     weight = 50
+  [[menus.main]]
+    name = "Community"
+    url = "/community/"
+    weight = 60

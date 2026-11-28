@@ -1,0 +1,46 @@
+# The Download page (/download/). A platform shows "Coming soon" until it has a url: put the release file's address,
+# its version, date and SHA-256 here once a build is approved for release (docs/RELEASES.md).
+version: ""
+date: ""
+changelog: /devlog/
+platforms:
+  - id: windows
+    name: Windows
+    icon: ti ti-brand-windows
+    file: "kk-engine-<version>-windows-x86_64.zip"
+    url: ""
+    sha256: ""
+    requirements:
+      - Windows 10 or 11, 64-bit
+      - A processor with AVX2 (most PCs from 2013 to 2015 on)
+      - A graphics driver with Vulkan 1.3
+    note: Unpack anywhere and start editor\kke_editor.exe. No administrator rights needed.
+  - id: linux
+    name: Linux
+    icon: ti ti-brand-debian
+    file: "kk-engine-<version>-linux-x86_64.tar.gz"
+    url: ""
+    sha256: ""
+    requirements:
+      - 64-bit, glibc 2.39 or newer (Ubuntu 24.04, Debian 13, Fedora 40 or newer)
+      - A processor with AVX2
+      - A graphics driver with Vulkan 1.3
+    note: Unpack anywhere and run ./kke editor.
+  - id: android
+    name: Android
+    icon: ti ti-brand-android
+    file: "your game as an .apk"
+    url: ""
+    sha256: ""
+    requirements:
+      - Android 9 or newer with Vulkan
+    note: Your games export to Android; the editor runs on a PC. A demo app will be offered here.
+  - id: web
+    name: Web
+    icon: ti ti-world
+    file: "browser export"
+    url: ""
+    sha256: ""
+    requirements:
+      - A current browser
+    note: Games can be exported to the browser; some graphics features are still missing there.

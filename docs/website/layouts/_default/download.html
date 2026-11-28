@@ -1,0 +1,45 @@
+{{ define "main" }}
+{{ $d := hugo.Data.downloads }}
+<section class="page-hero">
+  <div class="blobs" aria-hidden="true"></div>
+  <div class="wrap">
+    <h1 class="reveal"><span class="gradient-text">Download</span></h1>
+    <div class="section-lead reveal">
+      <p>{{ if $d.version }}Version {{ $d.version }} · {{ $d.date }}{{ else }}No public release yet. The first downloads are on their way.{{ end }}</p>
+    </div>
+    <div class="cta center reveal"><a class="btn btn-outline" href="{{ $d.changelog | relURL }}"><i class="ti ti-news"></i> What's new</a>
+      <a class="btn btn-outline" href="{{ "docs/BUILDING.html" | relURL }}"><i class="ti ti-tools"></i> Build from source</a></div>
+  </div>
+</section>
+<section class="section">
+  <div class="wrap">
+    <div class="download-grid">
+      {{ range $d.platforms }}
+      <article class="download-card reveal" id="{{ .id }}">
+        <h2><i class="{{ .icon }}"></i> {{ .name }}</h2>
+        <p class="version">{{ if .url }}Version {{ $d.version }} · {{ $d.date }}{{ else }}Not released yet{{ end }}</p>
+        {{ if .url }}
+        <a class="btn btn-primary" href="{{ .url }}"><i class="ti ti-download"></i> Download for {{ .name }}</a>
+        {{ else }}
+        <span class="btn btn-disabled" aria-disabled="true"><i class="ti ti-clock"></i> Coming soon</span>
+        {{ end }}
+        <dl>
+          <dt>File</dt><dd><code>{{ .file }}</code></dd>
+          <dt>SHA-256</dt><dd>{{ if .sha256 }}<code class="sha">{{ .sha256 }}</code>{{ else }}Published with the download{{ end }}</dd>
+          <dt>Needs</dt><dd><ul>{{ range .requirements }}<li>{{ . }}</li>{{ end }}</ul></dd>
+        </dl>
+        <p class="muted">{{ .note }}</p>
+      </article>
+      {{ end }}
+    </div>
+  </div>
+</section>
+<section class="section alt">
+  <div class="wrap narrow reveal">
+    <div class="notice">
+      <i class="ti ti-license"></i>
+      <div><h3>Free and open source</h3><p>Khymera Engine is MIT-licensed. Games you make with it are yours. Third-party licences come in every download.</p></div>
+    </div>
+  </div>
+</section>
+{{ end }}

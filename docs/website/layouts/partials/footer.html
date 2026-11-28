@@ -5,11 +5,11 @@
       <p class="maker">{{ site.Params.tagline }}. A product of <a href="{{ site.Params.makerSite }}">{{ site.Params.maker }}</a>.</p>
       <p class="muted">MIT licence. Written by Claude (Anthropic) in the open, directed by <a href="{{ site.Params.authorSite }}">{{ site.Params.author }}</a>.</p>
     </div>
-    <div class="footer-links">
-      <a href="{{ site.Params.github }}"><i class="ti ti-brand-github"></i> Source</a>
-      <a href="{{ site.Params.docs | relURL }}"><i class="ti ti-book"></i> Docs</a>
-      <a href="{{ "devlog/" | relURL }}"><i class="ti ti-news"></i> Devlog</a>
-      <a href="{{ site.Params.kofi }}"><i class="ti ti-coffee"></i> Ko-fi</a>
+    <div class="footer-cols">
+      <div><h4>Engine</h4><a href="{{ "download/" | relURL }}">Download</a><a href="{{ "showcase/" | relURL }}">Showcase</a><a href="{{ "roadmap/" | relURL }}">Roadmap</a></div>
+      <div><h4>Learn</h4><a href="{{ site.Params.docs | relURL }}">Manual</a><a href="{{ "docs/tutorials/getting-started.html" | relURL }}">Getting started</a><a href="{{ "devlog/" | relURL }}">Devlog</a></div>
+      <div><h4>Community</h4><a href="{{ site.Params.github }}">GitHub</a><a href="{{ site.Params.kofi }}">Ko-fi</a><a href="{{ "devlog/index.xml" | relURL }}">RSS</a></div>
+      <div><h4>About</h4><a href="{{ "about/" | relURL }}">Khymera Engine</a><a href="{{ site.Params.makerSite }}">Kreative Kompas</a><a href="{{ "community/" | relURL }}">Contribute</a></div>
     </div>
   </div>
 </footer>

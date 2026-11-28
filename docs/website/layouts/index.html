@@ -11,8 +11,8 @@
       <p class="lead">A game engine for <span class="typed" data-words="walking, running and climbing|things that really break|jelly that wobbles|lava that melts ice|Lua that reloads as you type|playing together|a single core with no GPU"></span><span class="caret">|</span></p>
       <p class="muted">{{ site.Params.summary }}</p>
       <div class="cta">
-        <a class="btn btn-primary" href="#start"><i class="ti ti-rocket"></i> Make your first game</a>
-        <a class="btn btn-outline" href="{{ "showcase/" | relURL }}"><i class="ti ti-player-play"></i> See it in action</a>
+        <a class="btn btn-primary" href="{{ "download/" | relURL }}"><i class="ti ti-download"></i> Download{{ with hugo.Data.downloads.version }} {{ . }}{{ end }}</a>
+        <a class="btn btn-outline" href="{{ "devlog/" | relURL }}"><i class="ti ti-news"></i> What's new</a>
       </div>
       <div class="hero-icons" aria-hidden="true">
         <i class="ti ti-box-multiple"></i><i class="ti ti-run"></i><i class="ti ti-bomb"></i><i class="ti ti-ripple"></i><i class="ti ti-wave-square"></i><i class="ti ti-device-gamepad-2"></i><i class="ti ti-network"></i>
@@ -20,14 +20,10 @@
     </div>
     <div class="hero-video reveal">
       <div class="glow-ring" aria-hidden="true"></div>
-      {{ if fileExists "static/media/intro.mp4" }}
-      <video autoplay muted loop playsinline poster="{{ "media/intro-poster.webp" | relURL }}">
-        <source src="{{ "media/intro.mp4" | relURL }}" type="video/mp4">
+      <video autoplay muted loop playsinline poster="{{ "media/glass-shatter.webp" | relURL }}">
+        <source src="{{ "media/glass-shatter.webm" | relURL }}" type="video/webm">
       </video>
-      {{ else }}
-      <img src="{{ "media/intro-poster.webp" | relURL }}" alt="The Khymera Engine loading screen: the logo, Fuse your ideas, a product of Kreative Kompas" width="1280" height="720">
-      {{ end }}
-      <p class="caption">Every Khymera game opens with this intro, rendered by the engine itself.</p>
+      <p class="caption">Physics in the engine: glass that breaks the way it should.</p>
     </div>
   </div>
 </section>
@@ -37,6 +33,21 @@
     {{ range hugo.Data.stats }}
     <div class="stat reveal"><span class="stat-value" data-count="{{ .value }}">{{ .value }}</span><span class="stat-suffix">{{ .suffix }}</span><span class="stat-label">{{ .label }}</span></div>
     {{ end }}
+  </div>
+</section>
+
+<section class="section alt" id="latest">
+  <div class="wrap">
+    <h2 class="section-title reveal">From the <span class="gradient-text">devlog</span></h2>
+    <div class="post-grid">
+      {{ range first 3 (where site.RegularPages "Section" "devlog") }}
+      <a class="post-card reveal" href="{{ .RelPermalink }}">
+        <time>{{ .Date.Format "2 January 2006" }}</time>
+        <h3>{{ .Title }}</h3>
+        <p>{{ .Summary | plainify | truncate 160 }}</p>
+      </a>
+      {{ end }}
+    </div>
   </div>
 </section>
 
@@ -104,20 +115,7 @@ cd build/bin && ./kke game my_game
   </div>
 </section>
 
-<section class="section alt" id="latest">
-  <div class="wrap">
-    <h2 class="section-title reveal">From the <span class="gradient-text">devlog</span></h2>
-    <div class="post-grid">
-      {{ range first 3 (where site.RegularPages "Section" "devlog") }}
-      <a class="post-card reveal" href="{{ .RelPermalink }}">
-        <time>{{ .Date.Format "2 January 2006" }}</time>
-        <h3>{{ .Title }}</h3>
-        <p>{{ .Summary | plainify | truncate 160 }}</p>
-      </a>
-      {{ end }}
-    </div>
-  </div>
-</section>
+
 
 <section class="section cta-band">
   <div class="wrap narrow center reveal">
