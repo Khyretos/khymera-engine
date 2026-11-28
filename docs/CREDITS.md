@@ -6,7 +6,7 @@ top of each file; edit the file, not this page. Libraries are in
 [DEPENDENCIES.md](DEPENDENCIES.md). We learn and write anew; where code was taken, the
 block names the licence.
 
-**230 files cited, 0 still to trace** (the list is in
+**231 files cited, 0 still to trace** (the list is in
 `tools/ci/credits_pending.json` and may only shrink; releases need it empty).
 
 ## `engine/include/kke/Accessibility.h`
@@ -3221,6 +3221,14 @@ A GGX half vector around n (Karis 2013, ImportanceSampleGGX).
 
 ```text
 Karis's EnvBRDFApprox (2014): the environment BRDF without a lookup texture.
+```
+
+## `engine/src/Equipment.cpp`
+
+```text
+How far each joint bends back past straight (hyperextension), kept under a person's: the American Academy of
+Orthopaedic Surgeons' average ranges give about 45 at the finger knuckle, 0 in the middle, 10 at the tip; the thumb's
+tip about 20 (AAOS, "Joint Motion: Method of Measuring and Recording", 1965). A little under, so it never looks forced.
 ```
 
 ## `engine/src/FloatingBodies.cpp`
