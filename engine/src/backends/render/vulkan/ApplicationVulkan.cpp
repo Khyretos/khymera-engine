@@ -1034,6 +1034,21 @@ void Application::writeShadowMapDescriptor() {
     m_gpu->writeBindGroup(m_shadowMapGroup, *m_shadowMapLayout, writes);
 }
 
+namespace {
+
+// The intro and the load screen show the logo as drawn: no bloom glowing round it, whatever the game's settings say
+// (docs/BRANDING.md: never altered).
+struct NoBloom {
+    Renderer& renderer;
+    const bool was;
+    explicit NoBloom(Renderer& r) : renderer(r), was(r.bloom()) { renderer.setBloom(false); }
+    ~NoBloom() { renderer.setBloom(was); }
+    NoBloom(const NoBloom&) = delete;
+    NoBloom& operator=(const NoBloom&) = delete;
+};
+
+} // namespace
+
 void Application::playIntro() {
     if (dev::flag("KKE_SKIP_INTRO")) return;
     // The editor is a tool: it opens straight away (4.5 s of logo on every start, and again for each project opened
@@ -1071,6 +1086,7 @@ void Application::playIntro() {
         else playing = intro->update(dt);
         // Drawn even on the last pass, so the finished logo stays on
         // screen while the modules below load.
+        const NoBloom plain(*m_renderer);
         if (m_renderer->beginFrame()) {
             m_renderer->beginRenderPass();
             m_commandList->reset(m_renderer->currentCommandBuffer());
@@ -1147,6 +1163,7 @@ void Application::drawLoadFrame(bool force) {
     // The window answers (moving it, closing it: a close is kept and ends the game once loaded).
     m_window.pollEvents([this](const SDL_Event& e) { m_intro.note(e); });
     m_loadIntro->setLoadBar(m_loadProgress.shown(dt), m_loadClock);
+    const NoBloom plain(*m_renderer);
     if (m_renderer->beginFrame()) {
         m_renderer->beginRenderPass();
         m_commandList->reset(m_renderer->currentCommandBuffer());

@@ -715,8 +715,10 @@ bool EditorModule::startScreen() {
         ui::explain(branding::kEngineName, "The launcher: pick a game to work on, or make a new one. Each game opens in its own window, with the editor around it.");
         gui::sameLine();
         gui::setCursorScreenPos(glm::vec2(gui::cursorScreenPos().x, at.y + (barH - gui::frameHeight()) * 0.5f));
+        ui::pushFlatButtons(); // a bare icon beside the name (icon-only buttons have no fill at rest)
         if (ui::iconButton(tb::InfoCircle, "about", "About Khymera Engine", "The engine's logo, name and version: Khymera Engine, a product of Kreative Kompas."))
             m_aboutAsked = true;
+        ui::popFlatButtons();
         gui::setCursorScreenPos(at + glm::vec2(0.0f, (barH - gui::frameHeight()) * 0.5f));
         // Right-aligned: measured, then placed from the right edge.
         const float newW = ui::buttonWidth(tb::Plus, "New project"), openW = ui::buttonWidth(tb::FolderOpen, "Open folder...");
