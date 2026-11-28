@@ -29,3 +29,6 @@ slant), `limitSpeed`, `density` and `exponent` switch a material to the Recht-Ip
 **Measured** (tests/test_sheet_bullets.cpp, cloud CPU): a 9 mm round at 360 m/s leaves the first 2 mm wall at
 about 285 m/s and the second slower; a 50-degree shot loses more; a rifle keeps over 650 m/s; a BB stops; 100 shots
 through the container in one step cost 0.2 to 0.65 ms. Whether it feels right is [theory] until Kees plays it.
+
+**Plates too (2026-11-29).** A `breakable.plate` is its own material to a bullet (`ScriptBreakables::plateMaterial`); before, a
+steel plate without `bullet.made` was read as the world default, concrete, and stopped a pistol after one wall.

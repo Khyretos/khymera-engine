@@ -94,7 +94,8 @@ void bindBullets(ScriptVM& vm, ScriptBreakables& sb) {
             if (id == "iron") id = "steel";
             if (id.empty()) {
                 const auto it = made->find(h.body);
-                id = it != made->end() ? it->second : fromSound(h.material);
+                if (it != made->end()) id = it->second;
+                else if (id = sb.plateMaterial(h.body); id.empty()) id = fromSound(h.material);
             }
             return id;
         };

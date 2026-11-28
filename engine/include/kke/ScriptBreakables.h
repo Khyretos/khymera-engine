@@ -190,6 +190,8 @@ public:
     // A blow on a plate (its body): `mass` kg of `radius` m at `velocity`, at `point`. Returns the response (Blow::None
     // when `body` is no plate).
     MaterialInfo::Response hitPlate(RigidWorld::BodyId body, const glm::vec3& point, const glm::vec3& velocity, float mass, float radius);
+    // What a plate (its body) is made of, a materials id; "" for no plate. Bullets read it.
+    std::string plateMaterial(RigidWorld::BodyId body) const;
     // How deep a plate is dented at its deepest (m); 0 for no plate.
     float plateDeepest(RigidWorld::BodyId body) const;
     float plateSpeed = 1.0f;        // m/s: slower contacts don't dent (something resting on it)

@@ -8744,6 +8744,7 @@ constexpr ApiEntry kEntries[] = {
     { "PlasticCube", "kke::Scene::PlasticCube", "One of kke::Scene: The purpose-built demo scenes, callable from code rather than only from renderUi()'s buttons — the scripted benchmark below uses these, and s", "kke/modules/PhysicsModule.h" },
     { "Plate", "struct kke::Plate", "", "kke/ScriptBreakables.h" },
     { "plateDeepest", "float plateDeepest(RigidWorld::BodyId body) const", "How deep a plate is dented at its deepest (m); 0 for no plate.", "kke/ScriptBreakables.h" },
+    { "plateMaterial", "std::string plateMaterial(RigidWorld::BodyId body) const", "What a plate (its body) is made of, a materials id; \"\" for no plate. Bullets read it.", "kke/ScriptBreakables.h" },
     { "platesFromContacts", "void platesFromContacts(const std::vector<RigidWorld::Contact>& contacts)", "", "kke/ScriptBreakables.h" },
     { "play", "AnimState* play(const std::string& clipOrKey, float fade) { AnimPlay p; p.fade = fade; return play(clipOrKey, p); }", "Shorthand for play with a fade: play(\"Run\", 0.3f).", "kke/AnimPlayer.h" },
     { "play", "bool play()", "Into the game, as a player's \"Play\" would: from the title, Play (straight in, or the modes page when the game has modes); from any other page, back to the game.", "kke/modules/GameShellModule.h" },

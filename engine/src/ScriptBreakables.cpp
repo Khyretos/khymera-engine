@@ -1734,6 +1734,12 @@ MaterialInfo::Response ScriptBreakables::hitPlate(RigidWorld::BodyId body, const
     return {};
 }
 
+std::string ScriptBreakables::plateMaterial(RigidWorld::BodyId body) const {
+    for (const Plate& p : m_plates)
+        if (!p.gone && p.body == body) return p.material;
+    return {};
+}
+
 float ScriptBreakables::plateDeepest(RigidWorld::BodyId body) const {
     for (const Plate& p : m_plates)
         if (!p.gone && p.body == body) return p.dents.deepest();

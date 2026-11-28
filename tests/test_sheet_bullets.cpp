@@ -207,3 +207,24 @@ TEST(SheetBullets, ScriptsFireThroughWhatABodyIsMadeOf) {
     EXPECT_EQ(kept["stopped"], 1.0);
     EXPECT_EQ(kept["bb"], 1.0) << "a BB stays in the first wall";
 }
+
+// A plate (breakable.plate) is its own material to a bullet, not the world's default (concrete), without bullet.made.
+TEST(SheetBullets, APlateIsWhatItIsMadeOfToABullet) {
+    kke::RigidWorld world;
+    kke::ScriptBreakables sb{ world };
+    kke::ScriptVM vm;
+    sb.bind(vm);
+    std::map<std::string, double> kept;
+    vm.registerFunction("test", "keep", [&kept](lua_State* L) {
+        kept[lua_tostring(L, 1)] = lua_isboolean(L, 2) ? double(lua_toboolean(L, 2)) : lua_tonumber(L, 2);
+        return 0;
+    });
+    ASSERT_TRUE(vm.runString(R"(
+        breakable.plate{ pos = Vec(0, 1.2, 0), size = Vec(1.4, 1.4, 0.002), material = "steel" }
+        local hits = bullet.fire(Vec(0, 1.2, 4), Vec(0, 0, -360))
+        test.keep("steel", hits[1].material == "steel")
+        test.keep("through", hits[1].through)
+    )", "test.lua"));
+    EXPECT_EQ(kept["steel"], 1.0);
+    EXPECT_EQ(kept["through"], 1.0) << "a pistol goes through 2 mm steel";
+}
