@@ -18,7 +18,9 @@
 --              a joiner's on to the other joiners.
 --   booms      what an explosion looks and sounds like ("cb.fx", items.lua shared.cb.boomFx).
 --   swings     the arms of a friend's body ("cb.arms": person.strike's clips).
---   the end    the host says when the match is over ("cb.over"); a joiner's meter only shows.
+--   the end    the host's meter goes to the joiners twice a second ("cb.meter": a joiner's walls follow the host's
+--              big pieces only, so its own measure reads less) and the host says when the match is over ("cb.over").
+--   colours    a joiner's own body turns blue, friends' bodies get their team's colour (src/Online.cpp).
 -- Not yet shared (v1): the crates and the money (each PC has its own), the doors, a knocked-out
 -- friend's ragdoll (their body stands still until they get up).
 
@@ -134,7 +136,11 @@ hook.Add("NetMessage", "cb.online", function(name, data, from)
     replaying = true
     shared.cb.boomFx(vec(data.pos), { fx = data.fx ~= "" and data.fx or nil, blast_impulse = tonumber(data.imp) or 0 })
     replaying = false
+  elseif name == "cb.meter" and isClient() then
+    shared.cb.hostMeter = { red = tonumber(data.red) or 0, blue = tonumber(data.blue) or 0 }
   elseif name == "cb.over" and isClient() and shared.cb.finish then
+    shared.cb.hostMeter = { red = tonumber(data.red) or 0, blue = tonumber(data.blue) or 0 }
+    for team, d in pairs(shared.cb.hostMeter) do shared.cb.demolished[team] = d end
     shared.cb.finish(data.loser == "blue" and "blue" or "red")
   elseif name == "cb.arms" and type(data.clips) == "table" then
     cbnet.strike(by, data.clips, { rate = tonumber(data.rate) or 1, mirror = data.mirror == true })
@@ -143,8 +149,16 @@ end)
 
 -- The host decides when the match is over, and tells everyone.
 hook.Add("MatchOver", "cb.online", function(_, loser)
-  if isHost() then net.send("cb.over", { loser = loser, by = myId(0) }) end
+  local d = shared.cb.demolished or {}
+  if isHost() then net.send("cb.over", { loser = loser, by = myId(0), red = d.red or 0, blue = d.blue or 0 }) end
 end)
+-- The host's meter, twice a second: a joiner shows the host's numbers, not its own.
+timer.Create("cb.online.meter", 0.5, 0, function()
+  local d = shared.cb.demolished
+  if isHost() and online() and d then net.send("cb.meter", { red = d.red or 0, blue = d.blue or 0, by = myId(0) }) end
+end)
+
+
 
 -- ------------------------------------------------------------------ joining
 local was = false
@@ -168,6 +182,7 @@ hook.Add("Think", "cb.online", function()
     elseif not on then
       asJoiner(false)
       shared.cb.hostDecides = nil
+      shared.cb.hostMeter = nil
       shared.cb.people.p1.team = "red"
       friends = false
       print("online: offline again")

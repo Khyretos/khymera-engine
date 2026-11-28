@@ -22,6 +22,7 @@
 #include "kke/modules/ModelModule.h"
 #include "kke/modules/ScriptModule.h"
 #include "kke/Log.h"
+#include "kke/ModelAsset.h"
 #include "kke/Window.h"
 #include "kke/modules/RigidBodyModule.h"
 #include "kke/modules/UiModule.h"
@@ -1001,6 +1002,19 @@ void DestructionDemoModule::showCraneModels() {
         m_craneLook.ball = load("SK_Veh_Crane_01_WreckingBall_01");
         if (!m_craneLook.section || !m_craneLook.top || !m_craneLook.ball)
             kke::log::get(name())->info("crane: POLYGON_Construction's tower crane isn't installed here; the crane is drawn as boxes");
+        // The trolley runs under the jib, which sits high in the top piece (the soucouyant picture 2026-11-28: the trolley
+        // hung metres under it). Measured from the mesh, not guessed: the lowest point of the jib out past 8 m along +z
+        // (clear of the tower head); the trolley's top (0.61 m above its middle) goes there.
+        if (const kke::ModelData* top = m_craneLook.top ? models->model(m_craneLook.top) : nullptr) {
+            float lowest = 1e9f;
+            for (const kke::ModelMesh& mesh : top->meshes)
+                for (const kke::ModelVertex& v : mesh.vertices)
+                    if (v.position.z > 8.0f && v.position.z < 26.0f) lowest = std::min(lowest, v.position.y);
+            if (lowest < 1e8f) {
+                m_craneJibDrop = lowest - 0.608f;
+                kke::log::get(name())->info("crane: the Synty jib's underside is {:.2f} m above the mast's top: the trolley runs there", lowest);
+            }
+        }
     }
     const bool can = m_craneLook.section && m_craneLook.top && m_craneLook.ball;
     if (!can || m_crane.trolley == kke::RigidWorld::kNoBody || m_crane.ball == kke::RigidWorld::kNoBody) {
@@ -1082,7 +1096,7 @@ void DestructionDemoModule::craneCamera(float /*dt*/) {
 void DestructionDemoModule::moveTrolley(float dt) {
     if (m_crane.trolley == kke::RigidWorld::kNoBody) return;
     const float yaw = glm::radians(m_crane.yaw);
-    const glm::vec3 tip = m_crane.mast + glm::vec3(std::cos(yaw) * m_crane.reach, m_crane.height, std::sin(yaw) * m_crane.reach);
+    const glm::vec3 tip = m_crane.mast + glm::vec3(std::cos(yaw) * m_crane.reach, m_crane.height + (m_craneLook.have ? m_craneJibDrop : 0.0f), std::sin(yaw) * m_crane.reach);
     m_rigid->world().moveKinematic(m_crane.trolley, tip, glm::quat(1.0f, 0.0f, 0.0f, 0.0f), std::max(dt, 1e-3f));
 }
 
