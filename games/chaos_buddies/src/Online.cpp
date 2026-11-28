@@ -9,6 +9,7 @@
 #include "kke/LuaAux.h"
 #include "kke/ScriptBreakables.h"
 #include "kke/modules/GameShellModule.h"
+#include "kke/modules/ModelModule.h"
 #include "kke/modules/NetModule.h"
 #include "kke/modules/RigidBodyModule.h"
 #include "kke/modules/ScriptModule.h"
@@ -116,11 +117,34 @@ void OnlineModule::update(const kke::UpdateContext& ctx) {
     const bool online = m_net->connected() || m_net->role() == kke::NetModule::Role::Host;
     if (!online && m_wasOnline) goneOffline();
     m_wasOnline = online;
+    tintTeams(online);
     if (!online) return;
     keepClear(ctx.dt);
     sendLocal(ctx.dt);
     receiveRemotes();
     if (m_logErrors) logErrors(ctx.dt);
+}
+
+// Team colours (DECISIONS D15, as Versus.cpp tints them): the host plays red, every joiner blue (scripts/online.lua).
+// A joiner's own body turns blue (Versus tinted it red at the start) and back to red offline; each friend's body gets its
+// team's colour once it is made here (soucouyant 2026-11-28: the joiner was red on its own screen).
+void OnlineModule::tintTeams(bool online) {
+    auto* models = m_app->getModule<kke::ModelModule>();
+    if (!models) return;
+    static const glm::vec3 kRed(1.0f, 0.45f, 0.4f), kBlue(0.4f, 0.6f, 1.0f);
+    const bool blue = online && m_net->role() == kke::NetModule::Role::Client;
+    if (const auto me = m_player->bodyInstance(); me && (me != m_tintedSelf || blue != m_selfBlue)) {
+        models->setTint(me, blue ? kBlue : kRed);
+        m_tintedSelf = me;
+        m_selfBlue = blue;
+    }
+    for (auto& [id, r] : m_remotes) {
+        if (r.body < 0) continue;
+        const auto inst = m_bodies[static_cast<size_t>(r.body)]->bodyInstance();
+        if (!inst || inst == r.tinted) continue;
+        models->setTint(inst, id == kHostId ? kRed : kBlue);
+        r.tinted = inst;
+    }
 }
 
 void OnlineModule::sendLocal(float dt) {

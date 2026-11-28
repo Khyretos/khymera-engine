@@ -92,6 +92,7 @@ private:
         uint8_t held = 0, flags = 0;
         bool fresh = true;
         kke::ModelModule::ModelId holding = 0;
+        kke::ModelModule::InstanceId tinted = 0; // the body given its team's colour
     };
     struct Local {
         uint8_t held = 0, flags = 0;
@@ -113,6 +114,7 @@ private:
     void keepClear(float dt);
     void logErrors(float dt);
     void goneOffline();
+    void tintTeams(bool online);
 
     kke::Application* m_app = nullptr;
     kke::NetModule* m_net = nullptr;
@@ -127,6 +129,9 @@ private:
     bool m_placed = false;       // a joiner: the host sees it (cbnet.stepAside, or after 10 s)
     bool m_scriptPlaced = false;
     float m_placeWait = 0.0f;
+    kke::ModelModule::InstanceId m_tintedSelf = 0;
+    bool m_selfBlue = false;
+    static constexpr uint8_t kHostId = 0; // the host's own player is id 0 (kke/net/NetSession.h): its body is red here
     bool m_logErrors = false;
     float m_logTimer = 0.0f;
 };

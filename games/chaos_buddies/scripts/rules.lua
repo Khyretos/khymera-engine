@@ -164,8 +164,13 @@ hook.Add("Tick", "cb.rules", function()
     print("rules.lua: the arena was built again; the meter stops. Scripts (Lua) > Reload all starts a fresh match")
     return
   end
+  -- A joiner online shows the host's meter and the host says who won (online.lua): its own walls follow the host's
+  -- big pieces only, so its own measure read 3% where the host's read 6% (soucouyant 2026-11-28).
+  if shared.cb.hostDecides then
+    for team, d in pairs(shared.cb.hostMeter or {}) do shared.cb.demolished[team] = d end
+    return
+  end
   for team in pairs(meters) do shared.cb.demolished[team] = measure(team) end
-  if shared.cb.hostDecides then return end -- a joiner online: the host says who won (online.lua)
   for team, d in pairs(shared.cb.demolished) do
     if d >= WIN then return finish(team) end
   end

@@ -375,6 +375,7 @@ private:
         std::vector<kke::ModelModule::InstanceId> sections;
         kke::ModelModule::InstanceId topInst = 0, slideInst = 0, wireInst = 0, ballInst = 0;
     } m_craneLook;
+    float m_craneJibDrop = 0.0f; // m from the mast's top up to where the trolley runs (Synty's jib; 0 with the boxes)
     void showCraneModels();
     void hideCraneModels();
     // In the cab, a third-person camera orbits the crane (the mouse turns it, the wheel brings it in and out);
