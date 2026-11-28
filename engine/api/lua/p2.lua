@@ -98,3 +98,12 @@ function p2.strike(clips, opts) end
 ---@param facing? Vec The way they face
 function p2.teleport(pos, facing) end
 
+--- A charged strike (charge.update's windBack, kke/ChargedStrike.h): the first usable clip is held windBack (0..1)
+--- of the way to its wind-up's end (where the hand is furthest back before the hit), the chest turned twist x windBack degrees with the hand going
+--- back. Call it every frame the button is held; p2.strike with the same clips then plays on from there.
+---@param clips table A list of clip names (or one name)
+---@param windBack number 0..1, charge.update's windBack
+---@param opts? table {twist = degrees, mirror = false, mask = {"clavicle_r"}, face = Vec}
+---@return boolean ok true when a clip is held
+function p2.windup(clips, windBack, opts) end
+

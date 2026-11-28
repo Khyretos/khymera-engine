@@ -822,6 +822,17 @@ bool PlayerBody::strike(const std::string& name, float rate, bool mirror, float 
     if (c < 0) return false;
     kke::AnimState* s = m_player->clipState(c);
     if (!s) return false;
+    // the release of a wind-up: the held clip plays on from where the charge left it, the chest turns back
+    if (m_windClip == c && m_strike == s) {
+        m_windClip = -1;
+        m_twistWant = 0.0f;
+        m_armBackWant = 0.0f;
+        s->speed = std::clamp(rate, 0.1f, 4.0f);
+        return true;
+    }
+    m_windClip = -1;
+    m_twistWant = 0.0f;
+    m_armBackWant = 0.0f;
     kke::BoneMask bones = kke::boneMask(m_rig, mask.empty() ? std::vector<std::string>{ "spine_01" } : mask);
     if (std::none_of(bones.begin(), bones.end(), [](float w) { return w > 0.0f; })) return false;
     m_player->layer(1).mask = std::move(bones);
@@ -844,7 +855,72 @@ bool PlayerBody::strike(const std::string& name, float rate, bool mirror, float 
     return true;
 }
 
+bool PlayerBody::windup(const std::string& name, float windBack, float twistDeg, bool mirror, const std::vector<std::string>& mask) {
+    if (!m_player || name.empty()) return false;
+    const int c = m_player->findClip(mirror ? name + "_Mirrored" : name);
+    if (c < 0) return false;
+    if (m_windClip != c || !m_strike) {
+        if (!strike(name, 1.0f, mirror, 0.12f, 0.0f, mask)) return false;
+        m_windClip = c;
+            const int handBone = boneNamed(m_rig, mirror ? "hand_l" : "hand_r");
+        // the wind-up: from the clip's start to where that hand is furthest back before the hit
+        m_windHitS = m_set ? kke::boneWindUpAt(*m_set, m_rig, handBone, c, boneNamed(m_rig, "pelvis")) : 0.0f;
+        if (!(m_windHitS >= 0.0f)) m_windHitS = 0.0f;
+        kke::log::get("Player")->info("wind-up: {} winds back to {:.2f} s of {:.2f} s", name, m_windHitS, m_strike->length());
+    }
+    const float w = std::clamp(windBack, 0.0f, 1.0f);
+    m_strike->speed = 0.0f;
+    m_strike->setTime(w * m_windHitS);
+    // the hand goes back, so that shoulder turns back: the right hand turns the chest right (- about up)
+    m_twistWant = glm::radians(std::clamp(twistDeg, -90.0f, 90.0f)) * w * (mirror ? 1.0f : -1.0f);
+    // a clip with no wind-up of its own (a punch from the guard): the arm is drawn back by hand (twistPose)
+    m_armBackWant = m_windHitS > 0.0f ? 0.0f : w;
+    m_windLeft = mirror;
+    return true;
+}
+
+// The wind-up's chest turn (windup()): the spine turns about the body's up, half low, half high, eased. A clip with
+// no wind-up of its own also has the striking arm drawn back: the upper arm out and behind the shoulder, the elbow
+// bent and the hand up beside the head (a slap's or a hook's wind-up).
+void PlayerBody::twistPose(kke::Pose& pose, const glm::vec3& facing, float dt) {
+    constexpr float kEase = 14.0f; // 1/s
+    m_twistNow += (m_twistWant - m_twistNow) * std::min(1.0f, kEase * dt);
+    m_armBackNow += (m_armBackWant - m_armBackNow) * std::min(1.0f, kEase * dt);
+    if ((std::abs(m_twistNow) < 1e-3f && m_armBackNow < 1e-3f) || pose.size() != m_rig.bones.size()) return;
+    const glm::mat3 toModel = glm::inverse(glm::mat3(m_models->transform(m_instance)));
+    const glm::vec3 up = glm::normalize(toModel * glm::vec3(0.0f, 1.0f, 0.0f));
+    if (m_armBackNow > 1e-3f && glm::length(glm::vec2(facing.x, facing.z)) > 1e-3f) {
+        const glm::vec3 fwd = glm::normalize(toModel * glm::vec3(facing.x, 0.0f, facing.z));
+        const glm::vec3 out = m_windLeft ? glm::normalize(glm::cross(up, fwd)) : glm::normalize(glm::cross(fwd, up));
+        const int upper = boneNamed(m_rig, m_windLeft ? "upperarm_l" : "upperarm_r");
+        const int lower = boneNamed(m_rig, m_windLeft ? "lowerarm_l" : "lowerarm_r");
+        const int hand = boneNamed(m_rig, m_windLeft ? "hand_l" : "hand_r");
+        if (upper >= 0 && lower >= 0 && hand >= 0) {
+            aimBone(pose, upper, lower, glm::normalize(out * 0.75f - fwd * 0.55f + up * 0.2f), m_armBackNow);
+            aimBone(pose, lower, hand, glm::normalize(up * 0.8f + fwd * 0.35f - out * 0.1f), m_armBackNow);
+        }
+    }
+    if (std::abs(m_twistNow) < 1e-3f) return;
+    const std::vector<glm::mat4> world = kke::poseToModel(m_rig, pose);
+    const int bones[] = { boneNamed(m_rig, "spine_01"), boneNamed(m_rig, "spine_03") };
+    for (const int bone : bones) {
+        if (bone < 0) continue;
+        const int parent = m_rig.bones[size_t(bone)].parent;
+        glm::quat pr(1.0f, 0.0f, 0.0f, 0.0f);
+        if (parent >= 0) {
+            const glm::mat3 m(world[size_t(parent)]);
+            pr = glm::quat_cast(glm::mat3(glm::normalize(m[0]), glm::normalize(m[1]), glm::normalize(m[2])));
+        }
+        // a turn about up leaves up where it is, so the parent's frame from before the first turn still holds
+        const glm::quat turn = glm::angleAxis(m_twistNow * 0.5f, up);
+        pose[size_t(bone)].r = glm::normalize(glm::inverse(pr) * turn * pr * pose[size_t(bone)].r);
+    }
+}
+
 void PlayerBody::endStrike(float fade) {
+    m_windClip = -1;
+    m_twistWant = 0.0f;
+    m_armBackWant = 0.0f;
     if (!m_player) return;
     m_player->layer(1).fadeTo(0.0f, std::max(0.02f, fade));
     m_strike = nullptr;
@@ -2356,6 +2432,7 @@ void PlayerBody::pose(const kke::Locomotion& loco, kke::RigidWorld& world, kke::
         const kke::AnimState* cur = m_player->layer(0).current();
         lowerJumpArms(pose, st == State::Air && cur && (cur == m_jump || cur == m_fall), dt);
         slidePose(pose, loco.sliding(), loco.facing(), dt);
+        twistPose(pose, loco.facing(), dt);
     }
     auto ground = [&world](const glm::vec3& from, glm::vec3& hit, glm::vec3& normal) {
         const kke::RigidWorld::RayHit h = world.raycast(from, glm::vec3(0, -1, 0), 1.2f);

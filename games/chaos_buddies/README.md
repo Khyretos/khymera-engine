@@ -34,6 +34,7 @@ Switches for test runs and filmed proof (each is `KKE_OPTION_<NAME>=value` befor
 | `PROOF=hammer` | You walk up to the outer wall that faces the sun (red or blue) with a sledgehammer and swing every 1.6 s (the aimed two-handed swing; `SWING=overhead` or `both` for the alt fire, `VIEW=first` from the eyes) on one spot: 4 hits crack it, the 5th bursts it at about 10 s (with `RIVAL=0`; film 15 s) |
 | `PROOF=stow` | You take a sledgehammer, put it on your back (G), walk with it there and take it out again (TASKS 1.21) |
 | `PROOF=knockout` | At 11 s a full slap knocks you out: the body falls as a ragdoll and gets up by itself (with `RIVAL=0`) |
+| `PROOF=windup` | The charged slap's wind-up held as at 0.2, 0.5, 0.8 and 1.2 s of charge (the hand drawn further back, the chest turning with it), from the front-left and from above, then a full slap let go (with `RIVAL=0`) |
 | `PROOF=bazooka` | You stand 14 m from the red wall with a bazooka and fire both rockets at it (with `RIVAL=0`) |
 | `PROOF=fpdown` | First person looking 60 degrees down, standing and then walking: no collar or chest in the way |
 | `PROOF=meteor` | A meteor hammer throw at full length (yellow ring, full strength), then a short one (white ring, half) (with `RIVAL=0`) |

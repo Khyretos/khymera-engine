@@ -935,6 +935,41 @@ end
 -- KKE_OPTION_PROOF=carry (G155, Kees 2026-11-28: "his arms go through" the crate): you (player 1) on the open
 -- field carry a crate the game's size, stand, then walk; the camera goes round you (front, side, back, other side,
 -- from above), 3 s each. The body logs "crate arms: N mm in the crate" every 2 s (0 = clear).
+-- KKE_OPTION_PROOF=windup (Kees 2026-11-28, the charged slap): the slap's wind-up held as at 0.2, 0.5, 0.8 and 1.2 s
+-- of charge (the hand further back, the chest turned with it; shared.cb.slapPose), each from the front-left and from
+-- above, then a full slap let go. A game-time clock (slow software frames).
+if mode == "windup" then
+  local me = shared.cb and shared.cb.people and shared.cb.people.p1
+  if not (me and shared.cb.slapPose and player.windup) then print("zz_proof.lua: windup proof needs the player and slap.lua"); return end
+  local holds = { 0.2, 0.5, 0.8, 1.2 }
+  local views = { { 135, -8, "front-left" }, { 180, -85, "above" } }
+  local clock, step = 0, 0
+  hook.Add("Think", "cb.proof.windup", function(dt)
+    clock = clock + math.min(dt or 0, 0.1)
+    if step == 0 and clock >= 1 then
+      step = 1
+      player.teleport(Vec(0, 0, 30), Vec(0, 0, -1))
+    end
+    if step >= 1 and step <= #holds * #views then
+      local h = holds[(step - 1) // #views + 1]
+      local v = views[(step - 1) % #views + 1]
+      local cs = shared.cb.slapPose("p1", h)
+      if not v.shown or v.shown ~= step then
+        v.shown = step
+        player.view("third", v[2], v[1])
+        print(string.format("proof windup: held %.1f s, charge %.2f, windBack %.2f, sweet %s, view %s", h, cs.charge, cs.windBack, tostring(cs.sweet), v[3]))
+      end
+      if clock >= 1 + step * 2.5 then step = step + 1 end
+    elseif step == #holds * #views + 1 then
+      step = step + 1
+      shared.cb.slapPose("p1", nil)
+      shared.cb.slapAs("p1", 1.05)
+      print("proof windup: a full slap let go")
+    end
+  end)
+  print("zz_proof.lua: windup proof")
+  return
+end
 if mode == "carry" then
   local me = shared.cb and shared.cb.people and shared.cb.people.p1
   if not (me and player.carry) then print("zz_proof.lua: carry proof needs the player"); return end

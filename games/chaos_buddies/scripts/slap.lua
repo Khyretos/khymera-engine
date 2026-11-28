@@ -1,8 +1,10 @@
 -- luacheck: read globals cb (the game's own table, src/ChaosData.cpp)
 -- slap.lua: the slap (docs/SPEC.md section 3 row 10, design/05 "Slaps and ragdolls"),
 -- for every player (scripts/_people.lua).
--- Tap F (pad X) for a shove, hold up to charge_max_s for a harder slap and
--- let go. Whatever is in front of you within reach_m is pushed: a loose
+-- Tap F (pad X) for a shove, hold for a harder slap and let go: the engine's
+-- charged strike (kke/ChargedStrike.h, charge.update; items.json slap.charge).
+-- While held the hand goes back and the chest turns with it (player.windup);
+-- the push, the reach and the damage grow with the charge (Kees 2026-11-28). Whatever is in front of you within reach_m is pushed: a loose
 -- crate flies, a crate someone carries drops, a rival body is thrown
 -- (hook "CbSlap" (from, dir, push, damage, reach, who): the rival and the
 -- other player react). After a
@@ -10,10 +12,10 @@
 -- All numbers: data/items.json "slap".
 --
 -- Kees's slap rules (voice notes 2026-11-24, TASKS 1.33, design/05):
---   - the sweet spot: let go while the charge is in sweet_spot (a band near
---     the top, shown on the charge bar) and the target is knocked out
---     (knockout.lua) and drops what it holds. Held on past it, the slap is
---     only strong.
+--   - the sweet spot: let go while the charge is in charge.sweet (a band near
+--     the top, shown on the charge bar): sweet_bonus times the damage, and the
+--     target is knocked out (knockout.lua) and drops what it holds. Held on
+--     past it, the slap is only strong.
 --   - an air slap (you are off the ground) does double damage and knocks out.
 --   - a miss (nobody and no crate in reach) throws you off balance: slowed
 --     for miss_slow_s and a stumble to the side.
@@ -33,16 +35,14 @@ shared.cb = shared.cb or {}
 
 input.define("cb_slap", "Slap (hold to charge)", "F", "x")
 
-local state = {} -- person id -> {charging, start, ready}
-local SWEET = S.sweet_spot or { 0.78, 1.0 }   -- share of the charge
-local OVER = S.sweet_over_s or 0.25           -- held this long at full: past the sweet spot
-
--- How far the charge is (0..1) and whether letting go now hits the sweet spot.
-local function chargeOf(held_s)
-  local k = math.min(1, held_s / S.charge_max_s)
-  local sweet = k >= SWEET[1] and held_s <= S.charge_max_s + OVER
-  return k, sweet
-end
+local state = {} -- person id -> {charging, ready}
+local CH = S.charge or {}                      -- the charge block (kke/LuaCharge.h reads it)
+local SWEET = CH.sweet or { 0.78, 1.0 }        -- share of the charge
+local TWIST = CH.twist_deg or 0                -- the chest's turn at a full wind-up
+-- the clips: a wind-up holds a hook (it starts well back); a tap is a quick jab
+local WIND = { "Melee_Hook", "Punch_Cross", "Punch_Jab" }
+local TAP = { "Punch_Jab", "Melee_Hook", "Punch_Cross" }
+local function key(pid) return pid .. ":slap" end
 shared.cb.slapSweet = function() return SWEET[1], SWEET[2] end
 
 local function airborne(person)
@@ -66,22 +66,28 @@ local function anyoneThere(person, from, dir, reach)
   return found
 end
 
-local function slap(person, charge)
-  local k, sweet = chargeOf(charge)
-  local push = S.push_min + (S.push_max - S.push_min) * k
-  local damage = S.person[1] + (S.person[2] - S.person[1]) * k
-  local from = person.pos() + Vec(0, 1.1, 0)
-  -- at the crosshair (Kees 2026-11-24, TASKS 1.39): the camera's look, flat; the body turns to it for the slap
+-- at the crosshair (Kees 2026-11-24, TASKS 1.39): the camera's look, flat; the body turns to it for the slap
+local function aimOf(person)
   local dir = person.facing()
   if person.eye then
     local _, look = person.eye()
     local flat = look and Vec(look.x, 0, look.z) or nil
     if flat and flat:length() > 0.05 then dir = flat:normalized() end
   end
+  return dir
+end
+
+-- cs: the charge's release (charge.update's state: charge, sweet, tap, force, radius, damage)
+local function slap(person, cs)
+  local k, sweet = cs.charge, cs.sweet
+  local push = S.push_max * cs.force
+  local damage = (S.person[1] + (S.person[2] - S.person[1]) * k) * (cs.force > 0 and cs.damage / cs.force or 1)
+  local from = person.pos() + Vec(0, 1.1, 0)
+  local dir = aimOf(person)
   local slide = slideOf(person)
   local air = airborne(person) or slide == "slidejump"
   if air then damage = damage * 2 end
-  local reach = S.reach_m
+  local reach = S.reach_m * cs.radius
   if slide then
     -- the push follows the slide (the way the body travels), and the slide carries the hand further
     dir = person.facing()
@@ -89,9 +95,11 @@ local function slap(person, charge)
     push = push * (slide == "slide" and (S.slide_push or 1.5) or (S.slidejump_push or 2.0))
   end
   local hitSomeone = anyoneThere(person, from, dir, reach)
-  print(string.format("slap: %s, charge %.2f%s%s%s%s", person.id, k, sweet and ", sweet spot" or "", air and ", in the air" or "",
+  print(string.format("slap: %s, charge %.2f (push %.1f, reach %.2f, damage %.1f)%s%s%s%s", person.id, k, push, reach, damage, sweet and ", sweet spot" or "", air and ", in the air" or "",
     slide == "slide" and ", a slide slap" or slide == "slidejump" and ", a slide-jump slap" or "", hitSomeone and "" or ", a miss"))
-  person.strike({ "Punch_Jab", "Melee_Hook", "Punch_Cross" }, { rate = 1.4, face = dir })
+  -- a wound-up hand plays on from where it is; a tap is a quick jab
+  person.strike(state[person.id].wound and WIND or TAP, { rate = 1.4 + 0.8 * k, face = dir })
+  state[person.id].wound = false
   -- loose crates in front fly (build crates take the hit instead, crates.lua)
   for _, c in ipairs(shared.cb.cratesNear(from, reach + 0.8)) do
     local off = c.pos - from
@@ -115,19 +123,32 @@ end
 -- For filmed proofs (zz_proof.lua): a slap as if the button was held `held_s`.
 shared.cb.slapAs = function(pid, held_s)
   local person = shared.cb.people[pid]
-  state[pid] = state[pid] or { charging = false, start = 0, ready = 0 }
-  if person then slap(person, held_s) end
+  state[pid] = state[pid] or { charging = false, ready = 0 }
+  if not person then return end
+  charge.cancel("proof:" .. pid)
+  charge.update("proof:" .. pid, held_s, true, CH)
+  slap(person, charge.update("proof:" .. pid, 0, false))
+end
+-- For proof pictures: the wind-up held as at `held_s` (no slap); nil lets go of it.
+shared.cb.slapPose = function(pid, held_s)
+  local person = shared.cb.people[pid]
+  if not person then return end
+  if not held_s then if person.id == "p1" and player.endStrike then player.endStrike() end return end
+  charge.cancel("pose:" .. pid)
+  local cs = charge.update("pose:" .. pid, held_s, true, CH)
+  person.windup(WIND, cs.windBack, { twist = TWIST })
+  return cs
 end
 
 shared.cb.slapCharge = function(pid)
-  local st = state[pid]
-  return st and st.charging and math.min(1, (kke.time() - st.start) / S.charge_max_s) or 0
+  local cs = charge.state(key(pid))
+  return cs and cs.charging and cs.charge or 0
 end
 
-hook.Add("Think", "cb.slap", function()
+hook.Add("Think", "cb.slap", function(dt)
   if shared.cb.over then return end
   shared.cb.each(function(person)
-    local st = state[person.id] or { charging = false, start = 0, ready = 0 }
+    local st = state[person.id] or { charging = false, ready = 0 }
     state[person.id] = st
     if st.missUntil then
       if kke.time() >= st.missUntil then
@@ -138,13 +159,22 @@ hook.Add("Think", "cb.slap", function()
         player.steer(st.stumble, { slow = true }) -- the stumble (player 1; player 2 is only slowed)
       end
     end
-    if shared.cb.isDown and shared.cb.isDown(person.id) then st.charging = false; return end -- knocked out
-    if person.pressed("cb_slap") and kke.time() >= st.ready and not shared.cb.carriedBy(person.id) then
-      st.charging, st.start = true, kke.time()
+    if shared.cb.isDown and shared.cb.isDown(person.id) then -- knocked out: the charge is lost
+      if st.charging then charge.cancel(key(person.id)); st.charging, st.wound = false, false end
+      return
     end
-    if st.charging and not person.held("cb_slap") then
+    if person.pressed("cb_slap") and kke.time() >= st.ready and not shared.cb.carriedBy(person.id) then
+      st.charging = true
+    end
+    if not st.charging then return end
+    local cs = charge.update(key(person.id), math.min(dt or 0, 0.1), person.held("cb_slap"), CH)
+    if cs.released then
       st.charging = false
-      slap(person, kke.time() - st.start)
+      slap(person, cs)
+    elseif cs.windBack > 0 then
+      -- the hand goes back (and the chest with it) as the charge builds, facing the crosshair
+      person.windup(WIND, cs.windBack, { twist = TWIST, face = aimOf(person) })
+      st.wound = true
     end
   end)
 end)

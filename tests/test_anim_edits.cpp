@@ -4,6 +4,7 @@
 #include "kke/AnimCompress.h"
 #include "kke/Parse.h"
 #include "kke/AnimEdits.h"
+#include "kke/AnimRig.h"
 #include "kke/AnimPlayer.h"
 #include "kke/LiveWatch.h"
 
@@ -408,4 +409,63 @@ TEST(AnimEdits, WarpWindowsAndContactsMovedByHand) {
     EXPECT_FLOAT_EQ(edited->contacts[1].start, 0.9f);        // the second moved: frames 27..39
     EXPECT_FLOAT_EQ(edited->contacts[1].end, 1.3f);
     EXPECT_EQ(kke::editedWarp(baked, nullptr), baked);       // no edits: the baked track itself
+}
+
+// A fix made on a clip shows on its mirrored copy ("<clip>_Mirrored", kke::mirrorAnimation), on the other side's
+// bone and turning the other way: the mirrored clip with the mirrored fix is the mirror of the fixed clip.
+TEST(AnimEdits, AMirroredCopyTakesItsClipsFixesMirrored) {
+    kke::ModelData m;
+    kke::ModelBone pelvis;
+    pelvis.name = "pelvis";
+    m.bones.push_back(pelvis);
+    kke::ModelBone l;
+    l.name = "thigh_l";
+    l.parent = 0;
+    l.localRest = glm::translate(glm::mat4(1.0f), glm::vec3(0.1f, 0, 0)) * glm::rotate(glm::mat4(1.0f), glm::radians(80.0f), glm::vec3(0, 0, 1));
+    m.bones.push_back(l);
+    kke::ModelBone r = l;
+    r.name = "thigh_r";
+    r.localRest = glm::translate(glm::mat4(1.0f), glm::vec3(-0.1f, 0, 0)) * glm::rotate(glm::mat4(1.0f), glm::radians(-80.0f), glm::vec3(0, 0, 1));
+    m.bones.push_back(r);
+    kke::ModelAnimation kick;
+    kick.name = "Kick";
+    kick.sampleRate = 30.0f;
+    kick.duration = 1.0f;
+    for (int f = 0; f < 31; ++f)
+        kick.frames.push_back({ glm::mat4(1.0f), m.bones[1].localRest * glm::rotate(glm::mat4(1.0f), glm::radians(f * 1.5f), glm::vec3(1, 0, 0)),
+                                m.bones[2].localRest });
+    m.animations.push_back(kick);
+    kke::ModelAnimation mir = kke::mirrorAnimation(m, kick);
+    mir.name = "Kick_Mirrored";
+    m.animations.push_back(mir);
+    kke::AnimationSet set(m);
+    kke::AnimEdits e;
+    kke::BoneFix fix;
+    fix.bone = "thigh_l";
+    fix.from = 0.0f;
+    fix.to = 30.0f;
+    fix.easeIn = fix.easeOut = 0.0f;
+    fix.turn = glm::vec3(10.0f, 25.0f, -15.0f);
+    fix.move = glm::vec3(0.02f, 0.05f, 0.03f);
+    e.clips["Kick"].fixes.push_back(fix);
+    EXPECT_EQ(kke::applyAnimEdits(set, m, e), 2u) << "the mirrored copy is layered too";
+
+    // the fixed clip as frames, mirrored by mirrorAnimation: what the mirrored copy should play
+    kke::Pose p;
+    set.sample(0, 0.5f, false, p);
+    kke::ModelAnimation fixed;
+    fixed.name = "Fixed";
+    std::vector<glm::mat4> frame;
+    for (const auto& b : p) frame.push_back(glm::translate(glm::mat4(1.0f), b.t) * glm::mat4_cast(b.r));
+    fixed.frames.push_back(frame);
+    const kke::ModelAnimation want = kke::mirrorAnimation(m, fixed);
+    set.sample(1, 0.5f, false, p);
+    for (size_t b = 0; b < 3; ++b) {
+        const glm::mat4 got = glm::translate(glm::mat4(1.0f), p[b].t) * glm::mat4_cast(p[b].r);
+        for (int c = 0; c < 4; ++c)
+            for (int k = 0; k < 4; ++k) EXPECT_NEAR(got[c][k], want.frames[0][b][c][k], 1e-4f) << "bone " << b << " " << c << "," << k;
+    }
+    // edits of its own win
+    e.clips["Kick_Mirrored"].marks.push_back({ 3.0f, "a note", false });
+    EXPECT_EQ(kke::applyAnimEdits(set, m, e), 1u);
 }

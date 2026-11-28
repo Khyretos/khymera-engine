@@ -696,6 +696,7 @@ private:
     void fireAnimHooks();  // AnimEvent hooks from anim.* players
     // breakable.* on FEMFX: fracturing bodies from material presets (ScriptBindings.cpp).
     void bindBreakables();
+    void bindCharge(); // charge.* (kke/ChargedStrike.h): a hold-to-charge strike's numbers
     // ui.*: load documents, set text, click and drop handlers (ScriptBindings.cpp).
     void bindUi();
     // scene.*: list, load and unload scene files (ScriptBindings.cpp).

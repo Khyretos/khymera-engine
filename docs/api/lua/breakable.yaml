@@ -219,7 +219,7 @@ functions:
   - {name: reach, type: number, optional: true, default: "0.3", doc: "How far from pos a piece may be, metres (0..10)"}
   returns: [{name: pin, type: integer|nil, doc: "The pin, or nil when no breakable piece is within reach"}]
   example: |
-    charge.pin = breakable.pin(hit.pos, hit.normal)
+    bomb.pin = breakable.pin(hit.pos, hit.normal)
   stability: experimental
 - name: pinned
   tip: Where a pinned point is now, its facing, and whether its piece broke out or is gone.
@@ -233,8 +233,8 @@ functions:
   - {name: loose, type: boolean, doc: "Its piece broke out"}
   - {name: gone, type: boolean, doc: "Its piece is gone"}
   example: |
-    local pos, normal, loose, gone = breakable.pinned(charge.pin)
-    if pos then charge.pos = pos end
+    local pos, normal, loose, gone = breakable.pinned(bomb.pin)
+    if pos then bomb.pos = pos end
   stability: experimental
 - name: unpin
   tip: Forgets a pin (the thing stuck there went off or was picked up).
@@ -242,7 +242,7 @@ functions:
   params: [{name: pin, type: integer, doc: "From breakable.pin"}]
   returns: []
   example: |
-    breakable.unpin(charge.pin)
+    breakable.unpin(bomb.pin)
   stability: experimental
 - name: stress
   tip: How close a structure's worst joint is to giving under weight (1 = gives).
