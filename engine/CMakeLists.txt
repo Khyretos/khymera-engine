@@ -175,6 +175,7 @@ set(ENGINE_SOURCES
     src/Structure.cpp
     src/FractureModes.cpp
     src/MaterialLibrary.cpp
+    src/PropMaterials.cpp
     src/WorldSigns.cpp
     src/AnimEvents.cpp
     src/AnimPlayer.cpp

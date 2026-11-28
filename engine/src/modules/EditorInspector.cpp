@@ -19,6 +19,7 @@
 #include "kke/Log.h"
 #include "kke/LightProbes.h"
 #include "kke/MaterialLibrary.h"
+#include "kke/PropMaterials.h"
 #include "kke/Mood.h"
 #include "kke/Picking.h"
 #include "kke/ShadowMap.h"
@@ -815,6 +816,31 @@ std::vector<Prop> EditorModule::props(const Item& item) const {
         if (const char* by = models->spawnedBy(id); by && *by)
             out.push_back(readOnly("Model", "Made by", "Where it was made: the script and line, or the C++ that spawned it.", PropKind::Text,
                                    [by] { return PropValue(std::string(by)); }, "Set where it was placed."));
+        // What it is made of (PropMaterials): read from its asset's name, or chosen here for every copy of the asset.
+        if (auto* s = app->getModule<ScriptModule>())
+            if (const std::string asset = s->assetOfModel(models->instanceModel(id)); !asset.empty()) {
+                const std::vector<std::string> names = MaterialLibrary::shared().names();
+                const std::string guess = guessPropMaterial(asset);
+                Prop made = prop("Model", "Material",
+                                 "What this asset is made of: breakables made from it break that way. Read from its name unless chosen here; "
+                                 "a choice holds for every copy of the asset.",
+                                 PropKind::Choice,
+                                 [asset, names] {
+                                     const std::string mine = PropMaterials::shared().chosen(asset);
+                                     const auto it = std::find(names.begin(), names.end(), mine);
+                                     return PropValue(mine.empty() || it == names.end() ? 0 : int(it - names.begin()) + 1);
+                                 },
+                                 [s, asset, names](const PropValue& v) {
+                                     const int i = asInt(v);
+                                     std::string why;
+                                     if (!s->setPropMaterial(asset, i > 0 && size_t(i) <= names.size() ? names[size_t(i) - 1] : std::string(), &why))
+                                         log::get("Editor")->warn("prop material not saved: {}", why);
+                                 },
+                                 "Saved to prop_materials.json in the game's folder.");
+                made.choices.push_back("From its name (" + (guess.empty() ? std::string("unknown") : guess) + ")");
+                made.choices.insert(made.choices.end(), names.begin(), names.end());
+                out.push_back(std::move(made));
+            }
         const ModelModule::ModelId mid = models->instanceModel(id);
         auto data = [models, mid] { return models->model(mid); };
         constexpr const char* fromFile = "Comes from the model file.";

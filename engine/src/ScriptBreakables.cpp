@@ -7,6 +7,7 @@
 #include "kke/EditorWatch.h"
 #include "kke/FracturePattern.h"
 #include "kke/MaterialLibrary.h"
+#include "kke/PropMaterials.h"
 #include "kke/RigidFracture.h"
 #include "kke/RigidWorld.h"
 #include "kke/ScriptVM.h"
@@ -317,6 +318,13 @@ void ScriptBreakables::bind(ScriptVM& vm) {
             return 1;
         }
         pushMaterial(L, *m);
+        return 1;
+    });
+    // materials.of("Pack/SM_Prop_...") -> what that prop is made of (PropMaterials), or nil
+    vm.registerFunction("materials", "of", [](lua_State* L) {
+        const std::string made = PropMaterials::shared().of(luaL_checkstring(L, 1));
+        if (made.empty()) lua_pushnil(L);
+        else lua_pushlstring(L, made.data(), made.size());
         return 1;
     });
     // materials.names() -> {"stone", "concrete", ...}: every material, the built-in ones first

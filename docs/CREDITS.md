@@ -6,7 +6,7 @@ top of each file; edit the file, not this page. Libraries are in
 [DEPENDENCIES.md](DEPENDENCIES.md). We learn and write anew; where code was taken, the
 block names the licence.
 
-**226 files cited, 0 still to trace** (the list is in
+**227 files cited, 0 still to trace** (the list is in
 `tools/ci/credits_pending.json` and may only shrink; releases need it empty).
 
 ## `engine/include/kke/Accessibility.h`
@@ -3415,6 +3415,13 @@ The state search: workflow-net soundness (van der Aalst 1998). Slots are the nor
 
 ```text
 The same list with when each was opened (seconds since 1970; 0 for an entry written before times were kept).
+```
+
+## `engine/src/PropMaterials.cpp`
+
+```text
+Credit: original (reading what a prop is made of from the words the art packs name it with).
+include "kke/PropMaterials.h"
 ```
 
 ## `engine/src/RigidBreakablesFracture.cpp`

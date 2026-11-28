@@ -30,3 +30,10 @@ function materials.get(id) end
 ---@return string[] names {"stone", "concrete", ...}
 function materials.names() end
 
+--- The material id for a model asset: the one chosen in the editor (the Inspector's Material row,
+--- prop_materials.json), else what its name says (CardboardBox is cardboard, Pipe_Concrete concrete). The id may
+--- not be a material yet (materials.get says).
+---@param asset string The asset, such as "POLYGON_Construction/SM_Prop_Cone_01"
+---@return string|nil material A material id, or nil when the name doesn't say
+function materials.of(asset) end
+

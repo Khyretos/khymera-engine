@@ -90,6 +90,12 @@ at once:
 A file with anything wrong in it (an unknown field, a number out of range, an unknown `breaks`) is refused whole,
 and the error names the material and the field.
 
+## Props
+Every model asset has a material too (`kke/PropMaterials.h`): read from its name (`SM_Prop_CardboardBox_01` is
+cardboard, `SM_Prop_Pipe_Concrete_01` concrete, `SM_Prop_Cone_01` plastic, a plain barrel wood, an oil barrel steel),
+or chosen in the editor: pick the model and set **Material** in the Inspector. Choices are saved to
+`prop_materials.json` in the game's folder and hold for every copy of the asset. In Lua: `materials.of(asset)`.
+
 ## Where they are used
 - Structures (`breakable.structure`, `kke::makeStructure`): every part's `material` is a library id, and the pieces
   take its colour (`kke::structureMaterial`).

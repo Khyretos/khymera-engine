@@ -41,6 +41,7 @@ struct BreakableLook {
     std::vector<uint16_t> triangleTexture;
     std::vector<glm::vec3> triangleTint;
     std::vector<std::string> textures;
+    std::string asset; // the model's name ("Pack/SM_Prop_..."), what PropMaterials names it by ("" unknown)
     // True when every corner and triangle has them: the model is drawn with its pictures.
     bool pictured() const { return !textures.empty() && uv.size() == corners.size() && triangleTexture.size() == corners.size() / 3; }
 };

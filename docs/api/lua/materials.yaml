@@ -18,6 +18,17 @@ functions:
   - {name: id, type: string, doc: "The material, such as \"brick\""}
   returns:
   - {name: material, type: table, doc: "Its fields, or nil"}
+- name: of
+  tip: What a prop is made of, from its asset name or the editor's choice.
+  doc: |
+    The material id for a model asset: the one chosen in the editor (the Inspector's Material row,
+    prop_materials.json), else what its name says (CardboardBox is cardboard, Pipe_Concrete concrete). The id may
+    not be a material yet (materials.get says).
+  params:
+  - {name: asset, type: string, doc: "The asset, such as \"POLYGON_Construction/SM_Prop_Cone_01\""}
+  returns:
+  - {name: material, type: "string|nil", doc: "A material id, or nil when the name doesn't say"}
+  example: local made = materials.of("POLYGON_Construction/SM_Prop_Cone_01") -- "plastic"
 - name: names
   tip: Every material's id, the built-in ones first.
   doc: The list is new each call; change it freely.

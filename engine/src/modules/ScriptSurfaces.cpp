@@ -16,6 +16,7 @@
 #include "kke/LuaAux.h"
 #include "kke/Log.h"
 #include "kke/MaterialLibrary.h"
+#include "kke/PropMaterials.h"
 #include "kke/RuntimeFolder.h"
 #include "kke/ScriptVM.h"
 #include "kke/modules/ModelModule.h"
@@ -55,7 +56,36 @@ std::string ScriptModule::materialLooksFile() const {
     return folder.empty() ? std::string() : (std::filesystem::path(folder) / "material_looks.json").string();
 }
 
+bool ScriptModule::setPropMaterial(const std::string& asset, const std::string& material, std::string* why) {
+    PropMaterials& props = PropMaterials::shared();
+    props.set(asset, material);
+    const std::string looks = materialLooksFile();
+    if (looks.empty()) {
+        if (why) *why = "no game folder to save prop_materials.json in";
+        return false;
+    }
+    const std::filesystem::path file = std::filesystem::path(looks).parent_path() / "prop_materials.json";
+    kke::isolation::ofstream out{ file, std::ios::binary | std::ios::trunc };
+    out << props.toJson().dump(2) << '\n';
+    if (!out) {
+        if (why) *why = "can't write " + file.string();
+        return false;
+    }
+    return true;
+}
+
 void ScriptModule::loadMaterialLooks() {
+    if (const std::string looks = materialLooksFile(); !looks.empty()) {
+        const std::filesystem::path props = std::filesystem::path(looks).parent_path() / "prop_materials.json";
+        std::error_code ec;
+        PropMaterials::shared().clear(); // another project's choices
+        if (std::filesystem::is_regular_file(props, ec)) {
+            nlohmann::json choices;
+            std::string why;
+            if (!datafile::loadFile(props, choices, &why) || !PropMaterials::shared().add(choices, &why))
+                log::get(name())->warn("{} not used: {}", props.string(), why);
+        }
+    }
     const std::string file = materialLooksFile();
     std::error_code ec;
     if (file.empty() || !std::filesystem::is_regular_file(file, ec)) return;

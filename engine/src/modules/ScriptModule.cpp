@@ -427,11 +427,12 @@ void ScriptModule::init(Application& app) {
         m_rigidBreakables->bind(*m_vm);
         // breakable.box{model=}: the model's triangles with the colour of its picture at each corner (a flat colour
         // where it has no picture), centred on its bounds. Made once for each model.
-        m_rigidBreakables->modelLook = [models = app.getModule<ModelModule>(), cache = std::unordered_map<long long, std::shared_ptr<const BreakableLook>>()](long long id) mutable {
+        m_rigidBreakables->modelLook = [this, models = app.getModule<ModelModule>(), cache = std::unordered_map<long long, std::shared_ptr<const BreakableLook>>()](long long id) mutable {
             if (auto it = cache.find(id); it != cache.end()) return it->second;
             const ModelData* data = models ? models->model(static_cast<ModelModule::ModelId>(id)) : nullptr;
             if (!data) return std::shared_ptr<const BreakableLook>();
             auto look = std::make_shared<BreakableLook>();
+            look->asset = assetOfModel(static_cast<ModelModule::ModelId>(id));
             const glm::vec3 centre = (data->boundsMin + data->boundsMax) * 0.5f;
             look->size = data->boundsMax - data->boundsMin;
             std::unordered_map<uint32_t, std::vector<uint8_t>> pictures; // material -> RGBA
