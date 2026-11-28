@@ -1024,6 +1024,7 @@ std::vector<int> mirrorBones(const ModelData& model, const BoneAliases& aliases)
 ModelAnimation mirrorAnimation(const ModelData& model, const ModelAnimation& clip, const BoneAliases& aliases) {
     ModelAnimation out;
     out.name = clip.name + "_Mirror";
+    out.mirrorOf = clip.mirrorOf.empty() ? clip.name : std::string(); // a mirror's mirror is the clip itself again
     out.duration = clip.duration;
     out.sampleRate = clip.sampleRate;
     const size_t n = model.bones.size();

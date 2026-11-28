@@ -145,6 +145,9 @@ struct ModelAnimation {
     // each frame (the same times as `frames`) one weight per name. Empty for most clips.
     std::vector<std::string> morphNames;
     std::vector<std::vector<float>> morphFrames;
+    // A clip made by kke::mirrorAnimation: the clip it mirrors (its name then may be anything, "Punch_Jab_Mirrored").
+    // The editor's fixes of that clip are laid over this one mirrored too, unless it has fixes of its own.
+    std::string mirrorOf;
 };
 
 // A model loaded to memory: meshes, materials, bones and animations.

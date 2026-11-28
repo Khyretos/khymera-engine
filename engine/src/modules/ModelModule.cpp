@@ -525,8 +525,14 @@ bool ModelModule::unload(ModelId id) {
         if (inst.model == id) return false;
     // A command buffer still in flight may draw these buffers: the
     // renderer frees them once those frames are done.
-    for (GpuMesh& gm : it->second->meshes)
+    // Every buffer of it, not only the meshes: skin.comp's descriptor sets still name a skinned part's bind vertices
+    // (a Studio copy taken away as Play starts hit vkDestroyBuffer on one in use).
+    for (GpuMesh& gm : it->second->meshes) {
         if (gm.mesh) m_app->retire(std::move(gm.mesh));
+        if (gm.skinBind) m_app->retire(std::move(gm.skinBind));
+        for (GpuLod& lod : gm.lods)
+            if (lod.indices) m_app->retire(std::move(lod.indices));
+    }
     // Its place in the GPU-culled meshes' shared buffers is not reused (the space stays until they grow).
     if (m_arena)
         for (uint32_t part = 0; part < it->second->meshes.size(); ++part) m_arena->forget((static_cast<uint64_t>(id) << 32) | part);

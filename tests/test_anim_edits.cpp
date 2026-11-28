@@ -164,6 +164,90 @@ TEST(AnimEdits, FixIsLaidOverTheClipWhereItIs) {
     EXPECT_EQ(kke::applyAnimEdits(set, m, e), 0u);
 }
 
+namespace {
+
+// A symmetric pair of arms off a pelvis: upper arms 0.2 m to each side, forearms 0.3 m further out.
+kke::ModelData twoArms() {
+    kke::ModelData m;
+    auto bone = [&](const char* name, int parent, glm::vec3 at) {
+        kke::ModelBone b;
+        b.name = name;
+        b.parent = parent;
+        b.localRest = glm::translate(glm::mat4(1.0f), at);
+        m.bones.push_back(b);
+    };
+    bone("pelvis", -1, { 0.0f, 1.0f, 0.0f });
+    bone("upperarm_l", 0, { 0.2f, 0.4f, 0.0f });
+    bone("lowerarm_l", 1, { 0.3f, 0.0f, 0.0f });
+    bone("upperarm_r", 0, { -0.2f, 0.4f, 0.0f });
+    bone("lowerarm_r", 3, { -0.3f, 0.0f, 0.0f });
+    return m;
+}
+
+glm::vec3 worldOf(const kke::ModelData& m, const kke::Pose& p, int bone) {
+    std::vector<glm::mat4> locals;
+    kke::poseToLocals(p, locals);
+    glm::mat4 w(1.0f);
+    std::vector<int> chain;
+    for (int b = bone; b >= 0; b = m.bones[size_t(b)].parent) chain.insert(chain.begin(), b);
+    for (int b : chain) w = w * locals[size_t(b)];
+    return glm::vec3(w[3]);
+}
+
+} // namespace
+
+// A mirrored clip (kke::mirrorAnimation, Chaos Buddies' "<clip>_Mirrored") without fixes of its own takes those of
+// the clip it mirrors, mirrored: the right arm's fix lands on the left arm of the mirror (coordinator 2026-11-28).
+TEST(AnimEdits, MirroredClipTakesTheOriginalsFixesMirrored) {
+    kke::ModelData m = twoArms();
+    kke::ModelAnimation jab;
+    jab.name = "Jab";
+    jab.sampleRate = 30.0f;
+    jab.duration = 1.0f;
+    for (int f = 0; f <= 30; ++f) {
+        std::vector<glm::mat4> frame;
+        for (const kke::ModelBone& b : m.bones) frame.push_back(b.localRest);
+        frame[3] = frame[3] * glm::mat4_cast(glm::angleAxis(glm::radians(float(f)), glm::vec3(0, 0, 1))); // the right arm rises
+        jab.frames.push_back(frame);
+    }
+    kke::ModelAnimation mirrored = kke::mirrorAnimation(m, jab);
+    EXPECT_EQ(mirrored.mirrorOf, "Jab");
+    mirrored.name = "Jab_Mirrored"; // the game's own name for it
+    m.animations = { jab, mirrored };
+    kke::AnimationSet set(m);
+
+    kke::Pose plainMirror;
+    set.sample(1, 0.5f, false, plainMirror);
+    kke::AnimEdits e;
+    kke::BoneFix f;
+    f.bone = "upperarm_r";
+    f.from = 0.0f;
+    f.to = 30.0f;
+    f.easeIn = f.easeOut = 0.0f;
+    f.turn = glm::vec3(0.0f, 40.0f, 0.0f); // swung forward
+    e.clips["Jab"].fixes.push_back(f);
+    EXPECT_EQ(kke::applyAnimEdits(set, m, e), 2u); // the jab and its mirror
+    ASSERT_NE(set.clipLayer(1), nullptr);
+
+    kke::Pose fixed, fixedMirror;
+    set.sample(0, 0.5f, false, fixed);
+    set.sample(1, 0.5f, false, fixedMirror);
+    // The mirror's left forearm is where the fixed jab's right one is, reflected through the middle (x to -x).
+    const glm::vec3 right = worldOf(m, fixed, 4), left = worldOf(m, fixedMirror, 2);
+    EXPECT_NEAR(left.x, -right.x, 1e-4f);
+    EXPECT_NEAR(left.y, right.y, 1e-4f);
+    EXPECT_NEAR(left.z, right.z, 1e-4f);
+    EXPECT_GT(glm::length(left - worldOf(m, plainMirror, 2)), 0.05f); // the fix moved it
+    // The mirror's right arm is the jab's untouched left one: the fix did not land there.
+    EXPECT_LT(glm::length(worldOf(m, fixedMirror, 4) - worldOf(m, plainMirror, 4)), 1e-4f);
+
+    // Fixes of its own win.
+    e.clips["Jab_Mirrored"].fixes.push_back(f);
+    kke::applyAnimEdits(set, m, e);
+    ASSERT_NE(set.clipLayer(1), nullptr);
+    EXPECT_EQ(set.clipLayer(1)->mirror, nullptr);
+}
+
 TEST(AnimEdits, TrimPlaysTheRangeAndLoopsInsideIt) {
     kke::ModelData m = rig();
     m.animations.push_back(clip("Run", 61, still)); // 2 s; the first bone at x = time

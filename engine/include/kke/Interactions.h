@@ -94,8 +94,9 @@ struct Shape {
     // into the sledgehammer's handle). 0: they close onto it. interactions.json "room"; the ghost hand shows it.
     float fingerRoom = 0.0f;
     Hands hands = Hands::Either;
-    // Slot only (G135): the bone it rides on (any spelling canonicalBoneName matches: "Pelvis", "pelvis"); position and
+    // A slot (G135): the bone it rides on (any spelling canonicalBoneName matches: "Pelvis", "pelvis"); position and
     // rotationDegrees are then in that bone's own space. `fits`: tags an item must carry one of to go there (empty: anything).
+    // A bone rotation ("bone:<bone>", kBoneRotationPrefix): the bone it turns.
     std::string bone;
     std::vector<std::string> fits;
 
@@ -107,6 +108,10 @@ struct Shape {
 // A shape's turn (pitch, yaw, roll in degrees, as Shape::rotationDegrees keeps it) from a frame's axes
 // (scale ignored): the inverse of the turn local() makes.
 glm::vec3 turnOfFrame(glm::mat4 frame);
+
+// Bone rotation: a shape named "bone:<bone>" (kind Use, `bone` set) keeps one bone's turn, its rotationDegrees, for a
+// body posed on the thing (a rider on a vehicle, anyone on a chair): any bone of any skeleton, by canonical name.
+inline constexpr const char* kBoneRotationPrefix = "bone:";
 
 // A new shape's usual name: "grip", "seat", "front", "body".
 const char* defaultName(ShapeKind kind);

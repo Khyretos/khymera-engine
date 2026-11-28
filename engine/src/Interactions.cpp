@@ -259,8 +259,8 @@ bool fromJson(const std::string& text, std::map<std::string, Entry>& out, std::s
                 }
                 if (const std::string hand = sj.value("hand", std::string()); !hand.empty() && !handFromName(hand, s.hand))
                     return fail("\"" + it.key() + "\" shape \"" + s.name + "\": unknown hand \"" + hand + "\" (power, pinch, two_hands, by_leg, by_handle, trigger)");
+                s.bone = sj.value("bone", std::string()); // a slot's bone, or the bone a bone rotation ("bone:<bone>") turns
                 if (s.kind == ShapeKind::Slot) {
-                    s.bone = sj.value("bone", std::string());
                     if (s.bone.empty()) return fail("\"" + it.key() + "\" slot \"" + s.name + "\": no \"bone\" (the bone it rides on, e.g. \"pelvis\")");
                     if (const auto fits = sj.find("fits"); fits != sj.end()) {
                         if (!fits->is_array()) return fail("\"" + it.key() + "\" slot \"" + s.name + "\": \"fits\" is not a list of tags");
@@ -325,10 +325,8 @@ std::string toJson(const std::map<std::string, Entry>& entries) {
                 if (s.kind == ShapeKind::Grab) sj["hand"] = handName(s.hand);
                 if (s.kind == ShapeKind::Grab && s.fingerRoom > 0.0f) sj["room"] = std::round(s.fingerRoom * 10000.0f) / 10000.0f;
                 if (s.hands != Hands::Either) sj["hands"] = handsName(s.hands);
-                if (s.kind == ShapeKind::Slot) {
-                    sj["bone"] = s.bone;
-                    if (!s.fits.empty()) sj["fits"] = s.fits;
-                }
+                if (!s.bone.empty()) sj["bone"] = s.bone;
+                if (s.kind == ShapeKind::Slot && !s.fits.empty()) sj["fits"] = s.fits;
                 shapes.push_back(std::move(sj));
             }
             ej["shapes"] = std::move(shapes);

@@ -29,6 +29,9 @@
 #include "kke/modules/ModelModule.h"
 #include "kke/modules/ScriptModule.h"
 
+#include <glm/gtc/matrix_transform.hpp>
+#include <glm/gtc/quaternion.hpp>
+
 #include <algorithm>
 #include <chrono>
 #include <cmath>
@@ -137,6 +140,7 @@ struct StudioState {
     uint32_t guessesFor = 0;
     VehicleRiderPoints points;
     std::string poseKey;                  // the thing's interactions.json key
+    bool boneAim = false;                 // the picked bone rotation's gizmo moves the bone's tip (else turns it)
 };
 
 // The points a pose uses: (name, kind, what it is for).
@@ -327,6 +331,12 @@ void EditorModule::studioIsolate(bool on) {
             if (models->instanceModel(id) != 0) models->setVisible(id, true);
         s.hidden.clear();
     }
+}
+
+void EditorModule::studioPlayCheck() {
+    if (studioCopyStays(m_open, m_gameInput) || !studio().instance) return;
+    studioClear();
+    log::get(name())->info("animation studio: the stage copy was taken away for Play");
 }
 
 void EditorModule::studioClear() {
@@ -582,7 +592,7 @@ void EditorModule::studioTick() {
     }
 }
 
-bool EditorModule::studioPoseTick() {
+bool EditorModule::studioPoseTick(bool advance) {
     StudioState& s = studio();
     auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
     auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
@@ -607,7 +617,7 @@ bool EditorModule::studioPoseTick() {
     // Without a seat or guesses: on top of the thing, in the middle.
     const glm::vec3 top(0.5f * (thing->boundsMin.x + thing->boundsMax.x), thing->boundsMax.y, 0.5f * (thing->boundsMin.z + thing->boundsMax.z));
     s.points = riderPoints(at, own, s.guesses, top);
-    if (s.playing) s.time += float(gui::deltaTime()) * s.speed;
+    if (advance && s.playing) s.time += float(gui::deltaTime()) * s.speed;
     models->setTransform(s.instance, s.rider->place(s.points));
     s.bones = s.rider->bones(s.points, s.time);
     models->setBoneWorldOverride(s.instance, s.bones);
@@ -679,16 +689,244 @@ bool EditorModule::studioPosePoint(const std::string& name) {
             if (point->kind == interact::ShapeKind::Use) shape.halfSize = glm::vec3(0.04f);
         }
         next.shapes.push_back(shape);
-        scripts->interactions().put(key, next);
-        m_interactDirty = true; // kept by Save interactions (or Ctrl+S)
+        studioPut(key, had ? *had : interact::Entry{}, next, "add " + name);
     }
     // The thing picked, the shape on the gizmo: drag it and the copy follows.
-    Item it;
-    it.kind = Item::Kind::Model;
-    it.id = s.poseOn;
-    pickAgain(it);
+    // Picked already (its row in the tree): kept as it is, so the Inspector's header keeps its name.
+    if (!m_hasSelection || m_selected.kind != Item::Kind::Model || m_selected.id != s.poseOn) pickAgain(modelItem(s.poseOn));
     pickInteractShape(name);
     return true;
+}
+
+void EditorModule::studioPut(const std::string& key, const interact::Entry& before, const interact::Entry& after, const std::string& what) {
+    auto apply = [this, key](const interact::Entry& e) {
+        if (auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr) {
+            scripts->interactions().put(key, e);
+            m_interactDirty = true; // kept by Save interactions (or Ctrl+S)
+        }
+    };
+    apply(after);
+    m_undo.push({ key + ": " + what, [apply, before] { apply(before); }, [apply, after] { apply(after); } });
+}
+
+namespace {
+// The joint a pose point is drawn at when the thing has no shape for it yet (a hand or a foot: its own bone).
+const char* jointOfPoint(const std::string& point) {
+    if (point == "seat") return "pelvis";
+    if (point == "elbow_l") return "lowerarm_l";
+    if (point == "elbow_r") return "lowerarm_r";
+    if (point == "knee_l") return "calf_l";
+    if (point == "knee_r") return "calf_r";
+    return nullptr;
+}
+// The copy's bone by its usual name (canonicalBoneName: "Spine_01", "mixamorig:Spine1"...), -1 when it has none.
+int studioBone(const ModelData& rig, const std::string& name) {
+    const int exact = rig.findBone(name);
+    if (exact >= 0) return exact;
+    for (size_t i = 0; i < rig.bones.size(); ++i)
+        if (canonicalBoneName(rig.bones[i].name) == name) return int(i);
+    return -1;
+}
+glm::mat3 unitFrame(const glm::mat4& m) {
+    glm::mat3 r(m);
+    for (int c = 0; c < 3; ++c) {
+        const float len = glm::length(r[c]);
+        if (len > 1e-6f) r[c] /= len;
+    }
+    return r;
+}
+// Each bone in the world.
+std::vector<glm::mat4> worldBones(const std::vector<glm::mat4>& bones, const glm::mat4& at) {
+    std::vector<glm::mat4> out;
+    out.reserve(bones.size());
+    for (const glm::mat4& b : bones) out.push_back(at * b);
+    return out;
+}
+// The name a bone's rotation is kept under: its canonical name when it has one (so it suits every rig), else its own.
+std::string rotationName(const ModelData& rig, int bone) {
+    const std::string own = rig.bones[size_t(bone)].name;
+    const std::string canon = canonicalBoneName(own);
+    return canon.empty() ? own : canon;
+}
+} // namespace
+
+bool EditorModule::studioPoseBone(const std::string& bone, bool aim) {
+    StudioState& s = studio();
+    auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
+    auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
+    if (!models || !scripts || !s.poseOn || !s.rig) return false;
+    const int b = studioBone(*s.rig, bone);
+    if (b < 0 || size_t(b) >= s.bones.size()) return false;
+    std::string key;
+    const interact::Entry* had = scripts->interactionsOf(s.poseOn, &key);
+    if (key.empty()) {
+        s.note = "This thing has no asset to keep shapes under: make it a prefab first";
+        return false;
+    }
+    const std::string kept = rotationName(*s.rig, b);
+    const std::string name = interact::kBoneRotationPrefix + kept;
+    if (!had || had->find(name) < 0) {
+        interact::Entry next = had ? *had : interact::Entry{};
+        interact::Shape shape;
+        shape.name = name;
+        shape.kind = interact::ShapeKind::Use;
+        shape.bone = kept;
+        shape.halfSize = glm::vec3(0.03f);
+        const glm::vec3 joint(models->transform(s.instance) * s.bones[size_t(b)][3]);
+        shape.position = glm::vec3(glm::inverse(models->transform(s.poseOn)) * glm::vec4(joint, 1.0f));
+        next.shapes.push_back(shape);
+        studioPut(key, had ? *had : interact::Entry{}, next, "add " + name);
+    }
+    s.boneAim = aim;
+    if (!m_hasSelection || m_selected.kind != Item::Kind::Model || m_selected.id != s.poseOn) pickAgain(modelItem(s.poseOn));
+    pickInteractShape(name);
+    m_tool = aim ? Tool::Move : Tool::Rotate;
+    return true;
+}
+
+bool EditorModule::studioBoneGizmo(uint32_t instance, GizmoTarget& out) {
+    StudioState& s = studio();
+    if (m_interShape.rfind(interact::kBoneRotationPrefix, 0) != 0 || instance != s.poseOn || !s.instance || !s.rig) return false;
+    auto* models = m_app->getModule<ModelModule>();
+    auto* scripts = m_app->getModule<ScriptModule>();
+    std::string key;
+    const interact::Entry* e = scripts ? scripts->interactionsOf(instance, &key) : nullptr;
+    const int i = e ? e->find(m_interShape) : -1;
+    if (!models || i < 0) return false;
+    const interact::Shape& shape = e->shapes[size_t(i)];
+    const int bone = studioBone(*s.rig, shape.bone);
+    editor::BoneLine line;
+    if (!editor::boneLineOf(*s.rig, worldBones(s.bones, models->transform(s.instance)), bone, line)) return false;
+    const glm::mat4 thingAt = models->transform(instance);
+    const std::string name = m_interShape;
+    // Writes a new turn (the world frame `turned`), keeping the shape at the joint.
+    auto write = [this, instance, key, name](const glm::mat3& turned, const glm::vec3& jointNow) {
+        auto* sc = m_app->getModule<ScriptModule>();
+        auto* m = m_app->getModule<ModelModule>();
+        const interact::Entry* cur = sc ? sc->interactions().get(key) : nullptr;
+        const int k = cur ? cur->find(name) : -1;
+        if (!m || k < 0) return;
+        interact::Entry next = *cur;
+        const glm::mat4 thing = m->transform(instance);
+        interact::Shape& sh = next.shapes[size_t(k)];
+        sh.rotationDegrees = interact::turnOfFrame(glm::mat4(glm::transpose(unitFrame(thing)) * turned));
+        sh.position = glm::vec3(glm::inverse(thing) * glm::vec4(jointNow, 1.0f));
+        sc->interactions().put(key, next);
+        m_interactDirty = true;
+        studioPoseTick(false); // posed again now: the next drag step starts from where this one put the bone
+    };
+    if (s.boneAim) {
+        // The tip on the gizmo: the bone turns about its joint to point at it.
+        out.matrix = glm::translate(glm::mat4(1.0f), line.tip);
+        out.allowed = gui::gizmo::Translate;
+        out.fallback = gui::gizmo::Translate;
+        out.label = key + ": bone rotation " + shape.bone;
+        out.set = [this, bone, write, name, instance](const glm::mat4& m) {
+            StudioState& st = studio();
+            auto* mm = m_app->getModule<ModelModule>();
+            auto* sc = m_app->getModule<ScriptModule>();
+            const interact::Entry* cur = sc ? sc->interactionsOf(instance) : nullptr;
+            const int k = cur ? cur->find(name) : -1;
+            editor::BoneLine now;
+            if (!mm || !st.rig || k < 0 || !editor::boneLineOf(*st.rig, worldBones(st.bones, mm->transform(st.instance)), bone, now)) return;
+            const glm::quat delta = editor::shortestTurn(now.tip - now.joint, glm::vec3(m[3]) - now.joint);
+            const glm::mat3 had = unitFrame(mm->transform(instance)) * unitFrame(cur->shapes[size_t(k)].local());
+            write(glm::mat3_cast(delta) * had, now.joint);
+        };
+    } else {
+        // Turned at its joint with the rings.
+        out.matrix = glm::translate(glm::mat4(1.0f), line.joint) * glm::mat4(unitFrame(thingAt) * unitFrame(shape.local()));
+        out.allowed = gui::gizmo::Rotate;
+        out.fallback = gui::gizmo::Rotate;
+        out.label = key + ": bone rotation " + shape.bone;
+        out.set = [write](const glm::mat4& m) { write(unitFrame(m), glm::vec3(m[3])); };
+    }
+    return true;
+}
+
+void EditorModule::studioHandles(gui::DrawList dl, const glm::mat4& viewProj, const glm::vec4& rect) {
+    StudioState& s = studio();
+    auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
+    auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
+    if (!models || !scripts || m_gameInput || !s.poseOn || !s.instance || !s.rig || s.bones.empty()) return;
+    const float fs = gui::fontSize();
+    const float grab = fs * 0.55f; // how near a click must be, in pixels
+    const glm::mat4 copyAt = models->transform(s.instance);
+    const glm::mat4 thingAt = models->transform(s.poseOn);
+    const interact::Entry* own = scripts->interactionsOf(s.poseOn);
+    const bool onThing = m_hasSelection && m_selected.kind == Item::Kind::Model && m_selected.id == s.poseOn;
+    const std::optional<glm::vec2> click = m_click && !gui::gizmo::isOver() && !gui::gizmo::isUsing() ? m_click : std::nullopt;
+    const glm::vec2 mouse = gui::mousePos();
+    auto near = [&](const glm::vec2& at) { return glm::length(at - mouse) < grab; };
+    const glm::vec2 off(std::nanf(""), std::nanf(""));
+
+    // Every bone: a line, a square at its middle (turn it at its joint), a ring at its tip (drag the tip).
+    const std::vector<editor::BoneLine> lines = editor::boneLines(*s.rig, worldBones(s.bones, copyAt));
+    std::vector<glm::vec2> mids(lines.size(), off), tips(lines.size(), off);
+    const uint32_t lineCol = ui::colour(ui::Colour::Lilac, 0.85f), hot = ui::colour(ui::Colour::Orange, 0.95f);
+    int pickedBone = -1;
+    if (onThing && m_interShape.rfind(interact::kBoneRotationPrefix, 0) == 0)
+        pickedBone = studioBone(*s.rig, m_interShape.substr(std::char_traits<char>::length(interact::kBoneRotationPrefix)));
+    for (size_t i = 0; i < lines.size(); ++i) {
+        glm::vec2 a, b;
+        if (!editor::projectPoint(viewProj, rect, lines[i].joint, a) || !editor::projectPoint(viewProj, rect, lines[i].tip, b)) continue;
+        const bool picked = lines[i].bone == pickedBone;
+        dl.addLine(a, b, picked ? hot : lineCol, picked ? 3.0f : 1.5f);
+        if (!picked && glm::length(b - a) < grab) continue; // too short here to grab apart (a finger from afar): come closer
+        mids[i] = 0.5f * (a + b);
+        tips[i] = b;
+        const float r = fs * (near(mids[i]) || picked ? 0.24f : 0.16f);
+        dl.addRectFilled(mids[i] - glm::vec2(r), mids[i] + glm::vec2(r), picked ? hot : lineCol);
+        dl.addCircle(b, fs * (near(b) ? 0.26f : 0.18f), picked ? hot : lineCol, 0, 1.5f);
+        if (near(mids[i]) || near(b) || picked) {
+            const std::string& n = s.rig->bones[size_t(lines[i].bone)].name;
+            dl.addText(mids[i] + glm::vec2(fs * 0.4f, -fs * 1.1f), picked ? hot : lineCol, n.c_str());
+        }
+    }
+    // The pose points: a filled dot when the thing has the shape, a ring when the solve works it out.
+    struct Dot {
+        glm::vec2 at;
+        std::string name;
+    };
+    std::vector<Dot> dots;
+    for (const PosePoint& p : kPosePoints) {
+        const std::string name = p.name;
+        const int i = own ? own->find(name) : -1;
+        glm::vec3 at;
+        if (i >= 0) {
+            at = glm::vec3(interact::shapeWorld(thingAt, own->shapes[size_t(i)])[3]);
+        } else {
+            const char* j = jointOfPoint(name);
+            const int b = studioBone(*s.rig, j ? std::string(j) : name);
+            if (b < 0 || size_t(b) >= s.bones.size()) continue;
+            at = glm::vec3(copyAt * s.bones[size_t(b)][3]);
+        }
+        glm::vec2 c;
+        if (!editor::projectPoint(viewProj, rect, at, c)) continue;
+        const bool picked = onThing && m_interShape == name;
+        const uint32_t col = picked ? hot : ui::colour(ui::Colour::Good, 0.95f);
+        const float r = fs * (near(c) || picked ? 0.36f : 0.28f);
+        if (i >= 0) dl.addCircleFilled(c, r, col);
+        else dl.addCircle(c, r, col, 0, 2.0f);
+        if (near(c) || picked) dl.addText(c + glm::vec2(fs * 0.45f, -fs * 0.5f), col, p.name);
+        dots.push_back({ c, name });
+    }
+    if (!click) return;
+    // A click: the nearest pose point, else the nearest bone handle.
+    float best = grab * grab;
+    const Dot* dot = nullptr;
+    for (const Dot& d : dots)
+        if (const float dd = glm::dot(d.at - *click, d.at - *click); dd < best) best = dd, dot = &d;
+    if (dot) {
+        if (studioPosePoint(dot->name) && m_tool == Tool::Select) m_tool = Tool::Move; // Move drags it, Rotate turns it
+        m_click.reset(); // this click picked a handle, not a model
+        return;
+    }
+    const editor::BoneHandleHit hit = editor::nearestBoneHandle(mids, tips, *click, grab);
+    if (hit.line >= 0) {
+        studioPoseBone(s.rig->bones[size_t(lines[size_t(hit.line)].bone)].name, hit.tip);
+        m_click.reset();
+    }
 }
 
 void EditorModule::studioPoseSection() {

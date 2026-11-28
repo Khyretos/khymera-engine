@@ -979,6 +979,7 @@ void EditorModule::setOpen(bool open) {
         m_viewHidden.clear();
     }
     m_open = open;
+    studioPlayCheck(); // Play: the Animation Studio's copy is never in the game
     if (!open && wasOpen && m_app) m_app->debugUi().setVisible(m_debugWasVisible);
     if (!open && m_app) {
         if (auto* panel = m_app->getModule<DemoPanelModule>()) panel->setEditorOpen(false); // the demo's own panel is back

@@ -4,6 +4,9 @@
 #include "kke/AnimRig.h"
 #include "kke/ModelAsset.h"
 
+#include <glm/gtc/matrix_transform.hpp>
+#include <glm/gtc/quaternion.hpp>
+
 #include <nlohmann/json.hpp>
 
 #include <algorithm>
@@ -11,7 +14,6 @@
 #include <fstream>
 #include <sstream>
 #include <string>
-#include <string_view>
 #include <vector>
 #include <memory>
 #include <system_error>
@@ -383,7 +385,30 @@ glm::quat clampJoint(const glm::quat& rest, const glm::quat& now, const glm::vec
     return changed ? glm::normalize(rest * swing * twist) : now;
 }
 
+void ClipLayer::Mirror::apply(Pose& pose) const {
+    const size_t n = std::min(pose.size(), partner.size());
+    std::vector<glm::mat4> world(n), mirrored(n);
+    for (size_t b = 0; b < n; ++b) {
+        const BoneTRS& x = pose[b];
+        const glm::mat4 local = glm::translate(glm::mat4(1.0f), x.t) * glm::mat4_cast(x.r) * glm::scale(glm::mat4(1.0f), x.s);
+        world[b] = parent[b] >= 0 ? world[size_t(parent[b])] * local : local;
+    }
+    for (size_t b = 0; b < n; ++b) {
+        const size_t q = size_t(partner[b]) < n ? size_t(partner[b]) : b;
+        mirrored[b] = reflect * (world[q] * restInv[q]) * reflect * rest[b]; // as kke::mirrorAnimation
+    }
+    for (size_t b = 0; b < n; ++b) {
+        const glm::mat4 local = parent[b] >= 0 ? glm::inverse(mirrored[size_t(parent[b])]) * mirrored[b] : mirrored[b];
+        BoneTRS& x = pose[b];
+        x.t = glm::vec3(local[3]);
+        x.s = glm::vec3(glm::length(glm::vec3(local[0])), glm::length(glm::vec3(local[1])), glm::length(glm::vec3(local[2])));
+        const glm::mat3 m(glm::vec3(local[0]) / x.s.x, glm::vec3(local[1]) / x.s.y, glm::vec3(local[2]) / x.s.z);
+        x.r = glm::normalize(glm::quat_cast(m));
+    }
+}
+
 void ClipLayer::apply(float time, Pose& pose) const {
+    if (mirror && !fixes.empty()) mirror->apply(pose); // back to the clip the fixes were made on
     for (const Fix& f : fixes) {
         if (f.bone < 0 || size_t(f.bone) >= pose.size()) continue;
         const float w = rangeWeight(time, f.from, f.to, f.easeIn, f.easeOut);
@@ -392,6 +417,7 @@ void ClipLayer::apply(float time, Pose& pose) const {
         b.r = glm::normalize(b.r * glm::slerp(glm::quat(1.0f, 0.0f, 0.0f, 0.0f), f.turn, w));
         b.t += f.move * w;
     }
+    if (mirror && !fixes.empty()) mirror->apply(pose); // and mirrored again
 }
 
 void LimitLayer::apply(Pose& pose) const {
@@ -428,6 +454,29 @@ std::shared_ptr<const ClipLayer> makeClipLayer(const ModelData& rig, const ClipE
     return layer;
 }
 
+std::shared_ptr<const ClipLayer> makeMirroredClipLayer(const ModelData& rig, const ClipEdit& edit, float sampleRate, float duration) {
+    std::shared_ptr<const ClipLayer> plain = makeClipLayer(rig, edit, sampleRate, duration);
+    if (!plain || plain->fixes.empty()) return plain;
+    auto layer = std::make_shared<ClipLayer>(*plain);
+    auto m = std::make_shared<ClipLayer::Mirror>();
+    const size_t n = rig.bones.size();
+    m->partner = mirrorBones(rig);
+    m->parent.resize(n);
+    m->rest.resize(n);
+    m->restInv.resize(n);
+    for (size_t b = 0; b < n; ++b) {
+        const int p = rig.bones[b].parent;
+        m->parent[b] = p;
+        m->rest[b] = p >= 0 ? m->rest[size_t(p)] * rig.bones[b].localRest : rig.bones[b].localRest;
+        m->restInv[b] = glm::inverse(m->rest[b]);
+    }
+    const glm::vec3 side = glm::normalize(glm::cross(glm::vec3(0, 1, 0), modelForward(rig)));
+    for (int c = 0; c < 3; ++c)
+        for (int r = 0; r < 3; ++r) m->reflect[c][r] -= 2.0f * side[c] * side[r];
+    layer->mirror = std::move(m);
+    return layer;
+}
+
 std::shared_ptr<const LimitLayer> makeLimitLayer(const ModelData& rig, const AnimEdits& edits) {
     auto layer = std::make_shared<LimitLayer>();
     for (const auto& [name, l] : edits.limits) {
@@ -445,53 +494,20 @@ std::shared_ptr<const LimitLayer> makeLimitLayer(const ModelData& rig, const Ani
     return layer;
 }
 
-std::shared_ptr<const ClipLayer> mirrorClipLayer(const ModelData& rig, const std::shared_ptr<const ClipLayer>& layer) {
-    if (!layer) return nullptr;
-    const size_t n = rig.bones.size();
-    const std::vector<int> partner = mirrorBones(rig);
-    // The reflection through the middle plane, and each bone's rest frame in model space (rotation only).
-    const glm::vec3 side = glm::normalize(glm::cross(glm::vec3(0, 1, 0), modelForward(rig)));
-    glm::mat3 reflect(1.0f);
-    for (int c = 0; c < 3; ++c)
-        for (int r = 0; r < 3; ++r) reflect[c][r] -= 2.0f * side[c] * side[r];
-    std::vector<glm::mat4> rest(n);
-    for (size_t b = 0; b < n; ++b) {
-        const int p = rig.bones[b].parent;
-        rest[b] = p >= 0 ? rest[size_t(p)] * rig.bones[b].localRest : rig.bones[b].localRest;
-    }
-    auto frame = [&](int b) {
-        if (b < 0) return glm::mat3(1.0f);
-        const glm::mat3 m(rest[size_t(b)]);
-        return glm::mat3(glm::normalize(m[0]), glm::normalize(m[1]), glm::normalize(m[2]));
-    };
-    // mirrorAnimation makes bone b from its partner q as reflect * world(q) * rest(q)^-1 * reflect * rest(b): a turn D
-    // in q's own frame becomes C D C^-1 in b's, a move in q's parent's frame becomes C' m in b's parent's, with
-    // C = rest(b)^-1 reflect rest(q) (a reflection, so the pair keeps D a turn).
-    auto out = std::make_shared<ClipLayer>(*layer);
-    for (ClipLayer::Fix& f : out->fixes) {
-        if (f.bone < 0 || size_t(f.bone) >= n) continue;
-        const int q = f.bone, b = partner[size_t(q)];
-        const glm::mat3 c = glm::transpose(frame(b)) * reflect * frame(q);
-        f.turn = glm::normalize(glm::quat_cast(c * glm::mat3_cast(f.turn) * glm::inverse(c)));
-        const int pq = rig.bones[size_t(q)].parent, pb = rig.bones[size_t(b)].parent;
-        f.move = glm::transpose(frame(pb)) * reflect * frame(pq) * f.move;
-        f.bone = b;
-    }
-    return out;
-}
-
 size_t applyAnimEdits(AnimationSet& set, const ModelData& rig, const AnimEdits& edits) {
-    static constexpr std::string_view kMirrored = "_Mirrored";
     size_t layered = 0;
     for (size_t i = 0; i < set.clipCount(); ++i) {
         const int c = int(i);
         const std::string& name = set.clipName(c);
         const ClipEdit* e = edits.clip(name);
         std::shared_ptr<const ClipLayer> layer = e ? makeClipLayer(rig, *e, set.sampleRate(c), set.fullDuration(c)) : nullptr;
-        // a mirrored copy without edits of its own takes its clip's, mirrored
-        if (!e && name.size() > kMirrored.size() && name.ends_with(kMirrored))
-            if (const ClipEdit* o = edits.clip(name.substr(0, name.size() - kMirrored.size())))
-                layer = mirrorClipLayer(rig, makeClipLayer(rig, *o, set.sampleRate(c), set.fullDuration(c)));
+        if (!e) // a mirrored clip without edits of its own: those of the clip it mirrors, mirrored
+            for (const ModelAnimation& a : rig.animations)
+                if (a.name == name && !a.mirrorOf.empty()) {
+                    if (const ClipEdit* from = edits.clip(a.mirrorOf))
+                        layer = makeMirroredClipLayer(rig, *from, set.sampleRate(c), set.fullDuration(c));
+                    break;
+                }
         if (layer) ++layered;
         set.setClipLayer(c, std::move(layer));
     }

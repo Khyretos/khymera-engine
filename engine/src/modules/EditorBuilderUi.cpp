@@ -211,6 +211,8 @@ void EditorModule::pickAgain(const Item& item) {
     auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
     if (item.kind == Kind::Model && (!models || !models->instanceModel(item.id))) return;
     m_selected = item;
+    // A model asked for by its id alone gets the name its tree row shows (the Inspector's header lost it otherwise).
+    if (item.kind == Kind::Model && item.label.empty()) m_selected.label = modelItem(item.id).label;
     m_hasSelection = true;
 }
 

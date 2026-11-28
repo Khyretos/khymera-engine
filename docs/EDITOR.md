@@ -1800,6 +1800,15 @@ like Unreal's Persona or Unity's Animation window preview:
   move it with the gizmo (the copy follows), then **Save interactions** (or Ctrl+S) writes `interactions.json`, which
   every copy of the thing and the game's rider use. The AI or a guess makes the first pose; you refine it here, as in
   Unreal's Control Rig or the grip editor.
+- **Bone rotation, with the mouse only**: while posing, the scene view shows every pose point as a green dot (filled:
+  set on the thing; a ring: worked out) and every bone of the skeleton, whatever skeleton it is, as a lilac line from
+  its joint to its tip, with a square at its middle and a ring at its tip. Click a dot to put that point on the gizmo
+  (Move drags it, Rotate turns it). Click a bone's square to turn the bone about its joint with the rings, or its tip
+  ring to drag the tip: the bone turns about its joint to point there. One system for every bone (a spine, a hand, a
+  finger, a tail): each turn is kept as a `bone:<bone>` shape on the thing (kind Use, `bone` the canonical bone name,
+  `rotation` the turn), on top of the sitting clip; a bone the reach solves (an upper arm, a forearm, a thigh, a shin)
+  is turned after the reach. Every drag is one undo step (Ctrl+Z), adding a shape too; Save interactions keeps them.
+  Like Unreal's Control Rig and Blender's pose mode: bones as lines, joints you grab, the reach solves the rest.
 
 The clipping check (kke/BodyClipping.h) builds a capsule per bone from the character's skin: the segment to the
 child bone, and the distance most of that bone's vertices lie from it. Neighbours in the skeleton never count, and

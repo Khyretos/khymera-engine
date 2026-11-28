@@ -6,6 +6,8 @@
 #include "kke/Tyre.h"
 
 #include <cstdint>
+#include <string>
+#include <utility>
 #include <vector>
 
 namespace kke {
@@ -150,6 +152,10 @@ struct VehicleRiderPoints {
     // Optional: where the elbows and knees bend toward ("elbow_l", "knee_r", ... use shapes).
     glm::vec3 elbow[2]{}, knee[2]{};
     bool hasElbow[2] = { false, false }, hasKnee[2] = { false, false };
+    // Optional: bone rotations on top of the sitting clip (Kees 2026-11-28: "pick the bone and rotate it"), any bone
+    // of any skeleton: by canonical bone name, a turn in the world about the bone's joint (the "bone:<bone>" shapes;
+    // kke/RiderPose.h).
+    std::vector<std::pair<std::string, glm::quat>> boneTurns;
 };
 
 } // namespace kke

@@ -4,6 +4,7 @@
 // them), a clip's pose as model-space bones, mirrored, and which bone a
 // click is on. No ImGui here: tests/test_editor_clip.cpp.
 #include <glm/glm.hpp>
+#include <glm/gtc/quaternion.hpp>
 
 #include <cstddef>
 #include <filesystem>
@@ -57,6 +58,30 @@ private:
 // The joint nearest `at` among `joints` (screen positions; NaN = not on
 // screen) within `radius` pixels, else -1.
 int nearestJoint(const std::vector<glm::vec2>& joints, glm::vec2 at, float radius);
+
+// Bone rotation (Kees 2026-11-28: one tool for any skeleton, any bone): each bone drawn as a line from its joint to its
+// tip, grabbed at its middle (turn it about its joint) or at its tip (drag the tip: it turns about its joint to point
+// there). The tip is the child joint that carries on the way the bone points (the spine's next bone, not a shoulder),
+// else, for a bone with no children (a head, a finger's end), a little further the way its parent pointed at rest,
+// turned with the bone itself (so it follows a turn).
+struct BoneLine {
+    int bone = -1;
+    glm::vec3 joint{ 0.0f }, tip{ 0.0f };
+};
+// One line per bone of `rig` from `bones` (each bone's transform, in any one space), bones with no length left out.
+std::vector<BoneLine> boneLines(const ModelData& rig, const std::vector<glm::mat4>& bones);
+// The one for `bone`; false when it has none.
+bool boneLineOf(const ModelData& rig, const std::vector<glm::mat4>& bones, int bone, BoneLine& out);
+// Which handle is nearest `at` within `radius` pixels: index into `lines` and whether it is the tip (else the
+// middle). `mids`/`tips` are the lines' screen positions (NaN = not on screen). -1 for none.
+struct BoneHandleHit {
+    int line = -1;
+    bool tip = false;
+};
+// The nearest handle to `at`, as above.
+BoneHandleHit nearestBoneHandle(const std::vector<glm::vec2>& mids, const std::vector<glm::vec2>& tips, glm::vec2 at, float radius);
+// The shortest turn taking the way `from` to the way `to` (identity for no length, or straight back).
+glm::quat shortestTurn(const glm::vec3& from, const glm::vec3& to);
 
 // "Armature|Walk_Loop" -> "Walk_Loop".
 std::string clipShortName(const std::string& clip);
