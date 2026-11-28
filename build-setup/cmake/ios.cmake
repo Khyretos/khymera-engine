@@ -49,7 +49,7 @@ function(kke_add_ios_game TARGET)
     endif()
     add_custom_command(TARGET ${TARGET} POST_BUILD
         COMMAND ${CMAKE_COMMAND} -DBIN=${KKE_RUNTIME_DIR} -DAPP=$<TARGET_BUNDLE_DIR:${TARGET}>
-                -DMOLTENVK=${KKE_IOS_MOLTENVK} -DICON=${CMAKE_CURRENT_FUNCTION_LIST_DIR}/../../assets/branding/logo-1024.png
+                -DMOLTENVK=${KKE_IOS_MOLTENVK} -DICON=${CMAKE_CURRENT_FUNCTION_LIST_DIR}/../../assets/branding/generated/ios
                 -P ${CMAKE_CURRENT_FUNCTION_LIST_DIR}/../../tools/packaging/ios/fill_bundle.cmake
         COMMENT "Filling ${TARGET}.app")
 endfunction()

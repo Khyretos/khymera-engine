@@ -68,13 +68,13 @@ exec "\$here"/$squoted "\$@"
 EOT
 chmod +x "$app/AppRun"
 
-cp "$repo/assets/branding/logo-512.png" "$app/$game.png"
+cp "$repo/assets/branding/generated/app-512.png" "$app/$game.png"
 ln -s "$game.png" "$app/.DirIcon"
 cat >"$app/$game.desktop" <<EOT
 [Desktop Entry]
 Type=Application
 Name=$title
-Comment=$title, made with the Kreative Kompas Engine
+Comment=$title, made with Khymera Engine
 Exec=AppRun
 Icon=$game
 Categories=Game;

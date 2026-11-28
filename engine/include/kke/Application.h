@@ -424,7 +424,7 @@ public:
     // The logo intro before the modules load (on by default). Tools such as the editor turn it off: they open at once.
     void setIntro(bool on) { m_introOn = on; }
 
-    // The Kreative Kompas intro (kke::LogoIntro) that run() plays before
+    // The Khymera Engine intro (kke::LogoIntro) that run() plays before
     // any module's init(). On by default; KKE_SKIP_INTRO=1 skips it for
     // one run whatever this says.
     void setIntroEnabled(bool enabled) { m_introEnabled = enabled; }

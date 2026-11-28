@@ -294,7 +294,7 @@ public:
     // While KKE_WINDOW pins the size the window stays windowed at that size (windowModeFor).
     void applyMode(bool fullscreen, bool exclusive, int width, int height);
     // Window/taskbar icon from PNG bytes. Every window starts with the
-    // engine's own (the Kreative Kompas logo); games may replace it.
+    // engine's own (the Khymera icon); games may replace it.
     // False where the platform has no per-window icon.
     bool setIconFromPng(const unsigned char* png, size_t size);
 

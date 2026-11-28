@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.25)
-project(kreative_kompas_engine LANGUAGES C CXX)
+project(khymera_engine LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -809,7 +809,7 @@ if(Python3_Interpreter_FOUND AND NOT (EMSCRIPTEN OR ANDROID OR IOS))
         DEPENDS ${KKE_MANUAL_SOURCES} ${CMAKE_CURRENT_SOURCE_DIR}/tools/docs_site/offline_manual.py
             ${CMAKE_CURRENT_SOURCE_DIR}/tools/docs_site/book.py ${CMAKE_CURRENT_SOURCE_DIR}/tools/docs_site/book_markdown.py
             ${CMAKE_CURRENT_SOURCE_DIR}/tools/docs_site/manual.py ${CMAKE_CURRENT_SOURCE_DIR}/engine/api/kke_lua_api.json
-            ${CMAKE_CURRENT_SOURCE_DIR}/engine/api/kke_examples.json
+            ${CMAKE_CURRENT_SOURCE_DIR}/engine/api/kke_examples.json ${CMAKE_CURRENT_SOURCE_DIR}/assets/branding/generated/app-128.png
         COMMENT "The offline manual (runtime/manual/, docs/EDITOR.md \"Help\")" VERBATIM)
     add_custom_target(kke_manual ALL DEPENDS ${KKE_RUNTIME_DIR}/manual/index.html)
 endif()
@@ -1528,9 +1528,9 @@ function(kke_add_game TARGET)
         target_link_options(${TARGET} PRIVATE ${KKE_WEB_LINK_OPTIONS})
     elseif(WIN32)
         # The engine's icon on the .exe (Explorer, the taskbar before the
-        # window opens, shortcuts): assets/branding/kk-engine.rc. A game
+        # window opens, shortcuts): assets/branding/generated/app.rc. A game
         # with its own .rc in its sources keeps that one instead.
-        set(_kke_rc ${CMAKE_SOURCE_DIR}/assets/branding/kk-engine.rc)
+        set(_kke_rc ${CMAKE_SOURCE_DIR}/assets/branding/generated/app.rc)
         foreach(_src IN LISTS ARGN)
             if(_src MATCHES "\\.rc$")
                 set(_kke_rc "")
@@ -2193,5 +2193,7 @@ if(KKE_BIN_BY_KIND)
     if(NOT WIN32)
         configure_file(${CMAKE_SOURCE_DIR}/tools/launcher/kke.sh ${KKE_BIN_DIR}/kke COPYONLY
             FILE_PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ GROUP_EXECUTE WORLD_READ WORLD_EXECUTE)
+        # The same launcher under the engine's name (docs/BRANDING.md): it finds its folder through the link.
+        file(CREATE_LINK kke ${KKE_BIN_DIR}/khymera SYMBOLIC)
     endif()
 endif()

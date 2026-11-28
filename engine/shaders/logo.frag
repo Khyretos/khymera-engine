@@ -1,6 +1,6 @@
 #version 450
 
-// Stylised "enamel on polished metal" look for the intro logo: a warm key
+// Stylised "enamel on polished metal" look for the Kreative Kompas logo mesh (kke/LogoMesh.h): a warm key
 // light, a cool fill, a rim that picks out the bevels, a tight highlight
 // and a diagonal light sweep (params.y) that crosses the emblem once.
 

@@ -59,7 +59,7 @@ EM_ASYNC_JS(void, kke_web_wait_frame, (), {
 
 namespace kke {
 
-// assets/branding/logo-128.png, embedded by engine/CMakeLists.txt.
+// assets/branding/generated/app-128.png, embedded by engine/CMakeLists.txt.
 extern const unsigned char kEngineIconPng[];
 extern const std::size_t kEngineIconPngSize;
 

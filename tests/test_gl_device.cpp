@@ -41,9 +41,9 @@ const CrossResource* find(const std::vector<CrossResource>& all, CrossResource::
 
 TEST(GlShaderCross, SetsAndBindingsBecomeNames) {
     // cube.vert (the lighting block at set 0, binding 0, push constants, six varyings) with
-    // logo_text.frag (a texture at set 0, binding 0); crossCompile doesn't link the two.
+    // splash_art.frag (a texture at set 0, binding 0); crossCompile doesn't link the two.
     const auto vs = kke::loadSpirv(shader("cube.vert"));
-    const auto fs = kke::loadSpirv(shader("logo_text.frag"));
+    const auto fs = kke::loadSpirv(shader("splash_art.frag"));
     for (bool es : { false, true }) {
         const auto p = kke::rhi::gl::crossCompile(vs, fs, {}, { es, false });
         EXPECT_TRUE(contains(p.vertex, es ? "#version 300 es" : "#version 330")) << p.vertex.substr(0, 40);
@@ -201,7 +201,7 @@ TEST_P(GlDraw, LogoQuadsLandWhereVulkanPutsThem) {
     EXPECT_GT(bottomLeft.g, 100);
 }
 
-// logo_text: a texture through a bind group, gl_VertexIndex, premultiplied blending.
+// splash_art: a texture through a bind group, gl_VertexIndex, premultiplied blending.
 TEST_P(GlDraw, TexturedTextQuadSamplesItsTexture) {
     const bool es = GetParam();
     GlContext gl(es);
@@ -220,7 +220,7 @@ TEST_P(GlDraw, TexturedTextQuadSamplesItsTexture) {
     config.premultipliedAlpha = true;
     config.pushConstantRange = { kke::rhi::kVertex | kke::rhi::kFragment, 0, 32 };
     config.bindGroupLayouts.assign(std::begin(layouts), std::end(layouts));
-    kke::Pipeline pipeline(device, {}, shader("logo_text.vert"), shader("logo_text.frag"), config);
+    kke::Pipeline pipeline(device, {}, shader("splash_art.vert"), shader("splash_art.frag"), config);
 
     // 8x1: covered on the left half, empty on the right (wide enough that filtering stays inside each half).
     uint8_t texels[32] = {};
@@ -239,7 +239,7 @@ TEST_P(GlDraw, TexturedTextQuadSamplesItsTexture) {
     pipeline.bind(list);
     list.setViewport(0, 0, 32, 32);
     list.setScissor(0, 0, 32, 32);
-    const float push[8] = { -1, -1, 1, 1, /*alpha*/ 1, /*line split: all top colour*/ 2, /*no sheen*/ -100, 0 };
+    const float push[8] = { -1, -1, 1, 1, /*tint: white*/ 1, 1, 1, 1 };
     list.pushConstants(pipeline, kke::rhi::kVertex | kke::rhi::kFragment, 0, sizeof push, push);
     list.bindGroups(pipeline, 0, std::span(&group, 1));
     list.draw(6, 1, 0, 0);
@@ -248,7 +248,7 @@ TEST_P(GlDraw, TexturedTextQuadSamplesItsTexture) {
     device.releaseBindGroup(group);
 
     const Rgba left = at(pixels, 32, 6, 16), right = at(pixels, 32, 25, 16);
-    EXPECT_GT(left.r, 200) << "the covered texel draws the (white) top colour";
+    EXPECT_GT(left.r, 200) << "the covered texel draws white times the tint";
     EXPECT_LT(right.r, 40) << "the empty texel leaves the clear colour";
 }
 

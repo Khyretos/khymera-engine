@@ -99,7 +99,7 @@ python3 "$repo/tools/packaging/runtime_layout.py" copy "$bin/runtime" "$app/Cont
 for top in games demos; do
 	if [ -z "$icon" ] && [ -f "$repo/$top/$game/icon.icns" ]; then icon="$repo/$top/$game/icon.icns"; fi
 done
-[ -n "$icon" ] || icon="$repo/assets/branding/kk-engine.icns"
+[ -n "$icon" ] || icon="$repo/assets/branding/generated/app.icns"
 [ -f "$icon" ] || die "icon '$icon' does not exist"
 cp "$icon" "$app/Contents/Resources/AppIcon.icns"
 
