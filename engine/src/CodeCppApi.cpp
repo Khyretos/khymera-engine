@@ -13871,6 +13871,7 @@ constexpr ApiEntry kEntries[] = {
     { "vehicleCount", "virtual size_t vehicleCount() const { return {}; }", "RigidWorld::vehicleCount: what it does is written there (kke/RigidWorld.h).", "kke/PhysicsBackend.h" },
     { "VehicleDesc", "struct kke::VehicleDesc", "A vehicle: its chassis, wheels, engine and gearbox.", "kke/Vehicle.h" },
     { "VehicleInput", "struct kke::VehicleInput", "What the driver does: throttle, brake, steering and handbrake.", "kke/Vehicle.h" },
+    { "VehicleModelOptions", "struct kke::VehicleModelOptions", "What vehicle.spawn may change about a vehicle made from a model; 0 keeps the bike's or car's own value.", "kke/VehicleModel.h" },
     { "VehicleModelParts", "struct kke::VehicleModelParts", "A vehicle's art taken apart for kke::VehicleDesc: the body without its wheels, and each wheel as a model of its own, centred on the wheel.", "kke/VehicleModel.h" },
     { "VehicleRider", "class kke::VehicleRider", "A game's player sitting on a vehicle.spawn vehicle (player.ride): a seated copy of the player's body rides on the seat (the model's \"Driving_Loop\" clip, else...", "kke/VehicleRider.h" },
     { "Vehicles", "kke::Feature::Vehicles", "One of kke::Feature: The physics backend is the one file set in engine/src/backends/<library>/ (docs/BACKENDS.md).", "kke/RigidWorld.h" },

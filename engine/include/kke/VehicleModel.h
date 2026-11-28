@@ -1,6 +1,7 @@
 #pragma once
 
 #include "kke/ModelAsset.h"
+#include "kke/Vehicle.h"
 
 #include <glm/glm.hpp>
 
@@ -27,5 +28,18 @@ struct VehicleModelParts {
 
 // Takes a model apart. False with `why` when it has no two or four wheel parts to find.
 bool splitVehicleModel(const ModelData& model, VehicleModelParts& out, std::string* why = nullptr);
+
+// What vehicle.spawn may change about a vehicle made from a model; 0 keeps the bike's or car's own value.
+struct VehicleModelOptions {
+    float mass = 0.0f;   // kg (bike 240, car 1300)
+    float torque = 0.0f; // Nm (bike 150, car 450)
+    float rpm = 0.0f;    // the engine's top (bike 10000, car 6500)
+    float steer = 0.0f;  // degrees of front lock (bike 30, car 35)
+    float grip = 0.0f;   // x the tyres' grip (1)
+    float lean = 0.0f;   // a bike's, degrees (45)
+};
+
+// The physics for a model taken apart: its wheels where the art has them, a chassis box above the wheels' middles.
+VehicleDesc describeVehicle(const VehicleModelParts& parts, const VehicleModelOptions& options = {});
 
 } // namespace kke

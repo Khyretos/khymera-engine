@@ -4,7 +4,7 @@
 
 Every header under `engine/include/kke/`, what it is for, and how many of its public types and functions have a comment. Games include these headers and nothing else (`tools/ci/check_layer.py` enforces it). The full list of declarations, with signatures and comments, is in the manual's C++ reference (one page per header) and in `manual.py cpp --json`.
 
-**549 headers, 11824 public declarations, 11819 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
+**549 headers, 11826 public declarations, 11821 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
 
 
 ## Core (kke/)
@@ -417,7 +417,7 @@ Every header under `engine/include/kke/`, what it is for, and how many of its pu
 | `UserData.h` | The folder where this user's data for `name` lives (saves, settings): created if it is not there, with a trailing slash. | 1 | 1 |
 | `Uuid.h` | Uuid: the id every asset and every placed thing carries (task 234, docs/UUIDS.md). | 7 | 7 |
 | `Vehicle.h` | Wheeled vehicles on Jolt's vehicle physics (JPH::VehicleConstraint with a WheeledVehicleController: ray-less cylinder casts per wheel, spri… | 5 | 5 |
-| `VehicleModel.h` | A vehicle's art taken apart for kke::VehicleDesc: the body without its wheels, and each wheel as a model of its own, centred on the wheel. | 3 | 3 |
+| `VehicleModel.h` | A vehicle's art taken apart for kke::VehicleDesc: the body without its wheels, and each wheel as a model of its own, centred on the wheel. | 5 | 5 |
 | `VehicleRider.h` | A game's player sitting on a vehicle.spawn vehicle (player.ride): a seated copy of the player's body rides on the seat (the model's "Drivin… | 7 | 7 |
 | `Video.h` | Playing video files (support matrix, /mnt/project-files/import/support-matrix.md): AV1 video in a WebM file, the open video format of the w… | 27 | 27 |
 | `Viewports.h` | Split screen and picture-in-picture (docs/ACTION_PLAN.md 1.3): where each view goes in the window. | 7 | 7 |

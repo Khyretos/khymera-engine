@@ -4,6 +4,7 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <cmath>
 #include <string>
 
@@ -127,4 +128,49 @@ TEST(Motorcycle, StandsAtRestDrivesAndStaysUpWhileTurning) {
     for (int i = 0; i < 120; ++i) w.step(1.0f / 60.0f);
     EXPECT_GT(upright(), 0.6f) << "it leans into the turn without falling";
     EXPECT_LT(w.position(body).x - x0, -0.5f) << "steering right turns it to its right (-X)";
+}
+
+// The Synty motorbike's own numbers (vehicle.spawn on soucouyant 2026-11-28), dropped from 0.4 m: it lands, stands
+// and drives without throwing itself over.
+TEST(Motorcycle, AModelsBikeLandsStandsAndDrives) {
+    kke::RigidWorld::Settings settings;
+    settings.threads = 0;
+    kke::RigidWorld w(settings);
+    if (!w.supports(kke::RigidWorld::Feature::Vehicles)) GTEST_SKIP() << "no vehicles in this physics engine";
+    kke::RigidWorld::BodyDesc ground;
+    ground.motion = kke::RigidWorld::Motion::Static;
+    ground.halfExtents = glm::vec3(200.0f, 0.5f, 200.0f);
+    ground.position = glm::vec3(0.0f, -0.5f, 0.0f);
+    w.add(ground);
+    kke::VehicleModelParts parts;
+    parts.wheels.resize(2);
+    parts.centres = { { 0.0f, 0.31f, 0.90f }, { 0.0f, 0.33f, -0.63f } };
+    parts.radius = { 0.31f, 0.33f };
+    parts.width = { 0.16f, 0.26f };
+    parts.boundsMin = { -0.33f, 0.18f, -0.74f };
+    parts.boundsMax = { 0.33f, 0.99f, 1.10f };
+    kke::VehicleDesc d = kke::describeVehicle(parts);
+    d.position = glm::vec3(0.0f, 0.4f, 0.0f);
+    const auto bike = w.addVehicle(d);
+    const auto body = w.vehicleBody(bike);
+    auto upright = [&] { return (w.rotation(body) * glm::vec3(0.0f, 1.0f, 0.0f)).y; };
+    float highest = -1.0f;
+    for (int i = 0; i < 180; ++i) {
+        w.step(1.0f / 60.0f);
+        if (i > 30) highest = std::max(highest, w.position(body).y);
+    }
+    EXPECT_GT(upright(), 0.95f) << "it stands after the drop, at " << w.position(body).y;
+    EXPECT_NEAR(w.position(body).y, 0.0f, 0.06f) << "the wheels sit where the art has them";
+    EXPECT_LT(highest, 0.2f) << "it does not bounce itself into the air";
+    kke::VehicleInput in;
+    in.throttle = 0.5f;
+    w.setVehicleInput(bike, in);
+    for (int i = 0; i < 240; ++i) w.step(1.0f / 60.0f);
+    EXPECT_GT(upright(), 0.95f);
+    EXPECT_GT(w.position(body).z, 5.0f);
+    in.throttle = 0.35f;
+    in.steer = -0.5f;
+    w.setVehicleInput(bike, in);
+    for (int i = 0; i < 180; ++i) w.step(1.0f / 60.0f);
+    EXPECT_GT(upright(), 0.6f) << "it leans into the turn without falling";
 }

@@ -40,6 +40,7 @@ private:
     ModelModule::InstanceId m_rider = 0;
     glm::vec3 m_hips{0.0f, 0.5f, 0.0f}; // the sitting clip's hips from the body's own origin (model space)
     bool m_haveHips = false;
+    bool m_turn = false;               // the body's model faces -Z: turned round on the seat
     glm::vec3 m_lastSeat{0.0f}, m_right{-1.0f, 0.0f, 0.0f};
 };
 
