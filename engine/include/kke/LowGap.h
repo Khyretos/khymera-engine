@@ -24,8 +24,10 @@
 
 namespace kke {
 
+// How low the body goes to get through: standing, ducking, crouch walking or crawling.
 enum class LowGapPosture { Stand = 0, Duck = 1, Crouch = 2, Crawl = 3 };
 
+// The sizes the low-gap rays and postures work with, in metres.
 struct LowGapSettings {
     float height = 1.8f;      // m: the standing body (capsule) height
     float margin = 0.05f;     // m: kept between the head and the roof
@@ -40,6 +42,7 @@ struct LowGapSettings {
     float capsuleStep = 0.05f; // m: the ducked capsule's height is rounded to this, so it is not rebuilt every frame
 };
 
+// What the rays found: the free height ahead and which forward rays hit.
 struct LowGapProbe {
     float room = 99.0f;                 // m: free height over the floor along the way in (99 = open)
     bool hit[4] = { false, false, false, false };           // head, torso, hips, knees forward rays

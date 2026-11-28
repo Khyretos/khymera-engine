@@ -138,6 +138,7 @@ functions:
   returns: []
   errors: ["not a model"]
 - name: shape
+  returns_vary: true
   tip: Picks one interaction shape of the selected model, as clicking it in the inspector does.
   doc: The grab point, sit area or use zone gets the gizmo and its fields show in the Interactions section. Select the model first (editor.select). An empty name picks none.
   params: [{name: name, type: string, doc: "The shape's name (\"grip\", \"seat\")"}]

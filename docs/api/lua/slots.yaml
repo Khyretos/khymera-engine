@@ -1,0 +1,69 @@
+table: slots
+module: ScriptSlots
+tip: Places on a character's body where things are worn or carried.
+doc: |
+  A slot is a bone, a place and a turn on a character's model, with optional tags an item needs to fit it. The editor's
+  character viewer places slots and saves them with Save interactions (interactions.json). slots.add and slots.remove
+  change only the running game's copy: Lua writes no file.
+functions:
+- name: list
+  tip: The character's slots.
+  doc: Each is {name, bone, pos, rot, fits}; pos and rot are in the bone's space.
+  params:
+  - {name: inst, type: InstanceId, doc: "The character"}
+  returns: [{name: slots, type: table, doc: "A list of {name, bone, pos, rot, fits}"}]
+  errors: ["not a model instance"]
+- name: where
+  tip: Where a slot is in the world now.
+  doc: Gives nil when the character has no such slot or bone.
+  returns_vary: true
+  params:
+  - {name: inst, type: InstanceId, doc: "The character"}
+  - {name: name, type: string, doc: "The slot's name"}
+  returns:
+  - {name: pos, type: Vec, doc: "The slot's place, or nil"}
+  - {name: forward, type: Vec, doc: "Its forward direction"}
+  - {name: up, type: Vec, doc: "Its up direction"}
+  errors: ["not a model instance"]
+- name: attach
+  tip: Puts an item in a slot; it rides along until slots.detach.
+  doc: A slot with tags (fits) only takes an item carrying one of them.
+  returns_vary: true
+  params:
+  - {name: inst, type: InstanceId, doc: "The character"}
+  - {name: name, type: string, doc: "The slot's name"}
+  - {name: item, type: InstanceId, doc: "The model to put there"}
+  returns:
+  - {name: ok, type: boolean, doc: "It is in the slot"}
+  - {name: why, type: string, doc: "Why not, when it isn't"}
+  errors: ["not a model instance"]
+  example: slots.attach(player.body(), "hip", torch)
+- name: detach
+  tip: Lets go of an item a slot holds; it stays where it was.
+  doc: Does nothing to a model that is not attached.
+  params:
+  - {name: item, type: InstanceId, doc: "The item in a slot"}
+  returns: []
+  errors: ["not a model instance"]
+- name: add
+  tip: Adds a slot, or changes the one with that name, in the running game.
+  doc: |
+    For every copy of the character's asset. The table is {name, bone, pos, rot, fits}; bone is a name such as "pelvis"
+    or "spine_03". Nothing is written to a file: the editor's Save interactions keeps it.
+  returns_vary: true
+  params:
+  - {name: inst, type: InstanceId, doc: "The character"}
+  - {name: slot, type: table, doc: "{name, bone, pos, rot, fits}"}
+  returns:
+  - {name: ok, type: boolean, doc: "The slot is there"}
+  - {name: why, type: string, doc: "Why not, when it isn't"}
+  errors: ["not a model instance"]
+  example: slots.add(player.body(), {name = "hip", bone = "pelvis", pos = Vec(0.15, 0, 0)})
+- name: remove
+  tip: Takes a slot away in the running game.
+  doc: As slots.add, only the running game's copy changes.
+  params:
+  - {name: inst, type: InstanceId, doc: "The character"}
+  - {name: name, type: string, doc: "The slot's name"}
+  returns: [{name: removed, type: boolean, doc: "There was such a slot"}]
+  errors: ["not a model instance"]

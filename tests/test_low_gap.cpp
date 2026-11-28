@@ -8,6 +8,7 @@
 #include "kke/ModelAsset.h"
 #include "kke/RigidWorld.h"
 
+#include <algorithm>
 #include <gtest/gtest.h>
 
 #include <filesystem>

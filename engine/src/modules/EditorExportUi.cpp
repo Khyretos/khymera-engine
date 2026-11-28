@@ -95,6 +95,7 @@ struct ExportState {
     bool showResults = false;          // an export just ended: scroll to what came out
     int shotIn = -1;                  // KKE_EDITOR_EXPORT_SHOT: frames until the picture of the finished window
     // The Files list (G122, like Godot's export dialog): every file the chosen game exports, by kind, all ticked at first.
+    // Learned from: https://docs.godotengine.org/en/stable/tutorials/export/exporting_projects.html (idea only).
     std::unique_ptr<platform::Process> lister; // export_game.py --list-assets while it runs
     std::string listOutput;           // what it printed
     std::string listedFor;            // the project folder the list is of ("" none yet): another pick lists again

@@ -167,6 +167,9 @@ public:
     // the material's own colour (orange x blue reads brown), this replaces it. material -1: every material.
     // nullopt: back to the material's own. Such a copy is drawn on its own, not instanced.
     // False when there is no such instance or material.
+    // Learned from: Unity's MaterialPropertyBlock (https://docs.unity3d.com/ScriptReference/MaterialPropertyBlock.html)
+    // and Godot's set_surface_override_material (https://docs.godotengine.org/en/stable/classes/class_meshinstance3d.html);
+    // idea only.
     bool setMaterialColor(InstanceId instance, int material, std::optional<glm::vec3> color);
     // The model's material by name (ModelMaterial::name), or -1.
     int materialIndex(ModelId model, std::string_view name) const;

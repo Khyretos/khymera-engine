@@ -139,6 +139,7 @@ The idea of one Markdown file for the contents comes from mdBook's SUMMARY.md (h
 - [Animation and characters](animation.md)
   - [Animation player](../ANIMATION_PLAYER.md)
   - [Procedural animation](../PROCEDURAL_ANIMATION.md)
+  - [Changing and testing the procedural animation](../PROCEDURAL_ANIMATION_GUIDE.md)
   - [Motion matching](../MOTION_MATCHING.md)
   - [ALS-style locomotion](../LOCOMOTION_ALS.md)
   - [Movement](../MOVEMENT.md)

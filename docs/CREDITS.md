@@ -6,7 +6,7 @@ top of each file; edit the file, not this page. Libraries are in
 [DEPENDENCIES.md](DEPENDENCIES.md). We learn and write anew; where code was taken, the
 block names the licence.
 
-**219 files cited, 0 still to trace** (the list is in
+**221 files cited, 0 still to trace** (the list is in
 `tools/ci/credits_pending.json` and may only shrink; releases need it empty).
 
 ## `engine/include/kke/Accessibility.h`
@@ -2447,6 +2447,20 @@ player (companions, platoons) are just actions that score 1 while the
 order stands. Unit-tested in tests/test_ai.cpp.
 ```
 
+## `engine/include/kke/modules/ModelModule.h`
+
+```text
+This copy's own base colour for one material, in place of the material's (sRGB; a texture still
+multiplies it): as Unity's MaterialPropertyBlock (_BaseColor on one renderer) or Godot's
+set_surface_override_material. For a team colour on a shared, untextured body: setTint multiplies
+the material's own colour (orange x blue reads brown), this replaces it. material -1: every material.
+nullopt: back to the material's own. Such a copy is drawn on its own, not instanced.
+False when there is no such instance or material.
+Learned from: Unity's MaterialPropertyBlock (https://docs.unity3d.com/ScriptReference/MaterialPropertyBlock.html)
+and Godot's set_surface_override_material (https://docs.godotengine.org/en/stable/classes/class_meshinstance3d.html);
+idea only.
+```
+
 ## `engine/include/kke/net/BitStream.h`
 
 ```text
@@ -3885,6 +3899,13 @@ Learned from, written anew: M. Colledanchise and P. Ogren, "Behavior Trees in Ro
 2018, arXiv:1709.00084), for what a node's success, failure and running mean.
 include "kke/modules/EditorModule.h"
 include "kke/Parse.h"
+```
+
+## `engine/src/modules/EditorExportUi.cpp`
+
+```text
+The Files list (G122, like Godot's export dialog): every file the chosen game exports, by kind, all ticked at first.
+Learned from: https://docs.godotengine.org/en/stable/tutorials/export/exporting_projects.html (idea only).
 ```
 
 ## `engine/src/modules/EditorFilesUi.cpp`
