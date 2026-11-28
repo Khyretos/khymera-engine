@@ -53,10 +53,15 @@ local doc = ui.open([[
   </div>
 </body>
 </rml>]])
+ui.show(doc, shared.hudShown()) -- steps aside under a menu or a screen (01_state.lua)
+hook.Add("HudShown", "hud", function(on)
+  ui.show(doc, on)
+  if ui.crosshair then ui.crosshair(on) end -- the crosshair too
+end)
 
 -- The engine's crosshair (B4): its look (cross or dot, pixels wide, thickness) is the player's, in
 -- Settings > Controls > CROSSHAIR (Kees 2026-11-24). The same as in Chaos Buddies.
-if ui.crosshair then ui.crosshair(true) end
+if ui.crosshair then ui.crosshair(shared.hudShown()) end
 -- Proof switch (B3): KKE_OPTION_VIEW=first (KKE_OPTION_PITCH=-60 looks down) starts in first person.
 if kke.option("view") and player.view then player.view(kke.option("view"), tonumber(kke.option("pitch") or "")) end
 

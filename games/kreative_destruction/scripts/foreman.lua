@@ -80,6 +80,8 @@ local doc = ui.open([[
   #more { font-size: 13dp; color: #c9cbd2; margin-top: 3dp; }
 </style></head>
 <body><div id="card"><div id="who"></div><div id="line"></div><div id="more"></div></div></body></rml>]])
+ui.show(doc, shared.hudShown()) -- steps aside under a menu or a screen (01_state.lua)
+hook.Add("HudShown", "foreman", function(on) ui.show(doc, on) end)
 ui.text(doc, "who", FOREMAN.name)
 
 local did = shared.foremanDid or { hit = false, paid = false, bought = false, done = false }

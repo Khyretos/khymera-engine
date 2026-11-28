@@ -62,7 +62,7 @@ local doc = ui.open([[
 local open = false
 local function setOpen(on)
   open = on
-  shared.panelOpen = on or nil
+  shared.setPanel(on)
   ui.show(doc, true)
   ui.property(doc, "panel", "display", on and "block" or "none")
   if player.captureMouse then player.captureMouse(not on) end

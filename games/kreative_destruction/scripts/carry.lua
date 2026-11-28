@@ -64,6 +64,8 @@ local prompt = ui.open([[
   .tip.heavy { color: #ff8a7a; }
   .held { position: absolute; left: 41%; top: 82%; }
 </style></head><body id="root"></body></rml>]])
+ui.show(prompt, shared.hudShown()) -- steps aside under a menu or a screen (01_state.lua)
+hook.Add("HudShown", "carry", function(on) ui.show(prompt, on) end)
 local tipWas, tipClock = nil, 0
 local function showTip(dt)
   tipClock = tipClock + dt

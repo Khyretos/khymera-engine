@@ -32,6 +32,8 @@ local doc = ui.open([[
   .pay { position: absolute; font-size: 20dp; font-weight: bold; color: #ffd84a; }
   .pay .what { font-size: 13dp; font-weight: normal; color: #f4f2ee; }
 </style></head><body id="root"></body></rml>]])
+ui.show(doc, shared.hudShown()) -- steps aside under a menu or a screen (01_state.lua)
+hook.Add("HudShown", "skip", function(on) ui.show(doc, on) end)
 local labels = {}
 local function float(text, at)
   labels[#labels + 1] = { text = text, pos = at, age = 0 }
