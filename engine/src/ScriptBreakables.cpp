@@ -1224,9 +1224,11 @@ unsigned ScriptBreakables::refreshMeshes() const {
             uint32_t from = c;
             while (from >= item.chunkColors.size() && f->chunks[from].parent < from) from = f->chunks[from].parent;
             const glm::vec3 color = from < item.chunkColors.size() ? item.chunkColors[from] : item.color;
-            // Insides a little deeper than the outside, like a broken stone or plank.
-            const glm::vec3 inside = color * 0.78f;
             const BreakableLook* look = textured && item.model && !item.glass && item.model->pictured() ? item.model.get() : nullptr;
+            // Insides a little deeper than the outside, like a broken stone or plank. A pictured model's cut faces take
+            // what it is made of: its nearest surface may be a pipe's black-painted bore, and concrete breaks grey.
+            const MaterialInfo* madeOf = look ? library.find(materialOfPiece(item, *f, c)) : nullptr;
+            const glm::vec3 inside = madeOf ? madeOf->color * 0.9f : color * 0.78f;
             if (asModel) {
                 const glm::mat3 r(m);
                 for (size_t k = 0; k < item.model->corners.size(); ++k) {

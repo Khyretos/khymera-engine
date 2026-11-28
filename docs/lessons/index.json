@@ -24,7 +24,7 @@
   },
   "destruction": {
    "about": "breaking, fracture, rubble, tools and guns",
-   "count": 28
+   "count": 29
   },
   "effects": {
    "about": "mist, water, spray, particles, sky effects",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 426,
+ "count": 427,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -870,6 +870,7 @@
    "assets/missing-synty-texture-gets-its-atlas",
    "camera/first-person-eyes-sit-over-the-chest-front",
    "destruction/a-barrel-is-what-its-site-uses",
+   "destruction/cut-faces-show-the-material",
    "destruction/hammer-cracks-for-real",
    "destruction/sledge-hole-stays-crack-size"
   ],
@@ -5790,6 +5791,33 @@
    "source": "thread lesson file destruction/lesson4.md",
    "path": "destruction/cut-convex-pieces-with-planes.md",
    "words": 194
+  },
+  {
+   "id": "destruction/cut-faces-show-the-material",
+   "title": "A broken model's cut faces show what it is made of",
+   "area": "destruction",
+   "kind": "fix",
+   "status": "merged",
+   "date": "2026-11-28",
+   "tasks": [
+    "224"
+   ],
+   "tags": [
+    "breakables",
+    "textures",
+    "materials",
+    "pipe",
+    "concrete",
+    "cut faces"
+   ],
+   "what": "A broken concrete pipe showed nearly black insides, as if it were burnt.",
+   "why": "Cut faces took the colour of the model's nearest surface, and a pack often paints a pipe's bore black.",
+   "how": "A model drawn with its pictures colours its cut faces with its material's own colour (MaterialInfo::color, a little deeper); untextured models keep their sampled colours.",
+   "purpose": "Any breakable store-pack model whose insides were never meant to be seen.",
+   "settings": [],
+   "proof": [],
+   "path": "destruction/cut-faces-show-the-material.md",
+   "words": 32
   },
   {
    "id": "destruction/dust-rollback-popped-too-many",
