@@ -40,7 +40,14 @@ int main() {
         app.addModule<kke::AssetWarningModule>();             // a red banner while an asset is missing (stand-in poses)
         app.addModule<kke::ThumbnailModule>();                // tool bar pictures (models.icon)
         // The shared menus: title, settings, controls, pause (docs/GAME_SHELL.md).
-        app.addModule<kke::GameShellModule>("Kreative Destruction", "Don't forget your helmet");
+        auto& shell = app.addModule<kke::GameShellModule>("Kreative Destruction", "Don't forget your helmet");
+        // G156 (Kees 2026-11-28): the MVP's levels from the main menu's Play. The scripts start the level:
+        // hook "PlayMode" (mode id), town.lua for "town"; the tutorial is where the game starts anyway.
+        shell.addMode({ "tutorial", "Tutorial: the hut", "Your first job: knock the wooden hut down, carry the pieces to the skip, get paid" });
+        shell.addMode({ "town", "The town", "Huts and brick houses on steel posts: buy bigger tools and take it all down" });
+        shell.onPlay = [&app](const std::string& mode) {
+            if (auto* scripts = app.getModule<kke::ScriptModule>(); scripts && scripts->hasVm()) scripts->vm().callHook("PlayMode", mode);
+        };
         app.addModule<kke::AudioModule>().setUiVisible(false);
         // No FEMFX PhysicsModule here: with it, breakable.* is FEMFX's, which has no breakable.structure
         // (the hut). Jolt's rigid pieces are what this game breaks.

@@ -93,4 +93,20 @@ hook.Add("Think", "yard_kit", function()
   if input.pressed("kit.skip") then toggleSkip() end
 end)
 
-shared.kit = { computer = toggleComputer, skip = toggleSkip, held = held } -- tests
+-- town.lua: the computer and the skip go with you to the next level (a new place, wherever they were).
+local function moveTo(computerAt, skipAt)
+  if shared.shop and shared.shop.moveTo then shared.shop.moveTo(computerAt) end
+  held.computer = false
+  local prop = shared.skipProp
+  if prop and shared.place then
+    if prop.inst then models.remove(prop.inst) end
+    if prop.body then physics.remove(prop.body) end
+    local inst, _, body = shared.place(prop.model, skipAt, prop.yaw, prop.opts)
+    prop.inst, prop.body = inst, body
+    SITE.skip = skipAt
+    held.skip = false
+  end
+  refresh()
+end
+
+shared.kit = { computer = toggleComputer, skip = toggleSkip, held = held, moveTo = moveTo } -- tests, town.lua

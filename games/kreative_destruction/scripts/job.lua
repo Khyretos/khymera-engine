@@ -51,10 +51,10 @@ local doc = ui.open([[
 </style></head>
 <body>
   <div id="panel">
-    <h1>Job done!</h1>
+    <h1>Congratulations: job done!</h1>
     <div id="close">Close</div>
     <div id="lines"></div>
-    <div id="next">Next job: the town behind the yard (through the gap in the back fence): huts, and brick houses with steel posts.</div>
+    <div id="next">Well done! Next: the town, with huts for quick money and brick houses on steel posts. Your computer and skip come with you.</div>
     <div id="town">Continue to town</div>
   </div>
 </body></rml>]])

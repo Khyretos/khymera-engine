@@ -121,6 +121,11 @@ hook.Add("HutBroke", "foreman", function() did.hit = true; advance() end)
 hook.Add("Paid", "foreman", function() did.paid = true; advance() end)
 hook.Add("ToolBought", "foreman", function(id) if id == "sledge" then did.bought = true; advance() end end)
 hook.Add("JobDone", "foreman", function() did.done = true; advance() end)
+-- In the town the tutorial is over: his lines go (he stays at the yard).
+hook.Add("TownEntered", "foreman", function()
+  S.tutorial = 6
+  show()
+end)
 
 local clock = 0
 hook.Add("Think", "foreman", function(dt)
