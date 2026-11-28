@@ -572,6 +572,7 @@ set(ENGINE_SOURCES
     src/modules/EditorImportUi.cpp
     src/modules/EditorOwnCopyUi.cpp
     src/modules/EditorMediaUi.cpp
+    src/modules/EditorRewindUi.cpp
     src/modules/EditorExportUi.cpp
     src/modules/EditorUiTab.cpp
     src/modules/ParticleModule.cpp

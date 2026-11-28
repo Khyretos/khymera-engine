@@ -1775,6 +1775,7 @@ void EditorModule::renderUi() {
     mediaWindows(); // the sound preview and the table view (EditorMediaUi.cpp)
     importWindow(); // files picked with Import or dropped on the window (EditorImportUi.cpp)
     exportWindow(); // File > Export Game (EditorExportUi.cpp)
+    rewindWindow(); // View > Motion Recorder (EditorRewindUi.cpp)
     ownCopyWindow(); // a game that came with the engine: "Make my own copy" (EditorOwnCopyUi.cpp)
     assistantPanel(); // the AI assistant at the lower right (EditorAssistantUi.cpp)
     aiTick();         // the AI's pulses on controls (EditorAiUi.cpp)

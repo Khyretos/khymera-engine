@@ -228,6 +228,11 @@ class ExportGame(unittest.TestCase):
         self.assertIn('"ok": true', printed)
 
     def test_paid_art_and_unknown_games_are_refused(self):
+        # No cooker: loose files, so the art check sees the paid file. A PC with a real kke_cook in one of its build trees
+        # (soucouyant) would otherwise seal it into assets.kkpack, and the export would rightly not refuse.
+        real = export_game.matching_cooker
+        export_game.matching_cooker = lambda *a, **k: None
+        self.addCleanup(setattr, export_game, "matching_cooker", real)
         touch(self.build / "bin" / "runtime" / "assets" / "synty" / "POLYGON_Town" / "SM_Bld_01.fbx")
         code, _, printed = self.run_export()
         self.assertEqual(code, 1)

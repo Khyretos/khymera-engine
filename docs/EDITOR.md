@@ -1726,6 +1726,21 @@ Known limits:
   taken back by the game at once; Freeze plus scrubbing works on any. The
   clip viewer (below) plays any clip on the character itself.
 
+## The Motion Recorder: what code does to a pose
+
+View > Motion Recorder is the animation viewer for procedural motion (legs placed by code, look-at, IK), which a clip
+preview cannot show because it only happens while the game runs. It works like Unreal's Rewind Debugger:
+
+1. Pick the character in the scene and press **Record** (or the command *Motion Recorder: Record*).
+2. Play (Ctrl+G) and do the thing to look at: turn round fast, run, jump. The last 2 to 30 seconds are kept.
+3. Press **Stop**. The game slows to a crawl and the character shows the recorded frame: drag the frame slider, step
+   with the arrows, or play it again at 0.05x to 1x. Fly round it with the free camera.
+
+The scene draws that frame's skeleton (orange) and each foot's path (blue). The graph shows, per frame, how far the
+bones were pulled out of their own length in %: a healthy pose stays near 0, and legs that turn to noodles are peaks.
+**Worst frame** jumps to the biggest one, and the bone furthest out is drawn red and named. **Done** gives the
+character back to the game.
+
 ## The clip viewer (phase 3)
 
 The **Clip Viewer** tab in the bottom panel shows a character's clips one

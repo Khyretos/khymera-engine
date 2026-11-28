@@ -1192,6 +1192,7 @@ private:
     // "ui.profile=phone" (desktop, console, game): the UI tab's kind-of-screen preview (EditorUiTab.cpp, tests and pictures).
     bool uiProfileStep(const std::string& name);
     bool m_exportOpen = false;
+    bool m_rewindOpen = false; // View > Motion Recorder (EditorRewindUi.cpp)
     bool m_exportGo = false; // export.go: start the export the window shows (tests and pictures)
     std::string m_newProjectAsk; // project.new=<name>: the Projects page makes that game, as New game + Make (pictures)
     void exportWindow();
@@ -1220,6 +1221,18 @@ private:
     void videoDetails(const std::string& path); // a video's details, playable or not, and Encode to AV1 (the Inspector)
     bool openTable(const std::string& path, std::string* error = nullptr);
     void mediaWindows();
+    // The motion recorder (EditorRewindUi.cpp): record the picked character's pose while the game runs, then scrub it.
+    void rewindWindow();
+    // Is the motion recorder open, recording or replaying?
+    bool rewindShowing() const;
+    // Gives the replayed character back to the game, at its own speed.
+    void rewindStopReplay();
+    // Starts recording the picked character (false: nothing with bones is picked).
+    bool rewindRecord();
+    // Stops recording; the recorder then shows what it recorded.
+    void rewindStopRecording();
+    // Its lines in the scene view (the skeleton shown, the feet's paths): `line` draws one world segment.
+    void rewindOverlay(const std::function<void(const glm::vec3&, const glm::vec3&, uint32_t, float)>& line) const;
     MediaState& media() const;                     // the files waiting to be imported, with their options
     std::string importFolder();              // the game folder files are imported into (KKE_PROJECT_DIR, else the scripts' game)
     // Copies a file into the game's assets/; `where` gets its path in the game's folder, `model` whether it is a model.

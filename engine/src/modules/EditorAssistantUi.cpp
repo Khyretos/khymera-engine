@@ -758,8 +758,11 @@ void EditorModule::assistantPanel() {
     gui::dock::Window self;
     const bool floating = !s.alone && gui::dock::window(gui::hash(kAssistant), self) && self.dockId == 0;
     if (!s.alone && !floating && self.dockId != 0) s.lastDock = self.dockId;
-    const float buttonsW = (s.alone ? 4.0f : floating ? 6.0f : 5.0f) * (gui::frameHeight() + gui::style().itemSpacing.x) + 1.0f;
-    gui::setNextItemWidth(std::max(fs * 5.0f, gui::contentRegionAvail().x - buttonsW));
+    // New, Undo, Settings, Reload, and Pop out and Dock when it is in the editor: counted, so none is cut off (the Dock
+    // button showed 7 px at 1920 px wide and none at all in a column of its own).
+    const float buttonsW = (s.alone ? 4.0f : 6.0f) * (gui::frameHeight() + gui::style().itemSpacing.x) + 1.0f;
+    const bool twoRows = gui::contentRegionAvail().x - buttonsW < fs * 7.0f; // narrow: the model on its row, the buttons under it
+    gui::setNextItemWidth(twoRows ? -1.0f : gui::contentRegionAvail().x - buttonsW);
     if (gui::beginCombo("##Model", s.models.empty() ? "none" : s.models[size_t(std::clamp(s.model, 0, int(s.models.size()) - 1))].c_str())) {
         for (int i = 0; i < int(s.models.size()); ++i)
             if (gui::selectable(s.models[size_t(i)].c_str(), i == s.model)) {
@@ -772,7 +775,7 @@ void EditorModule::assistantPanel() {
     if (s.model != s.pingedModel && !s.pingRun.valid()) startPing(s); // another model: is its server up?
     ui::explain("Model", "Which of your config's models answers. Add models to the config (the gear button): Ollama on this PC, or any "
                          "OpenAI-compatible server with its address and key file.");
-    gui::sameLine();
+    if (!twoRows) gui::sameLine();
     if (ui::iconButton(tb::Plus, "newchat", "New conversation: the old one is kept next to it (chat-<time>.json).")) {
         std::vector<std::string> args = { "--forget" };
         if (!s.project.empty()) args.insert(args.end(), { "--project", s.project.string() });

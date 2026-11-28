@@ -1110,6 +1110,7 @@ public:
     // and what the game's actions held is let go: the editor edits, the game is left alone, as Unity's and Godot's editors only
     // give the game input in Play with its view focused (G142). The editor blocks it while open in Edit (not Ctrl+G, not F5).
     void setGameInputBlocked(bool blocked);
+    // True while the editor edits: the game hears no input (G142).
     bool gameInputBlocked() const { return m_gameInputBlocked; }
     // Pauses or unpauses the simulation.
     void setPaused(bool paused) { m_paused = paused; }

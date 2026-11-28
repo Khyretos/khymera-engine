@@ -753,6 +753,8 @@ void EditorModule::sceneOverlay() {
         }
     }
 
+    rewindOverlay(line); // the motion recorder's skeleton and foot paths (EditorRewindUi.cpp)
+
     // Lights as icons, so they can be seen and clicked.
     const std::vector<Item>& items = frameItems();
     gui::Font* font = ui::font(ui::Font::Ui);

@@ -740,6 +740,18 @@ void EditorModule::registerCommands() {
             }
             keepPrefs();
         });
+    add("view.motionRecorder", "View", "Motion Recorder", "", tb::History,
+        "The animation viewer for what code does to a pose (procedural legs, IK): record the picked character while you play, then scrub it "
+        "frame by frame, see its skeleton and the feet's paths, and find the frame where the legs stretch most.",
+        [this] { m_rewindOpen = true; });
+    add("view.assistantRight", "View", "Dock Assistant: Own Column on the Right", "", tb::LayoutSidebarRight, "The assistant in a column of its own, right of the game.",
+        [this] { showAssistant(); dockAssistantBeside(gui::Dir::Right); });
+    add("view.assistantLeft", "View", "Dock Assistant: Own Column on the Left", "", tb::LayoutSidebar, "The assistant in a column of its own, left of the game.",
+        [this] { showAssistant(); dockAssistantBeside(gui::Dir::Left); });
+    add("anim.record", "View", "Motion Recorder: Record", "", tb::PlayerRecord, "Start recording the picked character's pose (opens the Motion Recorder).",
+        [this] { rewindRecord(); });
+    add("anim.stopRecording", "View", "Motion Recorder: Stop", "", tb::PlayerStop, "Stop recording and show what was recorded.",
+        [this] { rewindStopRecording(); });
     add("view.search", "View", "Show Search", "Ctrl+Shift+F", tb::Search, "The side bar searches scene nodes, files and commands at once.", view(Activity::Search));
     add("view.systems", "View", "Show Systems", "", tb::Puzzle, "The side bar lists the engine's systems (modules), their panels and their problems.", view(Activity::Systems));
     add("view.sideBar", "View", "Toggle Side Bar", "Ctrl+B", tb::LayoutSidebar, "Show or hide the side bar on the left.",
