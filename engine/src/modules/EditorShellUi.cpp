@@ -3843,7 +3843,7 @@ void EditorModule::aboutPopup() {
     line("Open source, MIT licence.", true);
     ui::gap();
     centre(ui::buttonWidth(tb::X, "Close"));
-    if (ui::button(tb::X, "Close", "Closes this window (Esc).") || gui::isKeyPressed(gui::Key::Escape)) gui::closeCurrentPopup();
+    if (ui::button(tb::X, "Close", "Closes this window (Esc).") || gui::isKeyPressed(Key::Escape, false)) gui::closeCurrentPopup();
     gui::endPopup();
 }
 
