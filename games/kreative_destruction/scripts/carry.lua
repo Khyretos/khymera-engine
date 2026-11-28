@@ -73,7 +73,7 @@ local function showTip(dt)
   tipClock = 0
   local out = ""
   if held then
-    out = '<div class="tip held"><span class="key">E</span> Put down &nbsp; <span class="key">F</span> Throw</div>'
+    out = '<div class="tip held"><prompt action="interact" label="Put down"/> &nbsp; <prompt action="carry.throw" label="Throw"/></div>'
   elseif carry then
     local p = reachable(carry.aim(camera.position(), camera.forward(), 6))
     if p then
@@ -84,7 +84,7 @@ local function showTip(dt)
           out = ('<div class="tip heavy" style="left: %.1f%%; top: %.1f%%;">Too heavy: %.0f kg (you can carry %.0f)</div>')
             :format(x * 100 - 6, y * 100, p.mass, limit)
         else
-          out = ('<div class="tip" style="left: %.1f%%; top: %.1f%%;"><span class="key">E</span> Pick up %.1f kg %s</div>')
+          out = ('<div class="tip" style="left: %.1f%%; top: %.1f%%;"><prompt action="interact" label=""/> Pick up %.1f kg %s</div>')
             :format(x * 100 - 6, y * 100, p.mass, p.material or "")
         end
       end

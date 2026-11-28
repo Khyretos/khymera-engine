@@ -6,8 +6,8 @@
 -- end says where each is. The shop (shop.lua) and the skip (skip.lua) read the new place themselves.
 local SITE = shared.site
 
-input.define("kit.computer", "Computer: pick up / put down", "9")
-input.define("kit.skip", "Skip: pick up / put down", "0")
+input.define("kit.computer", "Computer: pick up / put down", "9", "dpad_up")
+input.define("kit.skip", "Skip: pick up / put down", "0", "dpad_down")
 
 local PICK = 4.0  -- m: how close you stand to pick one up
 local AHEAD = 2.5 -- m: where it goes down, ahead of you along the view
@@ -26,8 +26,9 @@ local doc = ui.open([[
 ui.show(doc, shared.hudShown()) -- steps aside under a menu or a screen (01_state.lua)
 hook.Add("HudShown", "kit", function(on) ui.show(doc, on) end)
 
-local function row(key, name, isHeld)
-  return ('<div class="row"><span class="key">%s</span>%s%s</div>'):format(key, name,
+-- Kees 2026-11-28: the button's picture follows the device in use (engine <prompt>, kke::ButtonPrompts).
+local function row(action, name, isHeld)
+  return ('<div class="row"><prompt action="%s" label=""/> %s%s</div>'):format(action, name,
     isHeld and ' <span class="held">(in your inventory: press to put down)</span>' or "")
 end
 -- Drawn from this script's own Think (another script calling shared.kit may not touch this document).
@@ -87,7 +88,7 @@ end
 hook.Add("Think", "yard_kit", function()
   if dirty then
     dirty = false
-    ui.rml(doc, "kit", row("9", "Computer", held.computer) .. row("0", "Skip", held.skip))
+    ui.rml(doc, "kit", row("kit.computer", "Computer", held.computer) .. row("kit.skip", "Skip", held.skip))
   end
   if shared.panelOpen then return end
   if input.pressed("kit.computer") then toggleComputer() end

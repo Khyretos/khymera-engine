@@ -263,7 +263,7 @@ local function drawSign()
   ui.property(sign, "sign", "top", ("%.1f%%"):format(tonumber(y) - 14))
   ui.text(sign, "worth", ("$%.2f"):format(left))
   ui.text(sign, "what", paying and ("%d pieces to go"):format(leftN) or ("%d pieces, %.0f kg in the skip"):format(leftN, pile.kg))
-  local cls, label = "", '<span class="key">E</span> Pay out'
+  local cls, label = "", '<prompt action="interact" label=""/> Pay out'
   if paying then cls, label = "empty", "Paying out..."
   elseif #pile.pieces == 0 then cls, label = "empty", "Throw pieces in"
   elseif not close then cls = "far" end

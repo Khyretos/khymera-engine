@@ -2,6 +2,7 @@
 // The two-handed tool's body moves and hand targets, shared by every game (Kees 2026-11-25: one shared
 // sledgehammer animation set); moved here from games/kreative_destruction/animation/PlayerBody.cpp.
 #include "kke/TwoHandBody.h"
+#include "kke/AnimRig.h"
 
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/quaternion.hpp>
@@ -228,6 +229,14 @@ TwoHandTargets twoHandTargets(const TwoHandSwing& swing, const TwoHandHeld& held
         out.hand[s] = glm::vec3(hw[3]);
         out.handTurn[s] = glm::normalize(glm::quat_cast(rot));
         out.elbow[s] = out.hand[s] + right * (s == 0 ? -0.25f : 0.25f) - up * 0.35f - fwd * 0.15f;
+        if (f.forearmLength[s] > 0.0f && glm::length(f.forearmInHand[s]) > 1e-6f) {
+            // Where the forearm puts the elbow for this hand's turn (the wrist straight), so the arm solver bends the
+            // elbow that way and the hand's turn is the forearm's, not a wrist bent past its range. Kept off the body's
+            // middle by the old hint's side (a hint straight behind the hand would flip the elbow inward).
+            const glm::vec3 along = glm::normalize(rot * f.forearmInHand[s]);
+            const glm::vec3 fit = out.hand[s] - along * f.forearmLength[s] * glm::length(glm::vec3(f.toWorld[0])); // model m to world
+            out.elbow[s] = fit + right * (s == 0 ? -0.05f : 0.05f);
+        }
         out.handModel[s] = glm::vec3(hm[3]);
     }
     // The tool from the lower hand's grip to the middle of its head, its handle's thickness: the part
@@ -279,6 +288,67 @@ TwoHandStance twoHandStance(const TwoHandSwing& swing, const glm::vec3& feet, co
     const glm::vec3 rel = targetWorld - out.stepTo;
     out.targetBody = glm::vec3(glm::dot(rel, rb), rel.y, glm::dot(rel, fb));
     return out;
+}
+
+std::array<float, 2> handsOntoGrips(const ModelData& rig, Pose& pose, const std::vector<glm::mat4>& world, const TwoHandHeld& held,
+                                    const glm::mat4& itemModel, const int handBone[2], const Pose& rest, const ArmLimits& limits, int rolls) {
+    std::array<float, 2> out{ -1.0f, -1.0f };
+    if (!held.equip || !held.item || held.item->grips.empty() || rest.size() != pose.size() || world.size() != pose.size()) return out;
+    const Equipment& equip = *held.equip;
+    const Equippable& item = *held.item;
+    const int support = held.support >= 0 && static_cast<size_t>(held.support) < item.grips.size() ? held.support : 0;
+    const glm::vec3 g0(itemModel * item.grips[0].frame[3]);
+    const glm::vec3 g1(itemModel * item.grips[static_cast<size_t>(support)].frame[3]);
+    const glm::vec3 handleDir = glm::length(g0 - g1) > 1e-4f ? glm::normalize(g0 - g1) : glm::normalize(glm::vec3(itemModel[1]));
+    const auto rotOf = [](const glm::mat4& m) {
+        return glm::quat_cast(glm::mat3(glm::normalize(glm::vec3(m[0])), glm::normalize(glm::vec3(m[1])), glm::normalize(glm::vec3(m[2]))));
+    };
+    for (int i = 0; i < 2; ++i) {
+        const int hb = handBone[i];
+        if (hb < 0 || static_cast<size_t>(hb) >= pose.size() || !equip.hand(i).valid()) continue;
+        const int parent = rig.bones[static_cast<size_t>(hb)].parent;
+        if (parent < 0) continue;
+        const int grip = i == held.topSide ? 0 : support;
+        const glm::quat wantModel = rotOf(itemModel * equip.handFor(i, item, grip, glm::mat4(1.0f)));
+        const glm::quat parentModel = rotOf(world[static_cast<size_t>(parent)]);
+        const glm::vec3 bonePos(world[static_cast<size_t>(hb)][3]);
+        const glm::vec3 palmIn = glm::vec3(equip.hand(i).palm[3]) * glm::length(glm::vec3(world[static_cast<size_t>(hb)][0]));
+        const BoneTRS& r = rest[static_cast<size_t>(hb)];
+        const glm::vec3 twistAxis = glm::length(r.t) > 1e-5f ? r.t : glm::vec3(1.0f, 0.0f, 0.0f); // the forearm, parent space
+        BoneTRS& trs = pose[static_cast<size_t>(hb)];
+        float bestOff = 1e9f, bestTurn = 1e9f;
+        glm::quat best = trs.r;
+        const int n = std::max(1, rolls);
+        for (int k = 0; k < n; ++k) {
+            const float roll = glm::two_pi<float>() * static_cast<float>(k) / static_cast<float>(n);
+            glm::quat local = glm::normalize(glm::inverse(parentModel) * glm::angleAxis(roll, handleDir) * wantModel);
+            local = clampSwingTwist(local, r.r, twistAxis, limits.wristBend, limits.pronation + limits.wristTwist);
+            const glm::vec3 rel = bonePos + (parentModel * local) * palmIn - g1;
+            const float off = glm::length(rel - handleDir * glm::dot(rel, handleDir));
+            const float turnCost = 1.0f - std::abs(glm::dot(local, trs.r));
+            if (off < bestOff - 0.002f || (off < bestOff + 0.002f && turnCost < bestTurn)) {
+                bestOff = std::min(bestOff, off);
+                bestTurn = turnCost;
+                best = local;
+            }
+        }
+        if (glm::dot(best, trs.r) < 0.0f) best = -best;
+        trs.r = glm::normalize(best);
+        out[static_cast<size_t>(i)] = bestOff;
+    }
+    return out;
+}
+
+float forearmInHand(const std::vector<glm::mat4>& rest, int elbow, int hand, glm::vec3& dirInHand) {
+    dirInHand = glm::vec3(0.0f);
+    if (elbow < 0 || hand < 0 || static_cast<size_t>(elbow) >= rest.size() || static_cast<size_t>(hand) >= rest.size()) return 0.0f;
+    const glm::vec3 e(rest[static_cast<size_t>(elbow)][3]), w(rest[static_cast<size_t>(hand)][3]);
+    const float len = glm::length(w - e);
+    if (len < 1e-5f) return 0.0f;
+    glm::mat3 r(rest[static_cast<size_t>(hand)]);
+    for (int c = 0; c < 3; ++c) r[c] = glm::normalize(r[c]);
+    dirInHand = glm::normalize(glm::transpose(r) * ((w - e) / len));
+    return len;
 }
 
 TwoHandFit itemFromHands(const TwoHandHeld& held, const glm::mat4& topHand, const glm::vec3& lowerHand) {
