@@ -6,7 +6,7 @@ top of each file; edit the file, not this page. Libraries are in
 [DEPENDENCIES.md](DEPENDENCIES.md). We learn and write anew; where code was taken, the
 block names the licence.
 
-**227 files cited, 0 still to trace** (the list is in
+**228 files cited, 0 still to trace** (the list is in
 `tools/ci/credits_pending.json` and may only shrink; releases need it empty).
 
 ## `engine/include/kke/Accessibility.h`
@@ -185,6 +185,14 @@ then built back up, each level adding a 3x3 tent of the one below.
 Everything glows a little, the brightest the most, as through real
 glass; `strength` mixes it in before the tone map. Spatial only: nothing
 carried between frames (docs/RENDERING_PRINCIPLES.md §1).
+```
+
+## `engine/include/kke/BodyClipping.h`
+
+```text
+pragma once
+Learned from (idea only, no code): capsule physics assets as Unreal's Physics Asset Editor and Unity's Ragdoll Wizard
+make them; closest points of two segments: Ericson 2005, "Real-Time Collision Detection" (Morgan Kaufmann), 5.1.9.
 ```
 
 ## `engine/include/kke/BodyShape.h`

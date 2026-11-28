@@ -1,4 +1,6 @@
 #pragma once
+// Learned from (idea only, no code): capsule physics assets as Unreal's Physics Asset Editor and Unity's Ragdoll Wizard
+// make them; closest points of two segments: Ericson 2005, "Real-Time Collision Detection" (Morgan Kaufmann), 5.1.9.
 
 #include "kke/ModelAsset.h"
 
@@ -17,17 +19,20 @@
 // closest points between two segments are kke/Hitboxes.h's closestSegmentPoints (Ericson 5.1.9).
 namespace kke {
 
+// One bone's capsule: from the bone's origin to tip, radius thick.
 struct BodyCapsule {
     int bone = -1;            // index into ModelData::bones
     glm::vec3 tip{ 0.0f };    // the segment's far end in the bone's own space (its start is the bone's origin)
     float radius = 0.0f;      // in the bone's own space
 };
 
+// A model's capsules and which pairs of them count, measured once (measureBodyCapsules).
 struct BodyCapsules {
     std::vector<BodyCapsule> capsules;
     std::vector<int> parentCapsule;   // per capsule: the capsule of its nearest measured ancestor, or -1
     std::vector<float> restDepth;     // per pair (i * n + j, i < j): the overlap at rest over the two radii, already allowed
     std::vector<unsigned char> checked; // per pair: 1 when the pair is far enough apart in the skeleton to count
+    // How many capsules there are.
     size_t size() const { return capsules.size(); }
 };
 

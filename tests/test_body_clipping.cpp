@@ -1,5 +1,7 @@
 #include <gtest/gtest.h>
 
+#include <cmath>
+
 #include "kke/BodyClipping.h"
 #include "kke/Hitboxes.h"
 
