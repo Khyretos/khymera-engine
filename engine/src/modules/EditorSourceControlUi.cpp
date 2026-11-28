@@ -16,15 +16,23 @@
 #include "kke/EditorIcons.h"
 #include "kke/EditorUi.h"
 #include "kke/GitRepo.h"
+#include "kke/Isolation.h"
 #include "kke/Gui.h"
 #include "kke/Log.h"
 #include "kke/ProjectHistory.h"
 #include "kke/RuntimeFolder.h"
 #include "kke/modules/ScriptModule.h"
 
+#include "EditorCode.h"
 #include "EditorWindows.h"
 
+#include <nlohmann/json.hpp>
+
+#include <algorithm>
 #include <chrono>
+#include <ctime>
+#include <fstream>
+#include <iterator>
 #include <future>
 #include <string>
 #include <vector>
@@ -37,8 +45,16 @@ namespace fs = std::filesystem;
 namespace {
 
 // What the panel shows, read off the UI thread.
+// A code file whose unsaved edits the editor kept when it closed (G151): the text is in .kke/unsaved/<file>.
+struct KeptFile {
+    std::string path;   // the file it belongs to
+    std::string file;   // the kept copy's name in .kke/unsaved
+    std::string when;   // "2026-11-28 15:40"
+};
+
 struct ScRead {
     std::string folder;
+    std::vector<KeptFile> kept;
     git::State git;                          // repo: Git is on
     bool gitThere = false;                   // the git program is installed
     std::string point, pointTime;            // Git off: the newest restore point (its label and time)
@@ -71,9 +87,38 @@ std::string projectFolder(Application* app) {
     return scripts ? scripts->projectFolder() : std::string();
 }
 
+fs::path keptFolder(const std::string& project) { return fs::path(project) / ".kke" / "unsaved"; }
+
+std::vector<KeptFile> readKept(const std::string& project) {
+    std::vector<KeptFile> out;
+    std::ifstream in(keptFolder(project) / "unsaved.json");
+    if (!in) return out;
+    const nlohmann::json j = nlohmann::json::parse(in, nullptr, false);
+    if (!j.is_array()) return out;
+    for (const auto& e : j)
+        if (e.is_object() && e.value("path", "") != "" && e.value("file", "") != "") out.push_back({ e.value("path", ""), e.value("file", ""), e.value("when", "") });
+    return out;
+}
+
+bool writeKept(const std::string& project, const std::vector<KeptFile>& kept) {
+    std::error_code ec;
+    const fs::path folder = keptFolder(project);
+    if (kept.empty()) {
+        fs::remove(folder / "unsaved.json", ec);
+        return true;
+    }
+    if (!isolation::makeFolders(folder, ec)) return false;
+    nlohmann::json j = nlohmann::json::array();
+    for (const KeptFile& k : kept) j.push_back({ { "path", k.path }, { "file", k.file }, { "when", k.when } });
+    isolation::ofstream out(folder / "unsaved.json", std::ios::binary);
+    out << j.dump(2) << "\n";
+    return bool(out);
+}
+
 ScRead readNow(const std::string& folder) {
     ScRead r;
     r.folder = folder;
+    r.kept = readKept(folder);
     r.gitThere = git::available();
     std::error_code ec;
     if (r.gitThere && fs::exists(fs::path(folder) / ".git", ec)) r.git = git::read(folder, 50);
@@ -152,6 +197,7 @@ EditorModule::SourceSummary EditorModule::sourceControlSummary() const {
     out.git = s.last.git.repo;
     out.branch = s.last.git.branch;
     out.hasPoint = s.last.hasPoint;
+    out.kept = int(s.last.kept.size());
     if (out.git) {
         out.files = int(s.last.git.changes.size());
         out.added = s.last.git.added;
@@ -186,6 +232,53 @@ void EditorModule::sourceControlPanel() {
     const ScRead& r = s.last;
     const bool busy = s.action.valid();
     if (!s.note.empty()) ui::message(s.noteBad ? ui::Colour::Bad : ui::Colour::Good, s.note.c_str());
+    // Code that was not saved when the editor closed: open it again as unsaved edits, or let it go. The file itself
+    // was never changed.
+    if (!r.kept.empty() && ui::section(tb::AlertTriangle, "Not saved when the editor closed", true,
+                                       "Edits in the Code view that were not saved when the editor closed. The files themselves are as you last "
+                                       "saved them; Open puts the edits back in the Code view, unsaved, so you can look and Save or close.")) {
+        int handled = -1;
+        bool discard = false;
+        for (size_t i = 0; i < r.kept.size(); ++i) {
+            const KeptFile& k = r.kept[i];
+            gui::pushId(int(i));
+            std::error_code ec;
+            const std::string shown = fs::relative(k.path, s.folder, ec).generic_string();
+            gui::text("%s", (ec || shown.empty() ? k.path : shown).c_str());
+            if (!k.when.empty()) {
+                gui::sameLine();
+                gui::textDisabled("%s", k.when.c_str());
+            }
+            if (ui::button(tb::Code, "Open", "Open the file in the Code view with the kept edits in it, not yet saved.")) handled = int(i);
+            gui::sameLine();
+            if (ui::button(tb::Trash, "Discard", "Let these edits go: the file stays as you last saved it.")) handled = int(i), discard = true;
+            gui::popId();
+        }
+        if (handled >= 0) {
+            const KeptFile k = r.kept[size_t(handled)];
+            std::error_code ec;
+            const fs::path copy = keptFolder(s.folder) / k.file;
+            bool ok = true;
+            if (!discard) {
+                std::ifstream in(copy, std::ios::binary);
+                const std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+                std::string why;
+                ok = in.good() || in.eof();
+                ok = ok && openCode(k.path, &why) && m_code && codeSetFileText(*m_code, k.path, text);
+                s.note = ok ? "Opened " + fs::path(k.path).filename().string() + " with the kept edits: Save to keep them."
+                            : "Could not open " + k.path + (why.empty() ? std::string() : ": " + why);
+                s.noteBad = !ok;
+            }
+            if (ok) {
+                std::vector<KeptFile> rest = r.kept;
+                rest.erase(rest.begin() + handled);
+                writeKept(s.folder, rest);
+                fs::remove(copy, ec);
+                s.last.kept = rest;
+            }
+        }
+        ui::endSection();
+    }
     gui::beginDisabled(busy);
     if (r.git.repo) {
         // The branch: switch, or make a new one from here.
@@ -250,12 +343,14 @@ void EditorModule::sourceControlPanel() {
                 }
                 gui::popId();
             }
+            ui::endSection();
         }
         if (ui::section(tb::History, "History", false, "The commits on this branch, newest first.")) {
             for (const git::Commit& c : r.git.log) {
                 gui::textUnformatted(c.message.c_str());
                 gui::textDisabled("%s  %s  %.8s", c.when.c_str(), c.author.c_str(), c.id.c_str());
             }
+            ui::endSection();
         }
     } else {
         // Git off: the engine keeps the history (every save keeps a version; restore points keep the whole project).
@@ -292,6 +387,7 @@ void EditorModule::sourceControlPanel() {
             rows(d.changed, 'M');
             rows(d.added, 'A');
             rows(d.missing, 'D');
+            ui::endSection();
         }
         gui::separator();
         if (!r.gitThere) {
@@ -311,9 +407,34 @@ void EditorModule::sourceControlPanel() {
 }
 
 void EditorModule::sourceControlOnClose() {
-    // Git off: one restore point of the project as the session left it, so the next session can show and undo it.
     const ScState& s = sc();
-    if (s.folder.empty() || (s.haveLast && s.last.git.repo)) return;
+    if (s.folder.empty()) return;
+    // Code edits not saved: kept beside the project (never written into the files), shown on the next open.
+    if (m_code) {
+        const auto unsaved = codeUnsaved(*m_code);
+        std::vector<KeptFile> kept = readKept(s.folder);
+        std::error_code ec;
+        const fs::path folder = keptFolder(s.folder);
+        char when[32] = {};
+        const std::time_t t = std::time(nullptr);
+        if (const std::tm* tm = std::localtime(&t)) std::strftime(when, sizeof when, "%Y-%m-%d %H:%M", tm);
+        int n = 0;
+        for (const auto& [path, text] : unsaved) {
+            if (fs::relative(path, s.folder, ec).generic_string().rfind("..", 0) == 0 || ec) continue; // outside the project
+            if (!isolation::makeFolders(folder, ec)) break;
+            kept.erase(std::remove_if(kept.begin(), kept.end(), [&](const KeptFile& k) { return k.path == path; }), kept.end());
+            const std::string file = std::to_string(std::time(nullptr)) + "-" + std::to_string(n++) + "-" + fs::path(path).filename().string();
+            isolation::ofstream out(folder / file, std::ios::binary);
+            out << text;
+            if (out) kept.push_back({ path, file, when });
+        }
+        if (!unsaved.empty()) {
+            writeKept(s.folder, kept);
+            log::get("Editor")->info("source control: kept unsaved edits of {} file(s) for the next open", unsaved.size());
+        }
+    }
+    // Git off: one restore point of the project as the session left it, so the next session can show and undo it.
+    if (s.haveLast && s.last.git.repo) return;
     std::error_code ec;
     if (fs::exists(fs::path(s.folder) / ".git", ec)) return;
     // Nothing changed since the last restore point: no new one (the list stays short).

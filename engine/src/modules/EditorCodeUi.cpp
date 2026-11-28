@@ -803,6 +803,13 @@ bool codeFileText(const CodeState& c, const std::string& path, std::string* text
     return false;
 }
 
+std::vector<std::pair<std::string, std::string>> codeUnsaved(const CodeState& c) {
+    std::vector<std::pair<std::string, std::string>> out;
+    for (const CodeFile& f : c.files)
+        if (f.dirty() && !f.readOnly) out.emplace_back(f.path, f.text);
+    return out;
+}
+
 bool codeSetFileText(CodeState& c, const std::string& path, const std::string& text) {
     for (CodeFile& f : c.files) {
         std::error_code ec;

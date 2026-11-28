@@ -79,6 +79,9 @@ std::span<const EditorModule::ViewWindow> EditorModule::viewWindows() {
         // Bottom, in the Assets view.
         { kAsset, bit(V::Assets), false, tb::Package, "Asset", "The picked model: its file, definition, forward, up and grips.", &E::assetPanel, &E::m_showAsset },
         // Bottom, in the Animation view.
+        { kStudio, bit(V::Animation), false, tb::Movie, "Animation Studio",
+          "Look at any clip safely: a copy of a character on a stage, the library of every animation file, play, scrub, loop, retarget, clipping shown.",
+          &E::studioPanel, &E::m_showStudio },
         { kAnimation, bit(V::Animation), false, tb::User, "Animation", "A character's layers, clips, blends and events, live.", &E::animationPanel, &E::m_showAnimation },
         { kMachine, bit(V::Animation), false, tb::Hierarchy, "State Machine", "A machine's states and transitions, the live one lit.", &E::machinePanel, &E::m_showMachine },
         { kClips, bit(V::Animation), false, tb::Photo, "Clip Viewer", "A character's clips frame by frame: notes, trims, limits.", &E::clipPanel, &E::m_showClips },

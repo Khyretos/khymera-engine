@@ -17,6 +17,7 @@ inline constexpr const char* kOutput = "###Output";
 inline constexpr const char* kAnimation = "###Animation";
 inline constexpr const char* kMachine = "###StateMachine";
 inline constexpr const char* kClips = "###ClipViewer";
+inline constexpr const char* kStudio = "###AnimationStudio"; // EditorStudioUi.cpp (G157)
 inline constexpr const char* kLook = "###Lighting";
 inline constexpr const char* kDemo = "###DemoSettings";
 inline constexpr const char* kWfc = "###Wfc"; // EditorWfcUi.cpp

@@ -4,6 +4,7 @@
 // scrub the last seconds frame by frame, slow or still, and fly round it with the free camera. The scene draws the
 // skeleton of the frame shown and the path each foot took; the stretch graph says, per frame, how far the bones
 // were pulled out of their own length (noodle legs: a leg bone 20 % longer than it is), and "Worst frame" jumps there.
+// The clipping graph (kke/BodyClipping.h, as the Animation Studio's) says how deep a limb went into the body.
 //
 // The pose is shown on the character itself (ModelModule::setBoneWorldOverride, the same override a ragdoll uses),
 // while the game runs at a crawl, so its code does not move on meanwhile; Done gives the character back.
@@ -11,6 +12,7 @@
 #include "kke/modules/EditorModule.h"
 
 #include "kke/AnimRig.h"
+#include "kke/BodyClipping.h"
 #include "kke/Application.h"
 #include "kke/EditorIcons.h"
 #include "kke/EditorUi.h"
@@ -37,6 +39,8 @@ struct RewindFrame {
     std::vector<glm::mat4> bones;    // model-space bones, as drawn (after the game's pose modifier)
     float stretch = 0.0f;            // the most any bone was longer or shorter than its rest length (0.2 = 20 %)
     int stretchBone = -1;
+    float clip = 0.0f;               // how deep a limb went into the body (model units, metres)
+    int clipA = -1, clipB = -1;      // the bones that met
 };
 
 struct RewindState {
@@ -56,6 +60,8 @@ struct RewindState {
     float timeScaleBefore = 1.0f;
     float clock = 0.0f;
     std::vector<float> graph;        // stretch per frame, in %
+    BodyCapsules body;               // the body clipping check's parts (kke/BodyClipping.h)
+    std::vector<float> clipGraph;    // clipping per frame, in cm
 };
 
 RewindState& rewind() {
@@ -132,7 +138,10 @@ bool EditorModule::rewindRecord() {
     s.speed = speed;
     s.instance = m_selected.id;
     s.label = selectedTitle();
-    if (const ModelData* data = models->model(models->instanceModel(s.instance))) restInfo(*data, s);
+    if (const ModelData* data = models->model(models->instanceModel(s.instance))) {
+        restInfo(*data, s);
+        s.body = measureBodyCapsules(*data);
+    }
     s.recording = true;
     m_rewindOpen = true;
     return true;
@@ -156,6 +165,11 @@ void EditorModule::rewindWindow() {
             s.recording = false; // the copy is gone (the level changed)
         } else {
             measure(f, s);
+            if (const std::vector<BodyClip> c = findBodyClipping(s.body, f.bones); !c.empty()) {
+                f.clip = c.front().depth;
+                f.clipA = c.front().a;
+                f.clipB = c.front().b;
+            }
             s.frames.push_back(std::move(f));
             while (!s.frames.empty() && s.frames.back().time - s.frames.front().time > s.keep) s.frames.pop_front();
         }
@@ -216,7 +230,11 @@ void EditorModule::rewindWindow() {
             m_app->setTimeScale(0.0001f); // a crawl, not paused: the character is still skinned every frame
             s.cursor = float(s.frames.size() - 1);
             s.graph.clear();
-            for (const RewindFrame& f : s.frames) s.graph.push_back(f.stretch * 100.0f);
+            s.clipGraph.clear();
+            for (const RewindFrame& f : s.frames) {
+                s.graph.push_back(f.stretch * 100.0f);
+                s.clipGraph.push_back(f.clip * 100.0f);
+            }
         }
         const int last = int(s.frames.size()) - 1;
         int at = std::clamp(int(s.cursor), 0, last);
@@ -253,6 +271,25 @@ void EditorModule::rewindWindow() {
                        glm::vec2(-1.0f, gui::fontSize() * 4.0f));
         ui::explain("Stretch", "Per frame, the most any bone was longer or shorter than its own length, in %. A healthy pose stays near 0; "
                                "legs that turn to noodles show as peaks. The name is the bone.");
+        if (!s.body.capsules.empty()) {
+            const float worstClip = *std::max_element(s.clipGraph.begin(), s.clipGraph.end());
+            gui::beginDisabled(worstClip <= 0.0f);
+            if (ui::button(tb::AlertTriangle, "Worst clipping", "Jump to the frame where a limb went deepest into the body.")) {
+                s.playing = false;
+                s.cursor = float(std::max_element(s.clipGraph.begin(), s.clipGraph.end()) - s.clipGraph.begin());
+            }
+            gui::endDisabled();
+            char clipText[160];
+            if (g.clipA >= 0 && g.clipB >= 0)
+                std::snprintf(clipText, sizeof clipText, "clipping %.1f cm  %s into %s", double(g.clip * 100.0f), s.boneName[size_t(g.clipA)].c_str(),
+                              s.boneName[size_t(g.clipB)].c_str());
+            else
+                std::snprintf(clipText, sizeof clipText, "no clipping on this frame");
+            gui::plotLines("##clipping", s.clipGraph.data(), int(s.clipGraph.size()), 0, clipText, 0.0f, std::max(5.0f, worstClip),
+                           glm::vec2(-1.0f, gui::fontSize() * 3.0f));
+            ui::explain("Clipping", "Per frame, how deep the deepest limb went into another part of the body, in centimetres; touching as much "
+                                    "as at rest does not count. The parts that meet are red in the scene.");
+        }
         (void)f;
         gui::textDisabled("The scene shows this frame's skeleton (orange) and the path of each foot (blue). Fly with the right mouse button.");
         if (ui::button(tb::Check, "Done", "Give the character back to the game and let it run at its own speed again.")) {
@@ -277,6 +314,15 @@ void EditorModule::rewindOverlay(const std::function<void(const glm::vec3&, cons
             line(at(s.frames[i - 1], foot), at(s.frames[i], foot), ui::colour(ui::Colour::Info, 0.25f + 0.6f * near), 1.5f);
         }
     }
+    // The parts that clip on the frame shown.
+    if (f.clipA >= 0)
+        for (const BodyCapsule& c : s.body.capsules) {
+            if (c.bone != f.clipA && c.bone != f.clipB) continue;
+            glm::vec3 a, b;
+            float r;
+            capsuleIn(c, f.bones, a, b, r);
+            line(glm::vec3(f.place * glm::vec4(a, 1.0f)), glm::vec3(f.place * glm::vec4(b, 1.0f)), ui::colour(ui::Colour::Bad, 0.9f), 6.0f);
+        }
     // The skeleton of the frame shown; the most stretched bone red.
     for (size_t i = 0; i < f.bones.size() && i < s.parent.size(); ++i) {
         const int p = s.parent[i];

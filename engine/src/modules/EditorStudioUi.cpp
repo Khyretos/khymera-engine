@@ -1,0 +1,1116 @@
+// The Animation Studio (G157, docs/EDITOR.md "Animation Studio"): the place to look at animations safely, as Unreal's
+// Persona and Unity's Animation window preview do. A copy of a character stands on a stage beside the game (the
+// game's own character is never touched); the library lists every model and animation file in the project and the
+// engine's assets; pick a clip from any of them and it plays on the copy, retargeted when it was made for another
+// skeleton (kke/AnimRig.h matchBones + retargetAnimations, the same as the retarget proof demo; what did not match
+// is listed, so a half-working retarget shows). Play, pause, loop, scrub, step and slow it down; the body clipping
+// check (kke/BodyClipping.h) marks the frames where a limb goes through the body and draws the parts that meet.
+// For trims, bone fixes and joint limits the clip opens in the Clip Viewer on the same copy; what the game's code does
+// to a pose (procedural legs, IK) is the Motion Recorder's, which runs the same clipping check.
+
+#include "kke/modules/EditorModule.h"
+
+#include "EditorWindows.h"
+#include "kke/AnimRig.h"
+#include "kke/Animator.h"
+#include "kke/Application.h"
+#include "kke/AssetCatalog.h"
+#include "kke/BodyClipping.h"
+#include "kke/EditorClip.h"
+#include "kke/EditorIcons.h"
+#include "kke/EditorUi.h"
+#include "kke/EditorView.h"
+#include "kke/Gui.h"
+#include "kke/Interactions.h"
+#include "kke/RiderPose.h"
+#include "kke/VehicleModel.h"
+#include "kke/Log.h"
+#include "kke/ModelAsset.h"
+#include "kke/modules/ModelModule.h"
+#include "kke/modules/ScriptModule.h"
+
+#include <algorithm>
+#include <chrono>
+#include <cmath>
+#include <cstdio>
+#include <cctype>
+#include <cstdlib>
+#include <filesystem>
+#include <fstream>
+#include <future>
+#include <map>
+#include <memory>
+#include <string>
+#include <system_error>
+#include <vector>
+
+namespace kke {
+
+namespace tb = ui::icons::tb;
+namespace fs = std::filesystem;
+using editor_windows::kStudio;
+
+namespace {
+
+struct StudioFile {
+    std::string path;   // on this machine
+    std::string shown;  // "project/anims/run.fbx", "assets/animations/UAL1_Standard.fbx"
+};
+
+struct StudioLoad {
+    std::shared_ptr<const ModelData> data;
+    std::string why;
+};
+
+// The clips of one source file made for the character on the stage.
+struct StudioRetarget {
+    int base = -1;           // the first of them in the stage model's clips
+    int count = 0;
+    bool sameSkeleton = false; // the bones matched by name: no retarget needed
+    bool matchRest = true;
+    BoneMatch match;
+    size_t targetBones = 0;
+};
+
+struct StudioClip {
+    std::string name;
+    std::string from;        // the file it came from ("" its own)
+    int index = -1;          // in the stage model's clips
+};
+
+// Where the game's scripts name a clip: a quoted word in a .lua file ("Punch_Jab" in slap.lua), with the speed the
+// same line asks for (rate = 1.4), so the Studio can play a clip as the game does.
+struct ScriptUse {
+    std::string where; // "scripts/slap.lua:94"
+    float rate = 0.0f; // 0: the line names none
+};
+using ScriptUses = std::map<std::string, std::vector<ScriptUse>>;
+
+struct StudioState {
+    // The library.
+    std::vector<StudioFile> files;
+    std::future<std::vector<StudioFile>> scan;
+    bool scanned = false;
+    std::string filter;
+    std::map<std::string, std::shared_future<StudioLoad>> loads;
+    std::string openFile;
+    ScriptUses uses;
+    std::future<ScriptUses> usesScan;
+    bool usesScanned = false;
+    // The stage.
+    std::string label;       // the character's name
+    std::string source;      // its file
+    ModelModule::ModelId model = 0;
+    ModelModule::InstanceId instance = 0;
+    int serial = 0;
+    std::shared_ptr<ModelData> rig; // the character's bones (its meshes dropped once measured)
+    BodyCapsules body;
+    std::vector<StudioClip> clips;
+    std::map<std::string, StudioRetarget> retargets; // by source file
+    std::string waitingFor;  // a file being loaded to stand on the stage
+    glm::mat4 waitingPlace{ 1.0f };
+    bool isolate = false;
+    std::vector<ModelModule::InstanceId> hidden;
+    bool handedOff = false;  // the Clip Viewer drives the copy now
+    // The player.
+    int clip = -1;
+    float time = 0.0f;
+    bool playing = true;
+    bool loop = true;
+    float speed = 1.0f;
+    std::vector<glm::mat4> bones;  // the pose shown, model space
+    std::unique_ptr<AnimationSet> set; // the copy's clips, sampled here (made again when clips are added)
+    size_t setClips = 0;
+    // Clipping.
+    bool showClipping = true;
+    bool showBody = false;
+    std::vector<BodyClip> now;
+    std::vector<float> graph;      // per frame of the clip: the deepest clip, in cm
+    int graphFor = -1;
+    std::string note;
+    // Pose on a thing (a vehicle's seat, hands and feet, a box's grips): the copy sits or holds on `poseOn` with the
+    // same solve as player.ride (kke/RiderPose.h), following the thing's interactions.json shapes as they are moved.
+    uint32_t poseOn = 0;
+    std::unique_ptr<RiderRig> rider;
+    const ModelData* riderFor = nullptr;
+    std::vector<interact::Shape> guesses; // vehicleRiderShapes of the thing (a vehicle), else none
+    uint32_t guessesFor = 0;
+    VehicleRiderPoints points;
+    std::string poseKey;                  // the thing's interactions.json key
+};
+
+// The points a pose uses: (name, kind, what it is for).
+struct PosePoint {
+    const char* name;
+    interact::ShapeKind kind;
+    const char* what;
+};
+constexpr PosePoint kPosePoints[] = {
+    { "seat", interact::ShapeKind::Sit, "Where the hips sit and which way the body faces (+z)." },
+    { "hand_l", interact::ShapeKind::Grab, "Where the left hand holds (a handlebar grip, a box's side)." },
+    { "hand_r", interact::ShapeKind::Grab, "Where the right hand holds." },
+    { "foot_l", interact::ShapeKind::Use, "Where the left foot rests (a peg, a pedal)." },
+    { "foot_r", interact::ShapeKind::Use, "Where the right foot rests." },
+    { "elbow_l", interact::ShapeKind::Use, "Optional: where the left elbow points (else it bends the natural way)." },
+    { "elbow_r", interact::ShapeKind::Use, "Optional: where the right elbow points." },
+    { "knee_l", interact::ShapeKind::Use, "Optional: where the left knee points." },
+    { "knee_r", interact::ShapeKind::Use, "Optional: where the right knee points." },
+};
+
+StudioState& studio() {
+    static StudioState s;
+    return s;
+}
+
+std::string lower(std::string s) {
+    for (char& c : s) c = char(std::tolower(static_cast<unsigned char>(c)));
+    return s;
+}
+
+bool isModelFile(const fs::path& p) {
+    const std::string e = lower(p.extension().string());
+    return e == ".fbx" || e == ".glb" || e == ".gltf";
+}
+
+// Every model file under the project and the engine's asset folders (the ones a CC0-only build may use), the
+// animation ones first.
+std::vector<StudioFile> scanFiles(const std::string& project, const std::vector<std::string>& assetRoots) {
+    std::vector<StudioFile> out;
+    constexpr size_t kMost = 4000;
+    auto walk = [&](const fs::path& root, const std::string& name) {
+        std::error_code ec;
+        if (root.empty() || !fs::is_directory(root, ec)) return;
+        fs::recursive_directory_iterator it(root, fs::directory_options::skip_permission_denied, ec), end;
+        for (; !ec && it != end && out.size() < kMost; it.increment(ec)) {
+            const fs::path& p = it->path();
+            const std::string leaf = p.filename().string();
+            if (it->is_directory(ec)) {
+                if (it.depth() >= 6 || (!leaf.empty() && leaf[0] == '.') || leaf == "build" || leaf == "exports" || it->is_symlink(ec))
+                    it.disable_recursion_pending();
+                continue;
+            }
+            if (!isModelFile(p)) continue;
+            const std::string full = p.string();
+            if (cc0OnlyAssets() && isPaidAssetPath(full)) continue;
+            // The same file under two asset folders (the source tree's and a build's copy): listed once.
+            const std::string shown = name + "/" + fs::relative(p, root, ec).generic_string();
+            if (std::any_of(out.begin(), out.end(), [&](const StudioFile& f) { return f.path == full || f.shown == shown; })) continue;
+            out.push_back({ full, shown });
+        }
+    };
+    walk(project, "project");
+    for (const std::string& a : assetRoots) walk(a, "assets");
+    std::stable_sort(out.begin(), out.end(), [](const StudioFile& a, const StudioFile& b) {
+        const bool aa = lower(a.shown).find("anim") != std::string::npos, ba = lower(b.shown).find("anim") != std::string::npos;
+        return aa != ba ? aa : a.shown < b.shown;
+    });
+    return out;
+}
+
+// The quoted words of every .lua file in the project, each with where it is and the rate its line asks for.
+ScriptUses scanScriptUses(const std::string& project) {
+    ScriptUses out;
+    std::error_code ec;
+    if (project.empty() || !fs::is_directory(project, ec)) return out;
+    fs::recursive_directory_iterator it(project, fs::directory_options::skip_permission_denied, ec), end;
+    size_t files = 0;
+    for (; !ec && it != end && files < 2000; it.increment(ec)) {
+        const fs::path& p = it->path();
+        const std::string leaf = p.filename().string();
+        if (it->is_directory(ec)) {
+            if (it.depth() >= 6 || (!leaf.empty() && leaf[0] == '.') || leaf == "build" || leaf == "exports" || it->is_symlink(ec))
+                it.disable_recursion_pending();
+            continue;
+        }
+        if (p.extension() != ".lua") continue;
+        ++files;
+        std::ifstream in(p);
+        const std::string shown = fs::relative(p, project, ec).generic_string();
+        std::string line;
+        for (int n = 1; std::getline(in, line); ++n) {
+            float rate = 0.0f;
+            if (const size_t r = line.find("rate"); r != std::string::npos) {
+                size_t i = r + 4;
+                while (i < line.size() && (line[i] == ' ' || line[i] == '=')) ++i;
+                if (i < line.size() && (std::isdigit(static_cast<unsigned char>(line[i])) || line[i] == '.')) rate = std::strtof(line.c_str() + i, nullptr);
+            }
+            for (size_t a = line.find('"'); a != std::string::npos;) {
+                const size_t b = line.find('"', a + 1);
+                if (b == std::string::npos) break;
+                const std::string word = line.substr(a + 1, b - a - 1);
+                if (word.size() >= 3 && word.size() <= 64 &&
+                    std::all_of(word.begin(), word.end(), [](char c) { return std::isalnum(static_cast<unsigned char>(c)) || c == '_' || c == '|' || c == '-' || c == '.'; }))
+                    out[word].push_back({ shown + ":" + std::to_string(n), rate });
+                a = line.find('"', b + 1);
+            }
+        }
+    }
+    return out;
+}
+
+// A clip's name without the file's prefix ("Armature|Punch_Jab" is "Punch_Jab").
+std::string shortClip(const std::string& name) {
+    const size_t bar = name.rfind('|');
+    return bar == std::string::npos ? name : name.substr(bar + 1);
+}
+
+// Where the game names this clip, or null.
+const std::vector<ScriptUse>* usesOf(const ScriptUses& uses, const std::string& clip) {
+    auto it = uses.find(clip);
+    if (it == uses.end()) it = uses.find(shortClip(clip));
+    return it == uses.end() ? nullptr : &it->second;
+}
+
+bool ready(const std::shared_future<StudioLoad>& f) { return f.valid() && f.wait_for(std::chrono::seconds(0)) == std::future_status::ready; }
+
+// The pose `clip` gives at `time` as model-space bones.
+std::vector<glm::mat4> poseAt(const AnimationSet& set, const ModelData& rig, int clip, float time, bool loop) {
+    Pose pose;
+    set.sample(clip, time, loop, pose);
+    std::vector<glm::mat4> locals;
+    poseToLocals(pose, locals);
+    return editor::modelSpaceBones(rig, locals);
+}
+
+void ring(const std::function<void(const glm::vec3&, const glm::vec3&, uint32_t, float)>& line, const glm::vec3& at, const glm::vec3& axis, float r,
+          uint32_t colour) {
+    const glm::vec3 a = glm::length(axis) > 1e-6f ? glm::normalize(axis) : glm::vec3(0, 1, 0);
+    const glm::vec3 side = std::abs(a.y) > 0.9f ? glm::vec3(1, 0, 0) : glm::vec3(0, 1, 0);
+    const glm::vec3 u = glm::normalize(glm::cross(a, side)), w = glm::cross(a, u);
+    constexpr int kSteps = 16;
+    glm::vec3 last = at + u * r;
+    for (int i = 1; i <= kSteps; ++i) {
+        const float t = float(i) / float(kSteps) * 6.2831853f;
+        const glm::vec3 p = at + (u * std::cos(t) + w * std::sin(t)) * r;
+        line(last, p, colour, 1.5f);
+        last = p;
+    }
+}
+
+// A capsule drawn as three rings and four lines along it.
+void drawCapsule(const std::function<void(const glm::vec3&, const glm::vec3&, uint32_t, float)>& line, const glm::mat4& place, const BodyCapsule& c,
+                 const std::vector<glm::mat4>& bones, uint32_t colour) {
+    glm::vec3 a, b;
+    float r;
+    capsuleIn(c, bones, a, b, r);
+    const float scale = glm::length(glm::vec3(place[0]));
+    a = glm::vec3(place * glm::vec4(a, 1.0f));
+    b = glm::vec3(place * glm::vec4(b, 1.0f));
+    r *= scale;
+    const glm::vec3 axis = b - a;
+    ring(line, a, axis, r, colour);
+    ring(line, (a + b) * 0.5f, axis, r, colour);
+    ring(line, b, axis, r, colour);
+    const glm::vec3 n = glm::length(axis) > 1e-6f ? glm::normalize(axis) : glm::vec3(0, 1, 0);
+    const glm::vec3 side = std::abs(n.y) > 0.9f ? glm::vec3(1, 0, 0) : glm::vec3(0, 1, 0);
+    const glm::vec3 u = glm::normalize(glm::cross(n, side)), w = glm::cross(n, u);
+    for (const glm::vec3& o : { u, -u, w, -w }) line(a + o * r, b + o * r, colour, 1.5f);
+}
+
+} // namespace
+
+bool EditorModule::studioHasStage() const { return studio().instance != 0; }
+
+void EditorModule::studioIsolate(bool on) {
+    StudioState& s = studio();
+    auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
+    s.isolate = on;
+    if (!models) return;
+    if (on) {
+        for (const ModelModule::InstanceId id : models->instanceIds())
+            if (id != s.instance && models->instanceVisible(id)) {
+                models->setVisible(id, false);
+                s.hidden.push_back(id);
+            }
+    } else {
+        for (const ModelModule::InstanceId id : s.hidden)
+            if (models->instanceModel(id) != 0) models->setVisible(id, true);
+        s.hidden.clear();
+    }
+}
+
+void EditorModule::studioClear() {
+    StudioState& s = studio();
+    auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
+    studioIsolate(false);
+    if (models && s.instance) {
+        models->setBoneWorldOverride(s.instance, {});
+        models->remove(s.instance);
+    }
+    if (models && s.model) models->unload(s.model); // freed once the frames in flight are done with it
+    s.instance = 0;
+    s.model = 0;
+    s.rig.reset();
+    s.set.reset();
+    s.setClips = 0;
+    s.rider.reset();
+    s.riderFor = nullptr;
+    s.poseOn = 0;
+    s.body = BodyCapsules();
+    s.clips.clear();
+    s.retargets.clear();
+    s.clip = -1;
+    s.graph.clear();
+    s.graphFor = -1;
+    s.now.clear();
+    s.bones.clear();
+    s.handedOff = false;
+}
+
+bool EditorModule::studioStage(const ModelData& data, const std::string& label, const std::string& source, const glm::mat4& place) {
+    StudioState& s = studio();
+    auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
+    if (!models || !data.isSkinned()) {
+        s.note = label + " has no skeleton: pick a character";
+        return false;
+    }
+    const bool wasIsolated = s.isolate;
+    studioClear();
+    // The character's own copy: its clips get added to, the game's model never.
+    ModelData copy = data;
+    s.model = models->add(std::move(copy), "studio:" + source + "#" + std::to_string(++s.serial));
+    if (!s.model) {
+        s.note = "Could not put " + label + " on the stage";
+        return false;
+    }
+    s.instance = models->spawn(s.model, place);
+    s.label = label;
+    s.source = source;
+    s.rig = std::make_shared<ModelData>(data);
+    s.body = measureBodyCapsules(*s.rig);
+    s.rig->meshes.clear(); // the bones and clips are all the retarget needs
+    for (size_t i = 0; i < data.animations.size(); ++i) s.clips.push_back({ data.animations[i].name, "", int(i) });
+    s.clip = s.clips.empty() ? -1 : 0;
+    s.time = 0.0f;
+    s.note.clear();
+    if (wasIsolated) studioIsolate(true);
+    studioFrame();
+    return true;
+}
+
+bool EditorModule::studioFrame() {
+    StudioState& s = studio();
+    auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
+    glm::vec3 lo, hi;
+    if (!models || !s.instance || !models->instanceBounds(s.instance, lo, hi)) return false;
+    if (!m_freeCam) setFreeCamera(true);
+    const float aspect = m_sceneRect.h > 0.0f ? m_sceneRect.w / m_sceneRect.h : 16.0f / 9.0f;
+    m_fly.frameTight(lo, hi, m_app->gameCamera().fovDegrees, aspect, 0.7f);
+    return true;
+}
+
+// Where a new copy stands: a metre and a half right of the picked character (on its floor), else of the first
+// character in the scene, else where the game's camera looks.
+glm::mat4 EditorModule::studioPlace() const {
+    auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
+    const StudioState& s = studio();
+    glm::mat4 base(1.0f);
+    bool found = false;
+    if (models) {
+        if (m_hasSelection && m_selected.kind == Item::Kind::Model && m_selected.id != s.instance && !models->boneWorld(m_selected.id).empty()) {
+            base = models->transform(m_selected.id);
+            found = true;
+        }
+        if (!found)
+            for (const ModelModule::InstanceId id : models->instanceIds()) {
+                if (id == s.instance) continue;
+                const ModelData* d = models->model(models->instanceModel(id));
+                if (d && d->isSkinned()) {
+                    base = models->transform(id);
+                    found = true;
+                    break;
+                }
+            }
+    }
+    if (!found) return glm::translate(glm::mat4(1.0f), m_app ? m_app->gameCamera().target : glm::vec3(0.0f));
+    // Beside it, turned as it is, at its size.
+    const glm::vec3 right = glm::length(glm::vec3(base[0])) > 1e-6f ? glm::normalize(glm::vec3(base[0])) : glm::vec3(1, 0, 0);
+    glm::mat4 place = base;
+    place[3] = glm::vec4(glm::vec3(base[3]) + right * 1.5f, 1.0f);
+    return place;
+}
+
+bool EditorModule::studioStageFile(const std::string& path) {
+    StudioState& s = studio();
+    auto it = s.loads.find(path);
+    if (it == s.loads.end())
+        it = s.loads.emplace(path, std::async(std::launch::async, [path] {
+                                         StudioLoad l;
+                                         ModelData d = loadModel(path);
+                                         if (d.bones.empty() && d.meshes.empty()) l.why = "could not be read";
+                                         l.data = std::make_shared<const ModelData>(std::move(d));
+                                         return l;
+                                     }).share())
+                 .first;
+    s.waitingFor = path;
+    s.waitingPlace = studioPlace();
+    return true;
+}
+
+bool EditorModule::studioStageScene(uint32_t instance) {
+    auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
+    if (!models) return false;
+    const auto model = models->instanceModel(instance);
+    const ModelData* d = models->model(model);
+    if (!d) return false;
+    const std::string path = models->modelPath(model);
+    const std::string label = path.empty() ? "character" : fs::path(path).stem().string();
+    return studioStage(*d, label, path, studioPlace());
+}
+
+// The clips of `source` made for the stage's character (once per file): as they are when the bones match by name,
+// else retargeted.
+int EditorModule::studioUseClips(const ModelData& source, const std::string& path, bool matchRest) {
+    StudioState& s = studio();
+    auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
+    if (!models || !s.model || !s.rig || source.animations.empty()) return -1;
+    auto found = s.retargets.find(path);
+    if (found != s.retargets.end() && found->second.matchRest == matchRest) return found->second.base;
+    StudioRetarget r;
+    r.matchRest = matchRest;
+    r.targetBones = s.rig->bones.size();
+    size_t same = 0;
+    for (const ModelBone& b : s.rig->bones)
+        if (source.findBone(b.name) >= 0) ++same;
+    std::vector<ModelAnimation> clips;
+    if (path == s.source || (!s.rig->bones.empty() && same == s.rig->bones.size())) {
+        r.sameSkeleton = true;
+        r.match.matched = int(same);
+        ModelData scratch;
+        scratch.bones = s.rig->bones;
+        appendClipsByBoneName(scratch, source);
+        clips = std::move(scratch.animations);
+    } else {
+        r.match = matchBones(source, *s.rig);
+        if (r.match.matched == 0) {
+            s.note = "No bone of " + fs::path(path).filename().string() + " matches " + s.label + ": these clips are for another kind of skeleton";
+            return -1;
+        }
+        clips = retargetAnimations(source, *s.rig, r.match, matchRest);
+    }
+    r.count = int(clips.size());
+    std::vector<std::string> names;
+    for (const ModelAnimation& c : clips) names.push_back(c.name);
+    // The copy's own clip list (what the Studio samples) and the stage model's (what the Clip Viewer plays) grow alike.
+    const int base = int(s.rig->animations.size());
+    for (const ModelAnimation& c : clips) s.rig->animations.push_back(c);
+    if (models->addAnimations(s.model, std::move(clips)) != base)
+        log::get("Editor")->warn("Animation Studio: the stage model's clips and the Studio's are out of step");
+    r.base = base;
+    // A second look with the other rest setting adds a second set: the list shows the newest.
+    const std::string from = fs::path(path).filename().string();
+    s.clips.erase(std::remove_if(s.clips.begin(), s.clips.end(), [&](const StudioClip& c) { return c.from == from; }), s.clips.end());
+    for (size_t i = 0; i < names.size(); ++i) s.clips.push_back({ names[i], from, r.base + int(i) });
+    s.retargets[path] = r;
+    return r.base;
+}
+
+bool EditorModule::studioPlay(const std::string& clip) {
+    StudioState& s = studio();
+    const std::string want = lower(clip);
+    for (const StudioClip& c : s.clips)
+        if (lower(c.name).find(want) != std::string::npos) {
+            s.clip = c.index;
+            s.time = 0.0f;
+            s.playing = true;
+            s.handedOff = false;
+            return true;
+        }
+    return false;
+}
+
+void EditorModule::studioTick() {
+    StudioState& s = studio();
+    auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
+    if (!models) return;
+    // A file asked for the stage has loaded.
+    if (!s.waitingFor.empty()) {
+        auto it = s.loads.find(s.waitingFor);
+        if (it == s.loads.end()) s.waitingFor.clear();
+        else if (ready(it->second)) {
+            const StudioLoad& l = it->second.get();
+            const std::string path = s.waitingFor;
+            s.waitingFor.clear();
+            if (l.data && l.why.empty()) studioStage(*l.data, fs::path(path).stem().string(), path, s.waitingPlace);
+            else s.note = fs::path(path).filename().string() + " " + (l.why.empty() ? "has no skeleton" : l.why);
+        }
+    }
+    if (!s.instance) return;
+    if (models->instanceModel(s.instance) != s.model) { // the level changed under it
+        s.instance = 0;
+        studioClear();
+        return;
+    }
+    if (s.handedOff) return;
+    if (s.poseOn && studioPoseTick()) return;
+    if (!s.rig) return;
+    if (!s.set || s.setClips != s.rig->animations.size()) {
+        s.set = std::make_unique<AnimationSet>(*s.rig);
+        s.setClips = s.rig->animations.size();
+    }
+    AnimationSet* set = s.set.get();
+    if (s.clip < 0 || size_t(s.clip) >= set->clipCount()) {
+        models->setBoneWorldOverride(s.instance, {});
+        s.bones.clear();
+        s.now.clear();
+        return;
+    }
+    const float length = std::max(1e-3f, set->duration(s.clip));
+    if (s.playing) {
+        s.time += float(gui::deltaTime()) * s.speed;
+        if (s.time > length) {
+            if (s.loop) s.time = std::fmod(s.time, length);
+            else {
+                s.time = length;
+                s.playing = false;
+            }
+        }
+    }
+    s.bones = poseAt(*set, *s.rig, s.clip, s.time, s.loop);
+    models->setBoneWorldOverride(s.instance, s.bones);
+    s.now = s.showClipping ? findBodyClipping(s.body, s.bones) : std::vector<BodyClip>{};
+    // The clip's clipping, frame by frame, once per clip.
+    if (s.graphFor != s.clip) {
+        s.graphFor = s.clip;
+        s.graph.clear();
+        const float rate = std::max(1.0f, set->sampleRate(s.clip));
+        const int frames = std::clamp(int(std::floor(length * rate + 0.5f)), 1, 1800);
+        for (int f = 0; f <= frames; ++f) {
+            const std::vector<BodyClip> c = findBodyClipping(s.body, poseAt(*set, *s.rig, s.clip, float(f) / rate, false));
+            s.graph.push_back(c.empty() ? 0.0f : c.front().depth * 100.0f);
+        }
+    }
+}
+
+bool EditorModule::studioPoseTick() {
+    StudioState& s = studio();
+    auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
+    auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
+    if (!models || !scripts || !s.rig || !models->instanceModel(s.poseOn)) {
+        s.poseOn = 0;
+        return false;
+    }
+    const ModelData* thing = models->model(models->instanceModel(s.poseOn));
+    if (!thing) return false;
+    if (s.guessesFor != s.poseOn) {
+        s.guessesFor = s.poseOn;
+        s.guesses.clear();
+        VehicleModelParts parts;
+        if (splitVehicleModel(*thing, parts)) s.guesses = vehicleRiderShapes(parts);
+    }
+    if (s.riderFor != s.rig.get()) {
+        s.rider = std::make_unique<RiderRig>(*s.rig);
+        s.riderFor = s.rig.get();
+    }
+    const interact::Entry* own = scripts->interactionsOf(s.poseOn, &s.poseKey);
+    const glm::mat4 at = models->transform(s.poseOn);
+    // Without a seat or guesses: on top of the thing, in the middle.
+    const glm::vec3 top(0.5f * (thing->boundsMin.x + thing->boundsMax.x), thing->boundsMax.y, 0.5f * (thing->boundsMin.z + thing->boundsMax.z));
+    s.points = riderPoints(at, own, s.guesses, top);
+    if (s.playing) s.time += float(gui::deltaTime()) * s.speed;
+    models->setTransform(s.instance, s.rider->place(s.points));
+    s.bones = s.rider->bones(s.points, s.time);
+    models->setBoneWorldOverride(s.instance, s.bones);
+    s.now = s.showClipping ? findBodyClipping(s.body, s.bones) : std::vector<BodyClip>{};
+    return true;
+}
+
+bool EditorModule::studioPoseOn(uint32_t instance) {
+    StudioState& s = studio();
+    auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
+    if (!models || !s.instance || !instance || instance == s.instance || !models->instanceModel(instance)) return false;
+    s.poseOn = instance;
+    s.guessesFor = 0;
+    s.handedOff = false;
+    return true;
+}
+
+bool EditorModule::studioPosePoint(const std::string& name) {
+    StudioState& s = studio();
+    auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
+    auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
+    if (!models || !scripts || !s.poseOn) return false;
+    const PosePoint* point = nullptr;
+    for (const PosePoint& p : kPosePoints)
+        if (name == p.name) point = &p;
+    if (!point) return false;
+    std::string key;
+    const interact::Entry* had = scripts->interactionsOf(s.poseOn, &key);
+    if (key.empty()) {
+        s.note = "This thing has no asset to keep shapes under: make it a prefab first";
+        return false;
+    }
+    // Not on the thing yet: the guess, else where the pose has it now, as the thing's own shape to move.
+    if (!had || had->find(name) < 0) {
+        interact::Entry next = had ? *had : interact::Entry{};
+        interact::Shape shape;
+        bool found = false;
+        for (const interact::Shape& g : s.guesses)
+            if (g.name == name) shape = g, found = true;
+        if (!found) {
+            const glm::mat4 toThing = glm::inverse(models->transform(s.poseOn));
+            auto local = [&](const glm::vec3& w) { return glm::vec3(toThing * glm::vec4(w, 1.0f)); };
+            shape.name = name;
+            shape.kind = point->kind;
+            const int side = name.back() == 'r' ? 1 : 0;
+            // Where a hand or foot is now: its point when it has one, else where the sitting pose put that bone (a
+            // point it has not got is not set: (0, 0, 0)).
+            const glm::mat4 copyAt = models->transform(s.instance);
+            auto boneAt = [&](const char* bone, const glm::vec3& point, bool has) {
+                if (has || !s.rig) return point;
+                const int b = s.rig->findBone(bone);
+                if (b < 0 || size_t(b) >= s.bones.size()) return glm::vec3(s.points.seat[3]);
+                return glm::vec3(copyAt * s.bones[size_t(b)][3]);
+            };
+            const glm::vec3 hand = boneAt(side ? "hand_r" : "hand_l", s.points.hand[side], s.points.hasHand[side]);
+            const glm::vec3 foot = boneAt(side ? "foot_r" : "foot_l", s.points.foot[side], s.points.hasFoot[side]);
+            if (name == "seat") shape.position = local(glm::vec3(s.points.seat[3])), shape.halfSize = glm::vec3(0.15f, 0.0f, 0.15f);
+            else if (name.rfind("hand", 0) == 0) shape.position = local(hand);
+            else if (name.rfind("foot", 0) == 0) shape.position = local(foot);
+            else {
+                // A pole: half a metre out from the limb's joint, the way it bends at rest (out for elbows, forward for knees).
+                const bool elbow = name.rfind("elbow", 0) == 0;
+                const glm::vec3 base = elbow ? hand : foot;
+                const glm::vec3 seat(s.points.seat[3]);
+                const glm::vec3 fwd = glm::normalize(glm::vec3(s.points.seat[2]));
+                const glm::vec3 out = glm::normalize(glm::vec3(s.points.seat[0])) * (side == 0 ? 1.0f : -1.0f);
+                shape.position = local(0.5f * (base + seat) + (elbow ? out * 0.4f - fwd * 0.2f : fwd * 0.5f));
+            }
+            if (point->kind == interact::ShapeKind::Use) shape.halfSize = glm::vec3(0.04f);
+        }
+        next.shapes.push_back(shape);
+        scripts->interactions().put(key, next);
+        m_interactDirty = true; // kept by Save interactions (or Ctrl+S)
+    }
+    // The thing picked, the shape on the gizmo: drag it and the copy follows.
+    Item it;
+    it.kind = Item::Kind::Model;
+    it.id = s.poseOn;
+    pickAgain(it);
+    pickInteractShape(name);
+    return true;
+}
+
+void EditorModule::studioPoseSection() {
+    StudioState& s = studio();
+    auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
+    auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
+    if (!models || !scripts) return;
+    if (!ui::section(tb::SteeringWheel, "Pose on a thing", s.poseOn != 0,
+                     "Seat the copy on a vehicle, chair or box and set where its hips, hands and feet go, with the gizmo. The points are the "
+                     "thing's Interactions shapes (seat, hand_l, hand_r, foot_l, foot_r, and elbow and knee hints): every copy of it and "
+                     "the game's rider use them. Save interactions keeps them."))
+        return;
+    studioPoseBody();
+    ui::endSection();
+}
+
+void EditorModule::studioPoseBody() {
+    StudioState& s = studio();
+    auto* models = m_app->getModule<ModelModule>();
+    auto* scripts = m_app->getModule<ScriptModule>();
+    const bool pickedThing = m_hasSelection && m_selected.kind == Item::Kind::Model && m_selected.id != s.instance && m_selected.id != s.poseOn &&
+                             models->instanceModel(m_selected.id) != 0;
+    gui::beginDisabled(!pickedThing);
+    if (ui::button(tb::Pointer, "Use the picked thing", pickedThing ? "Seat the copy on the thing picked in the scene (a bike, a chair, a box)."
+                                                                     : "Pick a vehicle, chair or box in the scene first."))
+        studioPoseOn(m_selected.id);
+    gui::endDisabled();
+    if (s.poseOn) {
+        gui::sameLine();
+        if (ui::button(tb::X, "Stop posing", "Take the copy off the thing and back to the clips.")) {
+            s.poseOn = 0;
+            if (auto* m = m_app->getModule<ModelModule>()) m->setTransform(s.instance, studioPlace());
+            return;
+        }
+    }
+    if (!s.poseOn) {
+        gui::textDisabled("Pick the thing in the scene, then press Use the picked thing.");
+        return;
+    }
+    const interact::Entry* own = scripts->interactionsOf(s.poseOn);
+    const std::string thing = fs::path(models->modelPath(models->instanceModel(s.poseOn))).stem().string();
+    gui::text("On %s", thing.c_str());
+    gui::sameLine();
+    gui::textDisabled("(%s)", s.poseKey.c_str());
+    if (s.rider && s.rider->clip() < 0) gui::textColored(gui::toVec4(ui::colour(ui::Colour::Warn)), "%s has no sitting clip (Driving_Loop or Sitting_Idle_Loop): it sits in its rest pose", s.label.c_str());
+    for (const PosePoint& p : kPosePoints) {
+        gui::pushId(p.name);
+        const bool mine = own && own->find(p.name) >= 0;
+        bool guessed = false;
+        for (const interact::Shape& g : s.guesses) guessed = guessed || g.name == p.name;
+        const bool onGizmo = m_interShape == p.name && m_hasSelection && m_selected.id == s.poseOn;
+        if (gui::selectable(p.name, onGizmo, 0, glm::vec2(gui::fontSize() * 6.0f, 0.0f))) studioPosePoint(p.name);
+        ui::tip(p.what);
+        gui::sameLine();
+        // The words are part of the row: clicking them picks the point too.
+        const char* state = mine ? "set on this thing" : guessed ? "first guess from the vehicle's parts" : "worked out (click to set it yourself)";
+        gui::pushStyleColor(gui::StyleColor::Text, mine ? ui::colour(ui::Colour::Good) : gui::colorU32(gui::StyleColor::TextDisabled));
+        if (gui::selectable(state, onGizmo)) studioPosePoint(p.name);
+        gui::popStyleColor();
+        gui::popId();
+    }
+    gui::textDisabled("Click a point: the gizmo moves it in the scene and the copy follows. The Inspector shows its numbers.");
+    if (ui::button(tb::DeviceFloppy, "Save interactions", "Write the points into interactions.json (Ctrl+S too).")) {
+        std::string msg;
+        saveInteractions(&msg);
+        s.note = msg;
+    }
+}
+
+void EditorModule::studioPanel() {
+    studioTick();
+    StudioState& s = studio();
+    auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
+    if (!m_showStudio) {
+        if (s.instance) studioClear(); // closing the Studio takes the copy away
+        return;
+    }
+    const std::string title = std::string(ui::utf8(tb::Movie).s) + "  Animation Studio" + kStudio;
+    if (!gui::begin(title.c_str(), &m_showStudio) || !models) {
+        gui::end();
+        return;
+    }
+    const float em = gui::fontSize();
+    if (!s.scanned) {
+        s.scanned = true;
+        std::string project;
+        if (auto* scripts = m_app->getModule<ScriptModule>()) project = scripts->projectFolder();
+        const std::vector<std::string> roots = findAssetFolders("assets", {});
+        s.scan = std::async(std::launch::async, [project, roots] { return scanFiles(project, roots); });
+    }
+    if (s.scan.valid() && s.scan.wait_for(std::chrono::seconds(0)) == std::future_status::ready) s.files = s.scan.get();
+    if (!s.usesScanned) {
+        s.usesScanned = true;
+        std::string project;
+        if (auto* scripts = m_app->getModule<ScriptModule>()) project = scripts->projectFolder();
+        s.usesScan = std::async(std::launch::async, [project] { return scanScriptUses(project); });
+    }
+    if (s.usesScan.valid() && s.usesScan.wait_for(std::chrono::seconds(0)) == std::future_status::ready) s.uses = s.usesScan.get();
+
+    // The toolbar: who stands on the stage, and how the stage shows.
+    ui::icon(tb::User, ui::colour(ui::Colour::Magenta));
+    gui::sameLine();
+    gui::setNextItemWidth(em * 13.0f);
+    const std::string current = s.instance ? s.label : (s.waitingFor.empty() ? std::string("Pick a character") : "Loading...");
+    if (gui::beginCombo("##studiochar", current.c_str())) {
+        std::vector<ModelModule::ModelId> seen;
+        bool any = false;
+        for (const ModelModule::InstanceId id : models->instanceIds()) {
+            if (id == s.instance) continue;
+            const auto model = models->instanceModel(id);
+            const ModelData* d = models->model(model);
+            if (!d || !d->isSkinned() || std::find(seen.begin(), seen.end(), model) != seen.end()) continue;
+            seen.push_back(model);
+            const std::string path = models->modelPath(model);
+            if (path.rfind("studio:", 0) == 0) continue;
+            any = true;
+            const std::string row = (path.empty() ? std::string("character") : fs::path(path).stem().string()) + "  (in the scene)##" + std::to_string(model);
+            if (gui::selectable(row.c_str(), false)) studioStageScene(id);
+        }
+        if (!any) gui::textDisabled("No character in the scene: pick a file in the library and press Stage");
+        gui::endCombo();
+    }
+    ui::explain("Character", "Who stands on the stage: a copy of a character in the scene, or of a file in the library (its Stage button). "
+                             "The game's own character is never changed.");
+    gui::sameLine();
+    gui::beginDisabled(!s.instance);
+    bool iso = s.isolate;
+    if (ui::toggle(tb::Focus2, "Isolate", &iso, "Hide everything else in the scene while you look (Done or closing the Studio shows it again)."))
+        studioIsolate(iso);
+    gui::sameLine();
+    if (ui::button(tb::Focus, "Frame", "Fly the free camera to the copy so it fills the view.")) studioFrame();
+    gui::sameLine();
+    if (ui::button(tb::X, "Clear", "Take the copy off the stage.")) studioClear();
+    gui::endDisabled();
+    gui::sameLine();
+    if (ui::button(tb::PlayerRecord, "Motion Recorder", "What the game's code does to a pose (procedural legs, look-at, IK) is no clip: record the "
+                                                         "character while you play, then scrub it, with the same clipping check."))
+        m_rewindOpen = true;
+    if (!s.note.empty()) gui::textColored(gui::toVec4(ui::colour(ui::Colour::Warn)), "%s", s.note.c_str());
+
+    // Left: the library. Right: the player, the retarget and the clipping.
+    const float leftW = std::max(em * 16.0f, gui::contentRegionAvail().x * 0.38f);
+    gui::beginChild("##studiolib", glm::vec2(leftW, 0.0f), gui::ChildFlags::Borders);
+    {
+        gui::setNextItemWidth(-1.0f);
+        gui::inputTextWithHint("##studiofilter", "Search files and clips", s.filter);
+        const std::string want = lower(s.filter);
+        // The clips the game's scripts name (a slap's punches, a jump), played at the rate the script asks for.
+        if (s.instance) {
+            std::vector<std::pair<const StudioClip*, const std::vector<ScriptUse>*>> used;
+            for (const StudioClip& c : s.clips)
+                if (const auto* u = usesOf(s.uses, c.name)) used.push_back({ &c, u });
+            char count[16];
+            std::snprintf(count, sizeof count, "%zu", used.size());
+            if (ui::section(tb::Code, "Used by the game", true,
+                            "The clips the game's scripts name, with where (file and line). Picking one plays it at the speed that line asks "
+                            "for (rate = ...). Edit it in the Clip Viewer: the game plays the edited clip.",
+                            count)) {
+                for (const auto& [c, u] : used) {
+                    if (!want.empty() && lower(c->name).find(want) == std::string::npos && lower(u->front().where).find(want) == std::string::npos) continue;
+                    char row[256];
+                    std::snprintf(row, sizeof row, "%s   %s%s##u%d", shortClip(c->name).c_str(), u->front().where.c_str(),
+                                  u->size() > 1 ? " (and more)" : "", c->index);
+                    if (gui::selectable(row, s.clip == c->index)) {
+                        s.clip = c->index;
+                        s.time = 0.0f;
+                        s.playing = true;
+                        s.handedOff = false;
+                        s.speed = u->front().rate > 0.0f ? u->front().rate : 1.0f;
+                    }
+                    if (gui::isItemHovered()) {
+                        std::string all;
+                        for (const ScriptUse& w : *u) {
+                            char one[160];
+                            std::snprintf(one, sizeof one, w.rate > 0.0f ? "%s  (rate %.2f)\n" : "%s\n", w.where.c_str(), double(w.rate));
+                            all += one;
+                        }
+                        ui::tip(all.c_str());
+                    }
+                }
+                if (used.empty())
+                    gui::textDisabled(s.usesScan.valid() ? "Reading the scripts..." : "No clip on the stage is named in the game's scripts. Its clips may be in a file below.");
+                if (gui::smallButton("Read the scripts again")) s.usesScanned = false;
+                ui::tip("After you change a script: look again for the clips it names.");
+                ui::endSection();
+            }
+        }
+        // The stage character's clips.
+        if (s.instance) {
+            if (ui::section(tb::User, "On the stage", true, "The clips the copy can play now: its own and those taken from other files.")) {
+                for (const StudioClip& c : s.clips) {
+                    if (!want.empty() && lower(c.name).find(want) == std::string::npos && lower(c.from).find(want) == std::string::npos) continue;
+                    const std::string row = c.name + (c.from.empty() ? std::string() : "   " + c.from) + "##c" + std::to_string(c.index);
+                    if (gui::selectable(row.c_str(), s.clip == c.index)) {
+                        s.clip = c.index;
+                        s.time = 0.0f;
+                        s.playing = true;
+                        s.handedOff = false;
+                    }
+                }
+                if (s.clips.empty()) gui::textDisabled("No clips yet: open a file below and pick one");
+                ui::endSection();
+            }
+        }
+        char summary[32];
+        std::snprintf(summary, sizeof summary, "%zu", s.files.size());
+        if (ui::section(tb::Folder, "Library", true, "Every model and animation file in the project and the engine's assets. Open one to see its clips.", summary)) {
+            if (s.scan.valid()) gui::textDisabled("Looking for files...");
+            int shownRows = 0;
+            for (const StudioFile& f : s.files) {
+                if (!want.empty() && lower(f.shown).find(want) == std::string::npos) {
+                    // Kept when one of its clips (read already) matches.
+                    auto l = s.loads.find(f.path);
+                    if (l == s.loads.end() || !ready(l->second) || !l->second.get().data) continue;
+                    const auto& anims = l->second.get().data->animations;
+                    if (std::none_of(anims.begin(), anims.end(), [&](const auto& a) { return lower(a.name).find(want) != std::string::npos; })) continue;
+                }
+                if (++shownRows > 400) {
+                    gui::textDisabled("More: type to narrow the list");
+                    break;
+                }
+                gui::pushId(f.path.c_str());
+                const bool open = s.openFile == f.path;
+                if (gui::selectable(f.shown.c_str(), open)) {
+                    s.openFile = open ? std::string() : f.path;
+                    if (!open && !s.loads.count(f.path))
+                        s.loads.emplace(f.path, std::async(std::launch::async, [path = f.path] {
+                                                    StudioLoad l;
+                                                    ModelData d = loadModel(path);
+                                                    if (d.bones.empty() && d.meshes.empty()) l.why = "could not be read";
+                                                    l.data = std::make_shared<const ModelData>(std::move(d));
+                                                    return l;
+                                                }).share());
+                }
+                if (open) {
+                    gui::indent();
+                    auto it = s.loads.find(f.path);
+                    if (it == s.loads.end() || !ready(it->second)) gui::textDisabled("Reading...");
+                    else {
+                        const StudioLoad& l = it->second.get();
+                        if (!l.why.empty() || !l.data) gui::textDisabled("%s", l.why.empty() ? "could not be read" : l.why.c_str());
+                        else {
+                            const ModelData& d = *l.data;
+                            gui::textDisabled("%zu bones, %zu clips%s", d.bones.size(), d.animations.size(), d.meshes.empty() ? ", no mesh" : "");
+                            if (d.isSkinned() && !d.meshes.empty()) {
+                                gui::sameLine();
+                                if (gui::smallButton("Stage")) studioStageFile(f.path);
+                                ui::tip("Put a copy of this character on the stage.");
+                            }
+                            for (size_t i = 0; i < d.animations.size(); ++i) {
+                                const std::string& name = d.animations[i].name;
+                                if (!want.empty() && lower(name).find(want) == std::string::npos && lower(f.shown).find(want) == std::string::npos) continue;
+                                gui::pushId(int(i));
+                                gui::beginDisabled(!s.instance);
+                                const auto* u = usesOf(s.uses, name);
+                                const std::string row = u ? name + "   used: " + u->front().where : name;
+                                if (gui::selectable(row.c_str(), false)) {
+                                    if (u) s.speed = u->front().rate > 0.0f ? u->front().rate : 1.0f;
+                                    bool rest = true;
+                                    if (auto r = s.retargets.find(f.path); r != s.retargets.end()) rest = r->second.matchRest;
+                                    const int base = studioUseClips(d, f.path, rest);
+                                    if (base >= 0) {
+                                        s.clip = base + int(i);
+                                        s.time = 0.0f;
+                                        s.playing = true;
+                                        s.handedOff = false;
+                                    }
+                                }
+                                gui::endDisabled();
+                                if (!s.instance) ui::tip("Put a character on the stage first.");
+                                gui::popId();
+                            }
+                        }
+                    }
+                    gui::unindent();
+                }
+                gui::popId();
+            }
+            ui::endSection();
+        }
+    }
+    gui::endChild();
+    gui::sameLine();
+    gui::beginChild("##studioplayer", glm::vec2(0.0f, 0.0f));
+    if (!s.instance) {
+        gui::pushTextWrapPos(0.0f);
+        gui::textDisabled("Pick a character (top left) or open a file in the library and press Stage. A copy stands beside the game's "
+                          "character; pick any clip, from any file, and it plays on the copy, retargeted when it was made for another skeleton.");
+        gui::popTextWrapPos();
+    } else {
+        const AnimationSet* set = s.set.get();
+        const bool have = set && s.clip >= 0 && size_t(s.clip) < set->clipCount();
+        const StudioClip* shown = nullptr;
+        for (const StudioClip& c : s.clips)
+            if (c.index == s.clip) shown = &c;
+        if (!have) {
+            gui::textDisabled(s.poseOn ? "Sitting on the thing (its sitting clip)." : "Pick a clip on the left, or pose it on a thing below.");
+            studioPoseSection();
+        } else {
+            const float length = set->duration(s.clip), rate = std::max(1.0f, set->sampleRate(s.clip));
+            const int last = std::max(1, int(std::floor(length * rate + 0.5f)));
+            gui::text("%s", set->clipName(s.clip).c_str());
+            if (shown && !shown->from.empty()) {
+                gui::sameLine();
+                gui::textDisabled("from %s", shown->from.c_str());
+            }
+            if (ui::iconButton(s.playing ? tb::PlayerPause : tb::PlayerPlay, "studioplay", s.playing ? "Pause (Space in the Clip Viewer too)." : "Play."))
+                s.playing = !s.playing, s.handedOff = false;
+            gui::sameLine();
+            if (ui::iconButton(tb::PlayerTrackPrev, "studioprev", "One frame back.")) s.playing = false, s.time = std::max(0.0f, std::round(s.time * rate - 1.0f) / rate);
+            gui::sameLine();
+            if (ui::iconButton(tb::PlayerTrackNext, "studionext", "One frame on.")) s.playing = false, s.time = std::min(length, std::round(s.time * rate + 1.0f) / rate);
+            gui::sameLine();
+            ui::toggle(tb::Repeat, "Loop", &s.loop, "Play the clip round and round.");
+            gui::sameLine();
+            gui::setNextItemWidth(em * 6.0f);
+            gui::sliderFloat("##studiospeed", &s.speed, 0.05f, 3.0f, "%.2fx");
+            ui::explain("Speed", "How fast it plays, of the clip's own speed (a clip the game names starts at the rate its script asks for). "
+                                 "Ctrl+click to type one.");
+            int frame = std::clamp(int(std::floor(s.time * rate + 0.5f)), 0, last);
+            gui::setNextItemWidth(-1.0f);
+            char fmt[64];
+            std::snprintf(fmt, sizeof fmt, "frame %%d of %d   %.2f s", last, double(s.time));
+            if (gui::sliderInt("##studioframe", &frame, 0, last, fmt)) {
+                s.playing = false;
+                s.time = float(frame) / rate;
+            }
+            // Clipping: the clip's frames as a graph, the parts that meet now as words, drawn in the scene.
+            ui::toggle(tb::AlertTriangle, "Clipping", &s.showClipping, "Mark where a limb goes into the body (red in the scene and on the graph).");
+            gui::sameLine();
+            ui::toggle(tb::User, "Body parts", &s.showBody, "Draw the body as the capsules the clipping check uses (thin lines).");
+            if (s.showClipping && !s.graph.empty()) {
+                gui::sameLine();
+                const auto worst = std::max_element(s.graph.begin(), s.graph.end());
+                gui::beginDisabled(*worst <= 0.0f);
+                if (ui::button(tb::AlertTriangle, "Worst frame", "Jump to the frame where a limb goes deepest into the body.")) {
+                    s.playing = false;
+                    s.time = float(worst - s.graph.begin()) / rate;
+                }
+                gui::endDisabled();
+                int clipped = 0;
+                for (float g : s.graph) clipped += g > 0.0f;
+                char overlay[96];
+                std::snprintf(overlay, sizeof overlay, "%d of %zu frames clip", clipped, s.graph.size());
+                gui::plotLines("##studioclip", s.graph.data(), int(s.graph.size()), 0, overlay, 0.0f, std::max(5.0f, *worst), glm::vec2(-1.0f, em * 3.0f));
+                ui::explain("Clipping per frame", "How deep the deepest limb goes into another part of the body, per frame, in centimetres "
+                                                  "(a hand resting on a thigh is a few millimetres; an arm through the chest is ten or more). Touching as much as at rest does not count.");
+                for (size_t i = 0; i < s.now.size() && i < 4; ++i) {
+                    const BodyClip& c = s.now[i];
+                    gui::textColored(gui::toVec4(ui::colour(ui::Colour::Bad)), "%s into %s  %.1f cm", s.rig->bones[size_t(c.a)].name.c_str(),
+                                     s.rig->bones[size_t(c.b)].name.c_str(), double(c.depth * 100.0f));
+                }
+                if (s.now.empty()) gui::textDisabled("No clipping on this frame");
+                // Always four lines high, so the buttons under it stay put while it plays.
+                const size_t lines = std::max<size_t>(1, std::min<size_t>(s.now.size(), 4));
+                if (lines < 4) gui::dummy(glm::vec2(1.0f, float(4 - lines) * gui::textLineHeightWithSpacing()));
+            }
+            if (s.body.capsules.empty()) gui::textDisabled("This character's skin gave no body parts to check");
+            // The retarget, when the clip came from another file.
+            if (shown && !shown->from.empty()) {
+                for (auto& [path, r] : s.retargets) {
+                    if (fs::path(path).filename().string() != shown->from) continue;
+                    gui::separator();
+                    if (r.sameSkeleton) gui::textDisabled("Same skeleton as %s: played as made (bones matched by name)", s.label.c_str());
+                    else {
+                        gui::text("Retargeted: %d of %zu bones matched", r.match.matched, r.targetBones);
+                        bool rest = r.matchRest;
+                        gui::sameLine();
+                        if (gui::checkbox("Match rest pose", &rest)) {
+                            auto it = s.loads.find(path);
+                            if (it != s.loads.end() && ready(it->second) && it->second.get().data) {
+                                const std::string clipName = set->clipName(s.clip);
+                                const int offset = s.clip - r.base;
+                                const int base = studioUseClips(*it->second.get().data, path, rest);
+                                if (base >= 0) s.clip = base + offset;
+                                (void)clipName;
+                            }
+                            break; // the map changed
+                        }
+                        ui::explain("Match rest pose", "Turn each arm and leg so the source's rest pose becomes this character's first (a T-pose onto an "
+                                                       "A-pose). Off plays the turns as they are.");
+                        if (!r.match.unmatchedTarget.empty() && gui::treeNode("studiounmatched", "%zu bones left at rest", r.match.unmatchedTarget.size())) {
+                            for (const std::string& b : r.match.unmatchedTarget) gui::textDisabled("%s", b.c_str());
+                            gui::treePop();
+                        }
+                    }
+                    break;
+                }
+            }
+            gui::separator();
+            studioPoseSection();
+            gui::separator();
+            if (ui::button(tb::Photo, "Open in the Clip Viewer", "Trim it, fix bones over a frame range, set joint limits, note frames: on the same copy.")) {
+                models->animPlayer(s.instance); // the copy shows among the characters the Clip Viewer lists
+                models->setBoneWorldOverride(s.instance, {});
+                s.handedOff = true;
+                // The Clip Viewer's list looks for animated characters twice a second: when the copy is not on it yet,
+                // it waits for it (as KKE_EDITOR_CLIP does) instead of showing the game's character.
+                const std::string who = " #" + std::to_string(s.instance), clipName = set->clipName(s.clip);
+                if (!showClips(who, clipName)) watchForClip(who + ":" + clipName);
+            }
+            if (s.handedOff) {
+                gui::sameLine();
+                gui::textDisabled("The Clip Viewer has it now: press Play here to take it back");
+            }
+        }
+    }
+    gui::endChild();
+    gui::end();
+}
+
+void EditorModule::studioOverlay(const std::function<void(const glm::vec3&, const glm::vec3&, uint32_t, float)>& line) const {
+    const StudioState& s = studio();
+    auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
+    if (!models || !s.instance || s.bones.empty() || s.handedOff || !m_showStudio) return;
+    const glm::mat4 place = models->transform(s.instance);
+    if (s.showBody)
+        for (const BodyCapsule& c : s.body.capsules) drawCapsule(line, place, c, s.bones, ui::colour(ui::Colour::Info, 0.35f));
+    if (!s.showClipping) return;
+    for (const BodyClip& c : s.now)
+        for (const BodyCapsule& cap : s.body.capsules)
+            if (cap.bone == c.a || cap.bone == c.b) drawCapsule(line, place, cap, s.bones, ui::colour(ui::Colour::Bad, 0.95f));
+}
+
+} // namespace kke

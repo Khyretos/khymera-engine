@@ -50,6 +50,7 @@ class ScriptWorld;
 class ScriptBehavior;
 
 struct AnimEdits;
+struct ModelData;
 struct ClipViewState;  // the clip viewer's (EditorClipUi.cpp)
 struct GraphViewState; // the node graph view's state (EditorGraphUi.cpp)
 struct AnimViewState;  // the Animation panel's (EditorAnimUi.cpp)
@@ -1230,6 +1231,7 @@ private:
         int files = 0;       // changed files (Git on: since the last commit; off: since the last restore point)
         int added = 0, removed = 0; // lines (Git on)
         bool hasPoint = false; // Git off: a restore point exists to count from
+        int kept = 0;        // code files whose unsaved edits the last session kept when it closed
     };
     // The summary the last read found (it reads again every 15 s).
     SourceSummary sourceControlSummary() const;
@@ -1253,6 +1255,41 @@ private:
     void rewindStopRecording();
     // Its lines in the scene view (the skeleton shown, the feet's paths): `line` draws one world segment.
     void rewindOverlay(const std::function<void(const glm::vec3&, const glm::vec3&, uint32_t, float)>& line) const;
+    // The Animation Studio (G157, EditorStudioUi.cpp): a copy of a character on a stage, any clip from the library played on
+    // it (retargeted when made for another skeleton), with the body clipping check.
+    void studioPanel();
+    // Each frame: a staged file that finished loading, the copy's pose, the clipping.
+    void studioTick();
+    // Its lines in the scene view (the parts that clip, the body's capsules).
+    void studioOverlay(const std::function<void(const glm::vec3&, const glm::vec3&, uint32_t, float)>& line) const;
+    // Takes the copy off the stage (and shows what Isolate hid).
+    void studioClear();
+    // Hides everything but the copy (on) or shows it again (off).
+    void studioIsolate(bool on);
+    // Puts a copy of `data` on the stage at `place`; false without a skeleton.
+    bool studioStage(const ModelData& data, const std::string& label, const std::string& source, const glm::mat4& place);
+    // The same for a file (loaded in the background) or a character in the scene.
+    bool studioStageFile(const std::string& path);
+    bool studioStageScene(uint32_t instance);
+    // Makes `source`'s clips playable by the copy (as made when the bones match by name, else retargeted); the first one's index.
+    int studioUseClips(const ModelData& source, const std::string& path, bool matchRest);
+    // Plays the copy's first clip whose name holds `clip`.
+    bool studioPlay(const std::string& clip);
+    // Flies the free camera to the copy.
+    bool studioFrame();
+    // Where a new copy stands: beside the picked (or first) character.
+    glm::mat4 studioPlace() const;
+    // Is a copy on the stage?
+    bool studioHasStage() const;
+    // Pose on a thing (G157): the copy seated on `instance` (a vehicle, chair, box) by its seat/hand/foot shapes.
+    bool studioPoseOn(uint32_t instance);
+    // Puts one pose point (seat, hand_l, foot_r, elbow_l, knee_r...) on the gizmo, adding it to the thing first when missing.
+    bool studioPosePoint(const std::string& name);
+    // Each frame while posing: the copy placed and posed by the rider solve. False when not posing.
+    bool studioPoseTick();
+    // The Studio's "Pose on a thing" section.
+    void studioPoseSection();
+    void studioPoseBody(); // its content (the section's open part)
     MediaState& media() const;                     // the files waiting to be imported, with their options
     std::string importFolder();              // the game folder files are imported into (KKE_PROJECT_DIR, else the scripts' game)
     // Copies a file into the game's assets/; `where` gets its path in the game's folder, `model` whether it is a model.
@@ -1287,6 +1324,8 @@ private:
     int m_planBodiesAge = 1000;
     int m_planBoxesAge = 1000;
     std::string m_focusWindow;           // a window to bring to the front next frame
+    std::string m_focusLater;            // a window asked for before it was made: looked for again a few frames
+    int m_focusLaterFrames = 0;
     // The command palette: open, its text, the highlighted row; quick open (Ctrl+P) goes to nodes.
     bool m_paletteOpen = false, m_paletteJustOpened = false, m_quickOpen = false;
     char m_paletteText[128] = {};
@@ -1475,6 +1514,7 @@ private:
     std::string m_dumpPath; // KKE_EDITOR_DUMP=file[:frame]: dumpScene() written there at that frame (120 by default)
     int m_dumpAt = -1, m_dumpFrames = 0;
     bool m_showAnimation = true, m_showMachine = true, m_showClips = true;
+    bool m_showStudio = true; // the Animation Studio (G157)
     bool m_showLook = false; // Lighting: opened from View or the toolbar, not on every start (a calm workspace, Kees 2026-11-23)
     bool m_showCloth = false; // the Cloth panel (EditorClothUi.cpp)
     bool m_showDemo = true;   // the Demo settings window (a demo with a DemoPanelModule)
@@ -1549,7 +1589,7 @@ private:
     std::map<unsigned, std::pair<std::vector<unsigned>, unsigned>> m_tabsBeforePlay;
     int m_retabAfterPlay = 0;
     int m_redockAfterPlay = 0;
-    bool m_dockNew[5] = { false, false, false, false, false }; // Animation, State Machine, Clip Viewer, Lighting, Cloth: no saved place yet
+    bool m_dockNew[6] = { false, false, false, false, false, false }; // Animation, State Machine, Clip Viewer, Lighting, Cloth, Animation Studio: no saved place yet
     // Who the inspector shows: the scene's selection, or a pick in the
     // Animation or State Machine panel (until the scene's selection changes).
     enum class InspectorFor : uint8_t { Scene, Animation, Machine, Clip } m_inspectorFor = InspectorFor::Scene;

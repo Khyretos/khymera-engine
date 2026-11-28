@@ -1168,6 +1168,7 @@ void EditorModule::defaultLayout(unsigned dockId) {
     gui::dock::put(kOutput, bottom);
     gui::dock::put(kAnimation, bottom);
     gui::dock::put(kMachine, bottom);
+    gui::dock::put(kStudio, bottom);
     gui::dock::put(kClips, bottom);
     gui::dock::put(kLook, bottom);
     gui::dock::put(kCloth, bottom);
@@ -1183,7 +1184,7 @@ void EditorModule::defaultLayout(unsigned dockId) {
             continue;
         if (std::strstr(w.name, "###Side") || std::strstr(w.name, kProject) || std::strstr(w.name, "###Inspector") || std::strstr(w.name, kAssistant) || std::strstr(w.name, "###Problems") ||
             std::strstr(w.name, "###Output") || std::strstr(w.name, kAnimation) || std::strstr(w.name, kMachine) || std::strstr(w.name, kClips) ||
-            std::strstr(w.name, kLook) || std::strstr(w.name, kCloth))
+            std::strstr(w.name, kLook) || std::strstr(w.name, kCloth) || std::strstr(w.name, kStudio))
             continue;
         gui::dock::put(w.name, bottom);
     }
@@ -1599,8 +1600,8 @@ void EditorModule::renderUi() {
     // first drawn, and tab them in with Problems once the layout is there.
     if (!m_newPanelsChecked) {
         m_newPanelsChecked = true;
-        const char* ids[] = { kAnimation, kMachine, kClips, kLook, kCloth };
-        for (int i = 0; i < 5; ++i) m_dockNew[i] = !gui::dock::hasSettings(gui::hash(ids[i]));
+        const char* ids[] = { kAnimation, kMachine, kClips, kLook, kCloth, kStudio };
+        for (int i = 0; i < 6; ++i) m_dockNew[i] = !gui::dock::hasSettings(gui::hash(ids[i]));
     }
     // First open: no layout saved for the dock space yet, so lay the panels out.
     if (const unsigned dock = m_app->debugUi().dockSpaceId(); dock != 0) {
@@ -1701,10 +1702,10 @@ void EditorModule::renderUi() {
         }
     }
     if (m_tipAuditStep >= 0) tipAuditStep();
-    if (m_openFrames >= 3 && (m_dockNew[0] || m_dockNew[1] || m_dockNew[2] || m_dockNew[3] || m_dockNew[4])) {
-        const char* ids[] = { kAnimation, kMachine, kClips, kLook, kCloth };
+    if (m_openFrames >= 3 && (m_dockNew[0] || m_dockNew[1] || m_dockNew[2] || m_dockNew[3] || m_dockNew[4] || m_dockNew[5])) {
+        const char* ids[] = { kAnimation, kMachine, kClips, kLook, kCloth, kStudio };
         const gui::Id problems = problemsDock();
-        for (int i = 0; i < 5; ++i) {
+        for (int i = 0; i < 6; ++i) {
             if (!m_dockNew[i]) continue;
             gui::dock::Window w;
             if (!gui::dock::window(gui::hash(ids[i]), w)) continue; // not drawn yet: its view hasn't been up
@@ -1725,7 +1726,7 @@ void EditorModule::renderUi() {
             if (w.dockId != 0 || (w.flags & notPanel) || w.name[0] == '#' || std::strcmp(w.name, "Debug##Default") == 0 ||
                 std::strncmp(w.name, "WindowOverViewport", 18) == 0 || std::strstr(w.name, "###Side") || std::strstr(w.name, kInspector) ||
                 std::strstr(w.name, kProblems) || std::strstr(w.name, kOutput) || std::strstr(w.name, kAnimation) || std::strstr(w.name, kMachine) ||
-                std::strstr(w.name, kClips) || std::strstr(w.name, kLook) || std::strstr(w.name, kDemo) ||
+                std::strstr(w.name, kClips) || std::strstr(w.name, kStudio) || std::strstr(w.name, kLook) || std::strstr(w.name, kDemo) ||
                 std::strstr(w.name, kWorldBlueprint) || // three panes side by side: big, over the scene (task 174)
                 std::strstr(w.name, kDependencies) || std::strstr(w.name, kProcess) || std::strstr(w.name, kWfc) || std::strstr(w.name, kVoxels) ||
                 std::strstr(w.name, kEvents) || std::strstr(w.name, kKit) || std::strstr(w.name, kSound)) // the middle's tools (EditorViews.cpp)
@@ -1808,6 +1809,11 @@ void EditorModule::renderUi() {
     }
     ui::panelEdges(); // every panel outlined (R6), after all of them are drawn
     palette(items);
+    if (!m_focusLater.empty() && --m_focusLaterFrames >= 0) {
+        const std::string later = m_focusLater;
+        focusWindow(later.c_str());
+        if (m_focusLaterFrames <= 0) m_focusLater.clear();
+    }
     if (!m_focusWindow.empty()) {
         gui::setWindowFocus(m_focusWindow.c_str());
         m_focusWindow.clear();

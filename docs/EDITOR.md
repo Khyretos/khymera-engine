@@ -1739,6 +1739,10 @@ opens it, and the number on the icon is how many files changed. **New project** 
   new one with a name, and **Turn on Git** makes the project a Git repository with one first commit (a `.gitignore`
   keeps the engine's `.kke/` folder out; its history stays). When the editor closes with changes since the last restore
   point, it keeps one called "When the editor closed".
+- **Unsaved code** (Git on or off): edits in the Code view that were not saved when the editor closed are kept in
+  `.kke/unsaved/`, never written into the files. On the next open the panel lists them under "Not saved when the
+  editor closed" (and the icon counts them): **Open** puts the edits back in the Code view, still unsaved, so you can
+  look and Save; **Discard** lets them go.
 
 It reads the project again every 15 seconds and after each action. Ideas from VS Code, GitHub Desktop and Theo's
 T3 Code (not their code).
@@ -1757,6 +1761,51 @@ The scene draws that frame's skeleton (orange) and each foot's path (blue). The 
 bones were pulled out of their own length in %: a healthy pose stays near 0, and legs that turn to noodles are peaks.
 **Worst frame** jumps to the biggest one, and the bone furthest out is drawn red and named. **Done** gives the
 character back to the game.
+
+A second graph shows **clipping**: how deep a limb went into another part of the body on each frame, with the same
+check as the Animation Studio (below). **Worst clipping** jumps to the deepest one, and the two parts that meet are
+drawn red in the scene and named.
+
+## The Animation Studio (G157)
+
+The Animation view's **Animation Studio** panel (View > Animation Studio) is where you look at animations safely,
+like Unreal's Persona or Unity's Animation window preview:
+
+- **Character**: pick a character in the scene, or open a file in the library and press **Stage**. A *copy* stands
+  a metre and a half beside the game's character, so nothing the game uses is changed. **Isolate** hides everything
+  else, **Frame** flies the free camera to it, **Clear** takes it away (closing the panel does too).
+- **Library**: every `.fbx`, `.glb` and `.gltf` in the project and the engine's `assets/` folders, animation files
+  first, with a search box. Open a file to see its bones and clips.
+- **Play any clip on the copy.** Click a clip: when the file has the same skeleton (bones matched by name) it plays
+  as made; otherwise it is retargeted onto the copy (kke/AnimRig.h `matchBones` and `retargetAnimations`, the
+  retarget proof demo's code). The panel says how many bones matched and lists the ones left at rest, so a
+  half-working retarget shows. **Match rest pose** turns the arms and legs from the source's rest pose (a T-pose) to
+  the copy's (an A-pose) first.
+- **Used by the game**: the clips on the copy that the game's scripts name, with the file and line (a quoted
+  `"Punch_Jab"` in any `.lua` of the project). Picking one plays it at the speed that line asks for (`rate = 1.4`),
+  as the game plays it: Chaos Buddies' slap lists `Punch_Jab` and `Punch_Cross` from `slap.lua`. **Read the scripts
+  again** after a script changes. A library file's clips say "used:" too.
+- **Player**: play, pause, one frame back or on, loop, speed 0.05x to 3x (Ctrl+click to type one), and a frame slider.
+- **Clipping**: each frame of the clip is checked for limbs going into the body. The graph shows how deep, in
+  centimetres; **Worst frame** jumps to the deepest; the parts that meet are named and
+  drawn red in the scene. **Body parts** draws the capsules the check uses.
+- **Open in the Clip Viewer** hands the clip, on the same copy, to the Clip Viewer for trims, bone fixes, joint limits
+  and notes. They are saved by clip name in `editor_animation.json`, so a fix made on the copy (an arm turned over
+  frames 3 to 7 of the slap's jab) is the game's too. **Motion Recorder** opens the recorder for what the game's code
+  does to a pose.
+- **Pose on a thing**: pick a vehicle, chair or box in the scene and press **Use the picked thing**: the copy sits on
+  it with the same solve as `player.ride` (kke/RiderPose.h), hips on the `seat`, hands and feet on `hand_l`/`hand_r`
+  and `foot_l`/`foot_r`, elbows and knees bent toward the optional `elbow_*`/`knee_*` points. Each point says whether
+  it is set on this thing, a first guess from the vehicle's parts, or worked out; click one to put it on the thing and
+  move it with the gizmo (the copy follows), then **Save interactions** (or Ctrl+S) writes `interactions.json`, which
+  every copy of the thing and the game's rider use. The AI or a guess makes the first pose; you refine it here, as in
+  Unreal's Control Rig or the grip editor.
+
+The clipping check (kke/BodyClipping.h) builds a capsule per bone from the character's skin: the segment to the
+child bone, and the distance most of that bone's vertices lie from it. Neighbours in the skeleton never count, and
+two parts that already touch at rest (an arm hanging against the side) count only for overlapping more than that.
+It is the capsule body Unreal's Physics Asset editor and Unity's Ragdoll Wizard build, and the closest points between
+two capsules are from Ericson's *Real-Time Collision Detection* (5.1.9).
 
 ## The clip viewer (phase 3)
 

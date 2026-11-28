@@ -754,6 +754,7 @@ void EditorModule::sceneOverlay() {
     }
 
     rewindOverlay(line); // the motion recorder's skeleton and foot paths (EditorRewindUi.cpp)
+    studioOverlay(line); // the Animation Studio's clipping and body parts (EditorStudioUi.cpp)
 
     // Lights as icons, so they can be seen and clicked.
     const std::vector<Item>& items = frameItems();

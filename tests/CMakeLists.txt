@@ -273,6 +273,7 @@ add_executable(kke_tests
     test_cooked_file.cpp
     test_isolation.cpp
     test_git_repo.cpp
+    test_body_clipping.cpp
     test_platform_process.cpp
     test_node_walk.cpp
     test_viewports.cpp

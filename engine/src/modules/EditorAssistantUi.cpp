@@ -758,10 +758,11 @@ void EditorModule::assistantPanel() {
     gui::dock::Window self;
     const bool floating = !s.alone && gui::dock::window(gui::hash(kAssistant), self) && self.dockId == 0;
     if (!s.alone && !floating && self.dockId != 0) s.lastDock = self.dockId;
-    // New, Undo, Settings, Reload, and Pop out and Dock when it is in the editor: counted, so none is cut off (the Dock
-    // button showed 7 px at 1920 px wide and none at all in a column of its own).
-    const float buttonsW = (s.alone ? 4.0f : 6.0f) * (gui::frameHeight() + gui::style().itemSpacing.x) + 1.0f;
-    const bool twoRows = gui::contentRegionAvail().x - buttonsW < fs * 7.0f; // narrow: the model on its row, the buttons under it
+    // One row (Kees): New, Undo, Settings, Reload, and the Dock menu when it is in the editor (Pop out is in that menu),
+    // counted so none is cut off (Pop out as a sixth button showed 18 of its 31 px at 1920x1080). Only a panel too
+    // narrow for the model's name beside them puts the buttons under it.
+    const float buttonsW = (s.alone ? 4.0f : 5.0f) * (gui::frameHeight() + gui::style().itemSpacing.x) + 1.0f;
+    const bool twoRows = gui::contentRegionAvail().x - buttonsW < fs * 4.0f;
     gui::setNextItemWidth(twoRows ? -1.0f : gui::contentRegionAvail().x - buttonsW);
     if (gui::beginCombo("##Model", s.models.empty() ? "none" : s.models[size_t(std::clamp(s.model, 0, int(s.models.size()) - 1))].c_str())) {
         for (int i = 0; i < int(s.models.size()); ++i)
@@ -836,19 +837,20 @@ void EditorModule::assistantPanel() {
     if (ui::iconButton(tb::Refresh, "reload", "Read the config again (after you change it).")) setUp(s, m_app);
     if (!s.alone) {
         gui::sameLine();
-        if (ui::iconButton(tb::WindowMaximize, "popout",
-                           "Pop out: the chat in a window of its own, to put on another screen. It keeps this conversation and still works "
-                           "on this editor. Close that window to have the chat back here."))
-            popOutAssistant();
         // Where it docks (G141): under the Inspector (where the layout puts it), or a column of its own on the right or
-        // left, as Visual Studio Code's secondary side bar. Dragging the tab onto a dock's edge does the same.
-        gui::sameLine();
-        if (ui::iconButton(tb::LayoutSidebarRight, "dockmenu", "Dock: where the chat sits. Under the Inspector, or a column of its own on the right or left. Dragging its tab onto an edge works too."))
+        // left, as Visual Studio Code's secondary side bar; or a window of its own. Dragging the tab onto an edge works too.
+        if (ui::iconButton(tb::LayoutSidebarRight, "dockmenu",
+                           "Where the chat sits: under the Inspector, a column of its own on the right or left, or popped out in a "
+                           "window of its own. Dragging its tab onto an edge works too."))
             gui::openPopup("assistantDock");
         if (gui::beginPopup("assistantDock")) {
             if (gui::menuItem("Under the Inspector")) dockAssistantBack(floating ? s.lastDock : 0);
             if (gui::menuItem("Own column on the right")) dockAssistantBeside(gui::Dir::Right);
             if (gui::menuItem("Own column on the left")) dockAssistantBeside(gui::Dir::Left);
+            gui::separator();
+            if (gui::menuItem("Pop out in its own window")) popOutAssistant();
+            ui::tip("The chat in a window of its own, to put on another screen. It keeps this conversation and still works on "
+                    "this editor. Close that window to have the chat back here.");
             gui::endPopup();
         }
     }

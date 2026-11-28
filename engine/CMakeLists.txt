@@ -81,6 +81,7 @@ set(ENGINE_SOURCES
     src/ProjectRegistry.cpp
     src/ProjectHistory.cpp
     src/GitRepo.cpp
+    src/BodyClipping.cpp
     src/ProjectHealth.cpp
     src/TriangleBvh.cpp
     src/ProbeMeshScene.cpp
@@ -574,6 +575,7 @@ set(ENGINE_SOURCES
     src/modules/EditorOwnCopyUi.cpp
     src/modules/EditorMediaUi.cpp
     src/modules/EditorRewindUi.cpp
+    src/modules/EditorStudioUi.cpp
     src/modules/EditorSourceControlUi.cpp
     src/modules/EditorExportUi.cpp
     src/modules/EditorUiTab.cpp

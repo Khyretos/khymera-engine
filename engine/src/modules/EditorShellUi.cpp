@@ -631,8 +631,14 @@ void EditorModule::focusWindow(const char* id) {
     for (int i = 0; gui::dock::windowAt(i, w); ++i)
         if (std::strstr(w.name, id)) {
             m_focusWindow = w.name;
+            m_focusLater.clear();
             return;
         }
+    // Not made yet (its view was opened this frame, so its windows show from the next one): asked again for a while.
+    if (m_focusLater != id) {
+        m_focusLater = id;
+        m_focusLaterFrames = 30;
+    }
 }
 
 void EditorModule::togglePanelArea() {
@@ -745,6 +751,14 @@ void EditorModule::registerCommands() {
         [this] {
             m_showSourceControl = true;
             sourceControlRefresh();
+        });
+    add("view.animationStudio", "View", "Animation Studio", "", tb::Movie,
+        "Look at animations safely: a copy of a character on a stage, every animation file in a library, play, scrub, loop and retarget any clip "
+        "onto it, with the frames where a limb goes through the body marked.",
+        [this] {
+            m_showStudio = true;
+            openView(Workspace::Animation);
+            focusWindow(editor_windows::kStudio);
         });
     add("view.motionRecorder", "View", "Motion Recorder", "", tb::History,
         "The animation viewer for what code does to a pose (procedural legs, IK): record the picked character while you play, then scrub it "
@@ -2244,7 +2258,7 @@ void EditorModule::activityBar() {
         {
             const SourceSummary sum = sourceControlSummary();
             char changed[16] = {};
-            if (sum.files > 0) std::snprintf(changed, sizeof changed, sum.files > 99 ? "99+" : "%d", sum.files);
+            if (sum.files + sum.kept > 0) std::snprintf(changed, sizeof changed, sum.files + sum.kept > 99 ? "99+" : "%d", sum.files + sum.kept);
             if (activityButton(tb::GitBranch, "sourcecontrol", m_showSourceControl, ui::Colour::Orange, "Source Control",
                                sum.git ? "Git: your changes, Commit, the history and branches. The number is how many files changed since the last commit."
                                        : "The project's history: what changed since the last restore point, save a new one, open History, or turn on Git. "
