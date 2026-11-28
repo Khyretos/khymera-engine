@@ -89,7 +89,8 @@ private:
     float m_lastGap = 0.0f;
     int m_gapFrames = 0, m_gapOver = 0;
     float m_lastDrawnGap = 0.0f, m_worstDrawnGap = 0.0f; // mm: palm skin to the piece's drawn faces (G163)
-    std::vector<glm::vec3> m_tris;   // the held piece's drawn faces this frame (pieceFaces)         // mm: the worst palm-to-slot gap this carry (KKE_CARRY_LOG)
+    std::vector<glm::vec3> m_tris;
+    std::vector<size_t> m_chunkStart; // where each chunk's faces start in m_tris   // the held piece's drawn faces this frame (pieceFaces)         // mm: the worst palm-to-slot gap this carry (KKE_CARRY_LOG)
 };
 
 } // namespace starter

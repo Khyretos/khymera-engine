@@ -1061,4 +1061,28 @@ ModelAnimation mirrorAnimation(const ModelData& model, const ModelAnimation& cli
     return out;
 }
 
+glm::quat clampSwingTwist(const glm::quat& local, const glm::quat& rest, const glm::vec3& twistAxis, float maxSwingDegrees, float maxTwistDegrees) {
+    // d: the turn from rest (parent space), d = swing * twist, the twist about the axis (swing-twist decomposition).
+    glm::quat d = glm::normalize(local * glm::inverse(rest));
+    if (d.w < 0.0f) d = -d;
+    const float al = glm::length(twistAxis);
+    if (al < 1e-6f) return local;
+    const glm::vec3 ax = twistAxis / al;
+    const glm::vec3 v(d.x, d.y, d.z);
+    glm::quat tw(d.w, ax * glm::dot(v, ax));
+    tw = glm::dot(tw, tw) > 1e-12f ? glm::normalize(tw) : glm::quat(1.0f, 0.0f, 0.0f, 0.0f);
+    glm::quat sw = glm::normalize(d * glm::inverse(tw));
+    const auto cut = [](glm::quat q, float maxDeg) {
+        if (q.w < 0.0f) q = -q;
+        const float angle = 2.0f * std::acos(std::clamp(q.w, -1.0f, 1.0f));
+        const float lim = glm::radians(std::max(0.0f, maxDeg));
+        if (angle <= lim || angle < 1e-6f) return q;
+        const glm::vec3 axis = glm::vec3(q.x, q.y, q.z) / std::sin(angle * 0.5f);
+        return glm::angleAxis(lim, glm::normalize(axis));
+    };
+    tw = cut(tw, maxTwistDegrees);
+    sw = cut(sw, maxSwingDegrees);
+    return glm::normalize(sw * tw * rest);
+}
+
 } // namespace kke

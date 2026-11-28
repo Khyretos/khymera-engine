@@ -46,7 +46,7 @@ function audio.duck(by, target, opts) end
 --- file, so it can loop, follow something (audio.move) and fade (audio.volume, audio.stop). Nil and
 --- why when the library has no recording for it (then it is silent; never a generated sound).
 ---@param name string The event's name, as in assets/sounds/sound_events.yaml
----@param opts? {pos?: Vec, volume?: number, pitch?: number, loop?: boolean, category?: string, near?: number, range?: number, fade?: number, intensity?: number} How it plays: audio.play's fields and intensity
+---@param opts? {pos?: Vec, volume?: number, pitch?: number, loop?: boolean, category?: string, near?: number, range?: number, fade?: number, priority?: number, intensity?: number} How it plays: audio.play's fields and intensity
 ---@return Handle|nil voice For stop, move, volume, playing
 ---@return string|nil reason Why it wasn't played
 function audio.event(name, opts) end
@@ -79,7 +79,7 @@ function audio.music(sound, opts) end
 --- `pos` it plays flat as "ui". Returns nil and why when it isn't played (too quiet or far, or
 --- quieter than the 32 playing).
 ---@param sound integer|string An id from audio.sound, or a file path
----@param opts? {pos?: Vec, volume?: number, pitch?: number, loop?: boolean, category?: string, near?: number, range?: number, fade?: number} How it plays
+---@param opts? {pos?: Vec, volume?: number, pitch?: number, loop?: boolean, category?: string, near?: number, range?: number, fade?: number, priority?: number} How it plays
 ---@return Handle|nil voice For stop, move, volume, playing
 ---@return string|nil reason Why it wasn't played
 function audio.play(sound, opts) end

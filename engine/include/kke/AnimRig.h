@@ -154,6 +154,14 @@ struct ArmPoints {
 // The points of an arm for a goal, for drawing or checking.
 ArmPoints humanArmPoints(const std::vector<glm::mat4>& world, const HumanArm& arm, const ArmGoal& goal, const ArmLimits& limits = ArmLimits{});
 
+// Any joint's range as swing and twist (the usual split, as kke::PoseCheck measures it): `local` the
+// joint's rotation in its parent's space, `rest` the same at rest, `twistAxis` the bone's own axis in
+// the parent's space (the forearm for a wrist). The turn from rest is split into the twist about
+// that axis and the swing (bend) off it; each is cut back to its limit in degrees. Returns the
+// nearest rotation in range (`local` itself when it already is). For a wrist: ArmLimits::wristBend
+// and pronation + wristTwist.
+glm::quat clampSwingTwist(const glm::quat& local, const glm::quat& rest, const glm::vec3& twistAxis, float maxSwingDegrees, float maxTwistDegrees);
+
 // ---------------------------------------------------------------------
 // Foot placement: each foot keeps its animated height above the ground
 // under it (so steps still lift), the pelvis drops when a foot must go

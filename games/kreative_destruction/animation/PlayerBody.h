@@ -152,6 +152,16 @@ public:
     // hit from there, the deeper wind-up kept for this swing (a faster head). The next swing starts from its own numbers.
     void holdWindUp(bool hold, float windBack, float extraWind = 0.0f, float extraTwist = 0.0f);
     bool windUpHeld() const { return m_windHold; }
+    // Kees 2026-11-28 (the sledge through the neck): how deep the held tool went into the body (not the arms) while
+    // swinging or winding up, since reset: worst mm, frames measured, frames it was in by more than 5 mm.
+    struct SwingClearance { float worstMm = 0.0f; int frames = 0, inFrames = 0; float worstAt = 0.0f; float gripWorstMm = 0.0f, topOffMm = 0.0f, lowOffMm = 0.0f; };
+    const SwingClearance& swingClearance() const { return m_swingClear; }
+    void resetSwingClearance() { m_swingClear = {}; }
+    // Kees 2026-11-28 ("I still see clipping"): how deep the hands' skin (each finger's segments, the thumb's, the palm) went
+    // into the carried piece's solids as drawn (kke::surfaceDepth), and what the finger wrap cost (microseconds a frame).
+    struct CarryClearance { float worstMm = 0.0f, frameMm = 0.0f; std::string worstPart; int frames = 0, inFrames = 0; float fingerUs = 0.0f, fingerUsMax = 0.0f; int fingerCalls = 0; };
+    const CarryClearance& handsInPiece() const { return m_carryClear; }
+    void resetHandsInPiece() { m_carryClear = {}; }
     // Kreative Destruction D-44: the held tool goes on the back (true), the hands free to
     // carry; false takes it back into the hands.
     void stow(bool on);
@@ -357,6 +367,8 @@ public:
     // The drawn mannequin (0 before load()), for a skin that copies its pose.
     kke::ModelModule::InstanceId instance() const { return m_instance; }
     const kke::ModelData& rig() const { return m_rig; }
+    int gripRolls() const { return m_gripRolls; }
+    void setGripRolls(int n) { m_gripRolls = std::clamp(n, 1, 360); }
     // Task 121c: how the fingers sit on a held edge while hanging (the
     // drawn pose; KKE_ANIM_STATS=1 logs it): hand frames, frames with a
     // finger more than 5 mm off the top, frames with one more than 3 mm in
@@ -394,6 +406,7 @@ private:
     // Task 122e: the crawl's hands and knees (planted slide, limb speed), for the stats.
     void measureCrawl(const glm::mat4& toWorld);
     // Task 122e: the carried thing's depth in the body as `pose` draws it (m), and the carry guard.
+    float toolInBody(const kke::Pose& pose, const glm::mat4& bodyToWorld, const glm::mat4& toolWorld) const;
     float heldInBody(const kke::Pose& pose) const;
     kke::Pose m_preLimit;
     std::vector<int> m_rightArm;
@@ -453,6 +466,7 @@ private:
     kke::AnimState* m_vaultMirror = nullptr; // the vault on the other lead foot
     kke::AnimState* m_strike = nullptr;      // task 175: the swing playing on the arms' layer
     bool m_windHold = false;                 // holdWindUp: the swing waits in its wind-up
+    SwingClearance m_swingClear;
     float m_windBack = 0.0f;
     float m_windBaseDegrees = -1.0f;         // this swing's own wind-up before holdWindUp deepened it (-1: not deepened)
     float m_windBaseTwist = 0.0f;
@@ -534,9 +548,24 @@ private:
 public:
     // G163: CarryModule's measure of each palm against the piece's drawn faces (m, world): moves the next frame's palm
     // target onto the surface (the piece is a few hull pieces, not its box).
-    void carrySurfaceMiss(int side, const glm::vec3& miss) { m_surfaceFix[side] += miss * std::min(1.0f, 36.0f * m_dt); }
+    // `faceOutInBox`: the face the palm is on, its way out, in the carried box's frame: the palm turns flat onto it.
+    void carrySurfaceMiss(int side, const glm::vec3& miss, const glm::vec3& faceOutInBox) {
+        m_surfaceFix[side] += miss * std::min(1.0f, 36.0f * m_dt);
+        if (glm::dot(faceOutInBox, faceOutInBox) > 1e-6f) {
+            m_faceOut[side] = m_faceOutSet[side] ? glm::normalize(glm::mix(m_faceOut[side], faceOutInBox, std::min(1.0f, 10.0f * m_dt))) : faceOutInBox;
+            m_faceOutSet[side] = true;
+        }
+    }
+    // The carried piece's chunks as convex hulls in its box's frame: what the fingers bend onto (carryFingers).
+    void carryHulls(std::vector<kke::GripSurface::Hull> boxLocal) { m_carryHulls = std::move(boxLocal); }
 private:
     glm::vec3 m_surfaceFix[2]{};
+    glm::vec3 m_faceOut[2]{};
+    bool m_faceOutSet[2]{ false, false };
+    std::vector<kke::GripSurface::Hull> m_carryHulls;
+    CarryClearance m_carryClear;
+    float m_palmLift = 30.0f; // degrees a carrying wrist may bend back to take its open fingers out of the piece (wrist extension is about 70)
+    kke::GripSurface carrySurface() const; // the carried piece's solids, model space
     bool m_carryUnder = false;                // held from under (the slots may slide along the piece)
     glm::vec3 m_palmFix[2]{};                 // G163: where the palm ended against its target, fed back into the next frame's
                                               // wrist target (the wrist's turn is kept within its range, so the palm lands off)
@@ -592,6 +621,7 @@ private:
     std::optional<kke::MotionVerifier::Limits> m_verifyLimits; // D-51: the verifier's own limits (a swing widens its twitch limits to its plan)
     std::vector<int> m_fingerBones[2]; // D-51: each hand's finger and thumb bones (openFingers)
     bool m_socketed[2] = { false, false };     // R11: each hand has arrived on its grip (the verifier's Socket check from then on)
+    int m_gripRolls = 24;                       // tries round a two-handed handle for each palm's best roll (player.gripRolls)
     float m_gripSlideNow = 0.0f;                // R11: the lower hand's slide along the handle this frame (kke::itemFromHands)
     PoseCheck::Wanted m_wanted;                 // D-51: what poseTwoHands asked for this frame
     bool m_poseCheckFitted = false;

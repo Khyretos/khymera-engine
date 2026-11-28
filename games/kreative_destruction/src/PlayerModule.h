@@ -2,6 +2,7 @@
 
 #include "kke/CameraRig.h"
 #include "kke/ChargedStrike.h"
+#include "kke/Equipment.h"
 #include "kke/FirstPersonBody.h"
 #include "kke/Locomotion.h"
 #include "kke/Module.h"
@@ -95,7 +96,8 @@ public:
     void carryBox(const std::optional<glm::mat4>& box, const glm::vec3& half = glm::vec3(0.0f), float kg = 0.0f);
     // G163: this frame's grip slots (in the posed box's frame) and the palms (world); false without a carry posed (PlayerBody).
     bool carryContact(glm::mat4& box, glm::vec3 slotInBox[2], glm::vec3 palm[2], bool* slides = nullptr, glm::vec3* palmOut = nullptr) const;
-    void carrySurfaceMiss(int side, const glm::vec3& miss);
+    void carrySurfaceMiss(int side, const glm::vec3& miss, const glm::vec3& faceOutInBox);
+    void carryHulls(std::vector<kke::GripSurface::Hull> boxLocal);
     // Where the player stands (the feet) and which way the body faces
     // (flat, unit length): for C++ that puts things near the player, the
     // way Lua uses player.position() and player.facing(). After init().
@@ -173,8 +175,8 @@ private:
     std::optional<SwingStance> m_stance;
     // Kees 2026-11-28: the held tool's charged swing (player.charge / player.chargeTick); off without a charge block.
     std::optional<kke::ChargedStrike> m_charge;
-    float m_chargeWind = 0.3f;  // the two-handed wind-up this share further back at a full charge
-    float m_chargeTwist = 0.25f; // and the shoulders this share further round
+    float m_chargeWind = 0.0f;  // the two-handed wind-up this share further back at a full charge
+    float m_chargeTwist = 0.0f; // and the shoulders this share further round
     float m_fpTurnBack = 0.0f; // s: first person, the body turning back to the view after an aimed swing
     float m_stanceTurn = 0.0f; // rad/s: the body's turn to an aimed swing's stance, eased in and out (B23)
     std::optional<glm::vec4> m_baseSpeeds; // walk, run, sprint, crouch before player.speedScale (D-50)

@@ -77,10 +77,22 @@ struct GripSurface {
         glm::mat4 frame{1.0f};
         glm::vec3 half{0.0f};
     };
+    // A convex solid given by its faces' planes (normals out): a broken piece's chunk, as drawn (Kees 2026-11-28: the
+    // fingers bend onto the real surface, not a box round it). A point is in it when it is behind every plane.
+    struct Hull {
+        std::vector<Plane> planes;
+    };
     std::vector<Capsule> capsules;
     std::vector<Plane> planes;
     std::vector<Box> boxes;
+    std::vector<Hull> hulls;
 };
+// How deep a segment of skin (`seg`, its radius the skin's) is in a surface's solids (boxes and hulls), m:
+// 0 = clear or just touching. Sampled at five points along it; a hull's depth at a point is the
+// radius less its furthest plane distance (exact over a face, a little over at an edge). Tests use it
+// to fail any hand or finger inside what it holds.
+float surfaceDepth(const Capsule& seg, const GripSurface& surface);
+
 // Curls each finger joint toward the palm, knuckle first, until that
 // finger touches the surface or reaches the joint's range (a person's:
 // about 90 degrees at the knuckle, 105 in the middle, 75 at the tip);
@@ -93,6 +105,32 @@ void wrapFingers(const ModelData& model, Pose& pose, const HandRig& hand, const 
 // `fingerClose`: four scales (index, middle, ring, pinky) of `close`, or null for 1 each: 0 leaves that finger as animated.
 void wrapFingers(const ModelData& model, Pose& pose, const HandRig& hand, const GripSurface& surface, float close, float thumb,
                  std::vector<glm::mat4>& world, const float* fingerClose = nullptr);
+
+// Any chain of bones that bends onto a surface (Kees 2026-11-28: "it should work the same for every body
+// with bones ... just name bone rotation no specifics"): fingers, a thumb, toes, a tail, a tentacle. Each
+// joint, root first, turns about its own hinge only until the rest of the chain past it touches the surface
+// (a ray per segment, swept as the joint turns) or the joint reaches its limit; a chain already in the
+// surface bends back out (extendDegrees) to where it just touches. It never steers the bones above it. Nothing in it names a bone: a game fills it from data (bone names, limits, the way it
+// bends), and wrapFingers fills one per finger.
+struct BendChain {
+    std::vector<int> bones;          // root first; the last is the tip bone when `tipLength` is 0
+    float tipLength = 0.0f;          // m past the last bone (a finger with no tip bone); 0 = the last bone is the tip
+    std::vector<float> maxDegrees;   // per joint (bones.size() - 1 joints, or bones.size() with a tipLength); missing = 90
+    // Per joint: how far it may bend back (away from the surface) when the chain past it already starts inside (a
+    // finger opened into a board): it lifts out only that far, then the joints past it take over. Missing = 0.
+    std::vector<float> extendDegrees;
+    // The way it bends, model space: each joint's hinge is segment x bendToward (a finger: toward the palm,
+    // a toe: down). Or a fixed hinge per joint in the joint bone's own space (hinges, non-zero wins).
+    glm::vec3 bendToward{ 0.0f, 0.0f, 1.0f };
+    std::vector<glm::vec3> hinges;
+    float radius = 0.009f;           // m: the skin's
+    int steps = 8;                   // tries out to the limit per joint, then halvings (`refine`) to the contact
+    int refine = 6;
+};
+// Bends `chain` onto `surface` (as above), `close` 0..1 of each joint's limit. `world` =
+// poseToModel(model, pose) before; it is read, not changed (bring it up to date after with
+// updateModelBelow from the chain's root). Returns the joints that touched.
+int conformChain(const ModelData& model, Pose& pose, const std::vector<glm::mat4>& world, const BendChain& chain, const GripSurface& surface, float close = 1.0f);
 
 // ---------------------------------------------------------------------
 enum class EquipSlot : uint8_t { LeftHand, RightHand, Back, HipLeft, HipRight, Head, Count };

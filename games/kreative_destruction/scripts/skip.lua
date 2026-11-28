@@ -24,7 +24,8 @@ local SKIP = {
   panelSeen = 9,       -- m from the panel its sign shows on screen
   panelOut = 0.55,     -- m out from the skip's side (no site_spot "payout")
   vanishEvery = 0.07,  -- s between two pieces vanishing
-  vanishAtMost = 1.5,  -- s the whole pile takes at most (a big pile goes faster)
+  vanishAtMost = 5,    -- s the whole pile takes at most (a big pile goes faster) ...
+  vanishEveryMin = 0.045, -- ... but never closer than this: each piece's ka-ching starts on its own (Kees 2026-11-28)
   vanishFx = "dust",   -- the puff each piece goes in (fx.names() lists them)
   vanishFxScale = 0.7,
   liftNear = 1.5,      -- m from the skip a carried piece rides up over the rim
@@ -36,23 +37,40 @@ local SKIP = {
   kaching = {
     { upTo = 1, event = "money.tier1" },
     { upTo = 5, event = "money.tier2" },
-    { upTo = 15, event = "money.tier3" },
+    { upTo = 8, event = "money.tier3" }, -- Kees 2026-11-28: the cash register from $8
     { event = "money.tier4" },
   },
-  kachingPitch = 0.06,   -- +- this share of pitch, at random, so a run of the same tier never sounds stamped
+  kachingPitch = 0.04,   -- +- this share of pitch, at random, so a run of the same tier never sounds stamped
+  -- Kees 2026-11-28 ("each piece its own sound ... in the order they are cashed"): every piece rings as it vanishes, in
+  -- order; through one pay-out the pitch rises this much a piece, up to kachingRiseMax (the line climbs as the haul goes).
+  kachingRise = 0.006,
+  kachingRiseMax = 0.3,
   kachingVolume = 0.9,
+  -- Kees 2026-11-28 (no ka-ching may go missing): with all 32 voices playing, a ka-ching counts this many times its
+  -- loudness, so it takes a quieter sound's voice instead of being dropped (audio.event's priority).
+  kachingPriority = 8,
 }
 shared.skipTuning = SKIP
 
 -- The piece's ka-ching (SKIP.kaching): its value's tier, a little off pitch each time.
+local runIndex = 0 -- the piece's place in this pay-out (payTick)
 local function kaching(dollars, pos)
   local tier
   for _, t in ipairs(SKIP.kaching or {}) do
     tier = t
     if t.upTo and dollars <= t.upTo then break end
   end
-  local opts = { pos = pos, volume = SKIP.kachingVolume, pitch = 1 + (math.random() * 2 - 1) * (SKIP.kachingPitch or 0) }
-  if not (tier and audio.event(tier.event, opts)) and not audio.event("money.coin", opts) then audio.event("ui.activate", opts) end
+  local rise = math.min(SKIP.kachingRiseMax or 0, (SKIP.kachingRise or 0) * runIndex)
+  local opts = { pos = pos, volume = SKIP.kachingVolume, pitch = 1 + rise + (math.random() * 2 - 1) * (SKIP.kachingPitch or 0),
+                 priority = SKIP.kachingPriority }
+  local voice = tier and audio.event(tier.event, opts)
+  local played = voice and tier.event
+  if not voice then voice = audio.event("money.coin", opts); played = voice and "money.coin" end
+  if not voice then voice = audio.event("ui.activate", opts); played = voice and "ui.activate" end
+  -- What rang, in order (tests read it: shared.kachingLog, nil until a test sets it to {}).
+  if shared.kachingLog then
+    table.insert(shared.kachingLog, { dollars = dollars, event = played or "none", wanted = tier and tier.event, pitch = opts.pitch, at = kke.time() })
+  end
 end
 
 local LO, HI, MID, SIZE
@@ -178,7 +196,7 @@ local paying, payClock, payTotal, payCount, payEvery = nil, 0, 0, 0, 0.07
 local function payOut()
   if paying or #pile.pieces == 0 then return end
   paying, payClock, payTotal, payCount = pile.pieces, 0, 0, 0
-  payEvery = math.min(SKIP.vanishEvery, SKIP.vanishAtMost / #pile.pieces)
+  payEvery = math.max(SKIP.vanishEveryMin or 0, math.min(SKIP.vanishEvery, SKIP.vanishAtMost / #pile.pieces))
   for _, d in ipairs(pile.dust or {}) do carry.take(d.body) end
   audio.event("ui.activate", { pos = panelAt })
 end
@@ -188,6 +206,7 @@ local function payTick(dt)
   while paying and payClock <= 0 do
     local p = table.remove(paying, 1)
     if p then
+      runIndex = payCount
       payTotal = payTotal + pay(p)
       payCount = payCount + 1
       payClock = payClock + payEvery

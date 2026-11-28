@@ -58,6 +58,7 @@ functions:
     - {name: near, type: number, optional: true, default: "1", doc: "Metres: full volume inside"}
     - {name: range, type: number, optional: true, default: "60", doc: "Metres: silent beyond"}
     - {name: fade, type: number, optional: true, default: "0", doc: "Seconds to fade in"}
+    - {name: priority, type: number, optional: true, default: "1", doc: "How much it counts when all 32 voices play (its loudness times this): a must-hear sound takes a quieter one's voice instead of being dropped"}
   returns:
   - {name: voice, type: Handle|nil, doc: "For stop, move, volume, playing"}
   - {name: reason, type: string|nil, doc: "Why it wasn't played"}
@@ -111,6 +112,7 @@ functions:
     - {name: near, type: number, optional: true, default: "1", doc: "Metres: full volume inside"}
     - {name: range, type: number, optional: true, default: "60", doc: "Metres: silent beyond"}
     - {name: fade, type: number, optional: true, default: "0", doc: "Seconds to fade in"}
+    - {name: priority, type: number, optional: true, default: "1", doc: "How much it counts when all 32 voices play (its loudness times this): a must-hear sound takes a quieter one's voice instead of being dropped"}
     - {name: intensity, type: number, optional: true, default: "0.5", doc: "0..1: how hard (picks heavier recordings)"}
   returns:
   - {name: voice, type: Handle|nil, doc: "For stop, move, volume, playing"}
