@@ -1,5 +1,6 @@
 #pragma once
 
+#include "kke/Branding.h"
 #include "kke/EngineSettings.h"
 #include "kke/InputEvent.h"
 #include "kke/InputMap.h"
@@ -200,7 +201,7 @@ public:
     // Start on the title (default). Off: the game starts at once (a game
     // that has its own start screen, or a tool).
     void setStartOnTitle(bool enabled) { m_startOnTitle = enabled; }
-    // The small line over the title ("KREATIVE KOMPAS ENGINE").
+    // The small line over the title ("KHYMERA ENGINE" unless a game sets its own).
     void setBrand(std::string brand) { m_brand = std::move(brand); m_dirty = true; }
     // How wide the menu's rows are. By default every row is `width` dp and
     // grows when a label and its value don't fit side by side (a long monitor
@@ -450,7 +451,7 @@ private:
     LobbyModule* m_lobby = nullptr;
     DemoPanelModule* m_panel = nullptr;
     SettingsModule* m_settingsModule = nullptr;
-    std::string m_title, m_subtitle, m_brand = "KREATIVE KOMPAS ENGINE";
+    std::string m_title, m_subtitle, m_brand = branding::kEngineNameCaps;
     std::vector<Mode> m_modes;
     std::vector<Row> m_gameRows; // what Rows add; copied into a page when it's built
     Rows m_pauseRows{ *this };

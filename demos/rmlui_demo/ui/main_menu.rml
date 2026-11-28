@@ -46,7 +46,7 @@
 </head>
 <body data-model="menu">
     <div id="left">
-        <div id="logo">KREATIVE KOMPAS ENGINE</div>
+        <div id="logo">KHYMERA ENGINE</div>
         <div id="title">Project Lego</div>
         <div id="subtitle">A UI showcase — every screen here is plain RML/RCSS, edit and press F5.</div>
 

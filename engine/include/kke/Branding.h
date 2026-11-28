@@ -8,6 +8,8 @@ namespace kke::branding {
 
 // The engine, as the launcher and the editor's window call it.
 inline constexpr const char* kEngineName = "Khymera Engine";
+// The same name in capitals: the small line over a game menu's title.
+inline constexpr const char* kEngineNameCaps = "KHYMERA ENGINE";
 // Who makes it: the company the engine comes from.
 inline constexpr const char* kMakerName = "Kreative Kompas";
 // The engine's motto, under its name.
