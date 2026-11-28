@@ -752,7 +752,7 @@ void ModelModule::refreshDrawEntry(Instance& inst) {
     const bool loose = !inst.skinned.empty() || !inst.deformed.empty() || !inst.worldOverride.empty();
     // What buildBatches' accept() takes: a shown, rigid, not toon copy. A model with impostor cards stays on the
     // CPU path (its own switch sizes and the card level are not in gpu_cull.comp yet).
-    const bool gpu = inst.visible && !loose && !inst.toon && inst.opacity >= 1.0f && !m_models.at(inst.model)->impostor;
+    const bool gpu = inst.visible && !loose && !inst.toon && inst.opacity >= 1.0f && inst.materialColors.empty() && !m_models.at(inst.model)->impostor;
     m_drawGroups.setFlags(&inst, static_cast<uint8_t>((inst.visible ? kDrawShown : 0) | (loose ? kDrawLoose : 0) | (gpu ? kDrawGpu : 0)));
     if (!loose) {
         const ModelData& d = m_models.at(inst.model)->data;
@@ -995,6 +995,38 @@ void ModelModule::setTint(InstanceId id, const glm::vec3& tint) {
         it->second.tint = tint;
         syncGpuSlot(it->second);
     }
+}
+
+bool ModelModule::setMaterialColor(InstanceId id, int material, std::optional<glm::vec3> color) {
+    const auto it = m_instances.find(id);
+    if (it == m_instances.end()) return false;
+    Instance& inst = it->second;
+    const size_t count = m_models.at(inst.model)->materials.size();
+    if (material < -1 || (material >= 0 && static_cast<size_t>(material) >= count)) return false;
+    if (inst.materialColors.size() != count) inst.materialColors.assign(count, std::nullopt);
+    if (material < 0) std::fill(inst.materialColors.begin(), inst.materialColors.end(), color);
+    else inst.materialColors[static_cast<size_t>(material)] = color;
+    if (std::none_of(inst.materialColors.begin(), inst.materialColors.end(), [](const auto& c) { return c.has_value(); }))
+        inst.materialColors.clear();
+    // An own colour is a push constant per draw: the copy leaves the instanced and GPU-culled paths.
+    refreshDrawEntry(inst);
+    if (inst.twin) {
+        const auto t = m_instances.find(inst.twin);
+        if (t != m_instances.end()) {
+            t->second.materialColors = inst.materialColors;
+            refreshDrawEntry(t->second);
+        }
+    }
+    return true;
+}
+
+int ModelModule::materialIndex(ModelId model, std::string_view name) const {
+    const auto it = m_models.find(model);
+    if (it == m_models.end()) return -1;
+    const auto& mats = it->second->data.materials;
+    for (size_t i = 0; i < mats.size(); ++i)
+        if (mats[i].name == name) return static_cast<int>(i);
+    return -1;
 }
 
 bool ModelModule::setOpacity(InstanceId id, float opacity) {
@@ -2472,7 +2504,7 @@ void ModelModule::buildPoseBatches(const Frustum& f, std::vector<PoseBatch>& out
     m_poseScratch.clear();
     for (auto& [id, ip] : m_rigged) {
         Instance& inst = *ip;
-        if (!inst.leader || !inst.visible || !mightBeVisible(inst, f)) continue;
+        if (!inst.leader || !inst.visible || !inst.materialColors.empty() || !mightBeVisible(inst, f)) continue;
         const std::array<uint64_t, 4> key{ inst.leader, static_cast<uint64_t>(inst.lod), inst.textureOverride.handle, inst.overlay ? 1u : 0u };
         m_poseScratch.emplace_back(key, &inst);
     }
@@ -2571,7 +2603,9 @@ void ModelModule::buildBatches(const Frustum& f, std::vector<Batch>& out, std::v
         // side by side: most instances end here without being touched.
         [&](const glm::vec3& lo, const glm::vec3& hi, uint8_t flags) { return drawCandidate(f, lo, hi, flags); },
         [&](Instance& inst, const DrawGroupKey&) {
-            if (!inst.visible || inst.toon || !inst.deformed.empty() || !inst.worldOverride.empty() || !inst.skinned.empty()) return false;
+            if (!inst.visible || inst.toon || !inst.deformed.empty() || !inst.worldOverride.empty() || !inst.skinned.empty() ||
+                !inst.materialColors.empty())
+                return false; // an own material colour (setMaterialColor) is drawn on its own
             return mightBeVisible(inst, f);
         },
         [](const Instance& inst) { return inst.lod; },
@@ -3106,7 +3140,7 @@ void ModelModule::renderView(const RenderContext& ctx) {
                 // space: overlayScale carries the object's scale for them.
                 PushConstants pc{ worldSpace ? glm::mat4(1.0f) : inst.transform,
                                   glm::vec4(mat.metallic, mat.roughness, outline > 0.0f ? outline : tile, m_overlayStrength),
-                                  glm::vec4(mat.color * inst.tint, worldSpace ? instanceScale(inst.transform) : 0.0f),
+                                  glm::vec4(baseColorOf(inst, gm.material, mat) * inst.tint, worldSpace ? instanceScale(inst.transform) : 0.0f),
                                   glm::vec4(keep, inst.skinned.empty() ? 0.0f : 1.0f, static_cast<float>(tex == mat.textureSet ? mat.feedback : 0u)),
                                   glowPush(mat) }; // keep.z: a character (no snow); keep.w: streaming's slot
                 ctx.list->pushConstants(pipe, pcStages, 0, sizeof(pc), &pc);
