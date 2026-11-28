@@ -253,6 +253,8 @@ size.
 
 Each project keeps its conversation in
 `<project>/.kke/assistant/chat.json`, so it carries on after a restart.
+All of it is kept. When it no longer fits one request (the model's `contextTokens`), the assistant first writes a
+summary of the older part and sends that with the newest messages word for word, so nothing is silently forgotten.
 **+** renames the old one to `chat-<time>.json`.
 
 ## From the command line

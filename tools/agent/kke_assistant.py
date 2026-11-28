@@ -395,6 +395,61 @@ def fit(messages, budget):
     return msgs
 
 
+def request_size(messages):
+    return len(json.dumps(messages, ensure_ascii=False).encode())
+
+
+def since_summary(history):
+    """The part of the conversation a request carries: from the newest summary on (chat.json keeps all of it)."""
+    for i in range(len(history) - 1, -1, -1):
+        if history[i].get("_summary"):
+            return history[i:]
+    return history
+
+
+def compact(history, budget, summarise):
+    """Context compaction, as coding assistants do it: when the conversation no longer fits a request, its older part is
+    summarised by the model and the summary stands in for it from then on. Nothing is removed from `history`: the
+    summary is inserted before the newest messages, which stay word for word. True when it did."""
+    active = since_summary(history)
+    keep, size = len(active), 0
+    while keep > 1 and size + request_size([active[keep - 1]]) <= budget * 35 // 100:
+        keep -= 1
+        size += request_size([active[keep]])
+    keep = min(keep, len(active) - 1)
+    while keep < len(active) - 1 and active[keep].get("role") == "tool":
+        keep += 1  # an answer stays with its call
+    while keep > 0 and active[keep].get("role") == "tool":
+        keep -= 1
+    older = active[:keep]
+    if len(older) < 2:
+        return False
+    lines = []
+    for m in older:
+        text = str(m.get("content") or "")
+        if m.get("role") == "tool":
+            text = text[:600]
+        calls = "".join(f" [used {c['function']['name']} {c['function'].get('arguments', '')[:200]}]" for c in m.get("tool_calls") or [])
+        if text or calls:
+            lines.append(f"{m.get('role')}: {text[:4000]}{calls}")
+    said = "\n".join(lines)
+    room = budget * 6 // 10
+    if len(said.encode()) > room:  # the newest of the older part matters most; the oldest summary heads it
+        said = said[:room // 10] + "\n[...]\n" + said[-(room * 8 // 10):]
+    summary = (summarise(said) or "").strip()
+    if not summary:
+        return False
+    at = len(history) - len(active) + keep
+    history.insert(at, {"role": "user", "_internal": True, "_summary": True,
+                        "content": "(Summary of this conversation so far, made to fit it in; the messages after it are word for word.)\n" + summary})
+    return True
+
+
+SUMMARISE = ("You are making notes so the same conversation can go on. From the transcript, write: what the person asked for (every request, in "
+             "their words where it matters) and what they said yes or no to; the files changed and how; what was tested and works; what is "
+             "not done or not working; anything promised. Plain, complete, no preamble.")
+
+
 # ---------------------------------------------------------------- tools
 
 def inside(path, roots):
@@ -959,7 +1014,7 @@ def chat_file(project):
 
 def load_chat(project):
     try:
-        return trim_chat(json.loads(chat_file(project).read_text(encoding="utf-8")))
+        return trim_chat(json.loads(chat_file(project).read_text(encoding="utf-8")), keep=None)
     except (OSError, ValueError):
         return []
 
@@ -967,13 +1022,13 @@ def load_chat(project):
 def save_chat(project, messages):
     f = chat_file(project)
     f.parent.mkdir(parents=True, exist_ok=True)
-    f.write_text(json.dumps(trim_chat(messages), ensure_ascii=False, indent=1), encoding="utf-8")
+    f.write_text(json.dumps(trim_chat(messages, keep=None), ensure_ascii=False, indent=1), encoding="utf-8")
 
 
-def trim_chat(messages, keep=200):
+def trim_chat(messages, keep=None):
     """The newest `keep` messages, still a conversation a model server takes: no tool answer without its call, and a
     user message first (a long task's own words, else a note that earlier ones are left out)."""
-    cut = max(0, len(messages) - keep)
+    cut = max(0, len(messages) - keep) if keep else 0
     while cut < len(messages) and messages[cut].get("role") == "tool":
         cut += 1
     kept = messages[cut:]
@@ -1475,7 +1530,18 @@ def turn(cfg, model, said, project, live_port, steps=None, answer=None, max_cost
             if steps and n_step == 6 and not wrote:
                 history.append({"role": "user", "_internal": True, "content": "You have looked enough. If I asked for a change, make it now: `write` a new file in the "
                                                            "project's scripts/ folder, or `edit` one. If I only asked a question, answer it."})
-            messages = fit([{"role": "system", "content": system}] + history, budget - len(json.dumps(specs)))
+            room = budget - len(json.dumps(specs))
+            if request_size([{"role": "system", "content": system}] + since_summary(history)) > room:
+                emit("progress", text="Summarising the earlier conversation to make room (all of it stays in the chat).\n")
+
+                def summarise(said):
+                    asked = [{"role": "system", "content": SUMMARISE}, {"role": "user", "content": said}]
+                    return (ask_anthropic if model.get("provider") == "anthropic" else ask_openai)(model, key, asked, []).get("content")
+                try:
+                    compact(history, room, summarise)
+                except (Fail, kke_agent.Fail) as e:  # no summary: the oldest turns are left out of this request instead
+                    emit("progress", text=f"No summary this time ({e}).\n")
+            messages = fit([{"role": "system", "content": system}] + since_summary(history), room)
             msg = (ask_anthropic if model.get("provider") == "anthropic" else ask_openai)(model, key, messages, specs)
             if msg.get("_usage"):
                 usage = msg.pop("_usage")
@@ -1568,7 +1634,7 @@ def turn(cfg, model, said, project, live_port, steps=None, answer=None, max_cost
                                                        "what does not or is not checked, and what I should ask next."})
             try:
                 msg = (ask_anthropic if model.get("provider") == "anthropic" else ask_openai)(
-                    model, key, fit([{"role": "system", "content": system}] + history, budget), [])
+                    model, key, fit([{"role": "system", "content": system}] + since_summary(history), budget), [])
                 history.append({"role": "assistant", "content": msg.get("content") or ""})
                 said_back = (msg.get("content") or "").strip()
             except (Fail, kke_agent.Fail):

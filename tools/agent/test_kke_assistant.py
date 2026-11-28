@@ -174,6 +174,23 @@ class Assistant(unittest.TestCase):
         self.assertEqual(kept[-1]["content"], "now")
         self.assertEqual(kept[1]["role"], "user")  # a whole turn dropped, never half of one
 
+    def test_a_long_conversation_is_summarised_not_cut(self):
+        history = []
+        for i in range(60):
+            history += [{"role": "user", "content": f"request {i} " + "x" * 400},
+                        {"role": "assistant", "content": "", "tool_calls": [{"id": f"c{i}", "function": {"name": "edit", "arguments": "{}"}}]},
+                        {"role": "tool", "tool_call_id": f"c{i}", "content": "ok" * 100}]
+        asked = []
+        self.assertTrue(kke_assistant.compact(history, 12000, lambda said: asked.append(said) or "NOTES"))
+        self.assertEqual(len(history), 181)  # nothing removed, one summary added
+        sent = kke_assistant.since_summary(history)
+        self.assertIn("NOTES", sent[0]["content"])
+        self.assertLess(kke_assistant.request_size(sent), 12000 * 6 // 10)
+        self.assertNotEqual(sent[1]["role"], "tool")  # never an answer without its call
+        self.assertIn("request 0 ", asked[0])
+        kke_assistant.save_chat(self.project, history)
+        self.assertEqual(len(kke_assistant.load_chat(self.project)), 181)  # the whole chat is kept, past 200
+
     def test_only_the_project_can_be_changed(self):
         with self.assertRaises(kke_assistant.Fail):
             kke_assistant.run_engine_tool("write", {"path": "engine/src/Application.cpp", "text": "x"}, str(self.project), 0)
