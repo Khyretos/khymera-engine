@@ -77,6 +77,18 @@
   headers: [CameraRig.h, AnimRig.h]
   docs: [cookbook/cameras.md, cookbook/animation.md, cookbook/cpp.md, PROCEDURAL_ANIMATION.md]
 
+- id: scribble_dungeon
+  kind: game
+  want: "a 2D dungeon game seen from the top, isometric or from the side"
+  pitch: "The game of manual lesson 5: one dungeon in three views; the project folder only so far, so there is nothing to play yet."
+  steps:
+    - "Follow lesson 5 (`docs/manual/lesson-5-scribble-dungeon.md`): start a Blank project and import Kenney's Scribble Dungeons and Scribble Platformer pictures (CC0)."
+    - "Make the dungeon in the editor's 2D panel and choose how it is drawn: Top-down, Isometric or Side-scroller."
+    - "Type the script from the lesson; the same script plays all three views and rebuilds when the dungeon changes."
+    - "The same game is the Scribble Dungeon in three views kit in New project."
+  lua: [twod]
+  docs: [manual/lesson-5-scribble-dungeon.md, TWO_D.md]
+
 - id: voxel_demo
   kind: demo
   want: "a mini Minecraft (dig, build and explore ground made of blocks or smooth voxels)"

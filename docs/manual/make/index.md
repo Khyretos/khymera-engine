@@ -7,6 +7,7 @@ Pick the kind of game you want to make. Each page says which demo or game alread
 | I want to make... | Start from | Kind |
 |---|---|---|
 | [any game at all (start here)](template.md) | `template` | game |
+| [a 2D dungeon game seen from the top, isometric or from the side](scribble_dungeon.md) | `scribble_dungeon` | game |
 | [a 2D game (platformer, puzzle, lit cave)](two_d_demo.md) | `two_d_demo` | demo |
 | [a body that reacts to the world (slopes, stairs, tight spaces, reaching, carrying)](walk_demo.md) | `walk_demo` | demo |
 | [a character creator (sliders for a body, face, skin and hair)](character_creator.md) | `character_creator` | game |
