@@ -35,6 +35,14 @@ class ScriptVM;
 struct BreakableLook {
     std::vector<Vertex> corners;
     glm::vec3 size{1.0f}; // the model's bounds
+    // With textured pieces (ScriptBreakables::textured): each corner's place on its picture, each triangle's picture
+    // (textures index + 1, 0: none) and the tint it is drawn with (sRGB: the material's own colour).
+    std::vector<glm::vec2> uv;
+    std::vector<uint16_t> triangleTexture;
+    std::vector<glm::vec3> triangleTint;
+    std::vector<std::string> textures;
+    // True when every corner and triangle has them: the model is drawn with its pictures.
+    bool pictured() const { return !textures.empty() && uv.size() == corners.size() && triangleTexture.size() == corners.size() / 3; }
 };
 
 // breakable.* on Jolt: the boxes, their pieces and how they are drawn (see the notes above BreakableLook).
@@ -190,8 +198,9 @@ private:
         uint64_t version = 0;
         std::vector<glm::mat4> at;
         std::vector<std::vector<Vertex>> verts;
-        std::vector<std::vector<Vertex>> tex; // textured: the outer faces with the picture on them
-        std::vector<uint8_t> slot;            // textured: tex[c]'s picture (m_textures index + 1), 0: none
+        // textured: piece c's triangles with pictures on them, per picture (m_textures index + 1)
+        std::vector<std::vector<std::pair<uint8_t, std::vector<Vertex>>>> tex;
+        std::vector<std::vector<uint32_t>> source; // a model's pieces: each outer face's nearest model triangle
         std::vector<uint64_t> open; // per piece: hash of which crack faces were open
         std::vector<uint8_t> list;  // per piece: the list it is drawn in (kNoList: gone)
         bool wasModel = false;      // the whole box was drawn as its model last time
@@ -208,6 +217,8 @@ private:
     static uint64_t bucketKey(uint32_t id, uint8_t list, uint32_t piece, uint8_t texture = 0) {
         return (uint64_t(id) << 32) | (uint64_t(list) << 24) | (uint64_t(texture) << 16) | uint64_t((piece / kBucketPieces) & 0xffffu);
     }
+    // The slot of picture `path` (added when new); 0 when it can't be drawn.
+    uint8_t textureSlot(const std::string& path) const;
     // What piece c of an item is made of.
     std::string materialOfPiece(const Item& item, const RigidFracture& f, uint32_t c) const;
     mutable std::vector<std::string> m_textures; // the pictures in use, slot - 1

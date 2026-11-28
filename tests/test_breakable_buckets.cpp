@@ -10,6 +10,7 @@
 #include <cmath>
 #include <cstdio>
 #include <map>
+#include <memory>
 #include <string>
 
 namespace {
@@ -151,4 +152,52 @@ TEST(BreakableBuckets, APictureOnAMaterialGoesOnTheOuterFacesInBucketsOfItsOwn) 
     for (const auto& [key, n] : s.shown) EXPECT_EQ((key >> 16) & 0xffu, 0u);
     EXPECT_EQ(s.total(), plain);
     library.reset();
+}
+
+TEST(BreakableBuckets, AModelsPictureStaysOnItWholeAndOnItsPieces) {
+    // A 1 x 1 x 0.3 m box model with its own picture: the front face's picture runs 0.25..0.75, the rest 0.9.
+    auto look = std::make_shared<kke::BreakableLook>();
+    look->size = glm::vec3(1.0f, 1.0f, 0.3f);
+    look->textures = { "/art/atlas.png" };
+    const glm::vec3 h = look->size * 0.5f;
+    const glm::vec3 p[8] = { { -h.x, -h.y, -h.z }, { h.x, -h.y, -h.z }, { -h.x, h.y, -h.z }, { h.x, h.y, -h.z },
+                             { -h.x, -h.y, h.z },  { h.x, -h.y, h.z },  { -h.x, h.y, h.z },  { h.x, h.y, h.z } };
+    const uint32_t idx[36] = { 4, 5, 6, 5, 7, 6, 0, 2, 1, 1, 2, 3, 0, 1, 4, 1, 5, 4, 2, 6, 3, 3, 6, 7, 0, 4, 2, 2, 4, 6, 1, 3, 5, 3, 7, 5 };
+    for (size_t i = 0; i < 36; ++i) {
+        kke::Vertex v{};
+        v.position = p[idx[i]];
+        v.normal = glm::vec3(0.0f, 0.0f, 1.0f);
+        v.color = glm::vec3(0.5f);
+        look->corners.push_back(v);
+        const bool front = i < 6;
+        look->uv.push_back(front ? glm::vec2(0.5f + 0.5f * v.position.x, 0.5f - 0.5f * v.position.y) : glm::vec2(0.9f));
+    }
+    look->triangleTexture.assign(12, 1);
+    look->triangleTint.assign(12, glm::vec3(1.0f));
+    Scene s;
+    s.sb.textured = true;
+    s.sb.modelLook = [look](long long) { return look; };
+    ASSERT_TRUE(s.vm.runString("crate = breakable.box { pos = Vec(0, 0.5, 0), size = Vec(1, 1, 0.3), model = 1, material = 'wood', arm = 0 }", "level.lua"));
+    s.step(30);
+    s.take();
+    size_t whole = 0;
+    for (const auto& c : s.changed)
+        if (c.texture && c.verts) whole += c.verts->size();
+    EXPECT_EQ(whole, 36u) << "whole: the model's own triangles, with its picture";
+    ASSERT_TRUE(s.vm.runString("assert(breakable.blast(Vec(0, 0.5, 0.2), 1.0, 400000, 3) > 0)", "level.lua"));
+    s.step(60);
+    s.take();
+    size_t pictured = 0, front = 0;
+    for (const auto& c : s.changed) {
+        if (!c.texture || !c.verts) continue;
+        EXPECT_EQ(s.sb.texturePath(c.texture), "/art/atlas.png");
+        for (const kke::Vertex& v : *c.verts) {
+            ++pictured;
+            EXPECT_GE(v.uv.x, -1e-3f);
+            EXPECT_LE(v.uv.x, 1.001f);
+            front += std::abs(v.uv.x - 0.9f) > 1e-3f ? 1u : 0u;
+        }
+    }
+    EXPECT_GT(pictured, 36u) << "pieces: their outer faces wear it";
+    EXPECT_GT(front, 0u) << "the front's faces take the front's part of the picture";
 }

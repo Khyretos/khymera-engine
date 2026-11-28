@@ -162,6 +162,46 @@ void appendTextured(const std::vector<glm::vec3>& faces, const glm::mat4& m, con
     }
 }
 
+// The triangle of a model (look's corners, scaled by `fit`) nearest a piece's face: its middle, and facing its way.
+uint32_t nearestModelTriangle(const BreakableLook& look, const glm::vec3& fit, const glm::vec3& at, const glm::vec3& normal) {
+    uint32_t best = 0;
+    float bestScore = 1e30f;
+    for (size_t t = 0; t + 2 < look.corners.size(); t += 3) {
+        const glm::vec3 a = look.corners[t].position * fit, b = look.corners[t + 1].position * fit, c = look.corners[t + 2].position * fit;
+        const glm::vec3 n = glm::cross(b - a, c - a);
+        const float len = glm::length(n);
+        if (len < 1e-10f) continue;
+        // Facing away or across costs as much as 5 cm of distance: an edge's face takes the side it faces.
+        const float score = glm::distance(at, closestPointOnTriangle(at, a, b, c)) + 0.05f * (1.0f - std::max(0.0f, glm::dot(n / len, normal)));
+        if (score < bestScore) {
+            bestScore = score;
+            best = uint32_t(t / 3);
+        }
+    }
+    return best;
+}
+
+// Where `p` is on the picture of the model's triangle `t`: the picture's place at the triangle's point nearest p, so
+// a face never reaches past its own part of an atlas.
+glm::vec2 modelUv(const BreakableLook& look, const glm::vec3& fit, uint32_t t, const glm::vec3& p) {
+    const size_t i = size_t(t) * 3;
+    const glm::vec3 a = look.corners[i].position * fit, b = look.corners[i + 1].position * fit, c = look.corners[i + 2].position * fit;
+    const glm::vec3 q = closestPointOnTriangle(p, a, b, c);
+    const glm::vec3 e0 = b - a, e1 = c - a, d = q - a;
+    const float d00 = glm::dot(e0, e0), d01 = glm::dot(e0, e1), d11 = glm::dot(e1, e1), d20 = glm::dot(d, e0), d21 = glm::dot(d, e1);
+    const float denom = d00 * d11 - d01 * d01;
+    if (std::abs(denom) < 1e-14f) return look.uv[i];
+    const float v = (d11 * d20 - d01 * d21) / denom, w = (d00 * d21 - d01 * d20) / denom;
+    return look.uv[i] * (1.0f - v - w) + look.uv[i + 1] * v + look.uv[i + 2] * w;
+}
+
+// The picture's list of `tex` for slot `slot`.
+std::vector<Vertex>& picturedList(std::vector<std::pair<uint8_t, std::vector<Vertex>>>& tex, uint8_t slot) {
+    for (auto& [s, v] : tex)
+        if (s == slot) return v;
+    return tex.emplace_back(slot, std::vector<Vertex>()).second;
+}
+
 // A convex solid as its faces (convex polygons, counter-clockwise seen
 // from outside), each on the object's outside or a crack: what crumble()
 // cuts with Voronoi planes. Exact, and microseconds per piece.
@@ -333,8 +373,8 @@ void ScriptBreakables::bind(ScriptVM& vm) {
         d.armSeconds = std::clamp(ScriptVM::fieldNumber(L, 1, "arm", 3.0f), 0.0f, 600.0f);
         d.position = ScriptVM::fieldVec3(L, 1, "pos", glm::vec3(0, 1, 0));
         d.velocity = ScriptVM::fieldVec3(L, 1, "velocity", glm::vec3(0.0f));
-        // model = the id models.load gave: drawn instead of the box while it is whole, fitted to the box (the pieces
-        // are still the box's, once it breaks). Not sent to other players: they see the box.
+        // model = the id models.load gave: drawn instead of the box while it is whole, fitted to the box, and its
+        // pieces keep its pictures on their outer faces. Not sent to other players: they see the box.
         std::shared_ptr<const BreakableLook> model;
         lua_getfield(L, 1, "model");
         if (!lua_isnil(L, -1)) {
@@ -1006,10 +1046,10 @@ unsigned ScriptBreakables::refreshMeshes() const {
     std::vector<uint32_t> scratch;
     // meshBuckets: a piece's bucket changed (it moved, opened, or went to another list).
     const bool buckets = m_bucketsUsed;
-    auto mark = [&](uint32_t id, uint8_t list, uint32_t piece, uint8_t texture = 0) {
+    auto mark = [&](uint32_t id, uint8_t list, uint32_t piece, const std::vector<std::pair<uint8_t, std::vector<Vertex>>>& pictured) {
         if (!buckets || list == kNoList) return;
         m_bucketDirty.insert(bucketKey(id, list, piece));
-        if (texture) m_bucketDirty.insert(bucketKey(id, list, piece, texture));
+        for (const auto& [slot, verts] : pictured) m_bucketDirty.insert(bucketKey(id, list, piece, slot));
     };
     auto markAll = [&](uint32_t id, size_t pieces) { // every bucket the breakable may have had
         if (!buckets) return;
@@ -1043,14 +1083,14 @@ unsigned ScriptBreakables::refreshMeshes() const {
                 im.open.clear();
                 im.list.clear();
                 im.tex.clear();
-                im.slot.clear();
+                im.source.clear();
             }
             im.at.resize(f->chunks.size(), glm::mat4(0.0f));
             im.verts.resize(f->chunks.size());
             im.open.resize(f->chunks.size(), 0);
             im.list.resize(f->chunks.size(), kNoList);
             im.tex.resize(f->chunks.size());
-            im.slot.resize(f->chunks.size(), 0);
+            im.source.resize(f->chunks.size());
         }
         if (materialsChanged) {
             std::fill(im.at.begin(), im.at.end(), glm::mat4(0.0f));
@@ -1091,8 +1131,8 @@ unsigned ScriptBreakables::refreshMeshes() const {
             if (list != im.list[c]) {
                 if (im.list[c] != kNoList) dirty |= 1u << im.list[c];
                 if (list != kNoList) dirty |= 1u << list;
-                mark(item.id, im.list[c], c, im.slot[c]);
-                mark(item.id, list, c, im.slot[c]);
+                mark(item.id, im.list[c], c, im.tex[c]);
+                mark(item.id, list, c, im.tex[c]);
                 im.list[c] = list;
             }
             if (list == kNoList) continue;
@@ -1114,13 +1154,12 @@ unsigned ScriptBreakables::refreshMeshes() const {
             }
             if (!movedNow && openHash == im.open[c]) continue;
             dirty |= 1u << list;
-            mark(item.id, list, c, im.slot[c]);
+            mark(item.id, list, c, im.tex[c]);
             std::vector<Vertex>& mine = im.verts[c];
             im.at[c] = m;
             im.open[c] = openHash;
             mine.clear();
             im.tex[c].clear();
-            im.slot[c] = 0;
             scratch.clear();
             // A piece cut by a hit has the colour of the piece it was cut from.
             uint32_t from = c;
@@ -1128,32 +1167,71 @@ unsigned ScriptBreakables::refreshMeshes() const {
             const glm::vec3 color = from < item.chunkColors.size() ? item.chunkColors[from] : item.color;
             // Insides a little deeper than the outside, like a broken stone or plank.
             const glm::vec3 inside = color * 0.78f;
+            const BreakableLook* look = textured && item.model && !item.glass && item.model->pictured() ? item.model.get() : nullptr;
             if (asModel) {
                 const glm::mat3 r(m);
-                for (const Vertex& k : item.model->corners) {
-                    Vertex x = k;
-                    x.position = glm::vec3(m * glm::vec4(k.position * item.modelScale, 1.0f));
-                    x.normal = glm::normalize(r * k.normal);
-                    mine.push_back(x);
-                }
-                continue;
-            }
-            const MaterialInfo* painted = nullptr;
-            if (textured && !item.glass) {
-                if (const MaterialInfo* info = library.find(materialOfPiece(item, *f, c));
-                    info && !info->texture.empty() && (!textureFound || textureFound(info->texture))) {
-                    size_t t = 0;
-                    while (t < m_textures.size() && m_textures[t] != info->texture) ++t;
-                    if (t == m_textures.size() && t < 255) m_textures.push_back(info->texture);
-                    if (t < m_textures.size()) {
-                        painted = info;
-                        im.slot[c] = uint8_t(t + 1);
-                        mark(item.id, list, c, im.slot[c]);
+                for (size_t k = 0; k < item.model->corners.size(); ++k) {
+                    const uint8_t slot = look && k / 3 < look->triangleTexture.size() && look->triangleTexture[k / 3]
+                                             ? textureSlot(look->textures[size_t(look->triangleTexture[k / 3]) - 1])
+                                             : uint8_t(0);
+                    Vertex x = item.model->corners[k];
+                    x.position = glm::vec3(m * glm::vec4(x.position * item.modelScale, 1.0f));
+                    x.normal = glm::normalize(r * x.normal);
+                    if (slot) {
+                        x.color = look->triangleTint[k / 3];
+                        x.uv = look->uv[k];
+                        picturedList(im.tex[c], slot).push_back(x);
+                    } else {
+                        mine.push_back(x);
                     }
                 }
+                mark(item.id, list, c, im.tex[c]);
+                continue;
             }
-            if (painted) appendTextured(f->chunks[c].outerFaces, m, painted->textureTint, painted->textureSize, im.tex[c]);
-            else appendFaces(f->chunks[c].outerFaces, m, color, mine, scratch);
+            if (look) { // a model's piece: each outer face wears the picture of the model's surface nearest it
+                const std::vector<glm::vec3>& faces = f->chunks[c].outerFaces;
+                std::vector<uint32_t>& source = im.source[c];
+                if (source.size() != faces.size() / 3) { // its faces never change: found once
+                    source.clear();
+                    for (size_t i = 0; i + 2 < faces.size(); i += 3) {
+                        const glm::vec3 n = glm::cross(faces[i + 1] - faces[i], faces[i + 2] - faces[i]);
+                        source.push_back(nearestModelTriangle(*look, item.modelScale, (faces[i] + faces[i + 1] + faces[i + 2]) / 3.0f,
+                                                              glm::length(n) > 0.0f ? glm::normalize(n) : glm::vec3(0.0f, 1.0f, 0.0f)));
+                    }
+                }
+                std::vector<glm::vec3> plain;
+                const glm::mat3 r(m);
+                for (size_t i = 0; i + 2 < faces.size(); i += 3) {
+                    const uint32_t t = source[i / 3];
+                    const uint8_t slot = look->triangleTexture[t] ? textureSlot(look->textures[size_t(look->triangleTexture[t]) - 1]) : uint8_t(0);
+                    if (!slot) {
+                        plain.insert(plain.end(), faces.begin() + std::ptrdiff_t(i), faces.begin() + std::ptrdiff_t(i + 3));
+                        continue;
+                    }
+                    std::vector<Vertex>& to = picturedList(im.tex[c], slot);
+                    const glm::vec3 n = glm::normalize(r * glm::cross(faces[i + 1] - faces[i], faces[i + 2] - faces[i]));
+                    for (size_t k = i; k < i + 3; ++k) {
+                        Vertex x{};
+                        x.position = glm::vec3(m * glm::vec4(faces[k], 1.0f));
+                        x.color = look->triangleTint[t];
+                        x.normal = n;
+                        x.uv = modelUv(*look, item.modelScale, t, faces[k]);
+                        to.push_back(x);
+                    }
+                }
+                appendFaces(plain, m, color, mine, scratch);
+            }
+            const MaterialInfo* painted = nullptr;
+            uint8_t paintedSlot = 0;
+            if (!look && textured && !item.glass) {
+                if (const MaterialInfo* info = library.find(materialOfPiece(item, *f, c)); info && !info->texture.empty()) {
+                    paintedSlot = textureSlot(info->texture);
+                    if (paintedSlot) painted = info;
+                }
+            }
+            if (painted) appendTextured(f->chunks[c].outerFaces, m, painted->textureTint, painted->textureSize, picturedList(im.tex[c], paintedSlot));
+            else if (!look) appendFaces(f->chunks[c].outerFaces, m, color, mine, scratch);
+            mark(item.id, list, c, im.tex[c]);
             const std::vector<glm::vec3>& cf = f->chunks[c].crackFaces;
             std::vector<glm::vec3> open;
             for (size_t t = 0; t < openNow.size(); ++t)
@@ -1254,8 +1332,12 @@ bool ScriptBreakables::meshBuckets(std::vector<BucketChange>& changed) const {
             const size_t end = std::min(im.verts.size(), size_t(first) + kBucketPieces);
             for (size_t c = first; c < end; ++c) {
                 if (im.list[c] != list) continue;
-                if (!texture) to.insert(to.end(), im.verts[c].begin(), im.verts[c].end());
-                else if (im.slot[c] == texture) to.insert(to.end(), im.tex[c].begin(), im.tex[c].end());
+                if (!texture) {
+                    to.insert(to.end(), im.verts[c].begin(), im.verts[c].end());
+                } else {
+                    for (const auto& [slot, verts] : im.tex[c])
+                        if (slot == texture) to.insert(to.end(), verts.begin(), verts.end());
+                }
             }
         }
         changed.push_back({ key, list, &to, texture });
@@ -1269,6 +1351,17 @@ bool ScriptBreakables::meshBuckets(std::vector<BucketChange>& changed) const {
             ++it;
     }
     return reset;
+}
+
+uint8_t ScriptBreakables::textureSlot(const std::string& path) const {
+    if (path.empty() || (textureFound && !textureFound(path))) return 0;
+    size_t t = 0;
+    while (t < m_textures.size() && m_textures[t] != path) ++t;
+    if (t == m_textures.size()) {
+        if (t >= 255) return 0;
+        m_textures.push_back(path);
+    }
+    return uint8_t(t + 1);
 }
 
 const std::string& ScriptBreakables::texturePath(uint8_t texture) const {

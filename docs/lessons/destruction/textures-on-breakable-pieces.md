@@ -27,7 +27,10 @@ shader failed silently: `glow.frag` uses `uv.x` as glow strength.
 
 ## The fix
 
-`engine/src/ScriptBreakables.cpp` (`appendTextured`, the textured buckets),
+`engine/src/ScriptBreakables.cpp` (`appendTextured`, the textured buckets; a
+`breakable.box{model=}` keeps the model's own pictures: each outer face of a
+piece takes the picture of the model triangle nearest it, `modelUv` clamped to
+that triangle so an atlas never bleeds),
 `engine/src/SphereImpostors.cpp` (`DynamicMeshRenderer::setTexture`),
 `engine/src/MaterialLibrary.cpp` (looks), `ScriptSurfaces.cpp`
 (`material_looks.json`). Broken faces keep the material's colour.

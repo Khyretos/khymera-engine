@@ -156,8 +156,8 @@ Lua's `breakable.box` uses it too when the game has no FEMFX
 (`kke/ScriptBreakables.h`): the box is drawn from the pieces' outside
 faces, and the broken insides appear (a shade darker) only where two
 pieces have come apart. Glass and ice go through the translucent pass.
-`model = <id from models.load>` draws a model instead (fitted to the box's size, its picture's colour at each corner) while the box is whole: a vase
-is a vase until it breaks, then it falls into bits of the vase itself (the model's triangles voxelized, each piece the colour of the surface nearest it). A model that is not closed falls back to box pieces. Other players see the plain box.
+`model = <id from models.load>` draws a model instead (fitted to the box's size, with its own pictures) while the box is whole: a vase
+is a vase until it breaks, then it falls into bits of the vase itself (the model's triangles voxelized, each outer face of a piece takes the picture of the surface nearest it, broken faces its colour). A model that is not closed falls back to box pieces. Other players see the plain box.
 An `sv_` script's boxes are replicated: every player gets the same box,
 and it breaks into the host's pieces (docs/NETWORKING.md "Breakables").
 `breakable.ball` is FEMFX only; throw a `physics.sphere` instead.

@@ -449,6 +449,15 @@ void ScriptModule::init(Application& app) {
                     }
                 }
                 const glm::vec3 base = material ? material->baseColor : glm::vec3(0.6f);
+                // Textured pieces draw the picture itself (ScriptBreakables::textured): which one, and where on it.
+                uint16_t textureAt = 0;
+                if (pictures.count(mat)) {
+                    size_t t = 0;
+                    while (t < look->textures.size() && look->textures[t] != material->albedoTexture) ++t;
+                    if (t == look->textures.size()) look->textures.push_back(material->albedoTexture);
+                    textureAt = uint16_t(t + 1);
+                }
+                const glm::vec3 tint = glm::pow(glm::clamp(base, glm::vec3(0.0f), glm::vec3(1.0f)), glm::vec3(1.0f / 2.2f));
                 for (uint32_t i : m.indices) {
                     const ModelVertex& v = m.vertices[i];
                     Vertex x{};
@@ -464,6 +473,11 @@ void ScriptModule::init(Application& app) {
                         x.color = base * glm::vec3(std::pow(c[0] / 255.0f, 2.2f), std::pow(c[1] / 255.0f, 2.2f), std::pow(c[2] / 255.0f, 2.2f));
                     }
                     look->corners.push_back(x);
+                    look->uv.push_back(v.uv);
+                    if (look->corners.size() % 3 == 0) {
+                        look->triangleTexture.push_back(textureAt);
+                        look->triangleTint.push_back(tint);
+                    }
                 }
             }
             if (look->corners.empty()) return std::shared_ptr<const BreakableLook>();
