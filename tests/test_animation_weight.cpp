@@ -3,6 +3,7 @@
 #include "kke/CharacterIk.h"
 #include "kke/MotionLimits.h"
 #include "kke/Inertialization.h"
+#include "kke/Locomotion.h"
 #include "kke/PosePops.h"
 
 #include <gtest/gtest.h>
@@ -413,6 +414,88 @@ TEST(AnimationWeight, PlantedFeetStayPutOnAWalkStopTurnAndRun) {
 // behind"): standing, the facing whips round a full turn in 0.4 s (a stick flick, a camera spin). The hips turn first,
 // the feet step round after them one at a time at their own pace, and the legs never cross or trail: the left foot stays
 // on the body's left, the feet's line stays across the hips, one foot is always down.
+// G119 round 2 (Kees 2026-11-28, KD, CB and the destruction demo): tapping W, A, S, D in turn or spinning the stick
+// WHILE walking still turned the legs into noodles. The same measures as the standing spin, with the body moving the
+// way it faces at a walk, the facing jumping a quarter turn every 0.15 s and then a stick spin.
+TEST(AnimationWeight, FastTurnsWhileWalkingStepRoundWithoutCrossingTheLegs) {
+    NEED_UAL();
+    kke::AnimationSet set(ual());
+    kke::AnimPlayer player(set);
+    kke::AnimState* move = player.linearMixer("move", { { "Idle_Loop", 0.0f }, { "Walk_Loop", 1.6f } });
+    kke::AnimPlay now;
+    now.fade = 0.0f;
+    player.play(*move, now);
+    kke::CharacterIk ik(ual(), &ual());
+    const glm::vec3 fwd = kke::modelForward(ual());
+    const float modelYaw = glm::degrees(std::atan2(fwd.x, fwd.z));
+    const int footL = bone("foot_l"), footR = bone("foot_r"), thighL = bone("thigh_l"), thighR = bone("thigh_r");
+    const int ballL = bone("ball_l"), ballR = bone("ball_r");
+    ASSERT_GE(footL, 0);
+    ASSERT_GE(ballR, 0);
+    ASSERT_GE(thighR, 0);
+    // The input as kke::Locomotion turns it (its defaults): the way it goes chases the stick at turnRate, slower in a
+    // sharp turn; the facing chases the way it goes at 900 degrees a second.
+    const kke::Locomotion::Settings loco;
+    auto wrapDeg = [](float a) { return a - 360.0f * std::floor((a + 180.0f) / 360.0f); };
+    const float dt = 1.0f / 60.0f, walk = 1.4f;
+    float wish = 0.0f, moveDir = 0.0f, facing = 0.0f, speed = walk, worstCross = 1.0f, worstTwist = 0.0f, worstFoot = 0.0f;
+    int bothStepping = 0, crossedFrames = 0;
+    glm::vec3 at0(0.0f);
+    for (int f = 0; f < 60 * 6; ++f) {
+        const float t = float(f) * dt;
+        if (t >= 1.0f && t < 3.4f && f % 9 == 0) wish += 90.0f;           // W, D, S, A, W... a key every 0.15 s
+        if (t >= 4.0f && t < 4.8f) wish += 900.0f * dt;                   // then the stick spun round twice
+        const float diff = wrapDeg(wish - moveDir);
+        moveDir += std::clamp(diff, -loco.turnRate * dt, loco.turnRate * dt);
+        const float target = std::abs(diff) > loco.turnSlowAngle ? walk * loco.turnSpeedFactor : walk;
+        speed += std::clamp(target - speed, -(target > speed ? loco.acceleration : loco.deceleration) * dt, (target > speed ? loco.acceleration : loco.deceleration) * dt);
+        facing += std::clamp(wrapDeg(moveDir - facing), -900.0f * dt, 900.0f * dt);
+        const float hips = ik.turnTo(facing, dt);
+        const float r = glm::radians(moveDir);
+        const glm::vec3 vel = speed * glm::vec3(std::sin(r), 0.0f, std::cos(r));
+        at0 += vel * dt;
+        const glm::mat4 toWorld = glm::rotate(glm::translate(glm::mat4(1.0f), at0), glm::radians(hips - modelYaw), glm::vec3(0, 1, 0));
+        move->setParameter(speed);
+        player.update(dt);
+        Pose p = player.pose();
+        ik.apply(ual(), p, toWorld, floor0, vel, dt);
+        const std::vector<glm::mat4> w = kke::poseToModel(ual(), p);
+        auto wp = [&](int b) { return glm::vec3(toWorld * glm::vec4(glm::vec3(w[static_cast<size_t>(b)][3]), 1.0f)); };
+        glm::vec3 hipsLeft = wp(thighL) - wp(thighR), feet = wp(footL) - wp(footR);
+        hipsLeft.y = feet.y = 0.0f;
+        hipsLeft = glm::normalize(hipsLeft);
+        const float across = glm::dot(feet, hipsLeft);
+        if (t >= 1.0f) {
+            worstCross = std::min(worstCross, across);
+            if (across < 0.0f) ++crossedFrames;
+            if (glm::length(feet) > 0.05f)
+                worstTwist = std::max(worstTwist, glm::degrees(std::acos(std::clamp(across / glm::length(feet), -1.0f, 1.0f))));
+            // Each foot's toes against the hips' forward (the hips' left turned a quarter): a foot pointing off to the side
+            // or back while the hips go on is the noodle leg.
+            const glm::vec3 hipsFwd(-hipsLeft.z, 0.0f, hipsLeft.x);
+            for (const auto& [a, b] : { std::pair{ footL, ballL }, std::pair{ footR, ballR } }) {
+                const glm::vec3 sole = wp(b) - wp(a);
+                glm::vec3 toes = sole;
+                toes.y = 0.0f;
+                if (glm::length(toes) > 0.8f * glm::length(sole)) // (a foot near flat: one pointing down has no heading)
+                    {
+                    const float off = glm::degrees(std::acos(std::clamp(glm::dot(glm::normalize(toes), hipsFwd), -1.0f, 1.0f)));
+                    if (std::getenv("KKE_DBG_SPIN") && off > 45.0f) std::printf("[ walkturn ] %.2f s foot %d %.0f degrees off\n", double(t), a == footL ? 0 : 1, double(off));
+                    worstFoot = std::max(worstFoot, off);
+                }
+            }
+        }
+        const bool s0 = ik.footStepping(kke::CharacterIk::Left), s1 = ik.footStepping(kke::CharacterIk::Right);
+        if (s0 && s1) ++bothStepping;
+        if (std::getenv("KKE_DBG_SPIN"))
+            std::printf("[ walkturn ] %.2f s facing %.0f hips %.0f steps %d%d across %.2f\n", double(t), double(facing), double(hips), s0, s1, double(across));
+    }
+    std::printf("[ walkturn ] left foot at least %.2f m to the hips' left (%d frames crossed); feet line at most %.0f degrees off the hips; a foot at most %.0f degrees off the hips' forward; both stepping %d frames\n",
+                double(worstCross), crossedFrames, double(worstTwist), double(worstFoot), bothStepping);
+    EXPECT_GT(worstCross, -0.02f) << "the legs crossed";
+    EXPECT_LT(worstFoot, 60.0f) << "a foot pointed off to the side of the hips: the leg twisted";
+}
+
 TEST(AnimationWeight, AFastSpinStepsRoundWithoutCrossingTheLegs) {
     NEED_UAL();
     kke::AnimationSet set(ual());

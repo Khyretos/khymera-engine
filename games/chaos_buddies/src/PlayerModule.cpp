@@ -1245,11 +1245,11 @@ void PlayerModule::updatePosture(kke::Locomotion::Input& li, float dt) {
     const float k = 1.0f - std::exp(-8.0f * std::max(0.0f, dt));
     m_crouchW += ((m_posture == 1 ? 1.0f : 0.0f) - m_crouchW) * k;
     m_crawlW += ((m_posture == 2 ? 1.0f : 0.0f) - m_crawlW) * k;
-    // The duck: how high the head bone may be, as a share of its standing height (the head's top is
-    // about 0.2 m over the bone). Down at once with the room, back up eased.
-    constexpr float kHeadTop = 0.2f;
-    const float headShare = m_posture == 2 ? 1.0f : std::min(1.0f, (ceiling - gap.margin - kHeadTop) / (gap.height - kHeadTop));
-    m_headShare = headShare < m_headShare ? headShare : m_headShare + (headShare - m_headShare) * k;
+    // The duck: how high over the floor the head bone may be, metres (the head's top is about 0.2 m over
+    // the bone). Down at once with the room, back up eased.
+    constexpr float kHeadTop = 0.2f, kOpen = 3.0f;
+    const float headRoom = m_posture == 2 ? kOpen : std::min(kOpen, ceiling - gap.margin - kHeadTop);
+    m_headShare = headRoom < m_headShare ? headRoom : m_headShare + (headRoom - m_headShare) * k;
     if (m_mannequin) {
         m_mannequin->setPosture(m_posture == 1 ? 1.0f : m_crouchW, m_posture == 2 ? 1.0f : 0.0f);
         m_mannequin->setHeadRoom(m_headShare);

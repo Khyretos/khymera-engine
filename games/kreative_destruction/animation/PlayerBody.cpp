@@ -2388,7 +2388,12 @@ void PlayerBody::pose(const kke::Locomotion& loco, kke::RigidWorld& world, kke::
     m_ik.feetOnGround(groundOn, !groundOn && clipFeet);
     // G120: the duck under a low roof (kke/LowGap.h): the back and neck bend forward until the head fits; the hips and
     // legs stay where the IK put them.
-    kke::duckHead(m_rig, pose, m_headRoom);
+    if (m_headRoom < 2.5f) {
+        const glm::mat4 toWorld = m_models->transform(m_instance);
+        const glm::vec3 feet = world.characterPosition(id);
+        const glm::vec4 roof = glm::inverse(toWorld) * glm::vec4(feet.x, feet.y + m_headRoom, feet.z, 1.0f);
+        kke::duckHead(m_rig, pose, roof.y / roof.w);
+    }
     // G108: the mannequin's jump clips (Jump_Start, Jump_Loop) hold both arms straight out at the shoulders, a T-pose in
     // the air: turned down while off the ground (kke/JumpArms.h); a hang, climb or vault keeps its clip's arms.
     m_airArms += ((st == State::Air && !stairBriefAir ? 1.0f : 0.0f) - m_airArms) * (1.0f - std::exp(-12.0f * dt));

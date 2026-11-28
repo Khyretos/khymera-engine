@@ -1300,6 +1300,24 @@ void GameShellModule::buildPage() {
             addTouchRows();
             heading("");
         }
+        // G147 (Kees 2026-11-28: "there's no button to apply the settings"): most rows already change the game as
+        // they are picked; Apply uses every change and keeps it now (Back keeps them too), and says so.
+        button("Apply", [this] {
+            applySettings();
+            if (saveSettings()) m_settingsChanged = false;
+            if (m_bindingsChanged && m_input) {
+                m_input->save();
+                m_bindingsChanged = false;
+            }
+            m_dirty = true;
+        });
+        m_rows.back().hint = "Uses every change now and keeps it for the next time the game starts. A new GPU API (Vulkan or OpenGL) is used from the next start.";
+        {
+            Row note;
+            note.kind = Row::Kind::Note;
+            note.live = [this] { return m_settingsChanged || m_bindingsChanged ? std::string("Changed: Apply keeps it.") : std::string("Applied and kept."); };
+            addRow(std::move(note));
+        }
         button("Defaults", [this, &s] {
             const std::map<std::string, std::string> custom = s.custom;
             s = m_app->targetDefaultSettings();

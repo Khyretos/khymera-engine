@@ -57,12 +57,11 @@ LowGapPosture choosePosture(float room, const LowGapSettings& s, bool crouchTogg
 // The capsule height the posture wants in that room.
 float postureCapsule(LowGapPosture p, float room, const LowGapSettings& s);
 
-// The procedural duck: bends the spine forward and arches the neck (the head turned back up to look
-// ahead) until the head bone is no higher than `maxHeadShare` of its height in the rest pose, over the
-// floor (the rest pose's lowest foot). 1 or more leaves the pose alone. The legs and hips are not
+// The procedural duck: bends the spine forward and arches the neck (the head turned back up to look ahead) until the
+// head bone is no higher than `maxHeadY` (the model's own space, its up axis +Y: the caller maps the room from the world
+// with the inverse of the model's transform). A head already lower leaves the pose alone. The legs and hips are not
 // touched, so foot IK done before stays. Returns the forward bend used (degrees, at most maxBend).
-// The caller's share: (room - margin - head top above the head bone) / (rest head bone height in m).
-float duckHead(const ModelData& rig, Pose& pose, float maxHeadShare, float weight = 1.0f, float maxBend = 70.0f);
-float duckHead(const ModelData& rig, std::vector<glm::mat4>& modelBones, float maxHeadShare, float weight = 1.0f, float maxBend = 70.0f);
+float duckHead(const ModelData& rig, Pose& pose, float maxHeadY, float weight = 1.0f, float maxBend = 70.0f);
+float duckHead(const ModelData& rig, std::vector<glm::mat4>& modelBones, float maxHeadY, float weight = 1.0f, float maxBend = 70.0f);
 
 } // namespace kke

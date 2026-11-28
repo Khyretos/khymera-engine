@@ -1244,46 +1244,6 @@ void EditorModule::collisionLayersSettings() {
     m_statusUntil = float(gui::time()) + (ok ? 4.0f : 6.0f);
 }
 
-// The Camera page: which layers its see-through cuts open (Kees 2026-11-26: walls on a "Walls" layer, the camera masks
-// that layer). Kept in game.json "seeThroughLayers"; a game reads it with physics.seeThroughLayers().
-void EditorModule::seeThroughLayersSettings() {
-    auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
-    const std::string folder = scripts ? scripts->projectFolder() : std::string();
-    if (folder.empty()) return;
-    const std::vector<std::string> names = scripts->collisionLayerNames();
-    std::vector<std::string> picked = scripts->seeThroughLayers();
-    if (!ui::section(tb::Eye, "See through", false,
-                     "When the player is behind something, the camera can cut a see-through circle round them. Tick the layers it "
-                     "may cut open (say \"Walls\"); nothing ticked: nothing is cut, so crates, props and doors stay solid. Layers are named under the game's own page "
-                     "(click the game's row) > Layers. Kept in game.json as \"seeThroughLayers\".",
-                     picked.empty() ? "off" : (std::to_string(picked.size()) + (picked.size() == 1 ? " layer" : " layers")).c_str()))
-        return;
-    bool changed = false;
-    for (size_t i = 0; i < names.size(); ++i) {
-        gui::pushId(int(i));
-        bool on = std::find(picked.begin(), picked.end(), names[i]) != picked.end();
-        if (gui::checkbox(names[i].c_str(), &on)) {
-            std::erase(picked, names[i]);
-            if (on) picked.push_back(names[i]);
-            changed = true;
-        }
-        ui::explain(names[i].c_str(), on ? ("Ticked: the see-through cuts open things on " + names[i] + ".").c_str()
-                                         : ("Unticked: things on " + names[i] + " stay solid in front of the player.").c_str());
-        gui::popId();
-    }
-    if (names.size() <= 1) gui::textDisabled("Only one layer so far: add a \"Walls\" layer on the game's page to choose.");
-    ui::endSection();
-    if (!changed) return;
-    const bool ok = editGameJson(folder, [&](nlohmann::ordered_json& j) {
-        if (picked.empty()) j.erase("seeThroughLayers");
-        else j["seeThroughLayers"] = picked;
-    });
-    scripts->collisionLayersChanged();
-    m_status = ok ? "See-through layers saved in game.json." : "game.json is not a JSON object, so nothing was written: fix it in the Code view first.";
-    m_statusUntil = float(gui::time()) + (ok ? 4.0f : 6.0f);
-}
-
-
 // ---------------------------------------------------------------- a script's physics body: where it came from, as a prefab
 
 namespace {

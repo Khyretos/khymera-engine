@@ -189,7 +189,7 @@ private:
     int m_posture = 0;
     bool m_crouchToggle = false;
     bool m_crouchHeld = false; // the crouch binding's toggled state last frame (each change is one press)
-    float m_crouchW = 0.0f, m_crawlW = 0.0f, m_ceiling = 99.0f, m_headShare = 1.0f; // m_headShare: the duck (G120)
+    float m_crouchW = 0.0f, m_crawlW = 0.0f, m_ceiling = 99.0f, m_headShare = 3.0f; // m_headShare: the duck, m the head bone may be over the floor (G120)
     float m_mouseSensitivity = 0.12f; // degrees per pixel
     // Task 122g: seconds since the player last turned the camera (mouse or
     // stick). A script's walk (steer) only eases the camera round behind the

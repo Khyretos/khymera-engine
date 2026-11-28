@@ -29,13 +29,13 @@ void box(kke::RigidWorld& w, const glm::vec3& centre, const glm::vec3& half) {
     w.add(d);
 }
 
-// The floor, and a 0.3 m thick wall 1 m ahead (+Z) with a 1 m wide hole from the floor up to `top`
+// The floor, and a 0.3 m thick wall 0.55 m ahead (+Z) with a 1 m wide hole from the floor up to `top`
 // (a C4 hole whose rubble is cleared): two side pieces and the lintel over it.
 void holeInAWall(kke::RigidWorld& w, float top) {
     box(w, glm::vec3(0.0f, -0.5f, 0.0f), glm::vec3(20.0f, 0.5f, 20.0f));
-    box(w, glm::vec3(-2.0f, 1.5f, 1.15f), glm::vec3(1.5f, 1.5f, 0.15f));
-    box(w, glm::vec3(2.0f, 1.5f, 1.15f), glm::vec3(1.5f, 1.5f, 0.15f));
-    if (top < 3.0f) box(w, glm::vec3(0.0f, 0.5f * (top + 3.0f), 1.15f), glm::vec3(0.5f, 0.5f * (3.0f - top), 0.15f));
+    box(w, glm::vec3(-2.0f, 1.5f, 0.7f), glm::vec3(1.5f, 1.5f, 0.15f));
+    box(w, glm::vec3(2.0f, 1.5f, 0.7f), glm::vec3(1.5f, 1.5f, 0.15f));
+    if (top < 3.0f) box(w, glm::vec3(0.0f, 0.5f * (top + 3.0f), 0.7f), glm::vec3(0.5f, 0.5f * (3.0f - top), 0.15f));
     w.step(1.0f / 60.0f);
 }
 
@@ -53,8 +53,16 @@ const kke::ModelData* mannequin() {
     return rig.bones.empty() ? nullptr : &rig;
 }
 
+// The bone by its canonical name (UAL's head is "Head"; findBone alone missed it and the duck test read 0 for the head).
 glm::vec3 at(const kke::ModelData& m, const kke::Pose& p, const char* bone) {
-    return glm::vec3(kke::poseToModel(m, p)[static_cast<size_t>(m.findBone(bone))][3]);
+    int b = m.findBone(bone);
+    for (size_t i = 0; b < 0 && i < m.bones.size(); ++i)
+        if (kke::canonicalBoneName(m.bones[i].name) == bone) b = static_cast<int>(i);
+    if (b < 0) {
+        ADD_FAILURE() << "no bone " << bone;
+        return glm::vec3(0.0f);
+    }
+    return glm::vec3(kke::poseToModel(m, p)[static_cast<size_t>(b)][3]);
 }
 
 } // namespace
@@ -103,6 +111,7 @@ TEST(LowGap, TheDuckBendsTheBackUntilTheHeadFits) {
     const kke::ModelData* rig = mannequin();
     if (!rig) GTEST_SKIP() << "UAL 1 not installed";
     const kke::AnimationSet set(*rig);
+    int tested = 0;
     for (const char* clip : { "Idle_Loop", "Walk_Loop", "Crouch_Fwd_Loop" }) {
         const int c = set.find(clip);
         if (c < 0) continue;
@@ -111,21 +120,15 @@ TEST(LowGap, TheDuckBendsTheBackUntilTheHeadFits) {
         const kke::Pose before = p;
         const float floor = std::min(at(*rig, before, "foot_l").y, at(*rig, before, "foot_r").y);
         const float head0 = at(*rig, before, "head").y - floor;
-        // A roof that wants the head 15 % lower than this clip has it (as a share of the rest pose's head).
-        std::vector<glm::mat4> rest(rig->bones.size());
-        for (size_t i = 0; i < rest.size(); ++i) {
-            const int parent = rig->bones[i].parent;
-            rest[i] = parent >= 0 ? rest[static_cast<size_t>(parent)] * rig->bones[i].localRest : rig->bones[i].localRest;
-        }
-        const auto restY = [&](const char* b) { return rest[static_cast<size_t>(rig->findBone(b))][3].y; };
-        const float restFloor = std::min(restY("foot_l"), restY("foot_r"));
-        const float restHead = restY("head") - restFloor;
-        const float share = (0.85f * head0 + floor - restFloor) / restHead;
-        const float bend = kke::duckHead(*rig, p, share);
+        if (head0 < 0.5f) continue; // (a clip sampled raw whose root is turned: not standing on +Y here)
+        // A roof that wants the head 15 % lower than this clip has it.
+        const float roof = floor + 0.85f * head0;
+        ++tested;
+        const float bend = kke::duckHead(*rig, p, roof);
         EXPECT_GT(bend, 0.0f) << clip;
         EXPECT_LT(bend, 70.0f) << clip << ": a 15 % duck fits without the most bend";
         const float head = at(*rig, p, "head").y - floor;
-        EXPECT_LE(head, 0.85f * head0 + 0.01f * restHead) << clip << ": the head is under the roof";
+        EXPECT_LE(head, 0.85f * head0 + 0.01f) << clip << ": the head is under the roof";
         EXPECT_GT(head, 0.80f * head0) << clip << ": no lower than it needs";
         for (const char* still : { "pelvis", "foot_l", "foot_r", "calf_l", "calf_r" })
             EXPECT_LT(glm::length(at(*rig, p, still) - at(*rig, before, still)), 1e-4f) << clip << ": " << still << " stays";
@@ -134,7 +137,8 @@ TEST(LowGap, TheDuckBendsTheBackUntilTheHeadFits) {
         EXPECT_GT(glm::dot(at(*rig, p, "head") - at(*rig, before, "head"), F), 0.0f) << clip;
         // Open room: the pose is left as it is.
         kke::Pose q = before;
-        EXPECT_EQ(kke::duckHead(*rig, q, 1.2f), 0.0f);
+        EXPECT_EQ(kke::duckHead(*rig, q, floor + 2.0f * head0), 0.0f);
         EXPECT_LT(glm::length(at(*rig, q, "head") - at(*rig, before, "head")), 1e-5f);
     }
+    EXPECT_GE(tested, 2) << "the idle and the crouch at least";
 }

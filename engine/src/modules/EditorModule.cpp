@@ -8,6 +8,7 @@
 #include "kke/Parse.h"
 #include "kke/InputEvent.h"
 #include "kke/InputKeys.h"
+#include "kke/Interactions.h"
 #include "kke/UserData.h"
 
 #include "kke/TooltipAudit.h"
@@ -496,9 +497,33 @@ void EditorModule::bindLua() {
         return 0;
     });
     // editor.shape(name) -> true when the picked model's interactions have that shape: the gizmo moves it ("" the model again).
+    // A slot (G135) also gives {kind, bone, pos, rot, fits}: its frame in its bone's space, for the character viewer.
     vm.registerFunction("editor", "shape", [this](lua_State* L) {
-        lua_pushboolean(L, pickInteractShape(luaL_checkstring(L, 1)));
-        return 1;
+        const std::string name = luaL_checkstring(L, 1);
+        const bool ok = pickInteractShape(name);
+        lua_pushboolean(L, ok);
+        auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
+        if (!ok || !scripts || name.empty() || m_selected.kind != Item::Kind::Model) return 1;
+        const interact::Entry* e = scripts->interactionsOf(m_selected.id);
+        const int i = e ? e->find(name) : -1;
+        if (i < 0 || e->shapes[size_t(i)].kind != interact::ShapeKind::Slot) return 1;
+        const interact::Shape& s = e->shapes[size_t(i)];
+        lua_createtable(L, 0, 5);
+        lua_pushstring(L, "slot");
+        lua_setfield(L, -2, "kind");
+        lua_pushstring(L, s.bone.c_str());
+        lua_setfield(L, -2, "bone");
+        ScriptVM::pushVec3(L, s.position);
+        lua_setfield(L, -2, "pos");
+        ScriptVM::pushVec3(L, s.rotationDegrees);
+        lua_setfield(L, -2, "rot");
+        lua_createtable(L, int(s.fits.size()), 0);
+        for (size_t k = 0; k < s.fits.size(); ++k) {
+            lua_pushstring(L, s.fits[k].c_str());
+            lua_rawseti(L, -2, lua_Integer(k) + 1);
+        }
+        lua_setfield(L, -2, "fits");
+        return 2;
     });
     // editor.tag(inst, tag, on [, thisCopy]) -> ok [, why]: gives a model a tag or takes it off, for every copy of its asset or
     // (thisCopy) only this one, as the Interactions section's tag buttons and Only this copy do (task 158-10).
@@ -1342,7 +1367,8 @@ void EditorModule::inspectorPanel() {
             list = std::move(rest);
         }
         propertyGrid(list, title);
-        if (m_selected.kind == Item::Kind::Camera) seeThroughLayersSettings(); // which layers the see-through cuts (EditorAddUi.cpp)
+        // G140 (Kees 2026-11-28): the see-through is the game's own switch (a script's tune.flag on its Inspector page),
+        // not an engine setting on the Camera page.
         if (m_selected.kind == Item::Kind::Body) bodyInspectorExtras(m_selected); // Made by, View source, Save as prefab
         watchInspectorExtras(m_selected); // an effect's Play again and Stop, a script's Open and Reload
     }

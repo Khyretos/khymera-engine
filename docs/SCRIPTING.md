@@ -234,6 +234,15 @@ hand, hands}), `interact.has(inst, tag)`, `interact.tags(inst)`, `interact.insid
 `interact.near(pos, radius [, tag])` (instances, nearest first). `player.hold(model)` with no grip uses its first grab point.
 A `body` shape is a collider: the engine keeps a solid box there for every copy and moves it with the copy (no Lua needed).
 
+Slots (G135): places on a character's body where things are worn or carried (a hip, the back, a thigh holster), made in the
+editor's character viewer and kept with its other shapes in `interactions.json` as `{"kind": "slot", "bone": "pelvis",
+"pos": [..], "rot": [..], "fits": ["sword"]}` (pos and rot in the bone's own space; `fits` empty takes anything). slots.*
+has no slot built in: a character has the slots its file gives it. `slots.list(inst)` → {name, bone, pos, rot, fits} each,
+`slots.where(inst, name)` → pos, forward, up (now, in the world), `slots.attach(inst, name, item)` → ok [, why] (the item
+rides there every frame; it must carry one of the slot's `fits` tags), `slots.detach(item)`, `slots.add(inst, {name, bone,
+pos, rot, fits})` → ok [, why] and `slots.remove(inst, name)` change the running game's slots only: the editor's Save
+interactions keeps them.
+
 Using things (docs/INTERACTION.md, task 208): `interact.add{inst | pos, size, name, actions = {"Pick up", {id, label, input}},
 reach, priority, on = fn(id, action)}` → id makes something usable: walking up to it outlines it in white and prompts
 "E Pick up the lantern" low in the middle; several actions show as a list (wheel / d-pad up-down). `interact.set(id, {...})`,
@@ -491,6 +500,9 @@ kit (`kits/2d_side`) uses them for its sword, bow, spear, jump and speed.
 Call `tune.flag` and `tune.number` where you use the value (every frame
 is fine): the call declares the setting, so the editor lists it, and
 returns what it is now, so a change shows at once without a reload.
+The editor lists each setting twice: on the game's own page (nothing
+picked), and on the page of the script that declared it (pick the script
+in the scene tree: its **Settings**), so a script's switches sit with it (G140).
 
 ```lua
 hook.Add("Tick", "hero", function(dt)

@@ -121,7 +121,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Doors are held and pushed; locked doors budge and say why](feel/doors-you-open-on-purpose.md) | technique | 210 | Opening a door is a deliberate act - the hand reaches the handle, the stick pushes or pulls - and a locked door tells you it is locked by not moving. |
 | [Hold a button for a tool wheel; a tap of the same button keeps its old job](feel/hold-for-a-tool-wheel.md) | technique | 220 | Tools were picked from a menu in a corner the player could not always reach, or by stepping through them one by one. |
 
-### animation (53)
+### animation (54)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -162,6 +162,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Stairs: plan each step as the foot lifts, so the whole sole lands on one tread](animation/plan-each-step-onto-one-tread.md) | fix | 122g | On the stairs the feet floated over the steps and landed across a step's edge (heel on one tread, toes over the next riser). |
 | [Animations get weight: no pops, planted feet, a turn order](animation/real-weight-starts-stops-and-planted-feet.md) | fix | 121 | Movement felt weightless: arm flips on stairs, sliding feet, pops between clips. Kees: animations must feel heavy and grounded. |
 | [The run's stride matches the ground: slow the clip a little, shorten the steps](animation/run-stride-matches-the-ground.md) | fix | 122c | The UAL jog covers 5.9 m/s of ground but the player runs at 3.6 m/s, so the feet slid forward on every run step. |
+| [Attachment slots are data on the character, made in the editor and used from Lua](animation/slots-are-data-on-the-character.md) | fix | G135 | Kees (voice note 0): the editor's assistant said the engine has no hip slots; the only slots were six fixed C++ ones (hands, back, hips, head) in kke::Equipment, with nothing a game or Lua could add or move. |
 | [Stair feet never jump in one frame: probes look only where the foot goes](animation/stair-feet-never-jump-a-frame.md) | fix | 218 | Walking up stairs the legs jerked: a foot shot up 15 cm in one frame just before it landed and dropped 17 cm as it landed; at every lift-off the ankle jumped 4 cm; a leg reaching for the tread above snapped straight and bent again, the knee 16 cm in one frame. |
 | [Stairs: the body rises after the foot lands, not with the capsule](animation/stairs-body-rises-after-the-foot.md) | fix | 122i | Going up stairs the character's body went up before its foot reached the step: it looked as if it hit air and was lifted by nothing. |
 | [Stairs: hand the feet over in the air, measure the feet that are drawn](animation/stairs-feet-handed-over-in-the-air.md) | fix | 122i | After 122i the PC check_log failed the stairs parts on slide, standing foot, soles, pelvis and knee. The meters took planted from the clip while the stair gait drew the feet, and entering/leaving the stairs mixed a planted stair foot with a moving clip foot; the heel roll slid the ball 3-5 cm. |
@@ -374,10 +375,11 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Probe the real asset before guessing its convention](assets/probe-before-guessing-asset-conventions.md) | method | earlier | Synty trees rendered as stacked atlas boxes because the material convention was guessed. |
 | [Test with the same assets as the target machine](assets/test-with-the-target-asset-set.md) | method | 121b, 46c | The cloud said the ledge hands were inside the wall in 2 frames, the PC said 380: the cloud's Mixamo copy was missing one clip. |
 
-### editor (30)
+### editor (31)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
+| [A game's own switch sits on its script's Inspector page, not in the engine's bars](editor/a-games-switches-sit-on-its-script.md) | direction | G140 | Kees (voice note 5): the see-through was an engine setting on the Camera page, though it is Chaos Buddies' own feature; he wants to click the script and tick its booleans in the Inspector. |
 | [Every demo and game opens in the editor, with its effects, sounds, scripts and events](editor/every-demo-opens-in-the-editor.md) | fix | 158 | Kees could not open a demo in the editor and see how it was made: particle effects, where they sit and when they emit or finish, sounds, scripts and events were not listed. |
 | [The inspector shows what drives a thing](editor/inspector-shows-what-drives-it.md) | fix | 158 | A character's inspector showed only where it stands and its file; its animations, state machine and scripts were in other panels with nothing pointing there. The Output log looked like plain text, not a console. |
 | [Editor layouts are stored as shares and refitted to the window](editor/layout-as-shares.md) | fix | 149, 150 | An editor layout saved on a 3840-wide screen left a game view of about 190 px at 1900 wide. |
@@ -409,7 +411,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [World Blueprint - graph, grid and 3D of one generated world, picked and edited together](editor/world-blueprint-three-panes.md) | technique | 174 | A generated world could be seen only as pieces in the scene or as a printed map; its room graph, its walls and its colliders and navmesh were never seen together, and nothing showed it being built stage by stage. |
 | [A UI that copies a row must rebuild what can change behind it](editor/rebuild-what-can-change-behind-a-copy.md) | method | 128 | The Inspector title kept the mood name from when the row was picked. |
 
-### ui (9)
+### ui (10)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -419,6 +421,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [The demos' help panel stays small: under half the screen width](ui/help-panel-stays-small.md) | fix | 196 | The shared demo help bar took about 90% of the screen width; now it is 46% (440 to 820 dp, 92% on phones) with 15/12/12 px text, and the health bars are RmlUi over the fighters and in the HUD corners. |
 | [Game prompts stay readable over developer panels, and panels start out of the middle](ui/prompts-stay-clear-of-dev-panels.md) | fix | 166c | On soucouyant the KKE Showcase panel sat across the middle of the screen in every kke_demo still, over 'E Start target practice', even after 166b drew the prompt again over covering panels. |
 | [Every scene has a name in the demo's bottom bar](ui/scene-bar-names.md) | fix | 218 | The destruction demo's bottom bar said "Breach a house" on the concrete slab scene, because the list of scene names had 7 entries for 8 scenes. |
+| [The Settings page has an Apply button and says what is kept](ui/settings-have-an-apply-button.md) | fix | G147 | Kees (voice note 13, after Vulkan on Windows worked): changing a setting there was no button to apply it. Rows already changed the game as they were picked and Back saved them, but nothing said so, and the GPU API waits for a restart. |
 | [The tap that skips the intro does not reach the game](ui/tap-that-skips-the-intro.md) | fix | 218, 218i | On the phone, tapping to skip the intro of a demo left its menu useless. |
 | [A tool lists the words a game shows and the languages that lack them](ui/finding-untranslated-words.md) | technique | F84 | Translators had no way to know which words of a game still lacked a translation, or whether a translation had lost a {placeholder}. |
 | [One list drives the settings menu, the scripts and the tests](ui/one-list-drives-the-settings-menu.md) | technique | earlier | A settings menu written row by row drifts: saved but never shown, untranslated rows. |

@@ -15,6 +15,7 @@
 // (rates, speeds, sizes, colours) change live everywhere that effect plays;
 // Copy as YAML gives the effect with the changes, for the game's effects file.
 
+#include "kke/TuneScript.h"
 #include "kke/Isolation.h"
 #include "kke/modules/EditorModule.h"
 #include "kke/Platform.h"
@@ -924,6 +925,29 @@ void EditorModule::watchProps(const Item& item, std::vector<Prop>& out) const {
         out.push_back(text("What it made", "Physics bodies", std::to_string(sc.bodies), "physics.box / sphere: in the Physics bodies group."));
         out.push_back(text("What it made", "Sounds playing", std::to_string(sc.sounds), "audio.play: in the Sounds group."));
         out.push_back(text("What it made", "Effects playing", std::to_string(sc.emitters), "fx.start: in the Effects group."));
+        // G140 (Kees 2026-11-28): the switches this script declares (tune.flag, tune.number) on its own page, to tick
+        // on or off here; the same values as the game's own settings, kept in tuning.json and used at once.
+        if (auto* scripts = app->getModule<ScriptModule>())
+            if (ScriptTune* tune = scripts->tuning())
+                for (const Tunable& t : tune->list) {
+                    if (t.source != sc.path) continue;
+                    const std::string key = t.key;
+                    const bool flag = t.kind == Tunable::Kind::Flag;
+                    Prop p = prop("Settings", t.label, "", flag ? PropKind::Bool : PropKind::Float,
+                                  [tune, key, flag] {
+                                      const Tunable* now = tune->find(key);
+                                      const double v = now ? now->value : 0.0;
+                                      return flag ? PropValue(v != 0.0) : PropValue(float(v));
+                                  },
+                                  [tune, key, flag](const PropValue& v) {
+                                      const double to = flag ? ((std::holds_alternative<bool>(v) && std::get<bool>(v)) ? 1.0 : 0.0) : double(asFloat(v));
+                                      tune->set(key, to);
+                                  },
+                                  "Saved in tuning.json next to game.json; the game uses it at once.", "", float(t.min), float(t.max),
+                                  float((t.max - t.min) / 200.0));
+                    p.tip = (t.hint.empty() ? std::string() : t.hint + " ") + "tune." + (flag ? "flag" : "number") + "(\"" + key + "\") in this script.";
+                    out.push_back(std::move(p));
+                }
         for (const ScriptVM::HookInfo& h : w.listing.hooks) {
             if (h.source != sc.path) continue;
             out.push_back(text("Listens to (hooks)", h.event, "'" + h.name + "' at line " + std::to_string(h.line),

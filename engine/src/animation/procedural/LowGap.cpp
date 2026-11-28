@@ -24,10 +24,10 @@ glm::quat rotationOf(const glm::mat4& m) {
 
 glm::vec3 level(const glm::vec3& v) { return glm::vec3(v.x, 0.0f, v.z); }
 
-// The bones of the duck, by canonical name: spine_01.. in order, neck_01/02, head, the feet.
+// The bones of the duck, by canonical name: spine_01.. in order, neck_01/02, the head.
 struct DuckBones {
     std::vector<int> spine, neck;
-    int head = -1, foot[2] = { -1, -1 };
+    int head = -1;
 };
 
 DuckBones duckBones(const ModelData& rig) {
@@ -38,8 +38,6 @@ DuckBones duckBones(const ModelData& rig) {
         if (c.rfind("spine_0", 0) == 0) b.spine.push_back(at);
         else if (c == "neck_01" || c == "neck_02") b.neck.push_back(at);
         else if (c == "head") b.head = at;
-        else if (c == "foot_l") b.foot[0] = at;
-        else if (c == "foot_r") b.foot[1] = at;
     }
     return b;
 }
@@ -105,24 +103,12 @@ float postureCapsule(LowGapPosture p, float room, const LowGapSettings& s) {
     return s.height;
 }
 
-float duckHead(const ModelData& rig, Pose& pose, float maxHeadShare, float weight, float maxBend) {
+float duckHead(const ModelData& rig, Pose& pose, float maxHeadY, float weight, float maxBend) {
     weight = std::clamp(weight, 0.0f, 1.0f);
-    if (weight <= 0.0f || maxHeadShare >= 1.0f || pose.size() != rig.bones.size()) return 0.0f;
+    if (weight <= 0.0f || !std::isfinite(maxHeadY) || pose.size() != rig.bones.size()) return 0.0f;
     const DuckBones b = duckBones(rig);
     if (b.spine.empty() || b.head < 0) return 0.0f;
-    // The rest pose's head height over its lowest foot (or over the model's floor without feet).
-    std::vector<glm::mat4> rest(rig.bones.size());
-    for (size_t i = 0; i < rig.bones.size(); ++i) {
-        const int parent = rig.bones[i].parent;
-        rest[i] = parent >= 0 ? rest[static_cast<size_t>(parent)] * rig.bones[i].localRest : rig.bones[i].localRest;
-    }
-    float floor = 0.0f;
-    if (b.foot[0] >= 0 && b.foot[1] >= 0)
-        floor = std::min(rest[static_cast<size_t>(b.foot[0])][3].y, rest[static_cast<size_t>(b.foot[1])][3].y);
-    const float restHead = rest[static_cast<size_t>(b.head)][3].y - floor;
-    if (restHead <= 1e-4f) return 0.0f;
-    const float target = floor + std::max(0.2f, maxHeadShare) * restHead;
-
+    const float target = maxHeadY;
     const Pose start = pose;
     std::vector<glm::mat4> world = poseToModel(rig, start);
     if (world[static_cast<size_t>(b.head)][3].y <= target) return 0.0f; // the clip's head already fits
@@ -161,10 +147,10 @@ float duckHead(const ModelData& rig, Pose& pose, float maxHeadShare, float weigh
     return used;
 }
 
-float duckHead(const ModelData& rig, std::vector<glm::mat4>& modelBones, float maxHeadShare, float weight, float maxBend) {
-    if (weight <= 0.0f || maxHeadShare >= 1.0f || modelBones.size() != rig.bones.size()) return 0.0f;
+float duckHead(const ModelData& rig, std::vector<glm::mat4>& modelBones, float maxHeadY, float weight, float maxBend) {
+    if (weight <= 0.0f || modelBones.size() != rig.bones.size()) return 0.0f;
     Pose pose = poseFromModel(rig, modelBones);
-    const float used = duckHead(rig, pose, maxHeadShare, weight, maxBend);
+    const float used = duckHead(rig, pose, maxHeadY, weight, maxBend);
     if (used > 0.0f) modelBones = poseToModel(rig, pose);
     return used;
 }

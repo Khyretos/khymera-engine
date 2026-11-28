@@ -907,6 +907,7 @@ private:
     // Removes all those boxes.
     void dropAssetBodies();
     void bindInteractions(); // interact.* (ScriptInteractions.cpp)
+    void bindSlots();        // slots.* (ScriptSlots.cpp, G135)
     void bindInteractables(); // interact.add / set / remove / focus / look (task 208, ScriptInteractions.cpp)
     void applySurface(ModelModule::InstanceId instance, const std::string& key); // the saved texture, if any (ScriptSurfaces.cpp)
     void applyAssetSurfaces();                                                     // every instance's asset texture (start, C++ models)

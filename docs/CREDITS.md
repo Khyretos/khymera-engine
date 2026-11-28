@@ -6,7 +6,7 @@ top of each file; edit the file, not this page. Libraries are in
 [DEPENDENCIES.md](DEPENDENCIES.md). We learn and write anew; where code was taken, the
 block names the licence.
 
-**217 files cited, 0 still to trace** (the list is in
+**218 files cited, 0 still to trace** (the list is in
 `tools/ci/credits_pending.json` and may only shrink; releases need it empty).
 
 ## `engine/include/kke/Accessibility.h`
@@ -3990,6 +3990,24 @@ to the scene's spawn point. Like Unity's scenes and Godot's scene files, minus t
 
 Learned from, written anew (nothing copied): Godot's scene files and SceneTree.change_scene_to_file
 (https://docs.godotengine.org, "Change scenes manually") and Unity's SceneManager.LoadScene (https://docs.unity3d.com).
+include "kke/modules/ScriptModule.h"
+```
+
+## `engine/src/modules/ScriptSlots.cpp`
+
+```text
+slots.*: places on a character's body where things are worn or carried (G135, Kees 2026-11-28: "this should not be
+an engine thing that is hard-coded, this is dynamic and it should also be possible through Lua").
+
+A slot is an interactions.json shape of kind "slot" on the character's model: a bone (canonicalBoneName spelling),
+a place and turn in that bone's space, and optional tags an item needs to fit. The editor's character viewer places
+them and saves through its Save interactions; slots.add and slots.remove change only the running game's copy
+(Kees's "nothing automatic": nothing is written to a file from Lua).
+
+Credit (idea only, nothing copied): Unreal's skeletal mesh sockets, a named frame on a bone that things attach to
+(https://dev.epicgames.com/documentation/en-us/unreal-engine/skeletal-mesh-sockets-in-unreal-engine), and Godot's
+BoneAttachment3D (https://docs.godotengine.org/en/stable/classes/class_boneattachment3d.html). Here the data lives
+with the asset's other interaction shapes so one editor and one file hold them.
 include "kke/modules/ScriptModule.h"
 ```
 

@@ -28,7 +28,7 @@ The motion verifier checks those rules on every frame.
 | What you see | Code | The numbers to change |
 |---|---|---|
 | Walking, planted feet, stairs and kerbs | `engine/src/animation/procedural/CharacterIk.cpp`, `FootPlacer.cpp`, `StairGait.cpp` | `CharacterIk::Settings` (`engine/include/kke/CharacterIk.h`): `footLock`, `feet`, `tall`, `turn`. A game sets them in `games/<game>/animation/PlayerBody.cpp` (`setWeight`) |
-| Fast spin: hips first, then the feet step round (G119) | `CharacterIk.cpp` (`turnTo` and the foot lock) | `footLock.turnStep` (25 degrees before a foot steps round), `turn.overFeet` (40 degrees of hips over the feet at most), `turn.standingSpeed` (300 degrees per second) |
+| Fast spin: hips first, then the feet step round (G119) | `CharacterIk.cpp` (`turnTo` and the foot lock) | `footLock.turnStep` (25 degrees before a foot steps round), `turn.overFeet` (40 degrees of hips over the feet at most), `turn.standingSpeed` (300 degrees per second); walking: `footLock.crossRelease` (10 cm) and `footLock.stepAround` (5 cm) keep a held foot from ending under the other leg |
 | Arms in the air during a jump (G108) | `engine/src/animation/procedural/JumpArms.cpp` | `downDegrees` (52) in the `lowerArmsInAir` call in `PlayerBody.cpp` |
 | Jump wind-up and landing (task 241) | the game's `PlayerBody.cpp` and `kke::Locomotion` | The principles to follow (from GMB Fitness, gmb.io/jump): the jump-principles note in the project files |
 | Getting up after a ragdoll | `engine/include/kke/PoweredRagdoll.h` | `getUpLean`, `getUpStagger`, `getUpBaseWait` |
