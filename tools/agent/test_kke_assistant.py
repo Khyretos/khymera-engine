@@ -257,6 +257,15 @@ class Assistant(unittest.TestCase):
         with self.assertRaises(kke_assistant.Fail):
             kke_assistant.Guard(None, "ask", lambda q: False).before("new", {"name": "x"})
 
+    def test_the_assistant_knows_the_game_it_runs_in(self):
+        # G139: started in (or under) a game's folder, that game is the project; its title goes in what the model is told.
+        game = pathlib.Path(self.tmp.name) / "cb_test"
+        (game / "scripts").mkdir(parents=True, exist_ok=True)
+        (game / "game.json").write_text('{"title": "Chaos Buddies test"}')
+        self.assertEqual(kke_assistant.project_from_here(game / "scripts"), str(game.resolve()))
+        self.assertEqual(kke_assistant.project_title(str(game)), '"Chaos Buddies test"')
+        self.assertEqual(kke_assistant.project_from_here(pathlib.Path(self.tmp.name)), "")
+
     def test_claude_through_the_messages_api(self):
         history = [{"role": "system", "content": "be brief"}, {"role": "user", "content": "hi"},
                    {"role": "assistant", "content": "", "tool_calls": [{"id": "t1", "type": "function", "function": {"name": "docs", "arguments": "{\"words\": \"x\"}"}},

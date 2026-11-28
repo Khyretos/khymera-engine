@@ -1493,6 +1493,9 @@ def turn(cfg, model, said, project, live_port, steps=None, answer=None, max_cost
     if project:
         os.environ["KKE_OPEN_PROJECT"] = str(pathlib.Path(project).resolve())  # the engine's tools know the open project by its folder name
     system = SYSTEM.format(project=project or "none open", name=pathlib.Path(project).name if project else "none") + (f"\nRules:\n{rules}" if rules else "")
+    if project:  # G139: the game is the one it runs in; the person never has to name it
+        system += (f"\nThe person is working on {project_title(project)} (the open project, {pathlib.Path(project).name}) right now: every question is "
+                   "about this game unless they name another. Never ask which game or project they mean.")
     history = load_chat(project)
     files, notes = keep_attachments(attach, project) if attach else ([], [])
     for n in notes:
@@ -1646,6 +1649,27 @@ def turn(cfg, model, said, project, live_port, steps=None, answer=None, max_cost
             s.stop()
 
 
+def project_title(project):
+    """The game's own name for the assistant (game.json "title"), else its folder's name."""
+    try:
+        title = json.loads((pathlib.Path(project) / "game.json").read_text(encoding="utf-8")).get("title")
+    except (OSError, ValueError, AttributeError):
+        title = None
+    return f"\"{title}\"" if isinstance(title, str) and title.strip() else pathlib.Path(project).name
+
+
+def project_from_here(start=None):
+    """G139: the project the assistant runs in when none is named: the nearest folder up from `start` (the working folder)
+    that holds a game.json, stopping at the engine's folder. "" when there is none."""
+    here = pathlib.Path(start or os.getcwd()).resolve()
+    for d in (here, *here.parents):
+        if (d / "game.json").is_file():
+            return str(d)
+        if d == ROOT or (d / ".git").exists():
+            break
+    return ""
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--say", help="what you say")
@@ -1668,6 +1692,7 @@ def main(argv=None):
     ap.add_argument("--can-restart", action="store_true", help="the editor that asks can restart itself when you say yes (restart_editor)")
     ap.add_argument("--forget", action="store_true", help="start a new conversation (the old one is kept as chat-<time>.json)")
     a = ap.parse_args(argv)
+    a.project = a.project or project_from_here()  # G139: started inside a game's folder, that game is the project
     try:
         if a.project and not pathlib.Path(a.project).is_dir():
             raise Fail(f"--project {a.project}: no such folder (give a game's folder, games/<name>)")
