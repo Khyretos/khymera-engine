@@ -172,7 +172,7 @@ functions:
 - name: gestures
   tip: Turns the body's gestures on or off and tunes them.
   doc: |
-    Pass only what you change. Flags: reach, squeeze, balance, slope, wallTouch, look, pickUp. Numbers: squeezeTurn (62), slopeLean (0.5), balanceArms (1), balanceSway (1), wallTouchReach (0.62).
+    Pass only what you change. Flags: reach, squeeze, balance, slope, wallTouch, look, pickUp. Numbers: squeezeTurn (62), slopeLean (0.5), balanceArms (1), balanceSway (1), wallTouchReach (0.62), lookWeight (0.85), reachOverStrike (0.35: how much of a reach shows over a playing swing clip, so the clip's editor fixes show; 1 the reach wins).
   params:
   - name: settings
     type: table
@@ -417,7 +417,7 @@ functions:
     doc: World point
   - name: opts
     type: table
-    doc: '{hand = "left" or "right", hold = 0.6}'
+    doc: '{hand = "left" or "right", hold = 0.6, weight} (weight 0..1, an IK weight: how much shows over the clip; left out, a playing swing clip mostly wins, gestures reachOverStrike)'
     optional: true
   returns:
   - name: ok

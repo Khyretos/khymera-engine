@@ -7522,7 +7522,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/slap.lua",
-       "line": 144
+       "line": 146
       }
      ]
     },
@@ -22163,7 +22163,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/Versus.cpp:321"
+      "games/chaos_buddies/src/Versus.cpp:323"
      ],
      "stability": "stable",
      "examples": [
@@ -22222,7 +22222,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/Versus.cpp:326"
+      "games/chaos_buddies/src/Versus.cpp:328"
      ],
      "stability": "experimental",
      "examples": [
@@ -22604,7 +22604,7 @@
       {
        "name": "opts",
        "type": "table",
-       "doc": "{hand = \"left\" or \"right\", hold = 0.6}",
+       "doc": "{hand = \"left\" or \"right\", hold = 0.6, weight}, as player.reach",
        "optional": true
       }
      ],
@@ -22711,7 +22711,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/Versus.cpp:256"
+      "games/chaos_buddies/src/Versus.cpp:258"
      ],
      "stability": "experimental",
      "examples": [
@@ -22792,7 +22792,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/Versus.cpp:291"
+      "games/chaos_buddies/src/Versus.cpp:293"
      ],
      "stability": "experimental",
      "example": "p2.windup({\"Melee_Hook\"}, cs.windBack, {twist = 35})",
@@ -25724,7 +25724,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/PlayerModule.cpp:1680",
+      "games/chaos_buddies/src/PlayerModule.cpp:1684",
       "games/kreative_destruction/src/PlayerModule.cpp:1508",
       "games/template/src/PlayerModule.cpp:1076"
      ],
@@ -25836,7 +25836,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/PlayerModule.cpp:1728",
+      "games/chaos_buddies/src/PlayerModule.cpp:1733",
       "games/kreative_destruction/src/PlayerModule.cpp:1556",
       "games/template/src/PlayerModule.cpp:1124"
      ],
@@ -25858,7 +25858,7 @@
      "qualified": "player.gestures",
      "signature": "player.gestures(settings)",
      "tip": "Turns the body's gestures on or off and tunes them.",
-     "doc": "Pass only what you change. Flags: reach, squeeze, balance, slope, wallTouch, look, pickUp. Numbers: squeezeTurn (62), slopeLean (0.5), balanceArms (1), balanceSway (1), wallTouchReach (0.62).\n",
+     "doc": "Pass only what you change. Flags: reach, squeeze, balance, slope, wallTouch, look, pickUp. Numbers: squeezeTurn (62), slopeLean (0.5), balanceArms (1), balanceSway (1), wallTouchReach (0.62), lookWeight (0.85), reachOverStrike (0.35: how much of a reach shows over a playing swing clip, so the clip's editor fixes show; 1 the reach wins).\n",
      "params": [
       {
        "name": "settings",
@@ -25869,7 +25869,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/PlayerModule.cpp:1700",
+      "games/chaos_buddies/src/PlayerModule.cpp:1704",
       "games/kreative_destruction/src/PlayerModule.cpp:1528",
       "games/template/src/PlayerModule.cpp:1096"
      ],
@@ -26217,7 +26217,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/PlayerModule.cpp:1692",
+      "games/chaos_buddies/src/PlayerModule.cpp:1696",
       "games/kreative_destruction/src/PlayerModule.cpp:1520",
       "games/template/src/PlayerModule.cpp:1088"
      ],
@@ -26399,7 +26399,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/PlayerModule.cpp:1526",
+      "games/chaos_buddies/src/PlayerModule.cpp:1530",
       "games/kreative_destruction/src/PlayerModule.cpp:1401",
       "games/template/src/PlayerModule.cpp:968"
      ],
@@ -26507,7 +26507,7 @@
       {
        "name": "opts",
        "type": "table",
-       "doc": "{hand = \"left\" or \"right\", hold = 0.6}",
+       "doc": "{hand = \"left\" or \"right\", hold = 0.6, weight} (weight 0..1, an IK weight: how much shows over the clip; left out, a playing swing clip mostly wins, gestures reachOverStrike)",
        "optional": true
       }
      ],
@@ -26520,7 +26520,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/PlayerModule.cpp:1509",
+      "games/chaos_buddies/src/PlayerModule.cpp:1511",
       "games/kreative_destruction/src/PlayerModule.cpp:1384",
       "games/template/src/PlayerModule.cpp:951"
      ],
@@ -26703,7 +26703,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/PlayerModule.cpp:1760",
+      "games/chaos_buddies/src/PlayerModule.cpp:1765",
       "games/kreative_destruction/src/PlayerModule.cpp:1588",
       "games/template/src/PlayerModule.cpp:1156"
      ],
@@ -26841,7 +26841,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/slap.lua",
-       "line": 157
+       "line": 159
       }
      ]
     },
@@ -26950,7 +26950,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/PlayerModule.cpp:1597",
+      "games/chaos_buddies/src/PlayerModule.cpp:1601",
       "games/kreative_destruction/src/PlayerModule.cpp:1472",
       "games/template/src/PlayerModule.cpp:1040"
      ],
@@ -26993,7 +26993,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/PlayerModule.cpp:1685",
+      "games/chaos_buddies/src/PlayerModule.cpp:1689",
       "games/kreative_destruction/src/PlayerModule.cpp:1513",
       "games/template/src/PlayerModule.cpp:1081"
      ],
@@ -27241,7 +27241,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/PlayerModule.cpp:1641"
+      "games/chaos_buddies/src/PlayerModule.cpp:1645"
      ],
      "stability": "experimental",
      "example": "player.windup({\"Melee_Hook\"}, cs.windBack, {twist = 35})",

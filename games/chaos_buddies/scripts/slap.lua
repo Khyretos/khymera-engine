@@ -137,6 +137,8 @@ shared.cb.slapPose = function(pid, held_s)
   charge.cancel("pose:" .. pid)
   local cs = charge.update("pose:" .. pid, held_s, true, CH)
   person.windup(WIND, cs.windBack, { twist = TWIST })
+  state[pid] = state[pid] or { charging = false, ready = 0 }
+  state[pid].wound = true -- a slapAs now plays on from this wind-up
   return cs
 end
 

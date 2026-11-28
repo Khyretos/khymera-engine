@@ -82,9 +82,10 @@ Gestures::Gestures(const kke::ModelData& rig) {
     }
 }
 
-bool Gestures::reach(const glm::vec3& point, int hand, float holdSeconds) {
+bool Gestures::reach(const glm::vec3& point, int hand, float holdSeconds, float weight) {
     if (!m_s.reach || !valid()) return false;
     m_reach.point = point;
+    m_reach.weight = weight < 0.0f ? -1.0f : std::min(weight, 1.0f);
     m_reach.hand = hand;   // -1: picked in apply(), from the side it is on
     m_reach.hold = std::max(0.0f, holdSeconds);
     // Already out: go on from where the hand is (no snap back first).
@@ -265,6 +266,9 @@ void Gestures::apply(const kke::ModelData& rig, kke::Pose& pose, const glm::mat4
         else reachW = 1.0f - smooth01((m_reach.t - out - m_reach.hold) / out);
         if (m_reach.t >= 2.0f * out + m_reach.hold) m_reach.on = false;
         if (m_reach.hand < 0) m_reach.hand = (heldRight || glm::dot(m_reach.point - feet, right) < 0.0f) ? 0 : 1;
+        // an IK weight: under a swing clip the clip (with its editor fixes) mostly shows, unless the reach says
+        const float k = m_reach.weight >= 0.0f ? m_reach.weight : 1.0f + (std::clamp(m_s.reachOverStrike, 0.0f, 1.0f) - 1.0f) * m_strikeW;
+        reachW *= k;
     }
     m_state.reach = reachW;
 

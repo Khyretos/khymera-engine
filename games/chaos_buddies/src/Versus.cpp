@@ -242,14 +242,16 @@ void VersusModule::registerLua() {
         const glm::vec3 at = kke::ScriptVM::toVec3(L, 1, glm::vec3(NAN));
         if (!std::isfinite(at.x) || !std::isfinite(at.y) || !std::isfinite(at.z)) return luaL_error(L, "p2.reach: pos must be a Vec");
         int hand = -1;
-        float holdFor = 0.6f;
+        float holdFor = 0.6f, weight = -1.0f;
         if (lua_istable(L, 2)) {
             lua_getfield(L, 2, "hand");
             if (const char* h = lua_tostring(L, -1)) hand = std::string(h) == "left" ? 0 : (std::string(h) == "right" ? 1 : -1);
             lua_pop(L, 1);
             holdFor = kke::ScriptVM::fieldNumber(L, 2, "hold", holdFor);
+            weight = kke::ScriptVM::fieldNumber(L, 2, "weight", weight);
         }
-        lua_pushboolean(L, in() && m_p2->reach(at, hand, std::isfinite(holdFor) ? holdFor : 0.6f));
+        if (!std::isfinite(weight)) return luaL_error(L, "p2.reach: weight must be 0..1");
+        lua_pushboolean(L, in() && m_p2->reach(at, hand, std::isfinite(holdFor) ? holdFor : 0.6f, weight));
         return 1;
     });
     // p2.strike({clips...} [, {rate, mirror, hitAt, mask, face}]) -> true when a clip played

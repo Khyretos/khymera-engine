@@ -28,6 +28,7 @@
 #include <filesystem>
 #include <map>
 #include <optional>
+#include <string>
 #include <vector>
 
 namespace {
@@ -828,11 +829,18 @@ bool PlayerBody::strike(const std::string& name, float rate, bool mirror, float 
         m_twistWant = 0.0f;
         m_armBackWant = 0.0f;
         s->speed = std::clamp(rate, 0.1f, 4.0f);
+        // the swing out: the arm goes all the way out in front, straight, reaching the hit when the clip's hand is
+        // fastest (Kees 2026-11-28: "to give the slap more range you extend the arm entirely")
+        const int handBone = boneNamed(m_rig, m_windLeft ? "hand_l" : "hand_r");
+        const float hit = m_set ? kke::boneStrikeAt(*m_set, m_rig, handBone, c, boneNamed(m_rig, "pelvis")) : -1.0f;
+        m_reachOutHitS = std::max(0.08f, ((hit > s->time() ? hit : s->time() + 0.25f) - s->time()) / s->speed);
+        m_reachOutT = 0.0f;
         return true;
     }
     m_windClip = -1;
     m_twistWant = 0.0f;
     m_armBackWant = 0.0f;
+    m_reachOutT = -1.0f; // a new swing: no swing out of an old wind-up
     kke::BoneMask bones = kke::boneMask(m_rig, mask.empty() ? std::vector<std::string>{ "spine_01" } : mask);
     if (std::none_of(bones.begin(), bones.end(), [](float w) { return w > 0.0f; })) return false;
     m_player->layer(1).mask = std::move(bones);
@@ -873,8 +881,10 @@ bool PlayerBody::windup(const std::string& name, float windBack, float twistDeg,
     m_strike->setTime(w * m_windHitS);
     // the hand goes back, so that shoulder turns back: the right hand turns the chest right (- about up)
     m_twistWant = glm::radians(std::clamp(twistDeg, -90.0f, 90.0f)) * w * (mirror ? 1.0f : -1.0f);
-    // a clip with no wind-up of its own (a punch from the guard): the arm is drawn back by hand (twistPose)
-    m_armBackWant = m_windHitS > 0.0f ? 0.0f : w;
+    // the arm is drawn back by hand (twistPose), straightening as the charge grows (Kees 2026-11-28: "the arm at full
+    // strength ... extend the arm entirely with the hand open"); the hand opens for the whole slap
+    m_armBackWant = w;
+    m_openWant = 1.0f;
     m_windLeft = mirror;
     return true;
 }
@@ -886,7 +896,33 @@ void PlayerBody::twistPose(kke::Pose& pose, const glm::vec3& facing, float dt) {
     constexpr float kEase = 14.0f; // 1/s
     m_twistNow += (m_twistWant - m_twistNow) * std::min(1.0f, kEase * dt);
     m_armBackNow += (m_armBackWant - m_armBackNow) * std::min(1.0f, kEase * dt);
-    if ((std::abs(m_twistNow) < 1e-3f && m_armBackNow < 1e-3f) || pose.size() != m_rig.bones.size()) return;
+    if (!m_strike && m_reachOutT < 0.0f) m_openWant = 0.0f; // the swing is over: the hand goes back to the clip's
+    // the swing out after a wind-up: up to the arm straight out in front at the hit, held a moment, then let go
+    float reachOut = 0.0f;
+    if (m_reachOutT >= 0.0f) {
+        m_reachOutT += dt;
+        constexpr float kHold = 0.12f, kBack = 0.25f;
+        const float t = m_reachOutT, hit = m_reachOutHitS;
+        if (t < hit) reachOut = glm::smoothstep(0.0f, 1.0f, t / hit);
+        else if (t < hit + kHold) reachOut = 1.0f;
+        else if (t < hit + kHold + kBack) reachOut = 1.0f - glm::smoothstep(0.0f, 1.0f, (t - hit - kHold) / kBack);
+        else m_reachOutT = -1.0f;
+    }
+    m_openNow += (m_openWant - m_openNow) * std::min(1.0f, kEase * dt);
+    if ((std::abs(m_twistNow) < 1e-3f && m_armBackNow < 1e-3f && m_openNow < 1e-3f && reachOut < 1e-3f) || pose.size() != m_rig.bones.size())
+        return;
+    // the open hand: that side's fingers to their rest (the mannequin's rest hand is open and flat)
+    if (m_openNow > 1e-3f) {
+        static const char* const kFingers[] = { "thumb_01", "thumb_02", "thumb_03", "index_01", "index_02", "index_03", "middle_01", "middle_02",
+                                                "middle_03", "ring_01", "ring_02", "ring_03", "pinky_01", "pinky_02", "pinky_03" };
+        for (const char* f : kFingers) {
+            const int b = boneNamed(m_rig, (std::string(f) + (m_windLeft ? "_l" : "_r")).c_str());
+            if (b < 0) continue;
+            const glm::mat3 r(m_rig.bones[size_t(b)].localRest);
+            const glm::quat rest = glm::quat_cast(glm::mat3(glm::normalize(r[0]), glm::normalize(r[1]), glm::normalize(r[2])));
+            pose[size_t(b)].r = glm::normalize(glm::slerp(pose[size_t(b)].r, rest, m_openNow));
+        }
+    }
     const glm::mat3 toModel = glm::inverse(glm::mat3(m_models->transform(m_instance)));
     const glm::vec3 up = glm::normalize(toModel * glm::vec3(0.0f, 1.0f, 0.0f));
     if (m_armBackNow > 1e-3f && glm::length(glm::vec2(facing.x, facing.z)) > 1e-3f) {
@@ -896,8 +932,26 @@ void PlayerBody::twistPose(kke::Pose& pose, const glm::vec3& facing, float dt) {
         const int lower = boneNamed(m_rig, m_windLeft ? "lowerarm_l" : "lowerarm_r");
         const int hand = boneNamed(m_rig, m_windLeft ? "hand_l" : "hand_r");
         if (upper >= 0 && lower >= 0 && hand >= 0) {
-            aimBone(pose, upper, lower, glm::normalize(out * 0.75f - fwd * 0.55f + up * 0.2f), m_armBackNow);
-            aimBone(pose, lower, hand, glm::normalize(up * 0.8f + fwd * 0.35f - out * 0.1f), m_armBackNow);
+            // the upper arm out and back at about shoulder height; the elbow bent at a small charge (the hand up by the
+            // head) and the arm straight out behind at a full one, for the longest swing
+            const glm::vec3 upperDir = glm::normalize(out * 0.75f - fwd * 0.6f + up * 0.15f);
+            const float straight = glm::smoothstep(0.35f, 0.9f, m_armBackNow);
+            const glm::vec3 bent = glm::normalize(up * 0.8f + fwd * 0.35f - out * 0.1f);
+            aimBone(pose, upper, lower, upperDir, m_armBackNow);
+            aimBone(pose, lower, hand, glm::normalize(bent + (upperDir - bent) * straight), m_armBackNow);
+        }
+    }
+    if (reachOut > 1e-3f && glm::length(glm::vec2(facing.x, facing.z)) > 1e-3f) {
+        const glm::vec3 fwd = glm::normalize(toModel * glm::vec3(facing.x, 0.0f, facing.z));
+        const glm::vec3 out = m_windLeft ? glm::normalize(glm::cross(up, fwd)) : glm::normalize(glm::cross(fwd, up));
+        const int upper = boneNamed(m_rig, m_windLeft ? "upperarm_l" : "upperarm_r");
+        const int lower = boneNamed(m_rig, m_windLeft ? "lowerarm_l" : "lowerarm_r");
+        const int hand = boneNamed(m_rig, m_windLeft ? "hand_l" : "hand_r");
+        if (upper >= 0 && lower >= 0 && hand >= 0) {
+            // straight out in front at shoulder height, a little across toward the middle
+            const glm::vec3 dir = glm::normalize(fwd - out * 0.12f + up * 0.05f);
+            aimBone(pose, upper, lower, dir, reachOut);
+            aimBone(pose, lower, hand, dir, reachOut);
         }
     }
     if (std::abs(m_twistNow) < 1e-3f) return;
@@ -2528,6 +2582,7 @@ void PlayerBody::pose(const kke::Locomotion& loco, kke::RigidWorld& world, kke::
             r.distance = h.distance;
             return r;
         };
+        m_gestures.setStriking(m_strike ? m_player->layer(1).weight() : 0.0f);
         m_gestures.apply(m_rig, pose, toWorld, loco.facing(), loco.groundSpeed(), st == State::Ground, m_held->model != 0 && !m_held->lowering,
                          m_ik, ray, dt);
         // The hand took something just now (the pick-up's grab calls hold()):

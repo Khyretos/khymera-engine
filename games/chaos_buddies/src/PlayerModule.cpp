@@ -276,8 +276,8 @@ bool PlayerModule::windup(const std::vector<std::string>& clips, float windBack,
     return false;
 }
 
-bool PlayerModule::reach(const glm::vec3& at, int hand, float holdSeconds) {
-    return m_mannequin && m_mannequin->loaded() && m_mannequin->gestures().reach(at, hand, holdSeconds);
+bool PlayerModule::reach(const glm::vec3& at, int hand, float holdSeconds, float weight) {
+    return m_mannequin && m_mannequin->loaded() && m_mannequin->gestures().reach(at, hand, holdSeconds, weight);
 }
 
 void PlayerModule::endStrike() {
@@ -1505,20 +1505,24 @@ void PlayerModule::registerGesturesLua() {
         lua_pushnumber(L, static_cast<lua_Number>(std::min(m_sinceLook, 1e6f)));
         return 1;
     });
-    // player.reach(pos [, {hand = "left"|"right", hold = 0.6}]) -> true: a hand goes out to pos and back.
+    // player.reach(pos [, {hand = "left"|"right", hold = 0.6, weight}]) -> true: a hand goes out to pos and back.
+    // weight 0..1 (an IK weight): how much of it shows over the clip; left out, a swing clip playing (player.strike)
+    // mostly wins (player.gestures reachOverStrike), so the clip's editor fixes show.
     vm.registerFunction("player", "reach", [this, noBody](lua_State* L) {
         if (!m_mannequin || !m_mannequin->loaded()) return noBody(L);
         const glm::vec3 at = kke::ScriptVM::toVec3(L, 1, glm::vec3(NAN));
         if (!std::isfinite(at.x) || !std::isfinite(at.y) || !std::isfinite(at.z)) return luaL_error(L, "player.reach: pos must be a Vec");
         int hand = -1;
-        float holdFor = 0.6f;
+        float holdFor = 0.6f, weight = -1.0f;
         if (lua_istable(L, 2)) {
             lua_getfield(L, 2, "hand");
             if (const char* h = lua_tostring(L, -1)) hand = std::string(h) == "left" ? 0 : (std::string(h) == "right" ? 1 : -1);
             lua_pop(L, 1);
             holdFor = kke::ScriptVM::fieldNumber(L, 2, "hold", holdFor);
+            weight = kke::ScriptVM::fieldNumber(L, 2, "weight", weight);
         }
-        lua_pushboolean(L, m_mannequin->gestures().reach(at, hand, std::isfinite(holdFor) ? holdFor : 0.6f));
+        if (!std::isfinite(weight)) return luaL_error(L, "player.reach: weight must be 0..1");
+        lua_pushboolean(L, m_mannequin->gestures().reach(at, hand, std::isfinite(holdFor) ? holdFor : 0.6f, weight));
         return 1;
     });
     // player.pickUp(pos, {instance = id, model = id, grip = 0.25, radius = 0.02, low = false}) -> true: bends down, the
@@ -1722,6 +1726,7 @@ void PlayerModule::registerGesturesLua() {
         number("balanceSway", g.balanceSway, 0.0f, 3.0f);
         number("wallTouchReach", g.wallTouchReach, 0.3f, 1.2f);
         number("lookWeight", g.lookWeight, 0.0f, 1.0f);
+        number("reachOverStrike", g.reachOverStrike, 0.0f, 1.0f);
         return 0;
     });
     // player.gesture() -> {squeeze, balance, slope, lean, reach, crouch, picking, touchLeft, touchRight} (0..1, degrees).

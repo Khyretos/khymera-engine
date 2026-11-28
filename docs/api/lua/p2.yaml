@@ -237,7 +237,7 @@ functions:
     doc: World point
   - name: opts
     type: table
-    doc: '{hand = "left" or "right", hold = 0.6}'
+    doc: '{hand = "left" or "right", hold = 0.6, weight}, as player.reach'
     optional: true
   returns:
   - name: ok
