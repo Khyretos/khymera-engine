@@ -6,7 +6,7 @@ top of each file; edit the file, not this page. Libraries are in
 [DEPENDENCIES.md](DEPENDENCIES.md). We learn and write anew; where code was taken, the
 block names the licence.
 
-**230 files cited, 0 still to trace** (the list is in
+**231 files cited, 0 still to trace** (the list is in
 `tools/ci/credits_pending.json` and may only shrink; releases need it empty).
 
 ## `engine/include/kke/Accessibility.h`
@@ -1660,6 +1660,23 @@ same way. The first Win or Lose that a token reaches ends the whole run.
 Ideas from: OMG, "Business Process Model and Notation 2.0" (2011), token semantics for gateways,
 events and boundary events; Flowable (flowable.com, Apache-2.0): the idea of an engine that runs a
 checked definition; ideas only, no code.
+```
+
+## `engine/include/kke/Projectiles.h`
+
+```text
+How a material takes bullets. resistance: energy it soaks per metre the
+bullet goes through (J/m): a 9 mm pistol bullet (~500 J) gets through
+~12 cm of soft wood, ~3 cm of brick, not through 1 cm of steel.
+
+Sheets (a container's steel, a car door, a cardboard box): set limitSpeed and the bullet goes through by the
+Recht-Ipson rule instead (Recht and Ipson 1963, "Ballistic Perforation Dynamics", J. Appl. Mech. 30(3) 384-390,
+https://doi.org/10.1115/1.3636566; the form v_r = a (v^p - v_bl^p)^(1/p) as Sun 2022 states it, eq. 3.7,
+https://arxiv.org/abs/2207.11314): through only faster than the limit speed v_bl, and out at
+v_r = a (v^p - v_bl^p)^(1/p), where a = m / (m + the plug it punches out) and p = 2 as in the paper. v_bl grows
+with how much wall is in the way per bullet width (limitSpeed x path / diameter), so a slanted hit, which has
+more wall to cross, loses more, and a small slow pellet never gets through. Tested against Jolt in the physics
+research (docs: research/impact-physics.md 8.3): 9 mm through a 2 mm container wall at 289 m/s, an airsoft BB stops.
 ```
 
 ## `engine/include/kke/Random.h`

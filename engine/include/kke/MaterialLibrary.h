@@ -82,6 +82,13 @@ struct MaterialInfo {
     /// is a shell of plates this thick, open where the model is open, and it creases and crumples instead of breaking up
     /// as a solid (Kees 2026-11-28: "the box is paper and should be hollow and bend like cardboard"). 0 = solid.
     float shell = 0.0f;
+    /// J/m: what a bullet loses per metre of it (kke::ProjectileMaterial::resistance): wood 4000, brick 15000.
+    float bulletResistance = 15000.0f;
+    /// m/s: a sheet of it as thick as the bullet is wide stops anything slower (the Recht-Ipson limit speed,
+    /// kke::ProjectileMaterial::limitSpeed): steel 700, cardboard 6. 0 = bullets lose bullet_resistance instead.
+    float bulletLimit = 0.0f;
+    /// degrees off the surface under which a bullet bounces off it (steel 30). 0 = never.
+    float ricochet = 0.0f;
     /// N s per m^2 of bond: in a structure (a steel frame), a hit this hard bends a beam of it where it lands instead
     /// of breaking it: the beam kinks there and holds, and gives only once bent far (RigidBreakables::Options::bendGive).
     /// Steel 15000, aluminium 4000. 0 = it doesn't bend (it breaks, or never gives).

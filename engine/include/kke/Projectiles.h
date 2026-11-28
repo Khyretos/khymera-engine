@@ -37,6 +37,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <functional>
+#include <string>
 #include <vector>
 
 namespace kke {
@@ -44,11 +45,29 @@ namespace kke {
 // How a material takes bullets. resistance: energy it soaks per metre the
 // bullet goes through (J/m): a 9 mm pistol bullet (~500 J) gets through
 // ~12 cm of soft wood, ~3 cm of brick, not through 1 cm of steel.
+//
+// Sheets (a container's steel, a car door, a cardboard box): set limitSpeed and the bullet goes through by the
+// Recht-Ipson rule instead (Recht and Ipson 1963, "Ballistic Perforation Dynamics", J. Appl. Mech. 30(3) 384-390,
+// https://doi.org/10.1115/1.3636566; the form v_r = a (v^p - v_bl^p)^(1/p) as Sun 2022 states it, eq. 3.7,
+// https://arxiv.org/abs/2207.11314): through only faster than the limit speed v_bl, and out at
+// v_r = a (v^p - v_bl^p)^(1/p), where a = m / (m + the plug it punches out) and p = 2 as in the paper. v_bl grows
+// with how much wall is in the way per bullet width (limitSpeed x path / diameter), so a slanted hit, which has
+// more wall to cross, loses more, and a small slow pellet never gets through. Tested against Jolt in the physics
+// research (docs: research/impact-physics.md 8.3): 9 mm through a 2 mm container wall at 289 m/s, an airsoft BB stops.
 struct ProjectileMaterial {
     float resistance = 15000.0f;     // J/m
     float ricochetBelow = 0.0f;      // degrees off the surface under which it bounces (0 = never)
     float bounce = 0.4f;             // share of the speed kept by a ricochet
     float maxThickness = 0.5f;       // m: thicker than this counts as solid (the far side isn't looked for)
+    // m: a sheet this thick, however thick its collision is (a physics plate a few cm thick for a 2 mm steel wall),
+    // and when the mesh has no inner face (most game art is one-sided: a ray back from beyond finds no far side).
+    // 0 = as thick as the ray back measures, and no far side means solid. A slanted hit crosses thickness / cos(angle).
+    float sheet = 0.0f;
+    // m/s: the Recht-Ipson limit speed for a wall as thick as the bullet is wide (steel about 700). 0 = the
+    // energy rule above (resistance).
+    float limitSpeed = 0.0f;
+    float density = 7850.0f;         // kg/m3: what the plug a bullet punches out weighs (limitSpeed only)
+    float exponent = 2.0f;           // p (limitSpeed only): 2 in the paper, fits of real plates give 2 to 2.5
 };
 
 // Bullets that fly, drop, hit, push, go through or bounce.
@@ -61,10 +80,11 @@ public:
         float minSpeed = 30.0f;      // m/s: slower than this it just drops (removed)
         float life = 4.0f;           // s
         int maxHits = 6;             // walls it may go through or bounce off
+        float diameter = 0.009f;     // m: how wide it is (ProjectileMaterial::limitSpeed)
     };
     static Type pistol() { return Type{}; }                                             // ~9 mm, fired at ~380 m/s
-    static Type rifle() { return Type{ 0.0095f, 0.0012f, 40.0f, 4.0f, 8 }; }            // ~7.62 mm, fired at ~850 m/s
-    static Type pellet() { return Type{ 0.0035f, 0.006f, 20.0f, 2.0f, 2 }; }            // a shotgun pellet
+    static Type rifle() { return Type{ 0.0095f, 0.0012f, 40.0f, 4.0f, 8, 0.00762f }; }  // ~7.62 mm, fired at ~850 m/s
+    static Type pellet() { return Type{ 0.0035f, 0.006f, 20.0f, 2.0f, 2, 0.0084f }; }   // a shotgun pellet (00 buck)
 
     // A hit: which shot, what body, where and how.
     struct Hit {
@@ -131,6 +151,15 @@ public:
     static ProjectileMaterial steel() { return { 120000.0f, 30.0f, 0.5f, 0.1f }; }
     static ProjectileMaterial glass() { return { 1500.0f, 0.0f, 0.2f, 0.05f }; }
     static ProjectileMaterial flesh() { return { 2500.0f, 0.0f, 0.2f, 0.6f }; }
+    // How a shared material takes bullets (kke/MaterialLibrary.h: bullet_resistance, bullet_limit, ricochet,
+    // shell as the sheet, density for the plug), so a game tunes them with materials.define. An unknown id: brick().
+    static ProjectileMaterial fromMaterial(const std::string& id);
+    // Sheets by the Recht-Ipson rule (limitSpeed): a 2 mm steel container wall, 1 mm aluminium, 5 mm cardboard,
+    // 6 mm plastic. Tunable per game: they are only numbers.
+    static ProjectileMaterial steelSheet() { return { 120000.0f, 30.0f, 0.5f, 0.1f, 0.002f, 700.0f, 7850.0f, 2.0f }; }
+    static ProjectileMaterial aluminiumSheet() { return { 60000.0f, 20.0f, 0.5f, 0.1f, 0.001f, 450.0f, 2700.0f, 2.0f }; }
+    static ProjectileMaterial cardboard() { return { 300.0f, 0.0f, 0.2f, 0.1f, 0.005f, 6.0f, 120.0f, 2.0f }; }
+    static ProjectileMaterial plastic() { return { 2000.0f, 0.0f, 0.3f, 0.1f, 0.006f, 40.0f, 950.0f, 2.0f }; }
 
 private:
     RigidWorld& m_world;

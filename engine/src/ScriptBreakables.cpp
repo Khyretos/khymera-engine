@@ -1,5 +1,6 @@
 // Credit: see kke/VoronoiFracture.h.
 #include "kke/ScriptBreakables.h"
+#include "kke/ScriptBullets.h"
 #include "kke/BreakablePin.h"
 #include "kke/LuaAux.h"
 
@@ -91,6 +92,9 @@ void pushMaterial(lua_State* L, const MaterialInfo& m) {
     number("stretch", m.stretch);
     number("crease", m.crease);
     number("shell", m.shell);
+    number("bullet_resistance", m.bulletResistance);
+    number("bullet_limit", m.bulletLimit);
+    number("ricochet", m.ricochet);
     number("bend_strength", m.bendStrength);
     ScriptVM::pushVec3(L, m.color);
     lua_setfield(L, -2, "color");
@@ -339,6 +343,7 @@ ScriptBreakables::~ScriptBreakables() {
 
 void ScriptBreakables::bind(ScriptVM& vm) {
     bindBreakablePins(vm, m_rigid); // breakable.pin / pinned / unpin (kke/BreakablePin.h)
+    bindBullets(vm, *this);         // bullet.fire / made (kke/ScriptBullets.h)
     // The shared materials (kke/MaterialLibrary.h, task 220, docs/MATERIALS.md).
     // materials.get(id) -> {id, label, about, sign, density, compression, tension, shear, hit_strength, young, poisson,
     // crush_energy, breaks, cell_spread, piece, grain, dent, color, metallic, roughness, sound, particles, indestructible} or nil

@@ -54,6 +54,24 @@ In multiplayer the look travels with the body, so every player sees the
 same glass and nobody sees the walls. `physics.showHidden(true)` only
 shows them on your own screen.
 
+## Bullets through a container
+
+`bullet.fire` flies a shot through everything in its way at once and says what happened at each wall: what it
+is made of, how fast it came in and went out. A container of 2 mm steel lets a pistol round through both walls,
+slower each time; a slanted shot loses more (more steel in the way), a rifle round hardly notices, an airsoft BB
+stops in the first wall and nothing gets through concrete. Say what a body is made of with `bullet.made(body, id)`;
+how each material takes bullets is in the shared table ([Materials](../MATERIALS.md): `bullet_limit`,
+`bullet_resistance`, `ricochet`), so a game makes armour with one line:
+`materials.define { armour = { like = "steel", bullet_limit = 50000 } }`.
+
+![Shots through a steel container, a cardboard box and a concrete block](media/bullets.jpg)
+
+```lua title="bullets.lua"
+--8<-- "docs/cookbook/recipes/bullets.lua"
+```
+
+[Download bullets.lua](recipes/bullets.lua){ .md-button }
+
 ## Things that really break
 
 With FEMFX (the `everything` preset, [Install and build](../BUILDING.md)),
