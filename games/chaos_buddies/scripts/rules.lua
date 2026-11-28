@@ -14,7 +14,8 @@
 -- Hook "MatchOver" (winner, loser) when a base passes win_demolish_pct.
 
 local match = assert(cb.data("match"))
-local WIN = (match.win_demolish_pct or 90) / 100
+-- KKE_OPTION_WIN_PCT=<n> for a run (tests): a base that is n% down loses
+local WIN = (tonumber(kke.option and kke.option("win_pct")) or match.win_demolish_pct or 90) / 100
 local TIME_LIMIT = (match.time_limit_min or 0) * 60
 
 shared.cb = shared.cb or {}
@@ -151,6 +152,7 @@ local function finish(loser)
   print(string.format("match over: %s base %.0f%% demolished, %s wins", loser, shared.cb.demolished[loser] * 100, winner))
   hook.Run("MatchOver", winner, loser)
 end
+shared.cb.finish = finish -- online.lua: a joiner's match ends when the host's does
 
 local stale = false
 hook.Add("Tick", "cb.rules", function()
@@ -163,6 +165,7 @@ hook.Add("Tick", "cb.rules", function()
     return
   end
   for team in pairs(meters) do shared.cb.demolished[team] = measure(team) end
+  if shared.cb.hostDecides then return end -- a joiner online: the host says who won (online.lua)
   for team, d in pairs(shared.cb.demolished) do
     if d >= WIN then return finish(team) end
   end

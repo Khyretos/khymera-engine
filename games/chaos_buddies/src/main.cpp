@@ -10,6 +10,7 @@
 #include "kke/modules/InputModule.h"
 #include "kke/modules/LobbyModule.h"
 #include "kke/modules/ModelModule.h"
+#include "kke/modules/NetModule.h"
 #include "kke/modules/RigidBodyModule.h"
 #include "kke/modules/ScriptModule.h"
 #include "kke/modules/SettingsModule.h"
@@ -20,6 +21,7 @@
 
 #include "ChaosData.h"
 #include "PlayerModule.h"
+#include "Online.h"
 #include "Versus.h"
 
 #include <filesystem>
@@ -43,6 +45,10 @@ int main() {
         // The shared menus: title, settings, controls, pause (docs/GAME_SHELL.md).
         app.addModule<kke::GameShellModule>("Chaos Buddies", "Fetch crates, build, tear their base down");
         app.addModule<kke::AudioModule>().setUiVisible(false);
+        kke::net::NetConfig net;
+        net.gameId = "chaos_buddies";
+        net.maxPlayers = 8; // 4 PCs, each with a split-screen player 2
+        app.addModule<kke::NetModule>(net);
         // No FEMFX PhysicsModule here: with it, breakable.* is FEMFX's, which has no breakable.structure
         // (the bases) or breakable.standing (the meter). Jolt's rigid pieces are what this game breaks.
         // scripts/*.lua, hot-reloaded: from this game's source folder while
@@ -56,6 +62,12 @@ int main() {
         app.addModule<kke::LobbyModule>("chaos_lobby.json");
         app.addModule<chaos::BlueModule>();
         app.addModule<chaos::VersusModule>();
+        // Online: Play > Host online on the title menu (friends see "Join <name>" and play blue),
+        // or KKE_NET=host / KKE_NET=join:ADDRESS (Online.h, scripts/online.lua).
+        app.addModule<chaos::RemoteBodySlot<0>>();
+        app.addModule<chaos::RemoteBodySlot<1>>();
+        app.addModule<chaos::RemoteBodySlot<2>>();
+        app.addModule<chaos::OnlineModule>();
         app.addModule<kke::StatsModule>();
         app.run();
     } catch (const std::exception& e) {

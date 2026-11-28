@@ -16,6 +16,12 @@
 local items = assert(cb.data("items"))
 shared.cb = shared.cb or {}
 local bases = shared.cb.bases
+-- Online (online.lua): a joiner's walls follow the host's, so its blasts are the host's to do.
+local function blast(...)
+  local to = shared.cb.wallBlast
+  if to then return to(...) end
+  return breakable.blast(...)
+end
 if not bases then
   print("items.lua: no bases yet (arena.lua failed?)")
   return
@@ -459,7 +465,20 @@ input.define("cb_stow", "Put your item away / take it out", "G", "lb")
 local function boom(pos, it, who, dir)
   -- (unpacked: until the base has the rubble bundle, the API index knows 4 arguments)
   local args = { pos, it.blast_radius, it.blast_impulse, it.blast_push, dir }
-  breakable.blast(table.unpack(args, 1, dir and 5 or 4))
+  blast(table.unpack(args, 1, dir and 5 or 4))
+  shared.cb.boomFx(pos, it)
+  -- friends on other PCs see and hear it too (online.lua)
+  if shared.cb.sendBoom then shared.cb.sendBoom(pos, it) end
+  -- crates in reach fly, bodies are thrown (crates.lua, slap.lua, rival.lua)
+  local reach = it.radius_m or it.blast_radius * 2
+  -- a blast ends the blaster's spawn protection first (rules), so it throws them too when they stand too near
+  if shared.cb.attack then shared.cb.attack(who) end
+  hook.Run("CbBlast", pos, reach, it.body_push or it.blast_push, it.person, who)
+end
+shared.cb.boom = boom -- the rival sets off its C4 with it
+-- What a boom looks and sounds like (it.fx, it.blast_impulse), with no damage: online.lua plays
+-- a friend's here.
+shared.cb.boomFx = function(pos, it)
   local explosive = not it.fx and it.blast_impulse >= 1e6 -- a charge, a grenade or a rocket (the hammer passes fx)
   if explosive then
     -- an explosion (Kees 2026-11-24): the demolition effect (fireball, chunks, dust; batch 35, else
@@ -476,13 +495,7 @@ local function boom(pos, it, who, dir)
     if audio then audio.impact(pos, "Stone", math.min(1, it.blast_impulse / 1e6)) end
   end
   if camera.shake then camera.shake(math.min(1, it.blast_impulse / 2e6), 0.5) end
-  -- crates in reach fly, bodies are thrown (crates.lua, slap.lua, rival.lua)
-  local reach = it.radius_m or it.blast_radius * 2
-  -- a blast ends the blaster's spawn protection first (rules), so it throws them too when they stand too near
-  if shared.cb.attack then shared.cb.attack(who) end
-  hook.Run("CbBlast", pos, reach, it.body_push or it.blast_push, it.person, who)
 end
-shared.cb.boom = boom -- the rival sets off its C4 with it
 
 local charges = {} -- placed C4: {pos, at, mark, inst, it, who}
 shared.cb.charges = charges -- read only (the c4ride proof logs where they are)
@@ -515,7 +528,7 @@ local function hammerWall(at, normal, it, who, swing)
   -- real pieces and opens the crack deeper and wider; once it is through, the
   -- next hit throws the pieces out along the swing. No decal. (Plain lookup:
   -- rawget misses bindings behind __index; an older engine keeps the path below.)
-  local engineHit = breakable.hit
+  local engineHit = not shared.cb.wallBlast and breakable.hit -- a joiner online counts the hits itself (online.lua)
   if engineHit then
     -- hits_to_break counts the breaking hit too: the crack is through one hit before it
     -- a sledgehammer breach is about 1.2 m across (engine default 0.6 m, too small to walk through)
@@ -553,7 +566,7 @@ local function hammerWall(at, normal, it, who, swing)
     -- the wall really cracks a little further each hit: bonds break round the
     -- spot, nothing is thrown (crack_* in items.json; from the engine
     -- thread's hammer patch 2026-11-25)
-    breakable.blast(at - normal * 0.05, (it.crack_m or 0.3) + (it.crack_grow_m or 0.08) * h.hits, it.crack_impulse or 1.5e5, 0)
+    blast(at - normal * 0.05, (it.crack_m or 0.3) + (it.crack_grow_m or 0.08) * h.hits, it.crack_impulse or 1.5e5, 0)
     if decal then
       local id = decal.place("crack", at, { normal = normal, size = 0.8 + 0.4 * h.hits, angle = h.hits * 1.3 }) -- untinted: the dark split and its pale chipped edges show (engine rubble v4)
       if id then h.cracks[#h.cracks + 1] = id end
@@ -657,7 +670,7 @@ use.pistol = function(person, it)
   local hit = physics.raycast(start, dir, it.range_m)
   if fx then fx.play("muzzle_flash", person.pos() + person.facing() * 0.6 + Vec(0, 1.3, 0), { normal = dir }) end
   if hit then
-    breakable.blast(hit.pos, it.blast_radius, it.blast_impulse, it.blast_push)
+    blast(hit.pos, it.blast_radius, it.blast_impulse, it.blast_push)
     if fx then fx.play("sparks", hit.pos, { normal = hit.normal }) end
   end
   -- CbShot(at, dir, damage, who, from): the shot's line from `from` to `at`
@@ -1257,3 +1270,15 @@ hook.Add("Tick", "cb.items.fuses", function()
 end)
 
 print(string.format("items: %d on the computer (%s)", #ORDER, table.concat(ORDER, ", ")))
+
+-- For online.lua: what a person has in hand (the item's key, nil for empty or on the back), the
+-- items in menu order (their number goes over the network) and an item's model here.
+shared.cb.itemOrder = ORDER
+shared.cb.heldKey = function(id)
+  local h, b = held[id], bag[id]
+  if h and not (b and b.stowed) then return h.key end
+end
+shared.cb.itemModel = function(key)
+  local it = items[key]
+  return it and (model(it.model) or (it.standin and model(it.standin))) or nil
+end

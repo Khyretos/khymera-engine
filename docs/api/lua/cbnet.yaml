@@ -1,0 +1,178 @@
+table: cbnet
+module: ''
+tip: Online play of Chaos Buddies
+doc: 'Chaos Buddies with friends on other PCs (games/chaos_buddies/src/Online.h, scripts/online.lua): the friends''
+  bodies, what they hold and swing, the shared base walls. A game table, not the engine.'
+functions:
+- name: endStrike
+  tip: Stops the swing on a friend's body.
+  doc: |
+    See cbnet.strike.
+  params:
+  - name: id
+    type: integer
+    doc: The friend's player id (cbnet.remotes)
+  returns: []
+  source: games/chaos_buddies/src/Online.cpp:444
+  stability: experimental
+- name: hold
+  tip: Puts a model in a friend's body's hand; nil empties it.
+  doc: |
+    The model is one loaded here (models.load). Holding the same model again does nothing.
+  params:
+  - name: id
+    type: integer
+    doc: The friend's player id (cbnet.remotes)
+  - name: model
+    type: integer
+    doc: A model id, or nil for empty hands
+    optional: true
+  - name: opts
+    type: table
+    doc: How it is held
+    fields:
+    - name: grip
+      type: number
+      optional: true
+      doc: Where along the model the hand closes, 0 bottom to 1 top (0.25)
+    - name: radius
+      type: number
+      optional: true
+      doc: The handle's radius in metres (0.02)
+    optional: true
+  returns:
+  - name: ok
+    type: boolean
+    doc: true when the body took it
+  source: games/chaos_buddies/src/Online.cpp:398
+  stability: experimental
+- name: playerId
+  tip: This screen's player's id in the online game (0 offline).
+  doc: |
+    Slot 0 is player 1, slot 1 the split-screen player 2.
+  params:
+  - name: slot
+    type: integer
+    doc: 0 or 1
+    optional: true
+    default: '0'
+  returns:
+  - name: id
+    type: integer
+    doc: The player id, 0 until the host gave one
+  source: games/chaos_buddies/src/Online.cpp:343
+  stability: experimental
+- name: remotes
+  tip: The friends on other PCs, with where their bodies stand here.
+  doc: |
+    Each entry has id, name, pos, facing, speed, held (the item number cbnet.setHeld sent), flags, and while
+    their body is shown top and head (the held model's ends) and body (the model instance).
+  params: []
+  returns:
+  - name: list
+    type: table[]
+    doc: '{id, name, pos, facing, speed, held, flags, top, head, body} each'
+  source: games/chaos_buddies/src/Online.cpp:355
+  stability: experimental
+- name: replicate
+  tip: The breakables that break along the host's cuts, the same order on every PC.
+  doc: |
+    Calling it again replaces the list. Scripts call it as they load, host and joiner alike.
+  params:
+  - name: ids
+    type: integer[]
+    doc: Breakable ids (breakable.structure)
+  returns:
+  - name: count
+    type: integer
+    doc: How many are shared
+  source: games/chaos_buddies/src/Online.cpp:455
+  stability: experimental
+- name: setHeld
+  tip: Tells the others what this screen's player holds.
+  doc: |
+    The number is the script's own (online.lua: the item's place in the menu order, 0 nothing).
+  params:
+  - name: kind
+    type: integer
+    doc: 0..255
+  - name: flags
+    type: integer
+    doc: 8 bits of the script's own
+    optional: true
+    default: '0'
+  - name: slot
+    type: integer
+    doc: 0 player 1, 1 player 2
+    optional: true
+    default: '0'
+  returns: []
+  errors:
+  - 'cbnet.setHeld: slot 0 (player 1) or 1 (player 2)'
+  source: games/chaos_buddies/src/Online.cpp:348
+  stability: experimental
+- name: state
+  tip: How this PC plays and whether it is online.
+  doc: |
+    "offline", "host" or "client", and true while connected (or hosting).
+  params: []
+  returns:
+  - name: role
+    type: string
+    doc: '"offline", "host" or "client"'
+  - name: online
+    type: boolean
+    doc: Connected or hosting
+  source: games/chaos_buddies/src/Online.cpp:337
+  stability: experimental
+- name: stepAside
+  tip: This screen's player was just put somewhere; steps aside if someone stands there.
+  doc: |
+    A joiner calls it once it stands at its spawn: from then on the host sees it (else after 10 s).
+  params:
+  - name: slot
+    type: integer
+    doc: 0 player 1, 1 player 2
+    optional: true
+    default: '0'
+  returns: []
+  errors:
+  - 'cbnet.stepAside: slot 0 (player 1) or 1 (player 2)'
+  source: games/chaos_buddies/src/Online.cpp:448
+  stability: experimental
+- name: strike
+  tip: Plays a swing on a friend's body's arms.
+  doc: |
+    The clips are the ones person.strike played on their PC (online.lua sends them).
+  params:
+  - name: id
+    type: integer
+    doc: The friend's player id
+  - name: clips
+    type: string[]
+    doc: Clip names, or one name
+  - name: opts
+    type: table
+    doc: How it plays
+    fields:
+    - name: rate
+      type: number
+      optional: true
+      doc: Speed, above 0 (1)
+    - name: mirror
+      type: boolean
+      optional: true
+      doc: The other arm
+    - name: hitAt
+      type: number
+      optional: true
+      doc: Seconds in where the blow lands
+    optional: true
+  returns:
+  - name: ok
+    type: boolean
+    doc: true when a clip played
+  errors:
+  - 'cbnet.strike: a rate above 0 and hitAt of 0 or more'
+  source: games/chaos_buddies/src/Online.cpp:420
+  stability: experimental

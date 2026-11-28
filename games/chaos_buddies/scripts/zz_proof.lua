@@ -1080,6 +1080,80 @@ if mode == "climb" then
   print("zz_proof.lua: climb proof (three tries at the red wall, then on its top)")
   return
 end
+--   KKE_OPTION_PROOF=online  two copies of the game, one KKE_NET=host and one
+--                            KKE_NET=join:127.0.0.1 (online.lua): both log once a
+--                            second who they see and how much of each base's
+--                            wall stands. 4 s after joining the joiner sets off a
+--                            C4 on the red wall (the host must break it, both
+--                            logs show it go down), at 7 s it shoots through
+--                            the host's body (the host's log: "p1 shot by net...").
+--                            The host steps 2 m at 10 s and blows the blue house
+--                            down at 14 s: both logs say the match is over.
+if mode == "online" and cbnet then
+  local bases = shared.cb.bases
+  local joinedAt, did = nil, {}
+  local function standing(id)
+    if not (id and breakable.standing) then return -1 end
+    local s, total = breakable.standing(id)
+    return total > 0 and s / total or -1
+  end
+  local function wallSpot()
+    local b = bases.red
+    for _, part in ipairs(b.wall.parts) do
+      if part.kind == "panel" then return b.centre + part.pos end
+    end
+    return b.centre + b.wall.parts[1].pos
+  end
+  timer.Create("cb.proof.online", 1, 0, function()
+    local r, on = cbnet.state()
+    local rs = cbnet.remotes()
+    local seen = {}
+    for _, x in ipairs(rs) do seen[#seen + 1] = string.format("%s#%d at %.1f,%.1f held %d", x.name, x.id, x.pos.x, x.pos.z, x.held) end
+    local me = shared.cb.people.p1
+    print(string.format("proof online: %s %s, me %s at %.1f,%.1f; red wall %.3f, blue wall %.3f; sees %s",
+      r, on and "on" or "off", me.team, me.pos().x, me.pos().z, standing(bases.red.wall.structure), standing(bases.blue.wall.structure),
+      #seen > 0 and table.concat(seen, "; ") or "nobody"))
+  end)
+  hook.Add("MatchOver", "cb.proof.online", function(winner) print("proof online: match over, " .. winner .. " wins") end)
+  hook.Add("Think", "cb.proof.online", function()
+    local r, on = cbnet.state()
+    if not on or #cbnet.remotes() == 0 then return end
+    joinedAt = joinedAt or kke.time()
+    local t = kke.time() - joinedAt
+    if r == "host" then
+      -- the host walks 2 m (the joiner's log sees its body follow), then blows the blue house down
+      if t > 10 and not did.walk then
+        did.walk = true
+        player.teleport(player.position() + Vec(2, 0, 0))
+        print("proof online: the host steps 2 m along x")
+      end
+      if t > 14 and not did.demolish then
+        did.demolish = true
+        local b = bases.blue
+        for _, part in ipairs(b.parts) do
+          if part.kind ~= "footing" then breakable.blast(b.centre + part.pos, 2.2, 4e6, 8) end
+        end
+        print("proof online: the host blows the blue house down")
+      end
+      return
+    end
+    if t > 4 and not did.c4 then
+      did.c4 = true
+      local at = wallSpot()
+      print(string.format("proof online: the joiner's C4 goes off on the red wall at %.1f,%.1f,%.1f", at.x, at.y, at.z))
+      if shared.cb.attack then shared.cb.attack("p1") end
+      shared.cb.boom(at, cb.data("items").c4, "p1")
+    end
+    if t > 7 and not did.shot then
+      did.shot = true
+      local host = cbnet.remotes()[1]
+      local from = host.pos + Vec(3, 1.2, 0)
+      print(string.format("proof online: the joiner shoots through %s at %.1f,%.1f", host.name, host.pos.x, host.pos.z))
+      hook.Run("CbShot", host.pos + Vec(-1, 1.2, 0), Vec(-1, 0, 0), 12, "p1", from)
+    end
+  end)
+end
+
 if mode ~= "chase" then return end
 local rival = shared.cb and shared.cb.rival
 if not rival then
@@ -1132,3 +1206,4 @@ hook.Add("Tick", "cb.proof", function(dt)
   end
 end)
 print("zz_proof.lua: chase camera behind the rival")
+

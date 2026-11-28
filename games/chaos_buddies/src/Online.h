@@ -1,0 +1,134 @@
+#pragma once
+
+// Chaos Buddies online: a friend on another PC plays against you (docs/NETWORKING.md).
+// Learned from the dungeon demo's online co-op (demos/dungeon_demo/src/Online.*, task 181) and
+// trimmed to what a match needs; the engine's kke::NetModule carries everything.
+//
+// Host from the title menu (Play > Host online; friends see "Join <name>" on theirs), or
+// KKE_NET=host / KKE_NET=join:ADDRESS. The host plays red, everyone who joins plays blue
+// (scripts/online.lua).
+//
+//   You         every frame your feet, speed, facing and what the body is doing go out as a
+//               NetPlayerState; `extra` carries what you hold (cbnet.setHeld). Player 2 on your
+//               own screen (split screen, Versus.h) goes out as a player of their own.
+//   The others  each gets a CB body here (RemoteBody: PlayerModule driven by `drive`), walking
+//               where the network says at that speed; more than 2.5 m off it jumps there.
+//   The host    owns the bases' walls and houses (cbnet.replicate): their pieces break along
+//               the host's cuts everywhere. Slaps, shots and blasts go to every PC as messages
+//               (scripts/online.lua), each PC moves its own people.
+//
+// Lua gets a `cbnet` table (not `online`: that one is the dungeon demo's) (scripts/online.lua):
+//   cbnet.state()                 -> "offline" | "host" | "client", connected
+//   cbnet.playerId([slot])        -> this screen's player's id in the game (0 offline)
+//   cbnet.setHeld(kind [, flags [, slot]])  what this screen's player 1 (slot 0) or 2 holds (an
+//                                     item number the script picks, 0 nothing)
+//   cbnet.remotes()               -> { {id, name, pos, facing, speed, held, flags, top, head, body}, ... }
+//   cbnet.hold(id, model [, {grip, radius}]) / cbnet.hold(id, nil)
+//   cbnet.strike(id, clips [, {rate, mirror, hitAt}]), cbnet.endStrike(id)
+//   cbnet.stepAside([slot])       this screen's player was just put somewhere: a free spot beside
+//                                     it if someone stands there. A joiner calls it once it stands
+//                                     at its spawn (the host sees it from then on, else after 10 s)
+//   cbnet.replicate(ids)          the shared breakables, in the same order on every PC
+//
+// Developer switches: KKE_NET_NAME=<name>; KKE_OPTION_NETLOG=1 logs every friend's body error
+// against the network once a second.
+#include "PlayerModule.h"
+
+#include "kke/Module.h"
+#include "kke/net/Protocol.h"
+
+#include <array>
+#include <cstdint>
+#include <map>
+#include <optional>
+#include <string>
+#include <vector>
+
+namespace kke {
+class NetModule;
+class ScriptModule;
+} // namespace kke
+
+namespace chaos {
+
+class BlueModule;
+
+// A friend's player on another PC, drawn here (one module type per slot: Application keeps one
+// module per type).
+class RemoteBody : public starter::PlayerModule {
+public:
+    RemoteBody() {
+        inputPlayer = 99; // no devices and no screen of its own: `drive` moves it
+        deferStart = true;
+        solidToCharacters = true; // bodies bump, never pass through
+    }
+};
+template <int N>
+class RemoteBodySlot : public RemoteBody {
+public:
+    const char* name() const override {
+        if constexpr (N == 0) return "Remote 1";
+        else if constexpr (N == 1) return "Remote 2";
+        else return "Remote 3";
+    }
+};
+
+class OnlineModule : public kke::Module {
+public:
+    static constexpr int kBodies = 3; // others drawn here: 4 PCs
+    const char* name() const override { return "Online"; }
+    bool drawsOnGlTier() const override { return true; } // draws nothing itself
+    std::vector<kke::ModuleDependency> dependencies() const override;
+    void init(kke::Application& app) override;
+    void update(const kke::UpdateContext& ctx) override;
+    void shutdown() override;
+
+private:
+    struct Remote {
+        uint8_t id = 0;
+        int body = -1; // index into m_bodies, -1 none free
+        std::string name, character;
+        kke::net::NetPlayerState state;
+        uint8_t held = 0, flags = 0;
+        bool fresh = true;
+        kke::ModelModule::ModelId holding = 0;
+    };
+    struct Local {
+        uint8_t held = 0, flags = 0;
+        glm::vec3 last{0.0f};
+        bool hasLast = false;
+        bool added = false;      // slot 1: NetModule knows player 2
+        bool checkClear = true;  // a teleport (or the start): move off anyone standing there
+    };
+    void registerLua();
+    void setupMenus();
+    void sendLocal(float dt);
+    void receiveRemotes();
+    void drive(int body, kke::Locomotion::Input& in);
+    Remote* remoteOf(uint8_t id);
+    std::vector<glm::vec3> othersThan(const void* self) const;
+    bool clearOfOthers(const glm::vec3& at, const void* self) const;
+    std::optional<glm::vec3> freeSpotNear(const glm::vec3& at, const glm::vec3& facing, const void* self) const;
+    void settle(starter::PlayerModule& p, Local& l, int slot);
+    void keepClear(float dt);
+    void logErrors(float dt);
+    void goneOffline();
+
+    kke::Application* m_app = nullptr;
+    kke::NetModule* m_net = nullptr;
+    kke::ScriptModule* m_scripts = nullptr;
+    starter::PlayerModule* m_player = nullptr;
+    BlueModule* m_p2 = nullptr;
+    std::array<RemoteBody*, kBodies> m_bodies{};
+    std::array<int, kBodies> m_bodyOwner{}; // remote id + 1 using the body, 0 free
+    std::map<uint8_t, Remote> m_remotes;
+    std::array<Local, 2> m_local{};
+    bool m_wasOnline = false;
+    bool m_placed = false;       // a joiner: the host sees it (cbnet.stepAside, or after 10 s)
+    bool m_scriptPlaced = false;
+    float m_placeWait = 0.0f;
+    bool m_logErrors = false;
+    float m_logTimer = 0.0f;
+};
+
+} // namespace chaos
