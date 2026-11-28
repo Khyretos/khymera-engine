@@ -21,6 +21,7 @@
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/quaternion.hpp>
 #include "kke/LuaAux.h"
+#include "kke/LuaCharge.h"
 
 #include <algorithm>
 #include <cmath>
@@ -583,6 +584,39 @@ void PlayerModule::registerLua() {
         st.crouchSpeed = m_baseSpeeds->w * k;
         return 0;
     });
+    // Kees 2026-11-28, the charged swing (kke/ChargedStrike.h, shared with Chaos Buddies' slap): player.charge(block) sets the
+    // held tool's "charge" block (max_s, wind_back, sweet {from, to}, sweet_over_s, sweet_bonus, force {min, max},
+    // force_curve, radius {min, max}, tap_s; and for a two-handed swing wind_extra = 0.3, twist_extra = 0.25: how much
+    // further back and round the wind-up goes at a full charge); player.charge(nil) turns it off. -> true
+    vm.registerFunction("player", "charge", [this](lua_State* L) {
+        if (lua_isnoneornil(L, 1)) {
+            m_charge.reset();
+            if (m_mannequin) m_mannequin->holdWindUp(false, 0.0f);
+            lua_pushboolean(L, 1);
+            return 1;
+        }
+        kke::ChargeSettings cs;
+        const char* why = nullptr;
+        if (!kke::readChargeSettings(L, 1, cs, &why)) return luaL_error(L, "player.charge: %s", why ? why : "a bad charge block");
+        m_chargeWind = std::max(0.0f, static_cast<float>(kke::ScriptVM::fieldNumber(L, 1, "wind_extra", 0.3f)));
+        m_chargeTwist = std::max(0.0f, static_cast<float>(kke::ScriptVM::fieldNumber(L, 1, "twist_extra", 0.25f)));
+        m_charge.emplace(cs);
+        lua_pushboolean(L, 1);
+        return 1;
+    });
+    // player.chargeTick(dt, held) -> {charging, held, charge, sweet, windBack, released, tap, force, radius, damage}, or
+    // nil without a charge block: one frame of the charge (the button held or not). While charging, the swing or the
+    // strike waits in its wind-up, as far back as the charge; on the frame it is let go, released is true with the
+    // hit's force, radius and damage shares (times the tool's own numbers).
+    vm.registerFunction("player", "chargeTick", [this](lua_State* L) {
+        if (!m_charge) return 0;
+        const float dt = static_cast<float>(luaL_checknumber(L, 1));
+        m_charge->update(dt, lua_toboolean(L, 2) != 0);
+        const kke::ChargeState& st = m_charge->state();
+        if (m_mannequin) m_mannequin->holdWindUp(st.charging, st.windBack, m_chargeWind, m_chargeTwist);
+        kke::pushChargeState(L, st);
+        return 1;
+    });
     // player.stow(true): the held tool goes on the back, the hands free (to carry); player.stow(false)
     // takes it back into the hands. player.stowed() -> true while it is on the back. D-44.
     // player.holster{slot = "hip" | "hip_left" | "back", swing = true, spring = 22, damping = 2.5, maxAngle = 40,
@@ -740,6 +774,14 @@ glm::vec3 PlayerModule::position() const { return m_loco ? m_rigid->world().char
 
 void PlayerModule::carryBox(const std::optional<glm::mat4>& box, const glm::vec3& half, float kg) {
     if (m_mannequin) m_mannequin->carryBox(box, half, kg);
+}
+
+bool PlayerModule::carryContact(glm::mat4& box, glm::vec3 slotInBox[2], glm::vec3 palm[2], bool* slides, glm::vec3* palmOut) const {
+    return m_mannequin && m_mannequin->carryContact(box, slotInBox, palm, slides, palmOut);
+}
+
+void PlayerModule::carrySurfaceMiss(int side, const glm::vec3& miss) {
+    if (m_mannequin) m_mannequin->carrySurfaceMiss(side, miss);
 }
 
 glm::vec3 PlayerModule::facing() const { return m_loco ? m_loco->facing() : glm::vec3(0.0f, 0.0f, -1.0f); }

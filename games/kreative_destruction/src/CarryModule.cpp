@@ -25,6 +25,57 @@ namespace starter {
 using kke::RigidWorld;
 using BodyId = RigidWorld::BodyId;
 
+namespace {
+// The shortest turn taking unit vector a onto unit vector b.
+glm::quat turnBetween(const glm::vec3& a, const glm::vec3& b) {
+    const float d = glm::dot(a, b);
+    if (d < -0.9999f) { // opposite: half a turn about any axis across a
+        glm::vec3 axis = glm::cross(glm::vec3(0.0f, 1.0f, 0.0f), a);
+        if (glm::dot(axis, axis) < 1e-6f) axis = glm::cross(glm::vec3(1.0f, 0.0f, 0.0f), a);
+        return glm::angleAxis(glm::pi<float>(), glm::normalize(axis));
+    }
+    const glm::vec3 c = glm::cross(a, b);
+    return glm::normalize(glm::quat(1.0f + d, c.x, c.y, c.z));
+}
+// The nearest point of triangle abc to p (Ericson, Real-Time Collision Detection, 5.1.5).
+glm::vec3 nearestOnTriangle(const glm::vec3& p, const glm::vec3& a, const glm::vec3& b, const glm::vec3& c) {
+    const glm::vec3 ab = b - a, ac = c - a, ap = p - a;
+    const float d1 = glm::dot(ab, ap), d2 = glm::dot(ac, ap);
+    if (d1 <= 0.0f && d2 <= 0.0f) return a;
+    const glm::vec3 bp = p - b;
+    const float d3 = glm::dot(ab, bp), d4 = glm::dot(ac, bp);
+    if (d3 >= 0.0f && d4 <= d3) return b;
+    const float vc = d1 * d4 - d3 * d2;
+    if (vc <= 0.0f && d1 >= 0.0f && d3 <= 0.0f) return a + ab * (d1 / (d1 - d3));
+    const glm::vec3 cp = p - c;
+    const float d5 = glm::dot(ab, cp), d6 = glm::dot(ac, cp);
+    if (d6 >= 0.0f && d5 <= d6) return c;
+    const float vb = d5 * d2 - d1 * d6;
+    if (vb <= 0.0f && d2 >= 0.0f && d6 <= 0.0f) return a + ac * (d2 / (d2 - d6));
+    const float va = d3 * d6 - d5 * d4;
+    if (va <= 0.0f && (d4 - d3) >= 0.0f && (d5 - d6) >= 0.0f) return b + (c - b) * ((d4 - d3) / ((d4 - d3) + (d5 - d6)));
+    const float den = 1.0f / (va + vb + vc);
+    return a + ab * (vb * den) + ac * (vc * den);
+}
+} // namespace
+
+// G163: the piece's drawn faces (its pieces' outside and broken faces, world): what a palm must touch. The physics keeps
+// its hulls; the hands measure against what is drawn.
+void CarryModule::pieceFaces(BodyId body, std::vector<glm::vec3>& tris) {
+    tris.clear();
+    kke::RigidBreakables* rb = breakables();
+    if (!rb) return;
+    const uint32_t object = rb->ownerOf(body);
+    const kke::RigidFracture* f = object ? rb->fracture(object) : nullptr;
+    if (!f) return;
+    for (uint32_t c = 0; c < f->chunks.size(); ++c) {
+        if (rb->bodyOf(object, c) != body) continue;
+        const glm::mat4 m = rb->chunkTransform(object, c);
+        for (const auto* list : { &f->chunks[c].outerFaces, &f->chunks[c].crackFaces })
+            for (const glm::vec3& v : *list) tris.push_back(glm::vec3(m * glm::vec4(v, 1.0f)));
+    }
+}
+
 std::vector<kke::ModuleDependency> CarryModule::dependencies() const {
     return { { std::type_index(typeid(kke::RigidBodyModule)), true, "the pieces are physics bodies" },
              { std::type_index(typeid(kke::ScriptModule)), true, "the carry.* Lua table and the breakables" },
@@ -114,11 +165,23 @@ void CarryModule::update(const kke::UpdateContext& ctx) {
     PlayerModule* player = m_app->getModule<PlayerModule>();
     Piece p;
     if (m_held != RigidWorld::kNoBody && (!describe(m_held, p) || !player)) m_held = RigidWorld::kNoBody; // split by a hit, or taken
+    // G163: the piece on the hands is falling rubble to the carrier (characters pass through it): pinned to the palms it
+    // sat under the body and lifted the carrier up with it (the walk test: 23 m up). As it was when let go.
+    if (m_ghost != m_held) {
+        if (m_ghost != RigidWorld::kNoBody && m_world->exists(m_ghost)) m_world->setDebris(m_ghost, m_ghostWas);
+        m_ghost = m_held;
+        if (m_held != RigidWorld::kNoBody) {
+            m_ghostWas = m_world->isDebris(m_held);
+            m_world->setDebris(m_held, true);
+        }
+    }
     if (m_held == RigidWorld::kNoBody) {
         if (player && m_armsOn) player->carryBox(std::nullopt);
         m_armsOn = false;
         m_dirSet = false;
         m_lastMidSet = false;
+        m_pin = 0.0f;
+        m_placedSet = false;
         return;
     }
     // The breakables lay a slow piece to rest (kinematic, asleep): a piece held still in the arms would freeze
@@ -133,7 +196,9 @@ void CarryModule::update(const kke::UpdateContext& ctx) {
     glm::vec3 facing = player->facing();
     facing.y = 0.0f;
     facing = glm::length(facing) > 1e-4f ? glm::normalize(facing) : glm::vec3(0.0f, 0.0f, -1.0f);
-    if (!m_dirSet) {
+    if (!m_dirSet || m_pin >= 1.0f) {
+        // G163 (Kees 2026-11-28: "the hands lead the body"): on the hands, the piece is where the arms are comfortable, straight
+        // ahead of the body; the body turning is what turns it (the swing round the body was for a piece pulled by physics).
         m_dir = facing;
         m_dirSet = true;
     }
@@ -172,21 +237,120 @@ void CarryModule::update(const kke::UpdateContext& ctx) {
     const glm::vec3 midAt = player->position() + glm::vec3(0.0f, chestUp + lift, 0.0f) + f * (ahead + h[middle]);
     const glm::vec3 midNow = glm::vec3(bodyNow * glm::vec4(p.localMid, 1.0f));
     const glm::vec3 to = midAt - midNow; // the body moves with its middle
-    if (glm::length(to) > letGoAt) { // caught on something
+    // A wall in the way: pushed off where it was put on the palms (and where it was going) further than caughtAt, or
+    // still out of the arms further than letGoAt: dropped.
+    const bool caught = m_placedSet && m_pin >= 1.0f && glm::length(midNow - (m_placedMid + m_placedVel * ctx.dt)) > caughtAt;
+    if (glm::length(to) > letGoAt || caught) {
+        if (caught) kke::log::get("Carry")->info("carry: the piece was pushed {:.2f} m off the hands: dropped", glm::length(midNow - m_placedMid));
         m_held = RigidWorld::kNoBody;
         player->carryBox(std::nullopt);
         m_armsOn = false;
+        m_pin = 0.0f;
+        m_placedSet = false;
         return;
     }
-    // The hands on it where it is now (not where it is pulled to): its own box.
-    player->carryBox(bodyNow * glm::translate(glm::mat4(1.0f), p.localMid), h, p.mass);
+    // G163 (Kees 2026-11-28: "the hands should always touch the object", "slot it to the position you calculated"):
+    // the piece is held like equipment: its grip slots (where poseCarry put the palms on it) go onto the palms where the
+    // arms really got them this frame. The rigid move that takes the two slots onto the two palms: their middle onto the
+    // palms' middle, the line between them turned onto the palms' line. Eased in over pinIn after the pick-up.
+    glm::mat4 posed;
+    glm::vec3 slot[2], palm[2];
+    bool pinned = false;
+    bool slides = false;
+    glm::vec3 palmOut[2];
+    if (m_armsOn && player->carryContact(posed, slot, palm, &slides, palmOut)) {
+        const glm::vec3 a0(posed * glm::vec4(slot[0], 1.0f)), a1(posed * glm::vec4(slot[1], 1.0f));
+        const glm::vec3 midA = 0.5f * (a0 + a1), midP = 0.5f * (palm[0] + palm[1]);
+        glm::quat q(1.0f, 0.0f, 0.0f, 0.0f);
+        const glm::vec3 va = a1 - a0, vp = palm[1] - palm[0];
+        // Only turned about the up axis: the piece stays level as the body holds it (turned onto the palms' line it tipped
+        // 30 degrees whenever one hand was lower: the close-ups); a lower hand is brought up onto its face instead.
+        const glm::vec3 fa(va.x, 0.0f, va.z), fp(vp.x, 0.0f, vp.z);
+        if (glm::length(fa) > 0.01f && glm::length(fp) > 0.01f) q = turnBetween(glm::normalize(fa), glm::normalize(fp));
+        // A little tip is fine (a person's hands are never level): up to maxTilt degrees onto the palms' line.
+        if (glm::length(fp) > 0.01f && glm::length(vp) > 0.01f) {
+            const glm::vec3 along = glm::normalize(q * va);
+            glm::quat tip = turnBetween(along, glm::normalize(vp));
+            const float ang = 2.0f * std::acos(std::clamp(std::abs(tip.w), 0.0f, 1.0f));
+            const float lim = glm::radians(maxTilt);
+            if (ang > lim) tip = glm::slerp(glm::quat(1.0f, 0.0f, 0.0f, 0.0f), tip.w < 0.0f ? -tip : tip, lim / ang);
+            q = glm::normalize(tip * q);
+        }
+        const glm::quat posedRot = glm::quat_cast(glm::mat3(posed));
+        glm::quat rot = glm::normalize(q * posedRot);
+        glm::vec3 mid = midP + q * (glm::vec3(posed[3]) - midA);
+        m_pin = std::min(1.0f, m_pin + ctx.dt / std::max(0.01f, pinIn));
+        if (m_pin < 1.0f) { // from where it is (flying up from the pick-up) onto the hands
+            const glm::quat nowRot = m_world->rotation(m_held);
+            mid = glm::mix(midNow, mid, m_pin);
+            rot = glm::slerp(glm::dot(nowRot, rot) < 0.0f ? -nowRot : nowRot, rot, m_pin);
+        }
+        // the body's own origin from its middle
+        const glm::vec3 origin = mid - rot * p.localMid;
+        m_world->setTransform(m_held, origin, rot);
+        // The drawn faces against the palms: the nearest point of the piece's faces to each palm's skin. The piece is moved
+        // by the two misses' common part (onto both palms), and each hand is told its own part (its next target moves
+        // onto the face). What is left is the gap as drawn: Kees's rule, 1 cm at most.
+        pieceFaces(m_held, m_tris);
+        if (m_tris.size() >= 3) {
+            glm::vec3 miss[2];
+            for (int i = 0; i < 2; ++i) {
+                float best = 1e9f;
+                miss[i] = glm::vec3(0.0f);
+                for (size_t t = 0; t + 2 < m_tris.size(); t += 3) {
+                    const glm::vec3 n = nearestOnTriangle(palm[i], m_tris[t], m_tris[t + 1], m_tris[t + 2]);
+                    const float d = glm::length(n - palm[i]);
+                    if (d < best) {
+                        best = d;
+                        miss[i] = n - palm[i]; // palm -> face
+                    }
+                }
+            }
+            const glm::vec3 common = 0.5f * (miss[0] + miss[1]);
+            const float w = m_pin; // eased in with the pin
+            const glm::vec3 shifted = origin - common * w;
+            m_world->setTransform(m_held, shifted, rot);
+            mid -= common * w;
+            float drawn = 0.0f;
+            for (int i = 0; i < 2; ++i) {
+                const glm::vec3 own = miss[i] - common;
+                player->carrySurfaceMiss(i, own);
+                drawn = std::max(drawn, glm::length(own));
+            }
+            m_lastDrawnGap = drawn * 1000.0f;
+            if (m_pin >= 1.0f) {
+                m_worstDrawnGap = std::max(m_worstDrawnGap, m_lastDrawnGap);
+                ++m_gapFrames;
+                if (m_lastDrawnGap > 10.0f) ++m_gapOver; // Kees's rule: 1 cm at most
+            }
+        }
+        (void)palmOut;
+        if (m_pin >= 1.0f) {
+            float worst = 0.0f;
+            const glm::vec3 line = glm::length(vp) > 0.01f ? glm::normalize(vp) : glm::vec3(0.0f);
+            for (int i = 0; i < 2; ++i) {
+                glm::vec3 d(q * (glm::vec3(posed * glm::vec4(slot[i], 1.0f)) - midA) + midP - palm[i]);
+                if (slides) d -= line * glm::dot(d, line); // held from under: the slot slides along the piece to the palm
+                worst = std::max(worst, glm::length(d));
+            }
+            m_worstGap = std::max(m_worstGap, worst * 1000.0f);
+            m_lastGap = worst * 1000.0f;
+        }
+        m_placedMid = mid;
+        pinned = true;
+    }
+    // Where the hands go next frame: the piece's box where it should be (square to the body, at midAt).
+    glm::mat4 boxWant(want);
+    boxWant[3] = glm::vec4(midAt, 1.0f);
+    player->carryBox(boxWant, h, p.mass);
     m_armsOn = true;
     if (const char* e = std::getenv("KKE_CARRY_LOG"); e && e[0] == '1') {
         m_logClock += ctx.dt;
         if (m_logClock >= 0.25f) {
             m_logClock = 0.0f;
-            kke::log::get("Carry")->info("carry piece: mid ({:.2f}, {:.2f}, {:.2f}) wants ({:.2f}, {:.2f}, {:.2f}), turn left {:.0f} deg, long {} thin {}, half ({:.2f}, {:.2f}, {:.2f})",
-                                         midNow.x, midNow.y, midNow.z, midAt.x, midAt.y, midAt.z, glm::degrees(angle), longest, thinnest, h.x, h.y, h.z);
+            kke::log::get("Carry")->info("carry piece: mid ({:.2f}, {:.2f}, {:.2f}) wants ({:.2f}, {:.2f}, {:.2f}), turn left {:.0f} deg, long {} thin {}, half ({:.2f}, {:.2f}, {:.2f}), palm gap {:.1f} mm (worst {:.1f}), drawn faces gap {:.1f} mm (worst {:.1f}, over 1 cm {} of {} frames)",
+                                         midNow.x, midNow.y, midNow.z, midAt.x, midAt.y, midAt.z, glm::degrees(angle), longest, thinnest, h.x, h.y, h.z,
+                                         m_lastGap, m_worstGap, m_lastDrawnGap, m_worstDrawnGap, m_gapOver, m_gapFrames);
         }
     }
     // Move with where it should be (walking, turning: before, it fell 0.45 m behind into the body), and close
@@ -197,6 +361,14 @@ void CarryModule::update(const kke::UpdateContext& ctx) {
     glm::vec3 v = follow + to / std::max(0.1f, ctx.dt * 6.0f);
     const float speed = glm::length(v);
     if (speed > maxSpeed) v *= maxSpeed / speed;
+    if (pinned) {
+        // On the hands: it goes on with the body (what it hits is pushed), put back on the palms each frame.
+        m_world->setVelocity(m_held, follow);
+        m_world->setAngularVelocity(m_held, glm::vec3(0.0f));
+        m_placedVel = follow;
+        m_placedSet = true;
+        return;
+    }
     m_world->setVelocity(m_held, v);
     m_world->setAngularVelocity(m_held, spin);
 }

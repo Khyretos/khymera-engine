@@ -146,6 +146,12 @@ public:
     void setHoldView(bool firstPerson, float walkSpeed, float runSpeed) { m_holdFirstPerson = firstPerson; m_holdWalk = walkSpeed; m_holdRun = runSpeed; }
     void setSwingStyle(TwoHandSwing::Style st);
     float swingTime() const { return m_twoHand.t; } // seconds into the two-handed swing, -1 = none
+    // Kees 2026-11-28 (the charged swing, kke/ChargedStrike.h): while `hold`, the two-handed swing or the strike clip
+    // stops in its wind-up at `windBack` (0..1) of it, and the two-handed wind-up reaches `extraWind` (share) further
+    // back with the shoulders `extraTwist` further round at windBack 1. Let go (hold false) and it plays on into the
+    // hit from there, the deeper wind-up kept for this swing (a faster head). The next swing starts from its own numbers.
+    void holdWindUp(bool hold, float windBack, float extraWind = 0.0f, float extraTwist = 0.0f);
+    bool windUpHeld() const { return m_windHold; }
     // Kreative Destruction D-44: the held tool goes on the back (true), the hands free to
     // carry; false takes it back into the hands.
     void stow(bool on);
@@ -175,12 +181,32 @@ public:
     // arms (CarryModule): `box` its middle and axes (world), `half` its half size, `kg` its weight. The
     // hands take its sides (under it when it is wider than the shoulders), the body leaning against
     // it. nullopt: nothing carried, the hands go back to the clip. Set every frame while carrying.
+    // G163 (Kees 2026-11-28): the box is kept in the body's frame (it was given in world space as the body stands now), so the
+    // next frame's hands go to it wherever the body has moved, and the piece is then put where the hands are (carryContact).
     void carryBox(const std::optional<glm::mat4>& box, const glm::vec3& half = glm::vec3(0.0f), float kg = 0.0f) {
         m_carryBox = box;
+        if (box && m_models && m_instance != 0) m_carryBoxLocal = glm::inverse(m_models->transform(m_instance)) * *box;
+        else m_carryBoxLocal.reset();
+        if (!box) m_carryContact = false;
         m_carryHalf = half;
         m_carryKg = kg;
     }
     // Where a hand goes on the carried box this frame (world), for the box's own placement and the tests.
+    // G163: this frame's grip slots, in the carried box's own frame (`box`, world, as the hands were posed to it), and where the
+    // palms really are (world), after the arm IK and the fingers. False when no carry was posed this frame.
+    // `slides`: the slots are on the piece's under side, the line between them along it, so they may slide along it (a
+    // board held from under is held wherever the hands are on it).
+    bool carryContact(glm::mat4& box, glm::vec3 slotInBox[2], glm::vec3 palm[2], bool* slides = nullptr, glm::vec3* palmOut = nullptr) const {
+        if (!m_carryContact) return false;
+        if (slides) *slides = m_carryUnder;
+        if (palmOut) for (int i = 0; i < 2; ++i) palmOut[i] = m_carryPalmOut[i];
+        box = m_carryPosedBox;
+        for (int i = 0; i < 2; ++i) {
+            slotInBox[i] = m_carrySlotInBox[i];
+            palm[i] = m_carryPalm[i];
+        }
+        return true;
+    }
     std::optional<glm::vec3> carryHand(int side) const { return m_carryBox ? std::optional<glm::vec3>(m_carryHandAt[side]) : std::nullopt; }
     bool holding() const;
     // The held model's world transform (where it is drawn), nullopt when nothing is held.
@@ -426,6 +452,12 @@ private:
     kke::AnimState *m_vaultStandIn = nullptr, *m_climbStandIn = nullptr, *m_vault = nullptr;
     kke::AnimState* m_vaultMirror = nullptr; // the vault on the other lead foot
     kke::AnimState* m_strike = nullptr;      // task 175: the swing playing on the arms' layer
+    bool m_windHold = false;                 // holdWindUp: the swing waits in its wind-up
+    float m_windBack = 0.0f;
+    float m_windBaseDegrees = -1.0f;         // this swing's own wind-up before holdWindUp deepened it (-1: not deepened)
+    float m_windBaseTwist = 0.0f;
+    float m_strikeHitAt = 0.0f;              // the strike's hitAt (s) and clip rate, for holding it in its wind-up
+    float m_strikeRate = 1.0f;
     std::unique_ptr<kke::MotionVerifier> m_verify; // bug 218-34 (verifyMotion)
     glm::vec3 m_verifyLastPos{0.0f};
     bool m_verifyHavePos = false;
@@ -493,6 +525,21 @@ private:
     glm::vec3 m_carryHalf{0.0f};
     float m_carryKg = 0.0f;
     glm::vec3 m_carryHandAt[2]{};
+    std::optional<glm::mat4> m_carryBoxLocal; // G163: the box in the body's frame (carryBox)
+    bool m_carryContact = false;              // carryContact(): set after the fingers each frame a carry is posed
+    glm::mat4 m_carryPosedBox{ 1.0f };
+    glm::vec3 m_carrySlotInBox[2]{};
+    glm::vec3 m_carryPalm[2]{};
+    glm::vec3 m_carryPalmOut[2]{};            // the way out of each palm (its skin's normal), world
+public:
+    // G163: CarryModule's measure of each palm against the piece's drawn faces (m, world): moves the next frame's palm
+    // target onto the surface (the piece is a few hull pieces, not its box).
+    void carrySurfaceMiss(int side, const glm::vec3& miss) { m_surfaceFix[side] += miss * std::min(1.0f, 36.0f * m_dt); }
+private:
+    glm::vec3 m_surfaceFix[2]{};
+    bool m_carryUnder = false;                // held from under (the slots may slide along the piece)
+    glm::vec3 m_palmFix[2]{};                 // G163: where the palm ended against its target, fed back into the next frame's
+                                              // wrist target (the wrist's turn is kept within its range, so the palm lands off)
     float m_carryLogClock = 0.0f;
     void poseCarry(const kke::Locomotion& loco);
     void carryFingers(kke::Pose& pose);

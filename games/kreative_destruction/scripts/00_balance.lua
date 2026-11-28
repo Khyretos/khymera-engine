@@ -29,7 +29,11 @@ B.tools = {
     headMass = 0.57, headSpeed = 6.0, impulse = 800, radius = 0.22, push = 1, every = 0.6, hitAt = 0.35, reach = 1.6, stamina = 2,
     steel = false, clip = "Sword_Attack", grip = 0.12, shake = 0.0,
     low = true, restTilt = 110, -- at rest: the arm hanging, the head forward and down (Kees G124); the swing is the clip's, unchanged
-    holster = { slot = "hip", swing = true, spring = 22, damping = 2.5, maxAngle = 40, out = 0.09, tiltOut = 10 }, -- carrying, it hangs in the toolbelt on the right hip and swings like keys (Kees 2026-11-28); no holster: on the back
+    holster = { slot = "hip", swing = true, spring = 22, damping = 2.5, maxAngle = 40, out = 0.09, tiltOut = 10 },
+    -- The charged swing (Kees 2026-11-28, kke/ChargedStrike.h): hold fire to wind up further, let go to strike. force,
+    -- radius: shares of push and radius above; damage (force, x sweet_bonus in the sweet spot) of impulse. ESTIMATES by feel.
+    charge = { max_s = 0.9, wind_back = 1, sweet = { 0.8, 1 }, sweet_over_s = 0.25, sweet_bonus = 1.5,
+               force = { 0.6, 1.4 }, radius = { 0.8, 1.25 }, tap_s = 0.12 }, -- carrying, it hangs in the toolbelt on the right hip and swings like keys (Kees 2026-11-28); no holster: on the back
     about = "One hand, quick. Knocks planks loose a few at a time. You start with it." },
   { id = "sledge", name = "Sledgehammer", model = "SM_Tool_Hammer_Sledge", price = 150, power = 4,
     -- Kees 2026-11-25 ("underwhelming, almost like the regular hammer"): more force alone broke no more
@@ -38,6 +42,10 @@ B.tools = {
     -- one hit each on the hut's back wall: the sledge freed 59 kg, biggest 19 kg; the claw 2 kg). smash: x the head's momentum.
     headMass = 4.5, headSpeed = 9.0, impulse = 20000, smash = 4, radius = 0.9, push = 22, every = 1.3, hitAt = 0.6, reach = 1.9, stamina = 6,
     steel = false, twoHands = true, grip = 0.3, support = 0.06, shake = 0.15,
+    -- The charged swing (as the claw's): wind_extra / twist_extra: the wind-up goes that share further back, the
+    -- shoulders that share further round, at a full charge.
+    charge = { max_s = 1.3, wind_back = 1, sweet = { 0.8, 1 }, sweet_over_s = 0.3, sweet_bonus = 1.5,
+               force = { 0.6, 1.5 }, radius = { 0.75, 1.3 }, tap_s = 0.12, wind_extra = 0.3, twist_extra = 0.25 },
     about = "Two hands, slow, about 4 times the claw hammer's blow: a hit bursts a wall open. Costs more stamina." },
   -- Kees 2026-11-26 (the mini demo): more tools, cheap to add. kind "breaker": hold fire, it hits where you
   -- aim every `every` s (no swing); kind "c4": fire sticks a charge where you aim (up to `charges`), alt
