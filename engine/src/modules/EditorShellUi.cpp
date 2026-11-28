@@ -711,7 +711,7 @@ void EditorModule::registerCommands() {
             m_prefs.activity = int(a);
             m_prefs.showSideBar = true;
             keepPrefs();
-            focusWindow(kSideBar);
+            m_sideFocus = a;
         };
     };
     auto tab = [this](Tab t) { return [this, t] { m_tab = t; }; };
@@ -733,7 +733,7 @@ void EditorModule::registerCommands() {
             if (m_view == Workspace::Code || m_view == Workspace::Ui) {
                 m_prefs.activity = int(Activity::Files);
                 m_prefs.showSideBar = true;
-                focusWindow(kSideBar);
+                m_sideFocus = Activity::Files;
             } else {
                 m_prefs.showProject = true;
                 focusWindow(kProject);
@@ -2432,10 +2432,33 @@ bool EditorModule::selectable(const Item& item) const {
     return m_hasSelection && m_selected.kind == item.kind && m_selected.id == item.id;
 }
 
+std::vector<EditorModule::Activity> EditorModule::sideLists() const {
+    using A = Activity;
+    switch (m_view) {
+    // The game's folder is the Project panel under the side bar (Kees: the scene tree is the scene, not the files); only
+    // the Code and UI views, which are about files, list it in the side bar itself.
+    case Workspace::Scene: return { A::Scene, A::Search, A::Systems, A::Assets };
+    case Workspace::Code: return { A::Files, A::Search };
+    case Workspace::Graph:
+    case Workspace::Procedural: return { A::Tools };
+    case Workspace::Animation: return { A::Scene, A::Assets };
+    case Workspace::Assets: return { A::Assets };
+    case Workspace::Ui: return { A::Files };
+    case Workspace::Count: break;
+    }
+    return {};
+}
+
+std::string EditorModule::sideWindow(Activity activity) const {
+    static constexpr const char* kIds[] = { "###SideScene", "###SideFiles", "###SideSearch", "###SideSystems", "###SideAssets", "###SideTools" };
+    const std::vector<Activity> lists = sideLists();
+    return !lists.empty() && lists.front() == activity ? std::string(kSideBar) : std::string(kIds[int(activity)]);
+}
+
 void EditorModule::sideBar(const std::vector<Item>& items) {
     if (!m_prefs.showSideBar) return;
-    // What the side bar can list in each view; the small icons along its top pick one when there are several.
-    using A = Activity;
+    // One panel tab for each thing the side bar lists in this view (Kees 2026-11-27: "just make 4 tabs", no row of
+    // icons and no second title under the tab).
     static constexpr const char* kTitles[] = { "Scene", "Files", "Search", "Systems", "Assets", "Tools" };
     static constexpr ui::Icon kIcons[] = { tb::ListTree, tb::Files, tb::Search, tb::Puzzle, tb::Package, tb::Tool };
     static constexpr const char* kWhy[] = {
@@ -2446,58 +2469,61 @@ void EditorModule::sideBar(const std::vector<Item>& items) {
         "Every model of the game and the installed packs: drag one into the scene view (or pick it and press Place).",
         "The tools of this view: pick one to fill the middle.",
     };
-    static constexpr const char* kViewNames[] = { "Scene", "Code", "Graph", "Procedural", "Animation", "Assets", "UI" };
-    std::vector<A> shown;
-    switch (m_view) {
-    // The game's folder is the Project panel under the side bar (Kees: the scene tree is the scene, not the files); only
-    // the Code and UI views, which are about files, list it in the side bar itself.
-    case Workspace::Scene: shown = { A::Scene, A::Search, A::Systems, A::Assets }; break;
-    case Workspace::Code: shown = { A::Files, A::Search }; break;
-    case Workspace::Graph:
-    case Workspace::Procedural: shown = { A::Tools }; break;
-    case Workspace::Animation: shown = { A::Scene, A::Assets }; break;
-    case Workspace::Assets: shown = { A::Assets }; break;
-    case Workspace::Ui: shown = { A::Files }; break;
-    case Workspace::Count: return;
+    const std::vector<Activity> lists = sideLists();
+    if (lists.empty()) return;
+    if (gui::dock::Window w; gui::dock::window(gui::hash(kSideBar), w) && w.dockId != 0) m_sideDock = w.dockId;
+    // A column too narrow for every name: the tabs you are not on show their icon (the tooltip names them), and where
+    // even the open one's name doesn't fit beside them, every tab is its icon.
+    const float fs = gui::fontSize();
+    auto named = [&](Activity a) { return std::string(ui::utf8(kIcons[int(a)]).s) + "  " + kTitles[int(a)]; };
+    bool narrow = false, icons = false;
+    if (gui::dock::Node node; lists.size() > 1 && m_sideDock != 0 && gui::dock::node(m_sideDock, node)) {
+        const float tab = fs * 1.7f; // a tab's own padding
+        float all = fs * 4.5f, one = fs * 2.5f; // the panel's arrow (and, with names, its close cross)
+        for (Activity a : lists) {
+            const float whole = gui::calcTextSize(named(a).c_str()).x + tab;
+            all += whole;
+            one += a == m_sideInFront ? whole : fs + tab;
+        }
+        narrow = node.size.x < all;
+        icons = node.size.x < one;
     }
-    A a = A(std::clamp(m_prefs.activity, 0, int(A::Count) - 1));
-    if (std::find(shown.begin(), shown.end(), a) == shown.end()) a = shown.front();
-    const std::string title = std::string(ui::utf8(kIcons[int(a)]).s) + "  " + kViewNames[int(m_view)] + kSideBar;
-    {
-        const std::string what = std::string(kViewNames[int(m_view)]) + " side bar: " + kTitles[int(a)];
-        const std::string why = std::string(kWhy[int(a)]) + (shown.size() > 1 ? " The small icons along its top switch what it lists." : "");
-        ui::tabTip(kSideBar, what.c_str(), why.c_str());
-    }
-    placeNextDebugWindowHint();
+    if (std::find(lists.begin(), lists.end(), m_sideInFront) == lists.end()) m_sideInFront = lists.front();
     bool open = true;
-    if (gui::begin(title.c_str(), &open)) {
-        if (shown.size() > 1) {
-            for (A s : shown) {
-                gui::pushId(int(s));
-                bool on = s == a;
-                if (ui::toggle(kIcons[int(s)], "##part", &on, kTitles[int(s)], kWhy[int(s)]) && s != a) {
-                    a = s;
-                    m_prefs.activity = int(s);
-                    keepPrefs();
-                }
-                gui::popId();
-                gui::sameLine();
+    m_treeFocused = false; // the scene tab sets it while it is the one shown
+    for (Activity a : lists) {
+        const std::string id = sideWindow(a);
+        const bool first = a == lists.front();
+        const std::string title = (narrow && (icons || a != m_sideInFront) ? std::string(ui::utf8(kIcons[int(a)]).s) : named(a)) + id;
+        ui::tabTip(id.c_str(), kTitles[int(a)], kWhy[int(a)]);
+        placeNextDebugWindowHint();
+        if (!first && m_sideDock != 0) gui::setNextWindowDockId(m_sideDock, gui::Cond::FirstUseEver);
+        // No close cross in a narrow column: the tabs need its room (Ctrl+B and the top bar's button hide the side bar).
+        if (gui::begin(title.c_str(), first && !narrow ? &open : nullptr, first ? 0 : gui::WindowFlags::NoFocusOnAppearing)) {
+            m_sideInFront = a;
+            if (gui::isWindowFocused(gui::FocusedFlags::ChildWindows) && m_prefs.activity != int(a)) {
+                m_prefs.activity = int(a);
+                keepPrefs();
             }
-            gui::newLine();
-            // What the side bar lists now, as a real heading (readability crawl b33: dim text the size of the rows under it).
-            ui::heading(kIcons[int(a)], kTitles[int(a)]);
+            switch (a) {
+            case Activity::Scene: sceneTree(items); break;
+            case Activity::Files: filesView(); break;
+            case Activity::Search: searchView(items); break;
+            case Activity::Systems: systemsView(); break;
+            case Activity::Assets: assetsView(); break;
+            case Activity::Tools: viewTools(); break;
+            case Activity::Count: break;
+            }
         }
-        switch (a) {
-        case A::Scene: sceneTree(items); break;
-        case A::Files: filesView(); break;
-        case A::Search: searchView(items); break;
-        case A::Systems: systemsView(); break;
-        case A::Assets: assetsView(); break;
-        case A::Tools: viewTools(); break;
-        case A::Count: break;
-        }
+        gui::end();
     }
-    gui::end();
+    // The remembered tab in front once the tabs exist, and the one a command asked for.
+    if (!m_sideShown && m_sideFocus == Activity::Count) m_sideFocus = Activity(std::clamp(m_prefs.activity, 0, int(Activity::Count) - 1));
+    if (m_sideShown && m_sideFocus != Activity::Count) {
+        if (std::find(lists.begin(), lists.end(), m_sideFocus) != lists.end()) focusWindow(sideWindow(m_sideFocus).c_str());
+        m_sideFocus = Activity::Count;
+    }
+    m_sideShown = true;
     if (!open) {
         m_prefs.showSideBar = false;
         keepPrefs();

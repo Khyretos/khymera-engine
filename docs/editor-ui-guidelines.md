@@ -254,7 +254,7 @@ everything around it.
 | On (tick box, slider grab) | solid orange | `ImGuiCol_CheckMark`, `ImGuiCol_SliderGrab` |
 | Selected text | orange at 40 % | `ImGuiCol_TextSelectedBg` |
 | Where a drag will land | solid orange | `ImGuiCol_DragDropTarget` |
-| The open tab | orange line on top | `ImGuiCol_TabSelectedOverline` |
+| The panel you are in | an orange edge round it, nothing sticking out above its tab | `ui::panelEdges()` |
 
 - Rows use `gui::selectable`, or `ui::selectable`, which fills the
   whole row from edge to edge at its full height, with the text and

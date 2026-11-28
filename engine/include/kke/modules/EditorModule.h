@@ -513,6 +513,12 @@ private:
     void activityBar();
     void statusBar();
     void sideBar(const std::vector<Item>& items);
+    std::vector<Activity> sideLists() const;          // what the side bar lists in this view, one tab each
+    std::string sideWindow(Activity activity) const;  // that tab's window id (the first one is kSideBar's)
+    Activity m_sideFocus = Activity::Count;           // a tab to bring forward once it is there
+    bool m_sideShown = false;                         // the tabs have been made: the remembered one is in front
+    unsigned m_sideDock = 0;                          // the left column's dock, for a tab not docked yet
+    Activity m_sideInFront = Activity::Scene;         // the tab drawn last (it keeps its name in a narrow column)
     void sceneTree(const std::vector<Item>& items);
     void filesView();
     // The Project panel's file browser (EditorFilesUi.cpp): tiles, previews, drag into the scene, a menu per kind, the

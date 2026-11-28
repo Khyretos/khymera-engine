@@ -86,7 +86,7 @@ struct Prefs {
 // forth). A side that isn't shown (`hasLeft`/`hasRight` false) gets 0.
 inline constexpr float kGameMinShare = 0.5f;
 inline constexpr float kPanelMaxShare = 0.35f;  // one side panel, of the width
-inline constexpr float kPanelMinFonts = 12.0f;  // a side panel's narrowest, in font sizes
+inline constexpr float kPanelMinFonts = 15.0f;  // a side panel's narrowest, in font sizes: its four tabs fit
 inline constexpr float kBottomMinFonts = 6.0f;  // the bottom panel's lowest
 inline constexpr float kBottomMaxShare = 0.6f;  // of the height
 // How the panels fit the window: the sizes of each side.

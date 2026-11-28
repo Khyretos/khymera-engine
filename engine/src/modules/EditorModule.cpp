@@ -1131,6 +1131,7 @@ void EditorModule::defaultLayout(unsigned dockId) {
     const gui::Id assistant = m_panelsTabbed ? right : gui::dock::split(right, gui::Dir::Down, 0.45f, &right);
     const gui::Id bottom = gui::dock::split(middle, gui::Dir::Down, 0.3f, &middle);
     gui::dock::put(kSideBar, left);
+    for (const char* tab : { "###SideFiles", "###SideSearch", "###SideSystems", "###SideAssets", "###SideTools" }) gui::dock::put(tab, left);
     gui::dock::put(kProject, project);
     gui::dock::put(kInspector, right);
     gui::dock::put(kAssistant, assistant);
@@ -1151,7 +1152,7 @@ void EditorModule::defaultLayout(unsigned dockId) {
         if ((w.flags & notPanel) || (!docked && (w.flags & gui::WindowFlags::ChildWindow)) || (!w.wasActive && !docked) || w.name[0] == '#' ||
             std::strcmp(w.name, "Debug##Default") == 0 || std::strncmp(w.name, "WindowOverViewport", 18) == 0)
             continue;
-        if (std::strstr(w.name, "###SideBar") || std::strstr(w.name, kProject) || std::strstr(w.name, "###Inspector") || std::strstr(w.name, kAssistant) || std::strstr(w.name, "###Problems") ||
+        if (std::strstr(w.name, "###Side") || std::strstr(w.name, kProject) || std::strstr(w.name, "###Inspector") || std::strstr(w.name, kAssistant) || std::strstr(w.name, "###Problems") ||
             std::strstr(w.name, "###Output") || std::strstr(w.name, kAnimation) || std::strstr(w.name, kMachine) || std::strstr(w.name, kClips) ||
             std::strstr(w.name, kLook) || std::strstr(w.name, kCloth))
             continue;
@@ -1692,7 +1693,7 @@ void EditorModule::renderUi() {
             if (!m_seenWindows.insert(w.id).second) continue; // looked at once, the first frame it was there
             // Floating, even where an earlier run left it (imgui.ini): once a run, so it can be pulled out again.
             if (w.dockId != 0 || (w.flags & notPanel) || w.name[0] == '#' || std::strcmp(w.name, "Debug##Default") == 0 ||
-                std::strncmp(w.name, "WindowOverViewport", 18) == 0 || std::strstr(w.name, kSideBar) || std::strstr(w.name, kInspector) ||
+                std::strncmp(w.name, "WindowOverViewport", 18) == 0 || std::strstr(w.name, "###Side") || std::strstr(w.name, kInspector) ||
                 std::strstr(w.name, kProblems) || std::strstr(w.name, kOutput) || std::strstr(w.name, kAnimation) || std::strstr(w.name, kMachine) ||
                 std::strstr(w.name, kClips) || std::strstr(w.name, kLook) || std::strstr(w.name, kDemo) ||
                 std::strstr(w.name, kWorldBlueprint) || // three panes side by side: big, over the scene (task 174)

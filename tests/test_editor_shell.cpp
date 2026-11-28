@@ -73,7 +73,7 @@ TEST(EditorShell, CommandsRunOnlyWhenEnabledAndSearchRanks) {
 
 // Task 150: the side panels follow the window's width as shares, and the game
 // view in the middle keeps at least half of it. Font size 16: a side panel's
-// narrowest is 12 font sizes, 192 px.
+// narrowest is 15 font sizes, 240 px.
 TEST(EditorShell, PanelsFitTheWindowAndTheGameViewKeepsHalf) {
     const editor::Prefs d;
     const auto fit = [&](float w, float l = 0.2f, float r = 0.24f, bool was = false, bool hasL = true, bool hasR = true) {
@@ -96,27 +96,27 @@ TEST(EditorShell, PanelsFitTheWindowAndTheGameViewKeepsHalf) {
     EXPECT_GE(1900.0f - wide.left - wide.right, 950.0f);
     // One panel never takes more than 35% of the width, nor less than its narrowest.
     EXPECT_FLOAT_EQ(fit(2560.0f, 0.6f, 0.05f).left, 896.0f);
-    EXPECT_FLOAT_EQ(fit(2560.0f, 0.6f, 0.05f).right, 192.0f);
+    EXPECT_FLOAT_EQ(fit(2560.0f, 0.6f, 0.05f).right, 240.0f);
     // Sharing the budget never squeezes one below its narrowest: the other gives way.
     const editor::PanelFit lop = fit(1000.0f, 0.05f, 0.6f);
-    EXPECT_FLOAT_EQ(lop.left, 192.0f);
-    EXPECT_FLOAT_EQ(lop.right, 308.0f);
-    // Too narrow for two panels next to the game (2 x 192 > 350): the
+    EXPECT_FLOAT_EQ(lop.left, 240.0f);
+    EXPECT_FLOAT_EQ(lop.right, 260.0f);
+    // Too narrow for two panels next to the game (2 x 240 > 350): the
     // inspector becomes a tab beside the scene tree, and the one place keeps
     // its narrowest.
     const editor::PanelFit narrow = fit(700.0f);
     EXPECT_TRUE(narrow.tabbed);
-    EXPECT_FLOAT_EQ(narrow.left, 192.0f);
+    EXPECT_FLOAT_EQ(narrow.left, 240.0f);
     EXPECT_FLOAT_EQ(narrow.right, 0.0f);
     // It stays tabbed until both fit with 15% to spare (no flipping at the edge).
-    EXPECT_FALSE(fit(780.0f).tabbed);
-    EXPECT_TRUE(fit(780.0f, 0.2f, 0.24f, true).tabbed);
-    EXPECT_FALSE(fit(900.0f, 0.2f, 0.24f, true).tabbed);
+    EXPECT_FALSE(fit(980.0f).tabbed);
+    EXPECT_TRUE(fit(980.0f, 0.2f, 0.24f, true).tabbed);
+    EXPECT_FALSE(fit(1120.0f, 0.2f, 0.24f, true).tabbed);
     // A hidden side gets nothing, and one panel alone never tabs.
     const editor::PanelFit noTree = fit(700.0f, 0.2f, 0.24f, false, false, true);
     EXPECT_FALSE(noTree.tabbed);
     EXPECT_FLOAT_EQ(noTree.left, 0.0f);
-    EXPECT_FLOAT_EQ(noTree.right, 192.0f); // its share (168) is under its narrowest
+    EXPECT_FLOAT_EQ(noTree.right, 240.0f); // its share (168) is under its narrowest
     // The bottom panel: its share of the height, between 6 font sizes and 60%.
     EXPECT_FLOAT_EQ(fit(1900.0f).bottom, std::round(2104.0f * 0.3f));
     EXPECT_FLOAT_EQ(editor::fitPanels(0.2f, 0.24f, 0.9f, 1900.0f, 1000.0f, 16.0f, true, true, false).bottom, 600.0f);

@@ -298,6 +298,7 @@ void applyTheme() {
     // never reads as text beside it (R6, Kees 2026-11-25: "clickables look clickable"; rule book 4).
     s.FrameBorderSize = 1;
     s.TabBorderSize = 0;
+    s.TabMinWidthShrink = 28.0f; // tabs shrink to their icon before the bar grows scroll arrows
     s.WindowRounding = 6;
     s.ChildRounding = 4;
     s.FrameRounding = 4;
@@ -373,7 +374,9 @@ void applyTheme() {
     // The tab in front is lit (a violet wash on the panel colour, a bright line on top); the others stay dark, also in a
     // panel that does not have the focus, so which tab is open reads in every panel.
     c[ImGuiCol_TabSelected] = mixed(panel, violet, 0.45f);
-    c[ImGuiCol_TabSelectedOverline] = rgba(orange);
+    // The panel you are in has the orange edge (panelEdges); a line on its open tab as well stuck out above that edge
+    // (Kees 2026-11-27), so only the other panels' open tabs have their own.
+    c[ImGuiCol_TabSelectedOverline] = rgba(orange, 0.0f);
     c[ImGuiCol_TabDimmed] = rgba(night);
     c[ImGuiCol_TabDimmedSelected] = mixed(panel, violet, 0.3f);
     c[ImGuiCol_TabDimmedSelectedOverline] = rgba(lilac);
