@@ -946,6 +946,13 @@ void CharacterIk::lockFeet(const ModelData& rig, Pose& pose, const glm::mat4& to
             }
             break;
         }
+        if (f.sideSlack > 0.0f && sidesOk && L.state != LockState::Free &&
+            glm::length(glm::vec2(bodyModel.x, bodyModel.z)) >= f.sideSlackSpeed) {
+            // G119 round 3: going somewhere, the held point keeps within sideSlack of the clip's foot, side to side
+            // (FootLock::sideSlack): it slides with the body instead of splaying or crossing the legs.
+            const float d = ownSide(i, L.at) - ownSide(i, placed);
+            if (std::abs(d) > f.sideSlack) L.at -= (i == 0 ? 1.0f : -1.0f) * std::copysign(std::abs(d) - f.sideSlack, d) * sideLeft;
+        }
         const bool holding = L.state != LockState::Free;
         // A swinging foot under the balance rules (Balance.cpp), from `from` (world, the held point).
         auto balanced = [&](const glm::vec3& from, bool lettingGo) {

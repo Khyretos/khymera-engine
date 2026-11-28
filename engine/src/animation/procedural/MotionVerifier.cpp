@@ -63,6 +63,8 @@ std::string tuneFor(MotionVerifier::Kind kind, const std::string& part) {
     case MotionVerifier::Kind::Through:
         if (has("held")) return "the swing's path and the item's turn (keepHeldOutOfBody for walls too), the body stepping back from the wall";
         return "the limb's IK against the world (CharacterIk hand/foot probes), BodyAvoid for walls, the body's distance to the wall (capsule radius)";
+    case MotionVerifier::Kind::Crossed:
+        return "the feet's yaw on a turn (turnTo, footLock.crossRelease/stepAround: a locked foot left behind on the other side), the clip's stride width, the stance width";
     case MotionVerifier::Kind::Socket:
         return "the hand's grip on the item must stay put: the item follows the hands (or the hands their sockets), no grip that slides along the handle";
     case MotionVerifier::Kind::Reach:
@@ -146,6 +148,7 @@ const char* MotionVerifier::kindName(Kind k) {
     case Kind::ToeTip: return "toe tip";
     case Kind::Socket: return "socket";
     case Kind::Through: return "through";
+    case Kind::Crossed: return "crossed legs";
     default: return "?";
     }
 }
@@ -298,6 +301,42 @@ int MotionVerifier::feed(const Frame& fr) {
         if (m_upperArm[i] >= 0 && m_lowerArm[i] >= 0 && m_hand[i] >= 0) {
             const float elbow = angleAt(world(m_upperArm[i]), world(m_lowerArm[i]), world(m_hand[i]));
             if (elbow < L.elbowMin) flag(Kind::Joint, std::string("elbow") + side + " folded", L.elbowMin - elbow, L.elbowMin, "deg");
+        }
+    }
+
+    // Crossed legs (G119): the knees and ankles each on their own side of the hips' middle, the knees not past each
+    // other, a bent knee pointing ahead and not in towards the other leg. Measured in the hips' frame (thigh to thigh),
+    // so a turned body is judged from its own hips.
+    if (m_thigh[0] >= 0 && m_thigh[1] >= 0 && m_calf[0] >= 0 && m_calf[1] >= 0 && m_foot[0] >= 0 && m_foot[1] >= 0) {
+        const glm::vec3 hl = world(m_thigh[0]), hr = world(m_thigh[1]);
+        glm::vec3 left = hl - hr;
+        left.y = 0.0f;
+        if (glm::length(left) > 1e-3f) {
+            left = glm::normalize(left);
+            glm::vec3 ahead(-left.z, 0.0f, left.x);
+            if (glm::dot(ahead, forward) < 0.0f) ahead = -ahead;
+            const glm::vec3 mid = (hl + hr) * 0.5f;
+            const glm::vec3 kl = world(m_calf[0]), kr = world(m_calf[1]);
+            auto own = [&](int i, const glm::vec3& p) { return glm::dot(p - mid, left) * (i == 0 ? 1.0f : -1.0f); };
+            for (int i = 0; i < 2; ++i) {
+                const char* side = i == 0 ? "_l" : "_r";
+                const glm::vec3 h = i == 0 ? hl : hr, k = i == 0 ? kl : kr, a = world(m_foot[i]);
+                const float ks = own(i, k), as = own(i, a);
+                if (ks < -L.crossMargin) flag(Kind::Crossed, std::string("knee") + side + " over the middle", -ks - L.crossMargin, L.crossMargin, "m");
+                if (as < -L.footCross) flag(Kind::Crossed, std::string("foot") + side + " over the middle", -as - L.footCross, L.footCross, "m");
+                const float bend = 180.0f - angleAt(h, k, a);
+                glm::vec3 way = k - (h + a) * 0.5f;
+                way.y = 0.0f;
+                if (bend > L.kneeSideBend && glm::length(way) > 0.01f) {
+                    way = glm::normalize(way);
+                    const float inward = -glm::dot(way, left) * (i == 0 ? 1.0f : -1.0f);
+                    const float off = glm::degrees(std::acos(std::clamp(glm::dot(way, ahead), -1.0f, 1.0f)));
+                    if (inward > 0.0f && off > L.kneeSideways) flag(Kind::Crossed, std::string("knee") + side + " pointing in", off - L.kneeSideways, L.kneeSideways, "deg");
+                }
+            }
+            const float apart = glm::dot(kl - kr, left), hipWidth = glm::dot(hl - hr, left);
+            if (apart < -L.crossMargin) flag(Kind::Crossed, "knees past each other", -apart - L.crossMargin, L.crossMargin, "m");
+            else if (apart < L.kneeGap * hipWidth) flag(Kind::Crossed, "knees knocking", L.kneeGap * hipWidth - apart, L.kneeGap * hipWidth, "m");
         }
     }
 

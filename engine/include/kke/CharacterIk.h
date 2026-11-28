@@ -100,6 +100,14 @@ public:
             // up under the other leg (over the hips' middle) and this much further over than the clip has it steps out to the
             // clip's spot (metres; the body went sideways over it in a sharp turn and the legs crossed). 0 = off.
             float crossRelease = 0.10f;
+            // G119 round 3 (the PC tape, W A S D every 0.15 s at a walk and a run): going faster than sideSlackSpeed (m/s), a
+            // held foot never stays more than sideSlack (m) to the side of where the clip has it: the hold
+            // point slides sideways with the body. A lock is there to stop the foot skating forward and back; sideways, each
+            // key change carries the hips 0.24 m across a planted foot, and the hold turned that into splayed then crossed
+            // legs (feet 0.07 to 0.42 m apart against the clip's 0.16). The cost: a 180-degree reverse at a run slides a
+            // planted foot up to 24 cm sideways (12 before). 0 = off.
+            float sideSlack = 0.05f;
+            float sideSlackSpeed = 0.8f; // slower (a stop, a turn on the spot) the feet stay put and step as before
             // ... and a step while moving keeps at least this far on its own side of the hips (metres; it goes round the other
             // leg, not under it). 0 = a straight line.
             float stepAround = 0.05f;

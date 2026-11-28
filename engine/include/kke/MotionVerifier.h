@@ -47,7 +47,7 @@ namespace kke {
 class MotionVerifier {
 public:
     // What a violation is about: a joint past its range, an overlap, a grip, a reach, the balance, both feet up, footing, fluidity, a twitch.
-    enum class Kind { Joint, Overlap, Grip, Reach, Balance, Airborne, Footing, Fluidity, Twitch, Floating, ToeTip, Socket, Through, Count };
+    enum class Kind { Joint, Overlap, Grip, Reach, Balance, Airborne, Footing, Fluidity, Twitch, Floating, ToeTip, Socket, Through, Crossed, Count };
     // The kind's name as the report prints it.
     static const char* kindName(Kind k);
 
@@ -61,6 +61,16 @@ public:
         // 20-30, the low back adds some; the run start's push-off measures 40). The thigh's cone limit (155,
         // either way) let a leg held straight back at hip height pass (found by looking at stair frames, 2026-11-24).
         float hipExtend = 42.0f;
+        // G119 (Kees 2026-11-28, the PC tape: knees crossing and knocking on fast turns): a knee or an ankle further
+        // than this over the hips' middle onto the other leg's side, or the knees past each other, is crossed legs ...
+        float crossMargin = 0.02f;   // m (knees)
+        float footCross = 0.05f;     // m for the ankles: a run lands its feet near the middle line (a narrow run's base)
+        // ... and a bent knee (more than kneeSideBend) pointing more than kneeSideways off the hips' forward, inwards.
+        // ... and the knees closer together (side to side) than this share of the hips' width: knocking knees (the
+        // walk and run clips keep them about 0.9 apart; the PC tape's knock was the foot IK pulling them in).
+        float kneeGap = 0.6f;
+        float kneeSideBend = 20.0f;  // degrees of bend before the direction counts
+        float kneeSideways = 60.0f;  // degrees
         float overlap = 0.02f;       // m an arm may sink into the trunk's capsules (they are fitted generously)
         float heldOverlap = 0.01f;   // m what a hand holds may sink into the body
         float grip = 0.04f;          // m a hand may be off its grip
