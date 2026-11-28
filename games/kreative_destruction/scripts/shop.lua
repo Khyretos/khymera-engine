@@ -28,9 +28,29 @@ end
 spot = spot or ((SITE.base or Vec(-10, 0, -2)) + Vec(1.9, 0, 0))
 
 -- A desk with a lit screen on it, so you can see where the computer is.
+-- The Office pack's computer on it when that pack is here (else the lit box is the screen).
 local M = audio and audio.materials() or {}
-physics.box { pos = spot + Vec(0, desk.y / 2, 0), size = desk, color = Vec(0.45, 0.42, 0.38), material = M.Wood or 0, static = true }
-physics.box { pos = spot + Vec(0, desk.y + 0.2, -desk.z * 0.2), size = Vec(0.55, 0.36, 0.05), color = Vec(0.35, 0.75, 1.0), static = true }
+local A = shared.assets
+local pcModel = A and A.path and A.path("SM_Prop_Computer_Setup_01")
+pcModel = pcModel and models.load(pcModel) or nil
+local parts = {}
+local function build(at)
+  parts = {
+    physics.box { pos = at + Vec(0, desk.y / 2, 0), size = desk, color = Vec(0.45, 0.42, 0.38), material = M.Wood or 0, static = true },
+  }
+  if pcModel then
+    local lo = models.bounds(pcModel)
+    parts.model = models.spawn(pcModel, { pos = at + Vec(0, desk.y - (lo and lo.y or 0), -desk.z * 0.1), yaw = 0, group = "site" })
+  else
+    parts[2] = physics.box { pos = at + Vec(0, desk.y + 0.2, -desk.z * 0.2), size = Vec(0.55, 0.36, 0.05), color = Vec(0.35, 0.75, 1.0), static = true }
+  end
+end
+local function unbuild()
+  for _, b in ipairs(parts) do physics.remove(b) end
+  if parts.model then models.remove(parts.model) end
+  parts = {}
+end
+build(spot)
 
 local doc = ui.open([[
 <rml><head><style>
@@ -133,7 +153,7 @@ setOpen(false)
 
 local function near()
   local p = player.position and player.position()
-  if not p then return false end
+  if not p or not spot then return false end
   return (Vec(p.x, 0, p.z) - Vec(spot.x, 0, spot.z)):length() <= range
 end
 
@@ -167,6 +187,12 @@ hook.Add("Think", "shop", function(dt)
 end)
 
 -- The shop's state for other scripts and tests.
-shared.shop = { spot = spot, range = range, buy = buy, open = function() return open end,
+shared.shop = { spot = function() return spot end, range = range, buy = buy, open = function() return open end,
+  -- yard_kit.lua: the computer into your inventory (nil) or down at a place.
+  moveTo = function(at)
+    unbuild()
+    spot = at
+    if at then build(at) elseif open then setOpen(false) end
+  end,
   setOpen = function(on) setOpen(on); if on then refresh() end end }
 print(("shop.lua: the computer is at (%.1f, %.1f); E within %.1f m opens the shop"):format(spot.x, spot.z, range))

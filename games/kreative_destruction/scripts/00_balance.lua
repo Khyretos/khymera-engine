@@ -37,14 +37,36 @@ B.tools = {
     headMass = 4.5, headSpeed = 9.0, impulse = 20000, smash = 4, radius = 0.9, push = 22, every = 1.3, hitAt = 0.6, reach = 1.9, stamina = 6,
     steel = false, twoHands = true, grip = 0.3, support = 0.06, shake = 0.15,
     about = "Two hands, slow, about 4 times the claw hammer's blow: a hit bursts a wall open. Costs more stamina." },
+  -- Kees 2026-11-26 (the mini demo): more tools, cheap to add. kind "breaker": hold fire, it hits where you
+  -- aim every `every` s (no swing); kind "c4": fire sticks a charge where you aim (up to `charges`), alt
+  -- fire sets them all off after a beep. steel = true: it cuts steel (the grinder); a hammer only rings off it.
+  -- The breakers' and the grinder's numbers are ESTIMATES tuned by feel, not measured.
+  { id = "crowbar", name = "Crowbar", model = "SM_Tool_Crowbar_01", price = 60, power = 1,
+    headMass = 1.5, headSpeed = 5.0, impulse = 1400, radius = 0.35, push = 4, every = 0.7, hitAt = 0.35, reach = 1.6, stamina = 2,
+    steel = false, clip = "Sword_Attack", grip = 0.1, shake = 0.0,
+    about = "One hand. Pries planks off: a wider bite than the claw hammer, and it throws them clear." },
+  { id = "breaker", name = "Hand breaker", model = "SM_Tool_Concrete_Breaker_Hand_01", price = 300, power = 2, kind = "breaker",
+    headMass = 1.0, headSpeed = 4.0, impulse = 2500, radius = 0.25, push = 2, every = 0.12, hitAt = 0, reach = 1.6, stamina = 0.6,
+    steel = false, grip = 0.15, shake = 0.04,
+    about = "Held like a gun: hold the trigger and it chips brick and concrete where you aim, a bite at a time." },
+  { id = "jackhammer", name = "Jackhammer", model = "SM_Tool_Concrete_Breaker_Jackhammer_01", price = 600, power = 3, kind = "breaker",
+    headMass = 3.0, headSpeed = 5.0, impulse = 7000, radius = 0.4, push = 3, every = 0.15, hitAt = 0, reach = 1.9, stamina = 1,
+    steel = false, twoHands = true, grip = 0.3, support = 0.06, shake = 0.08,
+    about = "The big one, both hands: hold fire and it pounds floors and slabs to rubble." },
+  { id = "grinder", name = "Steel saw (grinder)", model = "SM_Tool_Angle_Grinder_01", price = 400, power = 1, kind = "breaker",
+    headMass = 0.5, headSpeed = 3.0, impulse = 3000, radius = 0.15, push = 0, every = 0.25, hitAt = 0, reach = 1.5, stamina = 0.8,
+    steel = true, grip = 0.1, shake = 0.02,
+    about = "Cuts steel only: hold the trigger on a post or a beam and it comes loose. Pick it up and sell it: steel pays best." },
+  { id = "c4", name = "C4", model = "SM_Prop_C4_01", price = 800, power = 6, kind = "c4", charges = 4,
+    headMass = 0.6, headSpeed = 0, impulse = 90000, radius = 2.0, push = 14, every = 0.5, hitAt = 0, reach = 2.0, stamina = 0,
+    steel = false, grip = 0.05, shake = 0.5,
+    about = "Fire sticks a charge where you aim (up to 4), alt fire sets them all off. Stand back." },
 }
 
 -- The shop (M7, scripts/shop.lua): every tool above with a price is for sale; these show greyed,
 -- "coming later", so you can see what the game grows into. Change a name or the line about it here.
 B.shopLater = {
-  { name = "Crowbar", about = "Pries boards and frames off whole instead of breaking them (later)." },
-  { name = "Jackhammer", about = "Breaks concrete and brick (later)." },
-  { name = "C4", about = "Blows a wall out from a distance (later)." },
+  { name = "Excavator", about = "Drive it in and tear the whole house down (later)." },
 }
 -- How close (metres) you stand to the base's computer to use it, when the level's shop_computer has no range.
 B.shopRange = 1.8
