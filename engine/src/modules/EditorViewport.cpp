@@ -364,6 +364,24 @@ bool EditorModule::pickAt(float x, float y) {
     if (!best) {
         std::vector<const Item*> owners;
         std::vector<std::pair<glm::vec3, glm::vec3>> boxes;
+        // A locked (or hidden) model's own physics body is locked with it (G145): a crate's body has the crate's box, so
+        // a click on a locked crate went to its body. A body that sits inside such a model's box, no bigger, goes through.
+        std::vector<std::pair<glm::vec3, glm::vec3>> lockedBoxes;
+        if (auto* models = m_app->getModule<ModelModule>())
+            for (const Item& it : items) {
+                glm::vec3 lo, hi;
+                if (it.kind == Kind::Model && (itemLocked(it) || !models->instanceVisible(it.id)) && selectionBounds(it, lo, hi)) lockedBoxes.emplace_back(lo, hi);
+            }
+        auto partOfLocked = [&](const glm::vec3& lo, const glm::vec3& hi) {
+            const glm::vec3 mid = (lo + hi) * 0.5f, size = hi - lo;
+            for (const auto& [mlo, mhi] : lockedBoxes) {
+                const glm::vec3 slack = (mhi - mlo) * 0.1f + glm::vec3(0.05f);
+                if (glm::all(glm::greaterThanEqual(mid, mlo - slack)) && glm::all(glm::lessThanEqual(mid, mhi + slack)) &&
+                    glm::all(glm::lessThanEqual(size, (mhi - mlo) * 1.25f + glm::vec3(0.1f))))
+                    return true;
+            }
+            return false;
+        };
         auto add = [&](Kind kind) {
             for (const Item& it : items) {
                 if (it.kind != kind || itemLocked(it)) continue;
@@ -371,6 +389,7 @@ bool EditorModule::pickAt(float x, float y) {
                     if (auto* models = m_app->getModule<ModelModule>(); models && !models->instanceVisible(it.id)) continue;
                 glm::vec3 lo, hi;
                 if (!selectionBounds(it, lo, hi)) continue;
+                if ((kind == Kind::Body || kind == Kind::Soft) && partOfLocked(lo, hi)) continue;
                 owners.push_back(&it);
                 boxes.emplace_back(lo, hi);
             }

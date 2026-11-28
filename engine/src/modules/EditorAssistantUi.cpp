@@ -8,6 +8,7 @@
 #include "kke/modules/EditorModule.h"
 
 #include "../ProjectList.h"
+#include "DebugUi.h"
 #include "EditorWindows.h"
 #include "LiveLinkModule.h"
 #include "kke/Application.h"
@@ -19,6 +20,8 @@
 #include "kke/Log.h"
 #include "kke/Platform.h"
 #include "kke/RuntimeFolder.h"
+#include "kke/ImpactSynth.h"
+#include "kke/modules/AudioModule.h"
 #include "kke/modules/ScriptModule.h"
 
 #include <glm/gtc/constants.hpp>
@@ -38,6 +41,7 @@
 #include <mutex>
 #include <sstream>
 #include <string>
+#include <system_error>
 #include <future>
 #include <thread>
 #include <vector>
@@ -55,6 +59,7 @@ namespace {
 using editor_windows::kAssistant;
 using editor_windows::kInspector;
 constexpr int kMicRate = 16000; // what speech servers want
+constexpr size_t kSayOnCommandLine = 8000; // longer than this goes to the assistant in a file (--say-file)
 
 // One line of the conversation as the panel shows it.
 struct Line {
@@ -80,7 +85,10 @@ struct AssistantState {
     bool speech = false;
     int model = 0;
     std::string setupError;           // why it can't run (no Python, no config)
-    char input[2048] = {};
+    std::vector<std::string> mics; // the microphones, listed when the mic's right-click menu opens (G146)
+    bool dictating = false; // the running helper only writes down what you said: it goes in the box (G137)
+    bool chime = false;     // a reply or a question has come: play the ping once (G138)
+    std::string input; // no limit: it grows as you type or paste (G136)
     std::vector<Line> lines;
     std::unique_ptr<platform::Process> process;
     std::string pending;
@@ -286,7 +294,12 @@ void readEvents(AssistantState& s) {
             const nlohmann::json j = line.empty() || line.front() != '{' ? nlohmann::json() : nlohmann::json::parse(line, nullptr, false);
             if (!j.is_object()) continue;
             const std::string type = j.value("type", std::string());
-            if (type == "heard") s.lines.push_back({ Line::Kind::Heard, j.value("text", std::string()), {} });
+            if (type == "heard" && s.dictating) { // what you said goes in the box, after what is typed there: Enter sends it
+                const std::string heard = j.value("text", std::string());
+                if (!s.input.empty() && !heard.empty() && !std::isspace(static_cast<unsigned char>(s.input.back()))) s.input += ' ';
+                s.input += heard;
+                s.focusInput = true;
+            } else if (type == "heard") s.lines.push_back({ Line::Kind::Heard, j.value("text", std::string()), {} });
             else if (type == "delta" || type == "progress") { // words as they arrive: they grow the last line of their kind
                 const Line::Kind kind = type == "delta" ? Line::Kind::Reply : Line::Kind::Progress;
                 if (s.lines.empty() || !s.lines.back().streaming || s.lines.back().kind != kind) {
@@ -322,6 +335,7 @@ void readEvents(AssistantState& s) {
                 s.askRestart = type == "restart";
                 if (s.askRestart) s.askText = "Restart the editor now? " + s.askText;
                 s.askPicture = type == "picture";
+                s.chime = true; // it waits for you
                 if (s.askPicture) {
                     s.why[0] = '\0';
                     s.lines.push_back({ Line::Kind::Picture, j.value("path", std::string()), s.askText });
@@ -348,10 +362,42 @@ void readEvents(AssistantState& s) {
         s.restartNow = s.restartAfter && code == 0; // the chat is saved: the helper has ended
         if (s.restartAfter && code != 0) s.lines.push_back({ Line::Kind::Error, "The editor was not restarted: the task ended with an error.", {} });
         s.restartAfter = false;
+        if (code == 0 && !s.dictating) s.chime = true; // the answer is in
+        s.dictating = false;
         s.askId = 0;
         s.pending.clear();
         log::get("Editor")->info("assistant turn finished ({})", code);
     }
+}
+
+// A live waveform of the last second and a half the microphone heard, as a strip the width of the panel: bars, loud
+// ones orange. Voice chats and recorders show this so you know it is listening (G146).
+void micWave(Recording& rec, float fs) {
+    constexpr int kBars = 72;
+    constexpr size_t kWindow = size_t(kMicRate) * 3 / 2;
+    std::array<float, kBars> peak{};
+    {
+        std::lock_guard<std::mutex> g(rec.lock);
+        const size_t n = rec.samples.size(), from = n > kWindow ? n - kWindow : 0;
+        for (size_t i = from; i < n; ++i) {
+            const size_t bar = (i - from) * kBars / kWindow;
+            if (bar < peak.size()) peak[bar] = std::max(peak[bar], std::abs(rec.samples[i]));
+        }
+    }
+    const glm::vec2 at = gui::cursorScreenPos();
+    const float w = std::max(gui::contentRegionAvail().x - fs * 2.6f, fs * 6.0f), h = fs * 1.8f;
+    gui::DrawList dl = gui::windowDrawList();
+    dl.addRectFilled(at, at + glm::vec2(w, h), ui::colour(ui::Colour::Slate, 0.35f), fs * 0.3f);
+    const float step = w / float(kBars), mid = at.y + h * 0.5f;
+    for (int i = 0; i < kBars; ++i) {
+        const float level = std::min(1.0f, std::sqrt(peak[size_t(i)]) * 1.4f); // the square root: quiet speech still shows
+        const float half = std::max(1.0f, level * (h * 0.45f));
+        const float x = at.x + step * (float(i) + 0.5f);
+        dl.addLine(glm::vec2(x, mid - half), glm::vec2(x, mid + half), ui::colour(level > 0.7f ? ui::Colour::Orange : ui::Colour::Mist, 0.9f),
+                   std::max(1.0f, step * 0.6f));
+    }
+    gui::dummy(glm::vec2(w, h));
+    ui::explain("Listening", "What the microphone hears now. Press the microphone again to put what you said in the box. Right-click it to pick another microphone.");
 }
 
 bool writeWav(const fs::path& file, const std::vector<float>& mono) {
@@ -382,8 +428,23 @@ void EditorModule::assistantStart(const std::string& said, const std::string& au
     AssistantState& s = state();
     if (s.process || s.repo.empty()) return;
     std::vector<std::string> args = { python(), "-X", "utf8", script(s) };
-    if (!audio.empty()) args.insert(args.end(), { "--audio", audio });
-    else args.insert(args.end(), { "--say", said });
+    if (!audio.empty()) {
+        args.insert(args.end(), { "--audio", audio });
+        if (s.dictating) args.emplace_back("--transcribe-only");
+    }
+    else if (said.size() <= kSayOnCommandLine) args.insert(args.end(), { "--say", said });
+    else {
+        // Long text goes in a file: a command line has a length limit (about 32 000 characters on Windows), the box has none.
+        // It sits beside said.wav in the project's .kke/assistant folder and is written again for each long message.
+        const fs::path file = (s.project.empty() ? s.repo : s.project) / ".kke" / "assistant" / "said.txt";
+        std::error_code ec;
+        kke::isolation::makeFolders(file.parent_path(), ec);
+        kke::isolation::ofstream out(file, std::ios::binary);
+        out << said;
+        out.close();
+        if (out) args.insert(args.end(), { "--say-file", file.string() });
+        else args.insert(args.end(), { "--say", said.substr(0, kSayOnCommandLine) });
+    }
     std::string attached;
     for (const std::string& file : s.attachments) {
         args.insert(args.end(), { "--attach", file });
@@ -509,7 +570,7 @@ bool EditorModule::assistantWorking() const { return state().process != nullptr 
 
 void EditorModule::assistantDraft(const std::string& text) {
     AssistantState& s = state();
-    std::snprintf(s.input, sizeof s.input, "%s", text.c_str());
+    s.input = text;
     s.focusInput = true;
     showAssistant();
 }
@@ -521,6 +582,23 @@ void EditorModule::showAssistant() {
     }
     state().dockFrames = 3; // then its tab is brought to the front
     focusWindow(kAssistant);
+}
+
+void EditorModule::dockAssistantBeside(int dir) {
+    // The game's middle node split once more: the chat gets a column at that side, as tall as the game, and stays in it in
+    // every view (the Code view, the Animation view...), since a view only shows or hides panels, never moves this one.
+    gui::dock::Node central;
+    const unsigned space = m_app ? m_app->debugUi().dockSpaceId() : 0;
+    if (space == 0 || !gui::dock::centralNode(space, central)) {
+        m_status = "No place to dock the assistant: View > Reset Layout puts every panel back in its place";
+        m_statusUntil = float(gui::time()) + 6.0f;
+        return;
+    }
+    gui::Id rest = central.id;
+    const gui::Id column = gui::dock::split(central.id, dir, 0.3f, &rest);
+    gui::dock::put(kAssistant, column);
+    log::get(name())->info("assistant docked in a column of its own on the {}", dir == gui::Dir::Right ? "right" : "left");
+    state().dockFrames = 3;
 }
 
 void EditorModule::dockAssistantBack(unsigned lastDock) {
@@ -551,6 +629,11 @@ void EditorModule::dockAssistantBack(unsigned lastDock) {
 void EditorModule::assistantPanel() {
     AssistantState& s = state();
     readEvents(s); // a turn keeps going with the panel closed
+    if (s.chime) { // G138: a soft ping when it answers or asks, so you can look away while it works
+        s.chime = false;
+        if (m_prefs.assistantPing && m_app)
+            if (auto* audio = m_app->getModule<AudioModule>()) audio->playEarcon(Earcon::Activate, 0.5f);
+    }
     if (s.restartNow) {
         s.restartNow = false;
         std::string why;
@@ -733,6 +816,8 @@ void EditorModule::assistantPanel() {
         gui::setNextItemWidth(fs * 8.0f);
         changed |= gui::dragInt("##cap", &m_prefs.assistantSpendCap, 0.2f, 0, 1000, m_prefs.assistantSpendCap == 0 ? "no cap" : "$%d");
         ui::explain("Spend cap", "Stop a task once it has cost this many dollars (paid models only). 0: no cap.");
+        changed |= gui::checkbox("Ping when it answers or asks", &m_prefs.assistantPing);
+        ui::explain("Ping", "A soft sound when the assistant has answered or asks you something, so you can look away while it works.");
         if (changed) keepPrefs();
         if (s.cost > 0.0f) gui::textDisabled("Last task: $%.2f in %d steps", double(s.cost), s.steps);
         gui::separator();
@@ -752,11 +837,16 @@ void EditorModule::assistantPanel() {
                            "Pop out: the chat in a window of its own, to put on another screen. It keeps this conversation and still works "
                            "on this editor. Close that window to have the chat back here."))
             popOutAssistant();
-        if (floating) {
-            gui::sameLine();
-            if (ui::iconButton(tb::LayoutSidebarRight, "dockback",
-                               "Dock back: put the chat at the lower right again, under the Inspector, where it was before you dragged it out."))
-                dockAssistantBack(s.lastDock);
+        // Where it docks (G141): under the Inspector (where the layout puts it), or a column of its own on the right or
+        // left, as Visual Studio Code's secondary side bar. Dragging the tab onto a dock's edge does the same.
+        gui::sameLine();
+        if (ui::iconButton(tb::LayoutSidebarRight, "dockmenu", "Dock: where the chat sits. Under the Inspector, or a column of its own on the right or left. Dragging its tab onto an edge works too."))
+            gui::openPopup("assistantDock");
+        if (gui::beginPopup("assistantDock")) {
+            if (gui::menuItem("Under the Inspector")) dockAssistantBack(floating ? s.lastDock : 0);
+            if (gui::menuItem("Own column on the right")) dockAssistantBeside(gui::Dir::Right);
+            if (gui::menuItem("Own column on the left")) dockAssistantBeside(gui::Dir::Left);
+            gui::endPopup();
         }
     }
     gui::popStyleVar();
@@ -1020,14 +1110,16 @@ void EditorModule::assistantPanel() {
     }
     // What you say: typed (Ctrl+Enter sends) or spoken (the microphone button: press, talk, press again).
     gui::beginDisabled(running);
-    // Enter sends, Ctrl+Enter starts a new line (as chat boxes do).
+    // Enter sends, Shift+Enter or Ctrl+Enter starts a new line (as chat boxes do).
     if (s.focusInput) { // Ctrl+L put the code in: the keyboard goes to the box, to add the question
         gui::setKeyboardFocusHere();
         s.focusInput = false;
     }
-    const bool enter = gui::inputTextMultiline("##say", s.input, sizeof s.input, glm::vec2(-fs * 2.6f, gui::textLineHeightWithSpacing() * 3.0f),
-                                               gui::InputTextFlags::EnterReturnsTrue | gui::InputTextFlags::CtrlEnterForNewLine | gui::InputTextFlags::WordWrap);
-    ui::explain("Say", "What you want, in your own words. Enter sends; Ctrl+Enter starts a new line. Drop files here to attach them: pictures, PDFs, text, video.");
+    if (s.mic) micWave(*s.mic, fs); // G146: you see it hears you
+    const bool enter = gui::inputTextMultiline("##say", s.input, glm::vec2(-fs * 2.6f, gui::textLineHeightWithSpacing() * 3.0f),
+                                               gui::InputTextFlags::EnterReturnsTrue | gui::InputTextFlags::CtrlEnterForNewLine | gui::InputTextFlags::WordWrap,
+                                               nullptr, nullptr);
+    ui::explain("Say", "What you want, in your own words. Enter sends; Shift+Enter (or Ctrl+Enter) starts a new line. As long as you like. Drop files here to attach them: pictures, PDFs, text, video.");
     gui::endDisabled();
     gui::sameLine();
     gui::beginGroup();
@@ -1037,18 +1129,19 @@ void EditorModule::assistantPanel() {
             s.lines.push_back({ Line::Kind::Error, "Stopped.", {} });
         }
     } else {
-        gui::beginDisabled(!s.input[0]);
-        if (ui::iconButton(tb::Send, "send", "Send", "Sends what you typed to the assistant (Enter does the same); its answer appears above.", "Enter") || (enter && s.input[0])) {
+        gui::beginDisabled(s.input.empty());
+        if (ui::iconButton(tb::Send, "send", "Send", "Sends what you typed to the assistant (Enter does the same); its answer appears above.", "Enter") || (enter && !s.input.empty())) {
             assistantStart(s.input, {});
-            s.input[0] = 0;
+            s.input.clear();
         }
         gui::endDisabled();
     }
     gui::beginDisabled(running || !s.speech);
     if (!s.mic) {
-        if (ui::iconButton(tb::Microphone, "mic", s.speech ? "Talk: press, say it, press again to send." : "Add a speech server to the config to talk (speech: in docs/ASSISTANT.md).")) {
+        if (ui::iconButton(tb::Microphone, "mic", s.speech ? "Talk: press, say it, press again. What you said goes in the box; Enter sends it." : "Add a speech server to the config to talk (speech: in docs/ASSISTANT.md).")) {
             auto rec = std::make_unique<Recording>();
             rec->input = makeAudioInput();
+            if (rec->input && !m_prefs.assistantMic.empty()) rec->input->useDevice(m_prefs.assistantMic);
             std::string why = "no microphone";
             Recording* r = rec.get();
             if (rec->input && rec->input->start(kMicRate, [r](const float* mono, int frames) {
@@ -1059,7 +1152,7 @@ void EditorModule::assistantPanel() {
             else
                 s.lines.push_back({ Line::Kind::Error, "The microphone did not start: " + why, {} });
         }
-    } else if (ui::iconButton(tbf::Microphone, "micstop", "Listening: press to send what you said.")) {
+    } else if (ui::iconButton(tbf::Microphone, "micstop", "Listening: press again to put what you said in the box.")) {
         s.mic->input->stop();
         std::vector<float> samples;
         {
@@ -1072,9 +1165,33 @@ void EditorModule::assistantPanel() {
         kke::isolation::makeFolders(wav.parent_path(), ec);
         if (samples.size() < kMicRate / 4) s.lines.push_back({ Line::Kind::Error, "Nothing was heard: hold on a little longer.", {} });
         else if (!writeWav(wav, samples)) s.lines.push_back({ Line::Kind::Error, "Can't write " + wav.string(), {} });
-        else assistantStart({}, wav.string());
+        else {
+            s.dictating = true; // only written down: it lands in the box, to read over and send with Enter (G137)
+            assistantStart({}, wav.string());
+        }
     }
     gui::endDisabled();
+    // Right-click the microphone: which one to listen with (G146), as a voice chat's input menu.
+    if (gui::beginPopupContextItem("micMenu")) {
+        if (gui::isWindowAppearing() || s.mics.empty())
+            if (auto probe = makeAudioInput()) s.mics = probe->devices();
+        ui::heading(tb::Microphone, "Microphone");
+        if (gui::selectable("System default", m_prefs.assistantMic.empty())) {
+            m_prefs.assistantMic.clear();
+            keepPrefs();
+        }
+        for (const std::string& name : s.mics)
+            if (gui::selectable(name.c_str(), name == m_prefs.assistantMic)) {
+                m_prefs.assistantMic = name;
+                keepPrefs();
+            }
+        if (s.mics.empty()) gui::textDisabled("No other microphones found.");
+        gui::separator();
+        if (gui::selectable("List again")) s.mics.clear();
+        if (s.mic) gui::textDisabled("Listening with: %s", s.mic->input->name().c_str());
+        gui::textDisabled("The pick is used from the next time you press the mic.");
+        gui::endPopup();
+    }
     gui::endGroup();
     // Pills: what is switched on for the next question. Click one to switch it off or on.
     {

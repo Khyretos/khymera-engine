@@ -2305,6 +2305,17 @@ void EditorModule::statusBar() {
                        app.isPaused() ? "The game is paused" : "The game is running", "Click to pause the running game or to play it again; while paused, Step runs one frame at a time. Shortcut F5.",
                        ui::colour(app.isPaused() ? ui::Colour::Warn : ui::Colour::Good)))
             runCommand("run.toggle");
+        // G142: who hears the keys, said where you look, as Unity's Game view focus and Godot's running-game window. Editing,
+        // the game hears nothing (talk to the assistant, type, fly the camera); Play hands it the keys and mouse.
+        gui::sameLine();
+        if (flatButton(tb::Keyboard, m_gameInput ? "Playing: the game has the keys" : "Editing: the game hears no keys",
+                       m_gameInput ? "Play: the game gets the keys and the mouse" : "Edit: keys and mouse stay in the editor",
+                       m_gameInput ? "Click (or Ctrl+G) to edit again: the game stops hearing the keys and the mouse, and lets go of any key it held."
+                                   : "The game keeps running but hears no keys, mouse or pad, so typing to the assistant or in a panel never moves it. Click (or Ctrl+G) to play it here, F5 to play it in the whole window.",
+                       ui::colour(m_gameInput ? ui::Colour::Good : ui::Colour::Muted))) {
+            setGameInput(!m_gameInput);
+            if (m_gameInput) startPlaying();
+        }
         if (m_tab == Tab::Code) codeStatus(); // the open file: its problems, the cursor, the language servers
         if (m_hasSelection && m_tab != Tab::Code) {
             gui::sameLine();
@@ -2790,8 +2801,9 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
         iconLeft[size_t(i)] = std::round(iconX);
         const float textX = i == 0 ? std::round(iconX + glyphW + fs * 0.35f) : x + fs * kTextL;
         // The name stops before the padlock and eye buttons or the edge: long names are cut, not drawn under them.
-        const bool eye = item && item->kind == Kind::Model && models;
-        const bool lockable = item && !lockKey(*item).empty();
+        const bool modelEye = item && item->kind == Kind::Model && models;
+        const bool eye = modelEye || (item && (item->kind == Kind::Light || item->kind == Kind::Effect || item->kind == Kind::Sound)); // G145
+        const bool lockable = item && (!lockKey(*item).empty() || (item->kind == Kind::Model && models)); // G145: every model row, C++-spawned too
         Item script;
         std::string scriptTip;
         const bool scripted = item && item->kind == Kind::Model && modelScript(item->id, script, scriptTip);
@@ -2875,7 +2887,17 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
             gui::popStyleColor();
         }
         // Godot's eye on the right for things that can be shown and hidden.
-        if (eye) {
+        if (eye && !modelEye) { // a light, an effect or a sound: the eye switches it off for this run
+            const bool shown = !itemHidden(*item);
+            gui::sameLine(ui::contentRight() - gui::frameHeight());
+            gui::pushStyleColor(gui::StyleColor::Button, ui::rgba(0, 0, 0, 0));
+            const Tint eyeTint(shown ? ui::Colour::Mist : ui::Colour::Muted);
+            if (ui::iconButton(shown ? tb::Eye : tb::EyeOff, "eye",
+                               item->kind == Kind::Sound ? (shown ? "Silence this sound (this run)." : "Hear this sound again.")
+                                                         : (shown ? "Hide this (it is switched off; click again to show it)." : "Show this again.")))
+                setItemHidden(*item, shown);
+            gui::popStyleColor();
+        } else if (eye) {
             const bool shown = models->instanceVisible(item->id);
             const float side = gui::frameHeight();
             gui::sameLine(ui::contentRight() - side);
