@@ -90,6 +90,7 @@ void pushMaterial(lua_State* L, const MaterialInfo& m) {
     number("dent", m.dent);
     number("stretch", m.stretch);
     number("crease", m.crease);
+    number("shell", m.shell);
     number("bend_strength", m.bendStrength);
     ScriptVM::pushVec3(L, m.color);
     lua_setfield(L, -2, "color");
@@ -105,11 +106,41 @@ void pushMaterial(lua_State* L, const MaterialInfo& m) {
     lua_setfield(L, -2, "indestructible");
 }
 
-const Look& lookArg(lua_State* L, int table, const char* what) {
-    const std::string want = ScriptVM::fieldString(L, table, "material", "stone");
+// A shared material (kke/MaterialLibrary.h) as a breakable.box look: its density, hit strength, piece size, colour, and
+// the fracture pattern its BreakStyle calls for. `net` is the nearest of the five network looks (other players see that).
+Look lookOf(const MaterialInfo& m, uint8_t& net) {
+    FracturePattern pattern = FracturePattern::Voronoi;
+    net = 0; // stone
+    switch (m.breaks) {
+    case BreakStyle::Shatter:
+    case BreakStyle::Burst: pattern = FracturePattern::Shards; net = 3; break;
+    case BreakStyle::Crack: pattern = FracturePattern::Radial; net = 1; break;
+    case BreakStyle::Splinter: pattern = FracturePattern::Splinters; net = 2; break;
+    case BreakStyle::Crumble:
+    case BreakStyle::Tear: pattern = FracturePattern::Voronoi; break;
+    case BreakStyle::Bend:
+    case BreakStyle::None: pattern = FracturePattern::Solid; net = 4; break;
+    }
+    const bool glass = (m.breaks == BreakStyle::Shatter || m.breaks == BreakStyle::Burst || m.breaks == BreakStyle::Crack) && m.roughness < 0.2f;
+    return Look{ m.id.c_str(), m.density, m.indestructible() ? 1e12f : m.hitStrength, pattern, m.piece, m.color, glass };
+}
+
+// breakable.box's material: one of the five looks, or any shared material id ("cardboard", "concrete", ...).
+Look lookArg(lua_State* L, int table, const char* what, uint8_t& net, std::string& id) {
+    // Left out: "" (stone, or what a model's asset is made of: make() asks kke::PropMaterials).
+    id = ScriptVM::fieldString(L, table, "material", "");
+    if (id.empty()) {
+        net = 0;
+        return kLooks[0];
+    }
     for (const Look& l : kLooks)
-        if (want == l.name) return l;
-    kke::luaError(L, "%s: unknown material '%s' (glass, stone, wood, ice, iron)", what, want.c_str());
+        if (id == l.name) {
+            net = uint8_t(&l - kLooks);
+            return l;
+        }
+    if (const MaterialInfo* m = MaterialLibrary::shared().find(id)) return lookOf(*m, net);
+    kke::luaError(L, "%s: unknown material '%s' (glass, stone, wood, ice, iron, or any id materials.names() lists)", what, id.c_str());
+    net = 0;
     return kLooks[0];
 }
 
@@ -357,9 +388,11 @@ void ScriptBreakables::bind(ScriptVM& vm) {
         size_t mine = 0;
         for (const Item& i : m_items) mine += i.source == src;
         if (mine >= maxPerScript) return luaL_error(L, "breakable.box: this script already has %d breakables", int(maxPerScript));
-        const Look& look = lookArg(L, 1, "breakable.box");
+        uint8_t netLook = 0;
+        std::string materialId;
+        const Look look = lookArg(L, 1, "breakable.box", netLook, materialId);
         script_net::RigidBoxSpawn d;
-        d.look = uint8_t(&look - kLooks);
+        d.look = netLook;
         d.size = glm::clamp(ScriptVM::fieldVec3(L, 1, "size", glm::vec3(1.0f)), glm::vec3(0.02f), glm::vec3(20.0f));
         d.pattern = int(look.pattern);
         const std::string pat = ScriptVM::fieldString(L, 1, "pattern", "");
@@ -391,7 +424,7 @@ void ScriptBreakables::bind(ScriptVM& vm) {
             if (!model) return luaL_error(L, "breakable.box: model %d is not a loaded model", int(lua_tointeger(L, -1)));
         }
         lua_pop(L, 1);
-        const uint32_t id = make(d, src, false, model);
+        const uint32_t id = make(d, src, false, model, materialId);
         if (!id) {
             lua_pushnil(L);
             lua_pushstring(L, "the physics world is full");
@@ -680,8 +713,17 @@ void ScriptBreakables::bind(ScriptVM& vm) {
     });
 }
 
-uint32_t ScriptBreakables::make(const script_net::RigidBoxSpawn& d, const std::string& source, bool standing, const std::shared_ptr<const BreakableLook>& model) {
-    const Look& look = kLooks[std::min<size_t>(d.look, std::size(kLooks) - 1)];
+uint32_t ScriptBreakables::make(const script_net::RigidBoxSpawn& d, const std::string& source, bool standing, const std::shared_ptr<const BreakableLook>& model,
+                                const std::string& material) {
+    Look look = kLooks[std::min<size_t>(d.look, std::size(kLooks) - 1)];
+    // No material given: what the model is made of (its asset's name, or the project's choice in the Inspector).
+    const std::string made = !material.empty() || !model || model->asset.empty() ? material : PropMaterials::shared().of(model->asset);
+    const MaterialInfo* info = made.empty() ? nullptr : MaterialLibrary::shared().find(made);
+    if (info && std::none_of(std::begin(kLooks), std::end(kLooks), [&](const Look& l) { return made == l.name; })) {
+        uint8_t net = 0;
+        look = lookOf(*info, net);
+    }
+    const std::string lookName = info ? info->id : std::string(look.name);
     const auto pattern = FracturePattern(std::min(d.pattern, int(FracturePattern::Solid)));
     // A model's own shape when there is one (its triangles voxelized, so the pieces are bits of the vase), else the box.
     const glm::vec3 fit = model ? d.size / glm::max(model->size, glm::vec3(1e-4f)) : glm::vec3(1.0f);
@@ -696,6 +738,9 @@ uint32_t ScriptBreakables::make(const script_net::RigidBoxSpawn& d, const std::s
         }
         const float longest = std::max({ d.size.x, d.size.y, d.size.z });
         tets = voxelizeToTets(p, idx, std::max(0.03f, std::min(0.12f, longest / 10.0f)), 4000).mesh;
+        // A hollow material (MaterialInfo::shell: cardboard, a plastic barrel): only the walls, so it is a box you can
+        // put things in and it caves in where it is hit, not a block of cardboard.
+        if (info && info->shell > 0.0f && !tets.tets.empty()) keepShell(tets, p, idx, std::max(info->shell, 0.03f));
         if (tets.tets.empty()) tets = boxTets(d.size); // an open or empty mesh: the box after all
     } else {
         tets = boxTets(d.size);
@@ -711,6 +756,12 @@ uint32_t ScriptBreakables::make(const script_net::RigidBoxSpawn& d, const std::s
         const BakedFracture baked = bakeFracture(tets, o);
         fracture = makeRigidFracture(baked.cut.mesh, baked.cut.chunkOfTet, look.strength);
     }
+    // Its pieces say what they are made of (a carry prompt, a price, a sound read this, not the Item).
+    if (fracture.materials.empty()) fracture.materials.emplace_back();
+    for (RigidFracture::Material& m : fracture.materials) {
+        m.name = lookName;
+        m.density = look.density;
+    }
     RigidBreakables::Options ro;
     ro.density = look.density;
     ro.strength = d.strength;
@@ -721,12 +772,12 @@ uint32_t ScriptBreakables::make(const script_net::RigidBoxSpawn& d, const std::s
         ro.anchorBottom = 0.05f;
         ro.breakThrough = 0.7f; // what breaks a pane or a plank wall goes on through it
         RigidFracture::Material m;
-        if (structureMaterial(look.name, m)) ro.limits = m.limits; // ice and iron keep the defaults
+        if (structureMaterial(lookName, m)) ro.limits = m.limits; // ice and iron keep the defaults
     }
     const uint32_t id = m_rigid.add(std::move(fracture), d.position, glm::quat(1.0f, 0.0f, 0.0f, 0.0f), ro, standing ? glm::vec3(0.0f) : d.velocity);
     if (!id) return 0;
     // A standing one isn't offered to the network (the description doesn't carry it).
-    m_items.push_back({ id, source, look.color, look.glass, false, standing ? std::vector<uint8_t>{} : script_net::encode(d), 0, {}, false, look.name, nullptr, glm::vec3(1.0f) });
+    m_items.push_back({ id, source, look.color, look.glass, false, standing ? std::vector<uint8_t>{} : script_net::encode(d), 0, {}, false, lookName, nullptr, glm::vec3(1.0f) });
     if (model) {
         // Each piece takes the colour of the model's surface nearest its middle (mean of the few nearest corners).
         Item& made = m_items.back();

@@ -225,7 +225,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [A press and a hold on one button clash](controls/press-and-hold-clash.md) | technique | 131 | The crane cab toggled before every rebuild: Y was both 'interact' (press) and 'start again' (hold), and the press fires the moment the hold starts. |
 | [A second local player is a second copy of the same player](controls/second-player-is-a-second-module.md) | technique | 179 | The dungeon demo had one player (the starter game's PlayerModule); a friend on a second controller could not play. |
 
-### destruction (26)
+### destruction (27)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -249,6 +249,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Jackhammer street holds 60 fps with many loose pieces](destruction/street-holds-60-fps.md) | fix | 132c | The jackhammer street fell to 47-56 fps (18-21 ms) once many pieces were loose, and the breaker was a grey box. |
 | [Breakable walls keep a picture - set per material in the editor](destruction/textures-on-breakable-pieces.md) | fix | 220 | A breakable wall could only be a flat colour, so a project's brick walls could not look like brick. |
 | [Destruction tools are obvious and physical: real guns, bullets, prompts](destruction/tools-are-obvious-and-physical.md) | fix | 132 | Kees did not know how to set off the grenade or the C4, the guns were not the Synty models, there were no physical bullets, some decals were missing and some stones never broke. |
+| [A prop breaks as what it is made of, and a box is hollow](destruction/a-prop-breaks-as-what-it-is-made-of.md) | technique | 220 | Every breakable model broke as one of five looks and was solid inside, so a cardboard box shattered like stone. |
 | [Breakable objects as pieces held by bonds](destruction/bonds-on-a-rigid-engine.md) | technique | F34 | Breakables built as pre-fractured pieces held together by bonds on the rigid physics engine. |
 | [Cut a convex piece with planes, not voxels](destruction/cut-convex-pieces-with-planes.md) | technique | earlier | Voxel cutting cost about 25 ms a piece and made crumbs 30% too big. |
 | [A hammer cracks the real pieces, deeper on the same spot, and breaks out once through](destruction/hammer-cracks-for-real.md) | technique | 218, 224, 225 | The sledgehammer's cracks were a decal (a crack picture) on a wall that did not change until the 5th hit burst it. |

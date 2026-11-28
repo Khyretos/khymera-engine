@@ -13,6 +13,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <cstdlib>
 #include <fstream>
 #include <map>
 #include <set>
@@ -434,3 +435,57 @@ TEST(SettingsCatalog, GamesAddTheirOwnSettings) {
 }
 
 } // namespace
+
+// G149: what this machine can't run is greyed out with why: a whole row (Vulkan only, VRS strength without VRS) or a
+// choice's options (ray-traced shadows without ray query, more worker threads than the processor has).
+TEST(SettingsCatalog, WhatThisMachineCantRunIsLockedWithAReason) {
+    for (const kke::SettingInfo& i : kke::settingsCatalog()) {
+        if (!i.optionNeeds.empty()) {
+            EXPECT_EQ(i.optionNeeds.size(), i.options.size()) << i.key << ": one need per option";
+        }
+    }
+    kke::MachineCaps all;
+    all.rayQuery = all.softwareRays = all.shadingRate = true;
+    all.cpuThreads = 64;
+    for (const kke::SettingInfo& i : kke::settingsCatalog()) {
+        EXPECT_EQ(kke::settingLockedBy(i, all), "") << i.key;
+        for (size_t k = 0; k < i.options.size(); ++k) EXPECT_EQ(kke::settingOptionLockedBy(i, k, all), "") << i.key << " " << k;
+    }
+    kke::MachineCaps small; // Vulkan, no ray query, no VRS, 4 threads
+    small.softwareRays = true;
+    small.cpuThreads = 4;
+    const kke::SettingInfo* rays = kke::findSetting("graphics.shadowRays");
+    ASSERT_NE(rays, nullptr);
+    EXPECT_EQ(kke::settingLockedBy(*rays, small), "") << "off and the software kinds still run";
+    EXPECT_EQ(kke::settingOptionLockedBy(*rays, 1, small), "Needs ray tracing hardware") << "kke";
+    EXPECT_EQ(kke::settingOptionLockedBy(*rays, 3, small), "") << "kke_software";
+    EXPECT_FALSE(kke::settingLockedBy(*kke::findSetting("graphics.shadingRateStrength"), small).empty());
+    const kke::SettingInfo* threads = kke::findSetting("performance.workerThreads");
+    ASSERT_NE(threads, nullptr);
+    EXPECT_EQ(kke::settingOptionLockedBy(*threads, 2, small), "") << "4 threads";
+    EXPECT_FALSE(kke::settingOptionLockedBy(*threads, 3, small).empty()) << "6 threads on a 4-thread processor";
+    kke::MachineCaps gl = all;
+    gl.vulkan = false;
+    EXPECT_EQ(kke::settingLockedBy(*kke::findSetting("graphics.vsync"), gl), "Vulkan only");
+}
+
+// G149: docs/SETTINGS_REFERENCE.md is the catalog written out (settingsReferenceMarkdown); it may never drift from it.
+// KKE_UPDATE_DOCS=1 writes it anew.
+TEST(SettingsCatalog, TheReferencePageIsCurrent) {
+    const std::string want = kke::settingsReferenceMarkdown();
+    const std::string path = std::string(KKE_SOURCE_DIR) + "/docs/SETTINGS_REFERENCE.md";
+    if (std::getenv("KKE_UPDATE_DOCS")) {
+        std::ofstream(path, std::ios::binary) << want;
+        SUCCEED() << "wrote " << path;
+        return;
+    }
+    std::ifstream in(path, std::ios::binary);
+    std::stringstream have;
+    have << in.rdbuf();
+    EXPECT_TRUE(have.str() == want) << path << " is not the catalog's: KKE_UPDATE_DOCS=1 kke_tests --gtest_filter=SettingsCatalog.TheReferencePageIsCurrent";
+    for (const kke::SettingInfo& i : kke::settingsCatalog()) {
+        if (i.tab != kke::SettingsTab::Game) {
+            EXPECT_NE(want.find("`" + i.key + "`"), std::string::npos) << i.key;
+        }
+    }
+}

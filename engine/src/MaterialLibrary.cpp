@@ -203,6 +203,46 @@ ice:
   color: [0.8, 0.92, 1.0]
   roughness: 0.1
   sound: glass
+cardboard:
+  label: Cardboard
+  about: a hollow box of thin board; it creases, crumples and tears, it doesn't shatter
+  density: 120
+  compression: 0.8
+  tension: 4
+  shear: 1
+  hit_strength: 60
+  young: 0.4
+  poisson: 0.3
+  crush_energy: 0.03
+  piece: 0.15
+  breaks: tear
+  dent: 0.2
+  stretch: 0.35
+  crease: 3
+  shell: 0.005
+  color: [0.62, 0.47, 0.3]
+  roughness: 0.95
+  sound: wood
+plastic:
+  label: Plastic
+  about: a hollow moulded shell (a barrel, a crate); it dents and springs, and splits along a crack when hit hard
+  density: 950
+  compression: 25
+  tension: 25
+  shear: 18
+  hit_strength: 3000
+  young: 1
+  poisson: 0.42
+  crush_energy: 2
+  piece: 0.2
+  breaks: crack
+  dent: 0.08
+  stretch: 0.9
+  crease: 400
+  shell: 0.006
+  color: [0.2, 0.35, 0.7]
+  roughness: 0.5
+  sound: plastic
 kevlar:
   label: Kevlar
   about: soaks up bullets; frays and tears only after many hits
@@ -243,12 +283,12 @@ adamantium:
 )";
 
 // The built-in materials in the order names() lists them (a data file's map comes back sorted by name).
-constexpr const char* kBuiltInOrder[] = { "stone", "concrete", "brick", "wood", "steel", "glass", "aluminium", "car_glass", "tempered_glass", "ice", "kevlar", "adamantium" };
+constexpr const char* kBuiltInOrder[] = { "stone", "concrete", "brick", "wood", "steel", "glass", "aluminium", "car_glass", "tempered_glass", "ice", "cardboard", "plastic", "kevlar", "adamantium" };
 
 constexpr const char* kStyleNames[kBreakStyleCount] = { "shatter", "burst", "crack", "splinter", "crumble", "bend", "tear", "none" };
 
 const char* kFields[] = { "label", "about", "like", "density", "compression", "tension", "shear", "hit_strength", "young", "poisson", "crush_energy",
-                          "breaks", "piece", "grain", "dent", "stretch", "crease", "bend_strength", "cell_spread", "color", "metallic", "roughness", "sound", "particles",
+                          "breaks", "piece", "grain", "dent", "stretch", "crease", "shell", "bend_strength", "cell_spread", "color", "metallic", "roughness", "sound", "particles",
                           "texture", "texture_size", "texture_tint" };
 
 std::string sentence(std::string s) {
@@ -395,6 +435,7 @@ bool MaterialLibrary::parseOne(const std::string& id, const nlohmann::json& v, c
     if (!number("dent", out.dent, 0.0f, 1.0f)) return fail("dent must be 0 to 1 m");
     if (!number("stretch", out.stretch, 0.0f, 10.0f)) return fail("stretch must be 0 to 10 (a share of its length)");
     if (!number("crease", out.crease, 0.0f, 1.0e9f)) return fail("crease must be 0 to 1e9 J");
+    if (!number("shell", out.shell, 0.0f, 1.0f)) return fail("shell must be 0 to 1 m (0 = solid)");
     if (!number("bend_strength", out.bendStrength, 0.0f, 1.0e13f)) return fail("bend_strength must be 0 to 1e13 N s per m2");
     if (!number("metallic", out.metallic, 0.0f, 1.0f)) return fail("metallic must be 0 to 1");
     if (!number("roughness", out.roughness, 0.0f, 1.0f)) return fail("roughness must be 0 to 1");
@@ -532,7 +573,7 @@ nlohmann::json MaterialLibrary::toJson(const MaterialInfo& m) {
         { "compression", m.compression }, { "tension", m.tension }, { "shear", m.shear },
         { "hit_strength", m.hitStrength }, { "young", m.young },    { "poisson", m.poisson },
         { "crush_energy", m.crushEnergy }, { "breaks", breakStyleName(m.breaks) }, { "piece", m.piece }, { "grain", m.grain },
-        { "dent", m.dent }, { "stretch", m.stretch }, { "crease", m.crease }, { "bend_strength", m.bendStrength },
+        { "dent", m.dent }, { "stretch", m.stretch }, { "crease", m.crease }, { "shell", m.shell }, { "bend_strength", m.bendStrength },
         { "cell_spread", m.cellSpread },
         { "color", { m.color.r, m.color.g, m.color.b } }, { "metallic", m.metallic }, { "roughness", m.roughness },
         { "sound", m.sound },       { "particles", m.particles },

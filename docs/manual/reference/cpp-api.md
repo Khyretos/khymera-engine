@@ -4,7 +4,7 @@
 
 Every header under `engine/include/kke/`, what it is for, and how many of its public types and functions have a comment. Games include these headers and nothing else (`tools/ci/check_layer.py` enforces it). The full list of declarations, with signatures and comments, is in the manual's C++ reference (one page per header) and in `manual.py cpp --json`.
 
-**555 headers, 11906 public declarations, 11901 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
+**555 headers, 11915 public declarations, 11910 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
 
 
 ## Core (kke/)
@@ -22,7 +22,7 @@ Every header under `engine/include/kke/`, what it is for, and how many of its pu
 | `Animator.h` | Credit: idea only (product features, no code taken): blend spaces and a crossfading state machine as in Unreal Engine's AnimGraph and Unity… | 63 | 63 |
 | `AnimeRenderer.h` | Draws a VRM avatar the way anime games do (docs/ANIME.md): VRM's MToon materials (lit colour, shade colour, where and how hard light turns… | 11 | 11 |
 | `ApiDocs.h` | The engine's Lua API as documentation: every table, function and hook with its signature, parameters, sources and the cookbook recipes that… | 10 | 10 |
-| `Application.h` | Credit: see kke/LightProbes.h. | 232 | 232 |
+| `Application.h` | Credit: see kke/LightProbes.h. | 233 | 233 |
 | `AsepriteFile.h` | Sprites drawn in Aseprite or LibreSprite (.aseprite / .ase), read as they are saved, with no export step (ENG-F19, docs/TWO_D.md "Aseprite… | 7 | 7 |
 | `AssetBundle.h` | The sealed bundle (docs/COOKED_ART.md "One sealed bundle"): an exported game's art, animations and sounds in one file, kName, at the top of… | 6 | 6 |
 | `AssetCatalog.h` | Finds model files in a folder of asset packs, whatever their layout — so "unzip your packs somewhere and point the engine at it" just works. | 30 | 30 |
@@ -359,7 +359,7 @@ Every header under `engine/include/kke/`, what it is for, and how many of its pu
 | `ScriptWires.h` | ScriptWires: the wire.* Lua API over kke::WireBus (docs/WIRES.md) and the glue that makes trigger zones things you can wire: a zone named "… | 8 | 8 |
 | `ScriptWorld.h` | ScriptWorld: the world.* Lua API over kke::WorldStreamer (docs/SCENES.md "Streaming"). | 12 | 12 |
 | `ScriptZones.h` | ScriptZones: the zone.* Lua API over kke::ZoneSet (docs/ZONES.md): trigger areas with onEnter / onLeave / inside callbacks and the ZoneEnte… | 18 | 18 |
-| `SettingsCatalog.h` | Every setting a player can change, described once: its key in settings.json, the tab and heading it sits under, its words, a one-line hint,… | 22 | 22 |
+| `SettingsCatalog.h` | Every setting a player can change, described once: its key in settings.json, the tab and heading it sits under, its words, a one-line hint,… | 29 | 29 |
 | `ShadingRate.h` | Variable-rate shading (ENG-F06, docs/RENDERING_PRINCIPLES.md §11): the 3D pass runs its fragment shaders once per 2x2 or 4x4 pixels where n… | 17 | 17 |
 | `ShadowMap.h` | Learned from, written anew (nothing copied): Reeves, Salesin, Cook 1987, "Rendering Antialiased Shadows with Depth Maps" (SIGGRAPH 1987): p… | 18 | 18 |
 | `ShadowRays.h` | Ray-traced sun shadows (ENG-F07, Application::setShadowRays). | 6 | 6 |
@@ -434,7 +434,7 @@ Every header under `engine/include/kke/`, what it is for, and how many of its pu
 | `VolumetricFog.h` | Volumetric fog (ENG-F03): the height fog (kke::Fog) lit for real, with the sun's shadow (light shafts) and the point lights (halos), in a g… | 5 | 5 |
 | `VoronoiFracture.h` | Learned from, written anew (nothing copied): Voronoi 1908, "Nouvelles applications des parametres continus a la theorie des formes quadrati… | 10 | 10 |
 | `VoxelField.h` | Credit: see kke/Isosurface.h. | 42 | 42 |
-| `VoxelTets.h` | Turns any triangle mesh into a tetrahedral volume that FEMFX can simulate, at runtime, in milliseconds — the engine's answer to "make this… | 12 | 12 |
+| `VoxelTets.h` | Turns any triangle mesh into a tetrahedral volume that FEMFX can simulate, at runtime, in milliseconds — the engine's answer to "make this… | 13 | 13 |
 | `Vrm.h` | A VRM avatar (docs/ANIME.md): the glTF-based format VRoid Studio and most anime-style character tools export. | 15 | 15 |
 | `VrmClothes.h` | The wardrobe on a VRoid avatar (docs/ANIME.md "Clothes"): the garments of kke::garments() cut from the avatar's own skin, the same cuts the… | 2 | 2 |
 | `VrmSprings.h` | Swings a VRM avatar's spring bones (hair, skirts, ribbons, docs/ANIME.md) the way VRM 0.x specifies them: each joint's tail keeps its momen… | 4 | 4 |

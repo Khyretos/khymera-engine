@@ -104,15 +104,17 @@ std::string GameShellModule::detailRml() const {
     const Row& r = m_rows[m_focus];
     // Each word in an element of its own: RmlUi puts it in the player's language (whole text nodes).
     std::string out = "<div class=\"dtitle\">" + esc(r.label) + "</div>";
-    if (!r.locked.empty()) out += "<div class=\"dvalue\">" + esc(Localization::get().tr("Not on this renderer.")) + "</div>";
+    if (!r.locked.empty()) out += "<div class=\"dvalue\">" + esc(r.locked) + "</div>";
     if (!r.hint.empty()) out += "<div class=\"dhint\">" + esc(Localization::get().tr(r.hint)) + "</div>";
     if (r.locked.empty()) switch (r.kind) {
         case Row::Kind::Choice: {
             const int at = r.i && r.i() ? *r.i() : -1;
             out += "<div class=\"opts\">";
-            for (size_t k = 0; k < r.options.size(); ++k)
-                out += std::string("<div class=\"opt") + (static_cast<int>(k) == at ? " on" : "") + "\" data-pick=\"" + std::to_string(k) + "\">" +
-                       esc(r.options[k]) + "</div>";
+            for (size_t k = 0; k < r.options.size(); ++k) {
+                const std::string why = k < r.optionLocked.size() ? r.optionLocked[k] : std::string();
+                out += std::string("<div class=\"opt") + (static_cast<int>(k) == at ? " on" : "") + (why.empty() ? "" : " off") + "\" data-pick=\"" +
+                       std::to_string(k) + "\">" + esc(r.options[k]) + (why.empty() ? "" : "<span class=\"why\">" + esc(why) + "</span>") + "</div>";
+            }
             out += "</div>";
             break;
         }

@@ -6,7 +6,7 @@ top of each file; edit the file, not this page. Libraries are in
 [DEPENDENCIES.md](DEPENDENCIES.md). We learn and write anew; where code was taken, the
 block names the licence.
 
-**229 files cited, 0 still to trace** (the list is in
+**230 files cited, 0 still to trace** (the list is in
 `tools/ci/credits_pending.json` and may only shrink; releases need it empty).
 
 ## `engine/include/kke/Accessibility.h`
@@ -3495,6 +3495,21 @@ include "kke/Isolation.h"
 include "kke/ScriptTwoD.h"
 ```
 
+## `engine/src/SettingsReference.cpp`
+
+```text
+docs/SETTINGS_REFERENCE.md, written from the settings catalog itself (G149, Kees 2026-11-28: every setting, how to
+turn it on in code, its parameters, the GPU and CPU it needs, like the Unity, Godot and Unreal pages). Generated, so
+it can't drift: tests/test_settings_catalog.cpp fails when the page and the catalog differ
+(KKE_UPDATE_DOCS=1 writes it anew).
+
+Credit (idea only, nothing copied): Godot writes its class reference from the engine itself (--doctool,
+https://docs.godotengine.org/en/stable/contributing/documentation/updating_the_class_reference.html); one entry per
+setting with its default and range follows Godot's ProjectSettings page and Unity's Quality settings manual
+(https://docs.unity3d.com/Manual/class-QualitySettings.html).
+include "kke/SettingsCatalog.h"
+```
+
 ## `engine/src/SoftBodyLab.cpp`
 
 ```text
@@ -4157,6 +4172,7 @@ What changes on the way:
 - `engine/include/kke/ScriptBreakables.h`: see `kke/VoronoiFracture.h`
 - `engine/include/kke/ScriptVoxels.h`: see `kke/Isosurface.h`
 - `engine/include/kke/ScriptWfc.h`: see `kke/Wfc.h`
+- `engine/include/kke/SettingsCatalog.h`: see `engine/src/SettingsReference.cpp`
 - `engine/include/kke/TwoD.h`: see `kke/EditorShell.h`
 - `engine/include/kke/Upscale.h`: see `upscale_fsr1.glsl`
 - `engine/include/kke/VoxelField.h`: see `kke/Isosurface.h`

@@ -64,8 +64,11 @@ public:
     // the limits of its material: a glass pane or a plank wall that stays
     // up until it's hit, then what lost its hold falls; what breaks it goes
     // on through, Options::breakThrough 0.7). Local only.
+    // material: a shared material id (kke/MaterialLibrary.h, "cardboard") for its density, strength, pattern and colour,
+    // and a hollow one's walls only (MaterialInfo::shell); "" = what the model's asset is made of (kke/PropMaterials.h),
+    // else desc.look's. Local: other players get desc.look.
     uint32_t make(const script_net::RigidBoxSpawn& desc, const std::string& source, bool standing = false,
-                  const std::shared_ptr<const BreakableLook>& model = nullptr);
+                  const std::shared_ptr<const BreakableLook>& model = nullptr, const std::string& material = {});
     // breakable.structure: boxes bonded where they touch, carrying their
     // weight (kke::makeStructure, RigidBreakables::Options::structural).
     // Local only for now: not offered to the network. 0 when the world is full.

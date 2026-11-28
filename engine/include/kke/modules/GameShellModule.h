@@ -324,6 +324,9 @@ private:
         // Shown greyed out with this instead of a value, and passed over (docs/plans/rhi.md R4:
         // what the GL tier can't do, "Vulkan only").
         std::string locked;
+        // A choice's options this machine can't run (G149), beside `options`: "" or why. Passed over by Left / Right,
+        // shown greyed out with the reason in the pane's list.
+        std::vector<std::string> optionLocked;
         std::string action; // Binding rows
         // What the full-screen layout's right pane shows besides the row's words: a map of the
         // controller's buttons, of the keyboard and mouse, both, or the on-screen touch controls.
@@ -348,7 +351,7 @@ private:
         Rows rows;
     };
     // A catalog or game setting's row: its value through accessors on the settings.
-    void addSettingRow(const SettingInfo& info, EngineSettings& s, const std::string& vulkanOnly);
+    void addSettingRow(const SettingInfo& info, EngineSettings& s, const MachineCaps* caps);
     // Adds the rows of settings tab `tab`: the catalog's settings, the game's own, then its sections (Vulkan-only ones greyed on GL).
     void addSettingsTab(SettingsTab tab, EngineSettings& s);
     // True when tab `tab` has anything to show (empty tabs are skipped).

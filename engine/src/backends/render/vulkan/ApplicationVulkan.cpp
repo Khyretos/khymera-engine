@@ -3,6 +3,7 @@
 // (its frame, its passes and their lighting inputs). Application.cpp keeps the
 // game loop, the modules and the settings; it calls in here (task 221).
 #include "kke/Application.h"
+#include "kke/SettingsCatalog.h"
 #include "kke/Gui.h"
 #include "ApplicationParts.h"
 #include "kke/InputEvent.h"
@@ -1627,6 +1628,20 @@ void Application::setFpsCounter(int mode) { m_debugUi->setFpsCounter(mode); }
 std::vector<BenchmarkReport::KeyValue> Application::systemInfo() { return collectSystemInfo(m_renderer ? device().physicalDevice() : nullptr); }
 
 bool Application::rayQuery() { return m_renderer && device().rayQuery(); }
+
+MachineCaps Application::machineCaps() {
+    MachineCaps c;
+    c.vulkan = !glTier();
+    if (m_renderer && c.vulkan) {
+        c.rayQuery = device().rayQuery();
+        c.softwareRays = device().bufferAddresses();
+        c.shadingRate = device().shadingRateImage();
+    } else if (!m_renderer) {
+        c.rayQuery = c.softwareRays = c.shadingRate = true; // headless: nothing to check
+    }
+    c.cpuThreads = std::thread::hardware_concurrency();
+    return c;
+}
 
 VulkanDevice& Application::device() { return m_renderer->device(); }
 

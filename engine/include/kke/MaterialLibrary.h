@@ -78,6 +78,10 @@ struct MaterialInfo {
     /// J: a blow at least this hard folds a plate of it along a line through the hit (a crease, kke::Dents::fold)
     /// instead of only denting it. 0 = it doesn't fold (cloth, Kevlar).
     float crease = 0.0f;
+    /// m: the wall thickness of a hollow thing made of it (a cardboard box 5 mm, a plastic barrel 6 mm): its collision
+    /// is a shell of plates this thick, open where the model is open, and it creases and crumples instead of breaking up
+    /// as a solid (Kees 2026-11-28: "the box is paper and should be hollow and bend like cardboard"). 0 = solid.
+    float shell = 0.0f;
     /// N s per m^2 of bond: in a structure (a steel frame), a hit this hard bends a beam of it where it lands instead
     /// of breaking it: the beam kinks there and holds, and gives only once bent far (RigidBreakables::Options::bendGive).
     /// Steel 15000, aluminium 4000. 0 = it doesn't bend (it breaks, or never gives).

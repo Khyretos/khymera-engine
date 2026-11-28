@@ -102,6 +102,8 @@
         #detail .opt { padding: 7dp 14dp; margin: 3dp 0; font-size: 16dp; color: #aab3cc; cursor: pointer; border-radius: 4dp; border-left: 3dp #00000000; }
         #detail .opt:hover { color: #ffffff; background-color: #3a4a8666; }
         #detail .opt.on { color: #ffffff; background-color: #3a4a86cc; border-left-color: #ffcf5c; }
+        #detail .opt.off, #detail .opt.off:hover { color: #6b7390; background-color: #00000000; cursor: arrow; }
+        #detail .opt .why { display: block; font-size: 13dp; color: #6b7390; }
         #detail .padhead { font-size: 12dp; letter-spacing: 3dp; color: #ffcf5c; margin: 8dp 0 10dp 0; }
         #detail .pad { position: relative; width: 360dp; height: 200dp; margin: 6dp 0 14dp 0; }
         #detail .padbody { position: absolute; left: 6%; top: 12%; width: 88%; height: 60%; border-radius: 60dp; background-color: #1b2440; border: 2dp #3a4670; }

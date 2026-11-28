@@ -173,6 +173,7 @@ The idea of one Markdown file for the contents comes from mdBook's SUMMARY.md (h
   - [Virtual keyboard and controller](../VIRTUAL_INPUT.md)
   - [The in-game code editor](../IN_GAME_CODE.md)
   - [Menus, pause and settings](../GAME_SHELL.md)
+  - [Every setting, and what it does](../SETTINGS_REFERENCE.md)
   - [Start menu and joining](../LOBBY.md)
   - [Languages and right to left](../LOCALIZATION.md)
   - [Accessibility](../ACCESSIBILITY.md)

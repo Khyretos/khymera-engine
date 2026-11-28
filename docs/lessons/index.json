@@ -24,7 +24,7 @@
   },
   "destruction": {
    "about": "breaking, fracture, rubble, tools and guns",
-   "count": 26
+   "count": 27
   },
   "effects": {
    "about": "mist, water, spray, particles, sky effects",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 424,
+ "count": 425,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -846,6 +846,7 @@
    "network/hot-potato-no-dead-holder"
   ],
   "220": [
+   "destruction/a-prop-breaks-as-what-it-is-made-of",
    "destruction/textures-on-breakable-pieces",
    "editor/show-what-it-is-made-of",
    "feel/hold-for-a-tool-wheel",
@@ -1234,7 +1235,7 @@
    ],
    "what": "Kees (Destruction demo, PC and Android): spinning fast, the legs crossed and stayed behind. The held feet only stepped once the clip's foot was 20 cm from the held spot, about half a turn for a foot under the body; meanwhile the hips spun over them, and both feet could step at once.",
    "why": "Like GTA or Assassin's Creed the facing may follow a stick flick at once, but the body must stay grounded: steps at a person's pace, a foot always under it.",
-   "how": "CharacterIk, standing (0.25 s under 0.5 m/s): a held foot steps round once the hips turned FootLock::turnStep (25 degrees) over it, only while the other is down and not stepping; turnTo keeps the hips within TurnOrder::overFeet (40) of the held feet, at no more than standingSpeed (300 deg/s), the facing counted on round and round (half a turn ahead, the short way flipped the hips). Round 2 (walking, W A S D tapped or the stick spun): the body went sideways over a held foot and it ended under the other leg; now a held foot past the hips' middle and FootLock::crossRelease (10 cm) further over than the clip steps out, and steps and glides keep stepAround (5 cm) on their own side. Hip-rate or hip-clamp limits did nothing (tested). [theory] until a PC film.",
+   "how": "CharacterIk, standing (0.25 s under 0.5 m/s): a held foot steps round once the hips turned FootLock::turnStep (25 degrees) over it, only while the other is down and not stepping; turnTo keeps the hips within TurnOrder::overFeet (40) of the held feet, at no more than standingSpeed (300 deg/s), the facing counted on round and round (half a turn ahead, the short way flipped the hips). Round 2 (walking, W A S D tapped or the stick spun): the body went sideways over a held foot and it ended under the other leg; now a held foot past the hips' middle and FootLock::crossRelease (10 cm) further over than the clip steps out, and steps and glides keep stepAround (5 cm) on their own side. Hip-rate or hip-clamp limits did nothing (tested). Round 3 (the PC tape still scissored at a walk and a run): the unit test never reproduced it, the real KD run on the build thread's tape did. Measured there: every key change carried the hips about 0.24 m sideways over a planted foot, the stance going 0.07 to 0.42 m wide (the clip: 0.16), so the legs looked crossed and knocking. Now, going faster than 0.8 m/s, a held foot keeps within FootLock::sideSlack (5 cm) of the clip's foot side to side (the hold point slides with the body; the lock is there for forward skating). Stepping instead (a wide-release step, a slide cap, a per-hold limit, gating on the turn) left the stance 0.4-0.6 m wide: tested and dropped. Tape stance 0.095-0.245 m walking, 0.07-0.24 m running; twitch frames 86 to 41; the unit test now reproduces the splay without it (0.51-0.68 m on 9 key orders) and holds 0.22-0.29 m with it. Cost: a 180-degree reverse at a run slides a planted foot up to 24 cm sideways (12 before). The motion verifier got a crossed-legs kind (knees or ankles over the hips' middle, knees knocking, a knee pointing in). [theory] until a PC look.",
    "purpose": "Any turn on the spot: the upper body may lead, the feet decide how fast the hips follow.",
    "source": "TASKS G119 (Kees 2026-11-26 18:47 and 18:48 NL; round 2 2026-11-28 12:44 NL)",
    "proof": [
@@ -1245,7 +1246,7 @@
     "animation/a-jump-winds-up-first"
    ],
    "path": "animation/a-fast-spin-steps-round-after-the-hips.md",
-   "words": 92
+   "words": 145
   },
   {
    "id": "animation/a-held-foot-settles-onto-the-ground",
@@ -5354,6 +5355,31 @@
    "proof": [],
    "path": "controls/touch-stick-and-button.md",
    "words": 201
+  },
+  {
+   "id": "destruction/a-prop-breaks-as-what-it-is-made-of",
+   "title": "A prop breaks as what it is made of, and a box is hollow",
+   "area": "destruction",
+   "kind": "technique",
+   "status": "merged",
+   "date": "2026-11-28",
+   "tasks": [
+    "220"
+   ],
+   "tags": [
+    "materials",
+    "breakables",
+    "hollow",
+    "cardboard",
+    "plastic",
+    "concrete"
+   ],
+   "what": "Every breakable model broke as one of five looks and was solid inside, so a cardboard box shattered like stone.",
+   "why": "breakable.box only knew stone, glass, wood, ice and iron, and voxelizing a model fills its inside.",
+   "how": "breakable.box takes any shared material id; a material with a shell keeps only the tets near the model's faces.",
+   "source": "engine thread 2026-11-28, Kees asked for a hollow cardboard box and cement pipes",
+   "path": "destruction/a-prop-breaks-as-what-it-is-made-of.md",
+   "words": 227
   },
   {
    "id": "destruction/a-thrown-stone-is-a-rigid-sphere",

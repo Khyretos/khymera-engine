@@ -1,0 +1,117 @@
+// Breakables made of what they look like (Kees 2026-11-28: "the box is paper and should be hollow and bend like cardboard,
+// those pipes are cement"): the shared materials cardboard, plastic and concrete, the hollow `shell`, and
+// breakable.box taking any shared material id, or the one its model's asset name says (kke/PropMaterials.h).
+#include "kke/BulletDamage.h"
+#include "kke/MaterialLibrary.h"
+#include "kke/PropMaterials.h"
+#include "kke/RigidWorld.h"
+#include "kke/ScriptBreakables.h"
+#include "kke/net/ScriptSpawns.h"
+#include "kke/VoxelTets.h"
+
+#include <gtest/gtest.h>
+
+#include <memory>
+
+namespace {
+
+// A closed box mesh, `size`, centred, as BreakableLook corners and as points + indices.
+void boxMesh(const glm::vec3& size, std::vector<glm::vec3>& p, std::vector<uint32_t>& idx) {
+    const glm::vec3 h = size * 0.5f;
+    for (int i = 0; i < 8; ++i) p.push_back(glm::vec3(i & 1 ? h.x : -h.x, i & 2 ? h.y : -h.y, i & 4 ? h.z : -h.z));
+    idx = { 0, 2, 1, 1, 2, 3, 4, 5, 6, 5, 7, 6, 0, 1, 4, 1, 5, 4, 2, 6, 3, 3, 6, 7, 0, 4, 2, 2, 4, 6, 1, 3, 5, 3, 7, 5 };
+}
+
+} // namespace
+
+TEST(BreakableMaterials, CardboardAndPlasticAreHollowConcreteIsSolid) {
+    const kke::MaterialLibrary& lib = kke::MaterialLibrary::shared();
+    const kke::MaterialInfo* card = lib.find("cardboard");
+    const kke::MaterialInfo* plastic = lib.find("plastic");
+    const kke::MaterialInfo* concrete = lib.find("concrete");
+    ASSERT_TRUE(card && plastic && concrete);
+    EXPECT_GT(card->shell, 0.0f);
+    EXPECT_GT(plastic->shell, 0.0f);
+    EXPECT_EQ(concrete->shell, 0.0f);
+    // Cardboard folds at a touch (a crease from a few joules), plastic only from a hard blow; both dent, concrete doesn't.
+    EXPECT_LT(card->crease, 10.0f);
+    EXPECT_GT(plastic->crease, card->crease);
+    EXPECT_GT(card->dent, 0.0f);
+    EXPECT_EQ(concrete->dent, 0.0f);
+    EXPECT_LT(card->density, plastic->density);
+    EXPECT_LT(plastic->density, concrete->density);
+}
+
+TEST(BreakableMaterials, KeepShellLeavesTheWallsAndEmptiesTheMiddle) {
+    std::vector<glm::vec3> p;
+    std::vector<uint32_t> idx;
+    boxMesh(glm::vec3(0.6f), p, idx);
+    kke::VoxelTetMesh solid = kke::voxelizeToTets(p, idx, 0.05f, 4000);
+    ASSERT_FALSE(solid.mesh.tets.empty());
+    kke::TetMeshData shell = solid.mesh;
+    const size_t dropped = kke::keepShell(shell, p, idx, 0.05f);
+    EXPECT_GT(dropped, 0u);
+    EXPECT_LT(shell.tets.size(), solid.mesh.tets.size() * 2 / 3) << "a 0.6 m box with 5 cm walls is mostly air";
+    // Nothing near the middle.
+    for (const auto& t : shell.tets) {
+        const glm::vec3 mid = (shell.vertices[t[0]] + shell.vertices[t[1]] + shell.vertices[t[2]] + shell.vertices[t[3]]) * 0.25f;
+        EXPECT_GT(glm::length(mid), 0.15f);
+    }
+}
+
+TEST(BreakableMaterials, BreakableBoxTakesAnySharedMaterialAndItsPiecesCarryIt) {
+    kke::RigidWorld world;
+    kke::ScriptBreakables breakables{ world };
+    kke::PieceWear wear{ breakables };
+    kke::RigidWorld::BodyDesc g;
+    g.shape = kke::RigidWorld::Shape::Box;
+    g.motion = kke::RigidWorld::Motion::Static;
+    g.halfExtents = glm::vec3(20.0f, 0.5f, 20.0f);
+    g.position = glm::vec3(0.0f, -0.5f, 0.0f);
+    world.add(g);
+    auto look = std::make_shared<kke::BreakableLook>();
+    std::vector<glm::vec3> p;
+    std::vector<uint32_t> idx;
+    boxMesh(glm::vec3(0.6f), p, idx);
+    for (uint32_t i : idx) {
+        kke::Vertex v{};
+        v.position = p[i];
+        look->corners.push_back(v);
+    }
+    look->size = glm::vec3(0.6f);
+    kke::script_net::RigidBoxSpawn d;
+    d.size = glm::vec3(0.6f);
+    d.position = glm::vec3(0.0f, 0.31f, 0.0f);
+    d.armSeconds = 0.0f;
+    d.chunk = 0.15f;
+    const uint32_t card = breakables.make(d, "test", false, look, "cardboard");
+    d.position.x = 2.0f;
+    const uint32_t block = breakables.make(d, "test", false, look, "concrete");
+    ASSERT_NE(card, 0u);
+    ASSERT_NE(block, 0u);
+    for (int i = 0; i < 5; ++i) {
+        world.step(1.0f / 60.0f);
+        breakables.update(1.0f / 60.0f, world.takeContacts());
+    }
+    EXPECT_EQ(wear.materialOf(card, 0), "cardboard");
+    EXPECT_EQ(wear.materialOf(block, 0), "concrete");
+    // The pieces themselves say it too (KD's pick-up prompt reads the fracture's materials): wood was "stone".
+    for (const auto& [id, made] : { std::pair{ card, "cardboard" }, std::pair{ block, "concrete" } }) {
+        const kke::RigidFracture* f = breakables.rigid().fracture(id);
+        ASSERT_TRUE(f && !f->materials.empty());
+        EXPECT_EQ(f->materials[0].name, made);
+    }
+    d.position.x = 4.0f;
+    const uint32_t plank = breakables.make(d, "test", false, nullptr, "wood");
+    ASSERT_NE(plank, 0u);
+    EXPECT_EQ(breakables.rigid().fracture(plank)->materials[0].name, "wood");
+    // No material given: the model's asset name says (a Synty cardboard box is cardboard).
+    auto named = std::make_shared<kke::BreakableLook>(*look);
+    named->asset = "POLYGON_Construction/SM_Prop_CardboardBox_01";
+    d.position.x = -2.0f;
+    const uint32_t guessed = breakables.make(d, "test", false, named);
+    ASSERT_NE(guessed, 0u);
+    world.step(1.0f / 60.0f);
+    breakables.update(1.0f / 60.0f, world.takeContacts());
+    EXPECT_EQ(wear.materialOf(guessed, 0), "cardboard");
+}

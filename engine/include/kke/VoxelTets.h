@@ -59,6 +59,12 @@ VoxelTetMesh voxelizeToTets(const std::vector<glm::vec3>& positions, const std::
 size_t fitSurfaceToMesh(TetMeshData& tets, const std::vector<glm::vec3>& positions, const std::vector<uint32_t>& triangleIndices,
                         float maxDistance);
 
+// A hollow thing (MaterialInfo::shell: a cardboard box, a plastic barrel): keeps only the tets whose middle is within
+// `within` of the mesh's surface, so the volume is a shell of the voxel walls instead of a solid block, and drops the
+// vertices nothing uses. Returns how many tets were dropped. The walls are at least a cell thick: `within` below
+// 0.6 of the cell keeps the cells the surface passes through (Kees 2026-11-28: "the box is paper and should be hollow").
+size_t keepShell(TetMeshData& tets, const std::vector<glm::vec3>& positions, const std::vector<uint32_t>& triangleIndices, float within);
+
 // Closest point to p on triangle (a, b, c) (Ericson, Real-Time Collision Detection 5.1.5).
 glm::vec3 closestPointOnTriangle(const glm::vec3& p, const glm::vec3& a, const glm::vec3& b, const glm::vec3& c);
 
