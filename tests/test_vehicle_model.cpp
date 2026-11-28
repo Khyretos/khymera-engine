@@ -89,6 +89,23 @@ TEST(VehicleModel, ACarsDriverSitsOnTheLeftFrontCushion) {
     EXPECT_NEAR(parts.handle.y, 0.85f, 1e-4f);
 }
 
+TEST(VehicleModel, ABikesHandsGoToTheEndsOfItsHandlebars) {
+    // A handlebar part: a clamp and stem low in the middle, grips high and wide.
+    kke::ModelMesh bars = box("Bike_Handlebars", { -0.05f, 0.5f, 0.55f }, { 0.05f, 0.9f, 0.75f });
+    for (const kke::ModelMesh& part : { box("", { 0.28f, 0.9f, 0.55f }, { 0.32f, 0.94f, 0.59f }),
+                                        box("", { -0.32f, 0.9f, 0.55f }, { -0.28f, 0.94f, 0.59f }) })
+        bars.vertices.insert(bars.vertices.end(), part.vertices.begin(), part.vertices.end());
+    kke::ModelData bike;
+    bike.meshes = { box("Bike", { -0.3f, 0.3f, -0.8f }, { 0.3f, 0.8f, 0.9f }), bars,
+                    box("Bike_Wheel_Rear", { -0.1f, 0.0f, -1.0f }, { 0.1f, 0.66f, -0.34f }),
+                    box("Bike_Wheel_Front", { -0.08f, 0.0f, 0.6f }, { 0.08f, 0.62f, 1.22f }) };
+    kke::VehicleModelParts parts;
+    ASSERT_TRUE(kke::splitVehicleModel(bike, parts));
+    EXPECT_NEAR(parts.handle.y, 0.92f, 1e-4f);
+    EXPECT_NEAR(parts.handle.z, 0.57f, 1e-4f);
+    EXPECT_NEAR(parts.handleReach, 0.29f, 1e-4f);
+}
+
 TEST(VehicleModel, AModelWithoutWheelsSaysWhy) {
     kke::ModelData crate;
     crate.meshes = { box("Crate", { -0.5f, 0.0f, -0.5f }, { 0.5f, 1.0f, 0.5f }) };
@@ -199,6 +216,41 @@ TEST(Motorcycle, AModelsBikeLandsStandsAndDrives) {
     w.setVehicleInput(bike, in);
     for (int i = 0; i < 180; ++i) w.step(1.0f / 60.0f);
     EXPECT_GT(upright(), 0.6f) << "it leans into the turn without falling";
+}
+
+TEST(RiderPose, TheBackLeansToGripsOutOfReach) {
+    // A stick person facing +Z: hips at the origin, a 0.5 m back, 0.3 m upper and lower arms, a head.
+    kke::ModelData person;
+    auto bone = [&person](const char* name, int parent, const glm::vec3& at) {
+        kke::ModelBone b;
+        b.name = name;
+        b.parent = parent;
+        b.localRest = glm::translate(glm::mat4(1.0f), at);
+        person.bones.push_back(b);
+        return int(person.bones.size()) - 1;
+    };
+    const int pelvis = bone("pelvis", -1, glm::vec3(0.0f));
+    const int s1 = bone("spine_01", pelvis, { 0.0f, 0.1f, 0.0f });
+    const int s2 = bone("spine_02", s1, { 0.0f, 0.2f, 0.0f });
+    const int s3 = bone("spine_03", s2, { 0.0f, 0.2f, 0.0f });
+    bone("neck_01", s3, { 0.0f, 0.15f, 0.0f });
+    const int upper = bone("upperarm_l", s3, { 0.2f, 0.05f, 0.0f });
+    const int lower = bone("lowerarm_l", upper, { 0.0f, -0.3f, 0.001f });
+    const int hand = bone("hand_l", lower, { 0.0f, -0.3f, 0.0f });
+    kke::RiderRig rig(person);
+    kke::VehicleRiderPoints points;
+    points.seat = glm::mat4(1.0f);
+    points.hasHand[0] = true;
+    const glm::mat4 place = rig.place(points);
+    // A grip 0.8 m in front of the hips at their height plus 0.3: upright, the arm (0.6 m) stops well short.
+    points.hand[0] = glm::vec3(place * glm::vec4(0.2f, 0.3f, 0.8f, 1.0f));
+    const std::vector<glm::mat4> bones = rig.bones(points);
+    const glm::vec3 grip = glm::vec3(glm::inverse(place) * glm::vec4(points.hand[0], 1.0f));
+    EXPECT_LT(glm::length(glm::vec3(bones[size_t(hand)][3]) - grip), 0.1f) << "the hand reaches the grip";
+    EXPECT_GT(bones[size_t(s3)][3].z, 0.15f) << "by leaning the back forward";
+    // A grip in easy reach leaves the back upright.
+    points.hand[0] = glm::vec3(place * glm::vec4(0.2f, 0.3f, 0.35f, 1.0f));
+    EXPECT_NEAR(rig.bones(points)[size_t(s3)][3].z, 0.0f, 1e-3f);
 }
 
 TEST(RiderPose, TheVehiclesOwnShapesWinAndPolesAreOptional) {

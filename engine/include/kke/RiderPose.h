@@ -31,7 +31,8 @@ public:
     // Where the character's model goes in the world (its transform): the hips just over the seat, facing its front.
     glm::mat4 place(const VehicleRiderPoints& points) const;
     // Its bones in model space (as ModelModule::boneWorld) at `time` seconds into the sitting clip, the hands, feet,
-    // elbows and knees at the points.
+    // elbows and knees at the points. With a grip further than an arm reaches, the back leans forward to it (up to 50
+    // degrees), the neck keeping the head up.
     std::vector<glm::mat4> bones(const VehicleRiderPoints& points, float time = 0.0f) const;
     // The sitting clip used: "Driving_Loop", else "Sitting_Idle_Loop", else -1 (the rest pose).
     int clip() const { return m_clip; }
@@ -41,6 +42,7 @@ private:
     std::unique_ptr<AnimationSet> m_clips;
     int m_clip = -1;
     TwoBoneChain m_arm[2], m_leg[2];
+    int m_spine[3] = { -1, -1, -1 }, m_neck = -1; // leant forward when the grips are out of reach
     bool m_turn = false;          // the model faces -Z: turned round on the seat
     glm::vec3 m_hips{0.0f, 0.5f, 0.0f}; // the clip's hips from the model's origin
 };

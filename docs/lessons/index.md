@@ -121,7 +121,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Doors are held and pushed; locked doors budge and say why](feel/doors-you-open-on-purpose.md) | technique | 210 | Opening a door is a deliberate act - the hand reaches the handle, the stick pushes or pulls - and a locked door tells you it is locked by not moving. |
 | [Hold a button for a tool wheel; a tap of the same button keeps its old job](feel/hold-for-a-tool-wheel.md) | technique | 220 | Tools were picked from a menu in a corner the player could not always reach, or by stepping through them one by one. |
 
-### animation (55)
+### animation (56)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -137,6 +137,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [A held weapon is placed from the pose that is drawn, never a frame behind the hand](animation/a-held-weapon-is-drawn-from-the-pose-that-is-drawn.md) | fix | rule, 202b | In the dungeon spar the partner's blade trailed its fist in fast swings: combat.step (Lua's update) put the sword at the hand bone before the clip moved the hand on, so the sword was drawn where the hand had been a frame before (the walk thread's probe: p99 21 cm at 60 fps, worse at 30). |
 | [The mannequin's jump clips hold the arms out: they are turned down in the air](animation/a-jump-clip-holds-its-arms-out-so-they-come-down.md) | fix | G108, 241 | G108: a Player control character jumped with its arms straight out (a T-pose in the air). Measured: UAL 1's Jump_Start ends and Jump_Loop holds each hand 0.48 m out from the shoulder, level with it. The starter and Destruction players play the same clips; Chaos Buddies already lowered them in its own PlayerBody. |
 | [A kerb is not a flight of stairs: one riser is walked over, the hips ease down](animation/a-kerb-is-not-a-flight-of-stairs.md) | fix | 218 | On a single low step (a 5 cm kerb between grass and pavement in the destruction games) the hips dropped at once and the legs reached out into impossible poses. |
+| [A rider leans forward to far grips, and a bike's hands go to the handlebar ends](animation/a-rider-leans-to-reach-far-grips.md) | fix | 158 | On a sports bike the rider's hands stopped short of the handlebars, even with the hand points set on the grips. |
 | [Stairs: a foot never goes up a riser in one frame, even with its sole still down](animation/a-riser-is-climbed-eased-never-in-one-frame.md) | fix | 122h | Going up the walk demo's stairs the character shook: once a step a knee turned 50-63 degrees in one frame (22 pose pops on the stairs, 10 of the route's 30). |
 | [A standing foot's small step starts where the foot is held, lift included](animation/a-standing-step-starts-where-the-foot-is.md) | fix | 122g | Stopping after a walk (and turning on the spot) the standing knee popped 33 degrees in one frame, the calf at 8 m/s. |
 | [A teleport lets the IK go of the old spot, and lands the feet on the ground](animation/a-teleport-lets-go-of-the-old-spot.md) | fix | 166b | After a script's player.teleport the character sat on the ground with its legs stretched out: the foot IK still held the feet locked where it had stood, metres away. A teleport to a fixed height over a hill also put the feet inside the ground. |

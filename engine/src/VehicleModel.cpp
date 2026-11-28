@@ -53,6 +53,24 @@ glm::vec3 driverSeat(const std::vector<const ModelMesh*>& parts, const Bounds& a
     return glm::vec3(row.middle().x, top, middle);
 }
 
+// A handlebar part reaches down to its clamp, so its middle is below the grips: the hands go where its outer ends
+// are (the outermost fifth each side).
+void gripsOf(const std::vector<const ModelMesh*>& parts, float middle, float half, glm::vec3& handle, float& reach) {
+    glm::vec3 sum(0.0f);
+    float out = 0.0f;
+    size_t n = 0;
+    for (const ModelMesh* m : parts)
+        for (const ModelVertex& v : m->vertices)
+            if (std::abs(v.position.x - middle) >= 0.8f * half) {
+                sum += v.position;
+                out += std::abs(v.position.x - middle);
+                ++n;
+            }
+    if (!n) return;
+    handle = glm::vec3(middle, sum.y / float(n), sum.z / float(n));
+    reach = std::max(0.15f, out / float(n) - 0.01f);
+}
+
 } // namespace
 
 bool splitVehicleModel(const ModelData& model, VehicleModelParts& out, std::string* why) {
@@ -70,7 +88,7 @@ bool splitVehicleModel(const ModelData& model, VehicleModelParts& out, std::stri
     };
     std::vector<Wheel> found;
     Bounds body, seat, handle;
-    std::vector<const ModelMesh*> seatParts;
+    std::vector<const ModelMesh*> seatParts, handleParts;
     for (const ModelMesh& m : model.meshes) {
         if (m.vertices.empty()) continue;
         const std::string name = lower(m.name);
@@ -91,7 +109,7 @@ bool splitVehicleModel(const ModelData& model, VehicleModelParts& out, std::stri
         body.add(m);
         if (name.find("seat") != std::string::npos) seat.add(m), seatParts.push_back(&m);
         // "Handlebar", "SteeringWheel", Synty's "SteeringW"
-        if (name.find("handlebar") != std::string::npos || name.find("steering") != std::string::npos) handle.add(m);
+        if (name.find("handlebar") != std::string::npos || name.find("steering") != std::string::npos) handle.add(m), handleParts.push_back(&m);
     }
     if (found.size() != 2 && found.size() != 4)
         return fail("found " + std::to_string(found.size()) + " wheel parts (names with \"wheel\"): a bike needs 2, a car 4");
@@ -132,6 +150,7 @@ bool splitVehicleModel(const ModelData& model, VehicleModelParts& out, std::stri
         out.handle = handle.middle();
         const float half = 0.5f * (handle.hi.x - handle.lo.x);
         out.handleReach = out.bike() ? std::max(0.15f, half - 0.06f) : std::max(0.1f, half * 0.9f);
+        if (out.bike()) gripsOf(handleParts, handle.middle().x, half, out.handle, out.handleReach);
     }
     return true;
 }

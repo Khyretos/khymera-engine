@@ -8,7 +8,7 @@
   },
   "animation": {
    "about": "bodies, weight, IK, hands and feet, clips",
-   "count": 55
+   "count": 56
   },
   "camera": {
    "about": "framing, follow cameras, close-ups",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 422,
+ "count": 423,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -518,6 +518,7 @@
    "world/city-feels-lived-in"
   ],
   "158": [
+   "animation/a-rider-leans-to-reach-far-grips",
    "animation/car-driver-sits-on-the-cushion",
    "editor/dependency-view-lays-itself-out",
    "editor/events-graph-who-runs-who-listens",
@@ -1447,6 +1448,50 @@
    ],
    "path": "animation/a-kerb-is-not-a-flight-of-stairs.md",
    "words": 128
+  },
+  {
+   "id": "animation/a-rider-leans-to-reach-far-grips",
+   "title": "A rider leans forward to far grips, and a bike's hands go to the handlebar ends",
+   "area": "animation",
+   "kind": "fix",
+   "status": "merged",
+   "date": "2026-11-28",
+   "tasks": [
+    "158"
+   ],
+   "tags": [
+    "vehicle",
+    "motorbike",
+    "rider",
+    "hands",
+    "handlebar",
+    "reach",
+    "lean",
+    "animation studio"
+   ],
+   "what": "On a sports bike the rider's hands stopped short of the handlebars, even with the hand points set on the grips.",
+   "why": "Kees 2026-11-28: the rider has to hold the grips, and the first guess should be close.",
+   "how": "RiderRig turns the three spine bones forward in 2.5 degree steps while a wrist is further than the arm reaches, then turns the neck back so the head stays up. For bikes VehicleModel guesses the hand points from the outer tenth on each side of the handlebar part, not from the part's middle.",
+   "purpose": "Any bike or vehicle whose grips are low or far ahead of the seat.",
+   "settings": [
+    {
+     "name": "lean limit",
+     "default": "50 degrees",
+     "range": "over spine_01 to spine_03",
+     "does": "the most a rider bends toward far grips; it stops earlier when leaning no longer helps"
+    },
+    {
+     "name": "reach used",
+     "default": "0.97 of the arm",
+     "range": "0.9 to 1",
+     "does": "the elbow keeps a slight bend"
+    }
+   ],
+   "proof": [
+    "tests/test_vehicle_model.cpp"
+   ],
+   "path": "animation/a-rider-leans-to-reach-far-grips.md",
+   "words": 59
   },
   {
    "id": "animation/a-riser-is-climbed-eased-never-in-one-frame",
