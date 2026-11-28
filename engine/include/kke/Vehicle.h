@@ -35,6 +35,9 @@ struct VehicleWheelDesc {
     float maxSteerDegrees = 0.0f;     // 0 = doesn't steer
     float maxBrakeTorque = 1500.0f;   // Nm
     float maxHandBrakeTorque = 0.0f;  // Nm (rear wheels: 4000 locks them for a slide)
+    // The steering axis leaned back this far from upright (a motorcycle's front fork: about 30). The suspension
+    // moves along the same line, so `position` is then up and back from the wheel's centre.
+    float casterDegrees = 0.0f;
     // Tyre friction over slip. longitudinal: peak at ~6% slip, then it
     // falls off (wheelspin, locked brakes); lateral: peak at ~3 degrees
     // of slip angle, then it falls off (a drift). 1 = a road tyre on
@@ -87,6 +90,11 @@ struct VehicleDesc {
     float shiftUpRpm = 5500.0f, shiftDownRpm = 2500.0f; // automatic gearbox
     float gearSwitchSeconds = 0.3f;
     float antiRollStiffness = 30000.0f;   // N/m per axle pair (0 = none); a road car's bar is 20000-40000
+    // Above 0: a motorcycle. Two wheels, front then rear; the rear one drives, anti-roll bars and drivenAxles are
+    // ignored, and Jolt's motorcycle controller keeps it upright and leans it into turns up to this angle
+    // (Jolt's MotorcycleController; about 45). Learned from: Jolt Physics' motorcycle sample
+    // (https://github.com/jrouwe/JoltPhysics, MIT).
+    float maxLeanDegrees = 0.0f;
 };
 
 // What the driver does: throttle, brake, steering and handbrake.

@@ -3728,6 +3728,7 @@ void ScriptModule::releaseScript(const std::string& source) {
     if (m_calls) m_calls->release(source);
     if (m_tables) m_tables->release(source);
     auto mine = [&](const std::string& s) { return s == source; };
+    releaseVehicles(&source);
     // Replicated ones: gone on the clients too.
     for (const Body& b : m_bodies)
         if (mine(b.source)) unreplicate(b.netId);
@@ -3845,6 +3846,7 @@ void ScriptModule::releaseAll() {
     for (const NavObstacle& o : m_navObstacles) add(o.source);
     if (!m_navSource.empty()) add(m_navSource);
     for (const std::string& s : sources) releaseScript(s);
+    releaseVehicles(nullptr);
     m_lights.clear(m_app->lighting());
     for (int ref : m_worldButtons.clear()) m_vm->unref(ref);
     releaseThings(nullptr);

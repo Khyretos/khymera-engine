@@ -1957,6 +1957,7 @@ void ScriptModule::bindAll() {
     bindPrefabs();
     bindInteractions();
     bindSlots();
+    bindVehicles();
     bindInteractables();
     bindGenPlace();
     // hearing.* and door.* (task 210, kke/Hearing.h, kke/Door.h): the straight way a noise takes is
@@ -2089,6 +2090,7 @@ struct SlowScriptFrame {
 void ScriptModule::update(const UpdateContext& ctx) {
     const SlowScriptFrame slowFrame(m_vm.get());
     updateFlashes(ctx.dt);
+    updateVehicles();
     for (Document& d : m_documents)
         if (d.playerScale) applyDocumentScale(d); // the player may have moved "Menu and HUD size"
     m_dt = ctx.dt;

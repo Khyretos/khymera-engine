@@ -8,6 +8,20 @@ a friction circle, per-wheel grip and a power scale so a game can model
 damage and drifting. The racing demo (games/racing/README.md) is built
 on it.
 
+## From Lua
+
+`vehicle.spawn(model, pos)` makes a drivable bike (two wheel parts) or car (four) from a model, and
+`player.ride(id)` sits the player on it: the move keys drive, jump is the handbrake, `player.ride()` gets off.
+`vehicle.drive`, `vehicle.state`, `vehicle.reset` and `vehicle.remove` do the rest (see the vehicle table in the
+Lua API).
+
+```lua
+local bike = vehicle.spawn("POLYGON_Street_Racer/SM_Veh_Motorbike_01", Vec(3, 0.5, 0))
+player.ride(bike)
+```
+
+A motorcycle uses Jolt's motorcycle controller (`VehicleDesc::maxLeanDegrees`).
+
 ## A car in a few lines
 
 ```cpp

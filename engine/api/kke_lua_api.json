@@ -2,8 +2,8 @@
  "version": 1,
  "generator": "tools/api_index/lua_index.py",
  "counts": {
-  "functions": 1017,
-  "documented": 1017,
+  "functions": 1023,
+  "documented": 1023,
   "draft": 0,
   "missing": 0
  },
@@ -25169,7 +25169,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/PlayerModule.cpp:1438"
+      "games/chaos_buddies/src/PlayerModule.cpp:1485"
      ],
      "stability": "stable",
      "examples": [
@@ -25196,9 +25196,9 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/PlayerModule.cpp:514",
-      "games/kreative_destruction/src/PlayerModule.cpp:565",
-      "games/template/src/PlayerModule.cpp:299"
+      "games/chaos_buddies/src/PlayerModule.cpp:541",
+      "games/kreative_destruction/src/PlayerModule.cpp:592",
+      "games/template/src/PlayerModule.cpp:326"
      ],
      "stability": "experimental",
      "examples": [
@@ -25240,7 +25240,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/kreative_destruction/src/PlayerModule.cpp:647"
+      "games/kreative_destruction/src/PlayerModule.cpp:674"
      ],
      "stability": "stable",
      "examples": [
@@ -25292,7 +25292,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/PlayerModule.cpp:607"
+      "games/chaos_buddies/src/PlayerModule.cpp:634"
      ],
      "stability": "experimental",
      "examples": [
@@ -25319,9 +25319,9 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/PlayerModule.cpp:598",
-      "games/kreative_destruction/src/PlayerModule.cpp:655",
-      "games/template/src/PlayerModule.cpp:394"
+      "games/chaos_buddies/src/PlayerModule.cpp:625",
+      "games/kreative_destruction/src/PlayerModule.cpp:682",
+      "games/template/src/PlayerModule.cpp:421"
      ],
      "stability": "experimental",
      "examples": [
@@ -25359,7 +25359,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/PlayerModule.cpp:657"
+      "games/chaos_buddies/src/PlayerModule.cpp:684"
      ],
      "stability": "experimental",
      "examples": [
@@ -25380,9 +25380,9 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/PlayerModule.cpp:1577",
-      "games/kreative_destruction/src/PlayerModule.cpp:1383",
-      "games/template/src/PlayerModule.cpp:1023"
+      "games/chaos_buddies/src/PlayerModule.cpp:1624",
+      "games/kreative_destruction/src/PlayerModule.cpp:1430",
+      "games/template/src/PlayerModule.cpp:1070"
      ],
      "stability": "experimental",
      "examples": [
@@ -25409,11 +25409,11 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/PlayerModule.cpp:667",
+      "games/chaos_buddies/src/PlayerModule.cpp:694",
       "games/cookbook/animation/CookbookPlayer.cpp:177",
-      "games/kreative_destruction/src/PlayerModule.cpp:663",
+      "games/kreative_destruction/src/PlayerModule.cpp:690",
       "games/showcase/src/Weather.cpp:169",
-      "games/template/src/PlayerModule.cpp:398",
+      "games/template/src/PlayerModule.cpp:425",
       "demos/destruction_demo/PlayerModule.cpp:113"
      ],
      "stability": "experimental",
@@ -25461,7 +25461,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/PlayerModule.cpp:619"
+      "games/chaos_buddies/src/PlayerModule.cpp:646"
      ],
      "stability": "stable",
      "examples": [
@@ -25488,9 +25488,9 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/PlayerModule.cpp:1625",
-      "games/kreative_destruction/src/PlayerModule.cpp:1431",
-      "games/template/src/PlayerModule.cpp:1071"
+      "games/chaos_buddies/src/PlayerModule.cpp:1672",
+      "games/kreative_destruction/src/PlayerModule.cpp:1478",
+      "games/template/src/PlayerModule.cpp:1118"
      ],
      "stability": "experimental",
      "examples": [
@@ -25521,9 +25521,9 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/PlayerModule.cpp:1597",
-      "games/kreative_destruction/src/PlayerModule.cpp:1403",
-      "games/template/src/PlayerModule.cpp:1043"
+      "games/chaos_buddies/src/PlayerModule.cpp:1644",
+      "games/kreative_destruction/src/PlayerModule.cpp:1450",
+      "games/template/src/PlayerModule.cpp:1090"
      ],
      "stability": "experimental",
      "examples": [
@@ -25555,7 +25555,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/PlayerModule.cpp:638"
+      "games/chaos_buddies/src/PlayerModule.cpp:665"
      ],
      "stability": "experimental",
      "examples": [
@@ -25586,7 +25586,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/kreative_destruction/src/PlayerModule.cpp:535"
+      "games/kreative_destruction/src/PlayerModule.cpp:562"
      ],
      "stability": "experimental"
     },
@@ -25615,9 +25615,9 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/PlayerModule.cpp:1396",
-      "games/kreative_destruction/src/PlayerModule.cpp:1230",
-      "games/template/src/PlayerModule.cpp:853"
+      "games/chaos_buddies/src/PlayerModule.cpp:1443",
+      "games/kreative_destruction/src/PlayerModule.cpp:1277",
+      "games/template/src/PlayerModule.cpp:900"
      ],
      "stability": "experimental",
      "examples": [
@@ -25654,9 +25654,9 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/PlayerModule.cpp:544",
-      "games/kreative_destruction/src/PlayerModule.cpp:595",
-      "games/template/src/PlayerModule.cpp:343"
+      "games/chaos_buddies/src/PlayerModule.cpp:571",
+      "games/kreative_destruction/src/PlayerModule.cpp:622",
+      "games/template/src/PlayerModule.cpp:370"
      ],
      "stability": "experimental",
      "examples": [
@@ -25683,9 +25683,9 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/PlayerModule.cpp:535",
-      "games/kreative_destruction/src/PlayerModule.cpp:586",
-      "games/template/src/PlayerModule.cpp:334"
+      "games/chaos_buddies/src/PlayerModule.cpp:562",
+      "games/kreative_destruction/src/PlayerModule.cpp:613",
+      "games/template/src/PlayerModule.cpp:361"
      ],
      "stability": "experimental",
      "examples": [
@@ -25729,9 +25729,9 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/PlayerModule.cpp:369",
-      "games/kreative_destruction/src/PlayerModule.cpp:369",
-      "games/template/src/PlayerModule.cpp:253"
+      "games/chaos_buddies/src/PlayerModule.cpp:396",
+      "games/kreative_destruction/src/PlayerModule.cpp:396",
+      "games/template/src/PlayerModule.cpp:280"
      ],
      "stability": "experimental",
      "examples": [
@@ -25775,9 +25775,9 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/PlayerModule.cpp:521",
-      "games/kreative_destruction/src/PlayerModule.cpp:572",
-      "games/template/src/PlayerModule.cpp:306"
+      "games/chaos_buddies/src/PlayerModule.cpp:548",
+      "games/kreative_destruction/src/PlayerModule.cpp:599",
+      "games/template/src/PlayerModule.cpp:333"
      ],
      "stability": "experimental",
      "examples": [
@@ -25802,9 +25802,9 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/PlayerModule.cpp:590",
-      "games/kreative_destruction/src/PlayerModule.cpp:638",
-      "games/template/src/PlayerModule.cpp:386"
+      "games/chaos_buddies/src/PlayerModule.cpp:617",
+      "games/kreative_destruction/src/PlayerModule.cpp:665",
+      "games/template/src/PlayerModule.cpp:413"
      ],
      "stability": "experimental",
      "examples": [
@@ -25836,9 +25836,9 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/PlayerModule.cpp:1589",
-      "games/kreative_destruction/src/PlayerModule.cpp:1395",
-      "games/template/src/PlayerModule.cpp:1035"
+      "games/chaos_buddies/src/PlayerModule.cpp:1636",
+      "games/kreative_destruction/src/PlayerModule.cpp:1442",
+      "games/template/src/PlayerModule.cpp:1082"
      ],
      "stability": "experimental",
      "examples": [
@@ -25865,9 +25865,9 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/PlayerModule.cpp:1443",
-      "games/kreative_destruction/src/PlayerModule.cpp:1254",
-      "games/template/src/PlayerModule.cpp:893"
+      "games/chaos_buddies/src/PlayerModule.cpp:1490",
+      "games/kreative_destruction/src/PlayerModule.cpp:1301",
+      "games/template/src/PlayerModule.cpp:940"
      ],
      "stability": "experimental",
      "examples": [
@@ -25894,7 +25894,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/PlayerModule.cpp:663"
+      "games/chaos_buddies/src/PlayerModule.cpp:690"
      ],
      "stability": "experimental",
      "examples": [
@@ -25929,9 +25929,9 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/PlayerModule.cpp:497",
-      "games/kreative_destruction/src/PlayerModule.cpp:528",
-      "games/template/src/PlayerModule.cpp:329"
+      "games/chaos_buddies/src/PlayerModule.cpp:524",
+      "games/kreative_destruction/src/PlayerModule.cpp:555",
+      "games/template/src/PlayerModule.cpp:356"
      ],
      "stability": "experimental"
     },
@@ -25973,9 +25973,9 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/PlayerModule.cpp:558",
-      "games/kreative_destruction/src/PlayerModule.cpp:609",
-      "games/template/src/PlayerModule.cpp:357"
+      "games/chaos_buddies/src/PlayerModule.cpp:585",
+      "games/kreative_destruction/src/PlayerModule.cpp:636",
+      "games/template/src/PlayerModule.cpp:384"
      ],
      "stability": "experimental",
      "examples": [
@@ -26018,9 +26018,9 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/PlayerModule.cpp:1465",
-      "games/kreative_destruction/src/PlayerModule.cpp:1276",
-      "games/template/src/PlayerModule.cpp:915"
+      "games/chaos_buddies/src/PlayerModule.cpp:1512",
+      "games/kreative_destruction/src/PlayerModule.cpp:1323",
+      "games/template/src/PlayerModule.cpp:962"
      ],
      "stability": "experimental",
      "examples": [
@@ -26054,7 +26054,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/kreative_destruction/src/PlayerModule.cpp:500"
+      "games/kreative_destruction/src/PlayerModule.cpp:527"
      ],
      "stability": "experimental"
     },
@@ -26139,9 +26139,9 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/PlayerModule.cpp:1448",
-      "games/kreative_destruction/src/PlayerModule.cpp:1259",
-      "games/template/src/PlayerModule.cpp:898"
+      "games/chaos_buddies/src/PlayerModule.cpp:1495",
+      "games/kreative_destruction/src/PlayerModule.cpp:1306",
+      "games/template/src/PlayerModule.cpp:945"
      ],
      "stability": "experimental",
      "examples": [
@@ -26154,6 +26154,48 @@
        "line": 483
       }
      ]
+    },
+    {
+     "id": "lua:player.ride",
+     "name": "ride",
+     "qualified": "player.ride",
+     "signature": "player.ride(vehicle?, opts?) -> ok, why",
+     "tip": "Sits the player on a vehicle, or gets off.",
+     "doc": "player.ride(id) sits on a vehicle.spawn vehicle; the move keys throttle, reverse and steer it and jump is the\nhandbrake. player.ride() gets off beside it. {drive = false} sits without the keys driving (a script drives).\nGives false and the reason when there is no such vehicle.\n",
+     "params": [
+      {
+       "name": "vehicle",
+       "type": "integer",
+       "optional": true,
+       "doc": "A vehicle.spawn id; left out: get off"
+      },
+      {
+       "name": "opts",
+       "type": "table",
+       "optional": true,
+       "doc": "{drive = false}"
+      }
+     ],
+     "returns": [
+      {
+       "name": "ok",
+       "type": "boolean",
+       "doc": "Seated, or off"
+      },
+      {
+       "name": "why",
+       "type": "string",
+       "doc": "Why not"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "games/chaos_buddies/src/PlayerModule.cpp:360",
+      "games/kreative_destruction/src/PlayerModule.cpp:356",
+      "games/template/src/PlayerModule.cpp:240"
+     ],
+     "stability": "stable",
+     "example": "player.ride(bike)"
     },
     {
      "id": "lua:player.seeThrough",
@@ -26212,8 +26254,8 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/PlayerModule.cpp:1411",
-      "games/template/src/PlayerModule.cpp:868"
+      "games/chaos_buddies/src/PlayerModule.cpp:1458",
+      "games/template/src/PlayerModule.cpp:915"
      ],
      "stability": "experimental",
      "examples": [
@@ -26246,9 +26288,9 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/PlayerModule.cpp:1657",
-      "games/kreative_destruction/src/PlayerModule.cpp:1463",
-      "games/template/src/PlayerModule.cpp:1103"
+      "games/chaos_buddies/src/PlayerModule.cpp:1704",
+      "games/kreative_destruction/src/PlayerModule.cpp:1510",
+      "games/template/src/PlayerModule.cpp:1150"
      ],
      "stability": "experimental",
      "examples": [
@@ -26275,7 +26317,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/PlayerModule.cpp:650"
+      "games/chaos_buddies/src/PlayerModule.cpp:677"
      ],
      "stability": "experimental",
      "examples": [
@@ -26313,8 +26355,8 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/PlayerModule.cpp:632",
-      "games/kreative_destruction/src/PlayerModule.cpp:541"
+      "games/chaos_buddies/src/PlayerModule.cpp:659",
+      "games/kreative_destruction/src/PlayerModule.cpp:568"
      ],
      "stability": "experimental",
      "examples": [
@@ -26356,9 +26398,9 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/PlayerModule.cpp:570",
-      "games/kreative_destruction/src/PlayerModule.cpp:621",
-      "games/template/src/PlayerModule.cpp:369"
+      "games/chaos_buddies/src/PlayerModule.cpp:597",
+      "games/kreative_destruction/src/PlayerModule.cpp:648",
+      "games/template/src/PlayerModule.cpp:396"
      ],
      "stability": "experimental",
      "examples": [
@@ -26405,8 +26447,8 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/PlayerModule.cpp:504",
-      "games/kreative_destruction/src/PlayerModule.cpp:555"
+      "games/chaos_buddies/src/PlayerModule.cpp:531",
+      "games/kreative_destruction/src/PlayerModule.cpp:582"
      ],
      "stability": "experimental",
      "examples": [
@@ -26441,8 +26483,8 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/PlayerModule.cpp:508",
-      "games/kreative_destruction/src/PlayerModule.cpp:559"
+      "games/chaos_buddies/src/PlayerModule.cpp:535",
+      "games/kreative_destruction/src/PlayerModule.cpp:586"
      ],
      "stability": "experimental",
      "examples": [
@@ -26493,9 +26535,9 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/PlayerModule.cpp:1536",
-      "games/kreative_destruction/src/PlayerModule.cpp:1347",
-      "games/template/src/PlayerModule.cpp:987"
+      "games/chaos_buddies/src/PlayerModule.cpp:1583",
+      "games/kreative_destruction/src/PlayerModule.cpp:1394",
+      "games/template/src/PlayerModule.cpp:1034"
      ],
      "stability": "experimental",
      "examples": [
@@ -26536,9 +26578,9 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/PlayerModule.cpp:1582",
-      "games/kreative_destruction/src/PlayerModule.cpp:1388",
-      "games/template/src/PlayerModule.cpp:1028"
+      "games/chaos_buddies/src/PlayerModule.cpp:1629",
+      "games/kreative_destruction/src/PlayerModule.cpp:1435",
+      "games/template/src/PlayerModule.cpp:1075"
      ],
      "stability": "experimental"
     },
@@ -26566,8 +26608,8 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/PlayerModule.cpp:456",
-      "games/kreative_destruction/src/PlayerModule.cpp:457"
+      "games/chaos_buddies/src/PlayerModule.cpp:483",
+      "games/kreative_destruction/src/PlayerModule.cpp:484"
      ],
      "stability": "experimental",
      "examples": [
@@ -26598,8 +26640,8 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/PlayerModule.cpp:485",
-      "games/kreative_destruction/src/PlayerModule.cpp:485"
+      "games/chaos_buddies/src/PlayerModule.cpp:512",
+      "games/kreative_destruction/src/PlayerModule.cpp:512"
      ],
      "stability": "experimental",
      "examples": [
@@ -26636,11 +26678,11 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/PlayerModule.cpp:358",
+      "games/chaos_buddies/src/PlayerModule.cpp:385",
       "games/cookbook/animation/CookbookPlayer.cpp:173",
-      "games/kreative_destruction/src/PlayerModule.cpp:354",
+      "games/kreative_destruction/src/PlayerModule.cpp:381",
       "games/showcase/src/Weather.cpp:173",
-      "games/template/src/PlayerModule.cpp:238",
+      "games/template/src/PlayerModule.cpp:265",
       "demos/destruction_demo/PlayerModule.cpp:109"
      ],
      "stability": "experimental",
@@ -26688,9 +26730,9 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/PlayerModule.cpp:493",
-      "games/kreative_destruction/src/PlayerModule.cpp:524",
-      "games/template/src/PlayerModule.cpp:325"
+      "games/chaos_buddies/src/PlayerModule.cpp:520",
+      "games/kreative_destruction/src/PlayerModule.cpp:551",
+      "games/template/src/PlayerModule.cpp:352"
      ],
      "stability": "experimental"
     },
@@ -26730,9 +26772,9 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/PlayerModule.cpp:1426",
-      "games/kreative_destruction/src/PlayerModule.cpp:1243",
-      "games/template/src/PlayerModule.cpp:882"
+      "games/chaos_buddies/src/PlayerModule.cpp:1473",
+      "games/kreative_destruction/src/PlayerModule.cpp:1290",
+      "games/template/src/PlayerModule.cpp:929"
      ],
      "stability": "experimental",
      "examples": [
@@ -38240,6 +38282,178 @@
      ],
      "stability": "stable",
      "example": "if not ui.valid(hud) then hud = ui.open(markup) end"
+    }
+   ]
+  },
+  {
+   "id": "lua-table:vehicle",
+   "name": "vehicle",
+   "module": "ScriptVehicles",
+   "tip": "Drivable bikes and cars made from a model.",
+   "doc": "Vehicles on Jolt's vehicle physics (docs/VEHICLES.md \"From Lua\"), made from a model whose wheels are separate parts\nwith \"wheel\" in their names, as Synty's packs name them. Two wheels make a motorcycle that stays upright and leans\ninto turns; four make a car. The model faces +Z. Sit the player on one with player.ride. A script's vehicles go when\nit reloads.\n",
+   "functions": [
+    {
+     "id": "lua:vehicle.drive",
+     "name": "drive",
+     "qualified": "vehicle.drive",
+     "signature": "vehicle.drive(id, input)",
+     "tip": "Sets a vehicle's throttle, brake and steering.",
+     "doc": "Stays until changed. throttle -1..1 (below 0 reverses once stopped), steer -1 left .. 1 right, brake and handBrake\n0..1. player.ride drives with the player's own keys unless told drive = false.\n",
+     "params": [
+      {
+       "name": "id",
+       "type": "integer",
+       "doc": "The vehicle"
+      },
+      {
+       "name": "input",
+       "type": "table",
+       "doc": "{throttle, brake, steer, handBrake}"
+      }
+     ],
+     "returns": [],
+     "side": "client",
+     "sources": [
+      "engine/src/modules/ScriptVehicles.cpp:197"
+     ],
+     "stability": "stable",
+     "errors": [
+      "there is no such vehicle"
+     ]
+    },
+    {
+     "id": "lua:vehicle.remove",
+     "name": "remove",
+     "qualified": "vehicle.remove",
+     "signature": "vehicle.remove(id)",
+     "tip": "Takes a vehicle out of the world.",
+     "doc": "A rider on it gets off by itself.",
+     "params": [
+      {
+       "name": "id",
+       "type": "integer",
+       "doc": "The vehicle"
+      }
+     ],
+     "returns": [],
+     "side": "client",
+     "sources": [
+      "engine/src/modules/ScriptVehicles.cpp:253"
+     ],
+     "stability": "stable",
+     "errors": [
+      "there is no such vehicle"
+     ]
+    },
+    {
+     "id": "lua:vehicle.reset",
+     "name": "reset",
+     "qualified": "vehicle.reset",
+     "signature": "vehicle.reset(id, pos?, yaw?)",
+     "tip": "Puts a vehicle back upright and still.",
+     "doc": "Where it is (a little higher), or at pos with that yaw.",
+     "params": [
+      {
+       "name": "id",
+       "type": "integer",
+       "doc": "The vehicle"
+      },
+      {
+       "name": "pos",
+       "type": "Vec",
+       "optional": true,
+       "doc": "Where to put it"
+      },
+      {
+       "name": "yaw",
+       "type": "number",
+       "optional": true,
+       "doc": "Which way it faces, degrees"
+      }
+     ],
+     "returns": [],
+     "side": "client",
+     "sources": [
+      "engine/src/modules/ScriptVehicles.cpp:239"
+     ],
+     "stability": "stable",
+     "errors": [
+      "there is no such vehicle"
+     ]
+    },
+    {
+     "id": "lua:vehicle.spawn",
+     "name": "spawn",
+     "qualified": "vehicle.spawn",
+     "signature": "vehicle.spawn(model, pos, opts?) -> id, why",
+     "tip": "Makes a drivable vehicle from a model.",
+     "doc": "Options: yaw (degrees), mass (kg), torque (Nm), rpm, steer (degrees of front lock), grip, lean (a bike's, degrees),\nseat (where a rider's hips go, in the vehicle's own space). Gives nil and the reason when the model has no two or\nfour wheel parts, or there are 32 vehicles already.\n",
+     "params": [
+      {
+       "name": "model",
+       "type": "string",
+       "doc": "A model as models.load takes it, e.g. POLYGON_Street_Racer/SM_Veh_Motorbike_01"
+      },
+      {
+       "name": "pos",
+       "type": "Vec",
+       "doc": "Where its origin goes (a little above the ground)"
+      },
+      {
+       "name": "opts",
+       "type": "table",
+       "optional": true,
+       "doc": "{yaw, mass, torque, rpm, steer, grip, lean, seat}"
+      }
+     ],
+     "returns": [
+      {
+       "name": "id",
+       "type": "integer",
+       "doc": "The vehicle, or nil"
+      },
+      {
+       "name": "why",
+       "type": "string",
+       "doc": "Why not, when it is nil"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "engine/src/modules/ScriptVehicles.cpp:156"
+     ],
+     "stability": "stable",
+     "example": "local bike = vehicle.spawn(\"POLYGON_Street_Racer/SM_Veh_Motorbike_01\", Vec(3, 0.5, 0))\nplayer.ride(bike)\n"
+    },
+    {
+     "id": "lua:vehicle.state",
+     "name": "state",
+     "qualified": "vehicle.state",
+     "signature": "vehicle.state(id) -> state",
+     "tip": "Where a vehicle is and how fast it goes.",
+     "doc": "{pos, yaw, speed (m/s along its front), rpm, gear, wheelsOnGround, seat (where the rider sits)}.",
+     "params": [
+      {
+       "name": "id",
+       "type": "integer",
+       "doc": "The vehicle"
+      }
+     ],
+     "returns": [
+      {
+       "name": "state",
+       "type": "table",
+       "doc": "{pos, yaw, speed, rpm, gear, wheelsOnGround, seat}"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "engine/src/modules/ScriptVehicles.cpp:209"
+     ],
+     "stability": "stable",
+     "errors": [
+      "there is no such vehicle"
+     ]
     }
    ]
   },

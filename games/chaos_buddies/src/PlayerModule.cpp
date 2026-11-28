@@ -355,6 +355,33 @@ void PlayerModule::registerLua() {
     // player.teleport(pos [, facing]): `facing` (a Vec, flat) also turns the body that way and puts
     // the camera behind it, level (task 122h: after the walk demo's Reset the camera stayed where it
     // looked from at the vases, 47 m away, and swung back to the camp through a dune).
+    // player.ride(vehicle [, {drive = true}]) -> true, or false + why: sits on a vehicle.spawn vehicle; player.ride() gets
+    // off beside it. While driving, the move keys throttle, reverse and steer it and jump is the handbrake.
+    vm.registerFunction("player", "ride", [this](lua_State* L) {
+        if (lua_isnoneornil(L, 1)) {
+            stopRiding();
+            lua_pushboolean(L, 1);
+            return 1;
+        }
+        const int vehicle = static_cast<int>(luaL_checkinteger(L, 1));
+        auto* scripts = m_app->getModule<kke::ScriptModule>();
+        auto* models = m_app->getModule<kke::ModelModule>();
+        std::string why = "this game can't seat the player";
+        if (!scripts || !models || !m_rigid || !m_player || !m_ride.start(*scripts, *models, vehicle, bodyInstance(), &why)) {
+            lua_pushboolean(L, 0);
+            lua_pushstring(L, why.c_str());
+            return 2;
+        }
+        m_ride.drives = true;
+        if (lua_istable(L, 2)) {
+            lua_getfield(L, 2, "drive");
+            if (!lua_isnil(L, -1)) m_ride.drives = lua_toboolean(L, -1) != 0;
+            lua_pop(L, 1);
+        }
+        m_rigid->world().setCharacterKinematic(m_player, true); // carried by the seat
+        lua_pushboolean(L, 1);
+        return 1;
+    });
     vm.registerFunction("player", "teleport", [this](lua_State* L) {
         m_loco->teleport(kke::ScriptVM::toVec3(L, 1, spawn));
         if (m_down && m_rigid) m_rigid->world().setCharacterKinematic(m_player, true); // still placed by the script (setDown)
@@ -1118,7 +1145,16 @@ void PlayerModule::update(const kke::UpdateContext& ctx) {
     }
     if (m_mannequin) m_mannequin->setHoldView(m_rig.mode == kke::CameraRig::Mode::FirstPerson, m_loco->settings().walkSpeed, m_loco->settings().runSpeed); // the two-handed hold for the pace
     g_updateTiming.mark(0);
-    m_loco->update(li, dt);
+    // On a vehicle (player.ride) the walk rests and the capsule goes with the seat.
+    if (m_ride.riding()) {
+        auto* scripts = m_app->getModule<kke::ScriptModule>();
+        auto* models = m_app->getModule<kke::ModelModule>();
+        glm::vec3 seatFeet{0.0f};
+        m_ride.drive(*scripts, in);
+        if (!m_ride.update(*scripts, *models, seatFeet)) stopRiding(); // the vehicle is gone
+        else world.teleportCharacter(m_player, seatFeet);
+    }
+    if (!m_ride.riding()) m_loco->update(li, dt);
     g_updateTiming.mark(1);
     if (m_loco->slideJumped()) m_slideJumpAir = true;
     else if (m_loco->state() != kke::Locomotion::State::Air) m_slideJumpAir = false;
@@ -1167,7 +1203,7 @@ void PlayerModule::update(const kke::UpdateContext& ctx) {
     if (m_mannequin && m_carrySize > 0.0f) m_mannequin->carryBox(glm::vec3(carryFrame()[3]), m_carrySize * 0.5f, facing());
     // Drawn in first person too: you see your own body when you look down (the head folds away, firstPersonEyes).
     // Knocked out (setDown): the script's ragdoll draws and places the body, so the walk doesn't.
-    if (m_mannequin && !m_down) m_mannequin->update(*m_loco, world, m_player, drawFeet, true, dt);
+    if (m_mannequin && !m_down) m_mannequin->update(*m_loco, world, m_player, drawFeet, !m_ride.riding(), dt); // seated: the copy shows
     g_updateTiming.mark(3);
     updateSkin();
     playSteps(dt);
@@ -1191,6 +1227,17 @@ void PlayerModule::update(const kke::UpdateContext& ctx) {
     }
     g_updateTiming.mark(4);
     g_updateTiming.end();
+}
+
+void PlayerModule::stopRiding() {
+    if (!m_ride.riding()) return;
+    auto* scripts = m_app->getModule<kke::ScriptModule>();
+    auto* models = m_app->getModule<kke::ModelModule>();
+    const glm::vec3 beside = m_ride.stop(*scripts, *models);
+    m_rigid->world().setCharacterKinematic(m_player, false);
+    m_loco->teleport(beside);
+    m_rigid->world().setCharacterVelocity(m_player, glm::vec3(0.0f));
+    if (m_mannequin) m_mannequin->noteTeleport();
 }
 
 // Task 122d: low spaces. The ceiling over the feet and a little ahead (where it is going, so it

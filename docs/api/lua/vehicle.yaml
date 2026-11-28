@@ -1,0 +1,60 @@
+table: vehicle
+module: ScriptVehicles
+tip: Drivable bikes and cars made from a model.
+doc: |
+  Vehicles on Jolt's vehicle physics (docs/VEHICLES.md "From Lua"), made from a model whose wheels are separate parts
+  with "wheel" in their names, as Synty's packs name them. Two wheels make a motorcycle that stays upright and leans
+  into turns; four make a car. The model faces +Z. Sit the player on one with player.ride. A script's vehicles go when
+  it reloads.
+functions:
+- name: spawn
+  tip: Makes a drivable vehicle from a model.
+  doc: |
+    Options: yaw (degrees), mass (kg), torque (Nm), rpm, steer (degrees of front lock), grip, lean (a bike's, degrees),
+    seat (where a rider's hips go, in the vehicle's own space). Gives nil and the reason when the model has no two or
+    four wheel parts, or there are 32 vehicles already.
+  returns_vary: true
+  params:
+  - {name: model, type: string, doc: "A model as models.load takes it, e.g. POLYGON_Street_Racer/SM_Veh_Motorbike_01"}
+  - {name: pos, type: Vec, doc: "Where its origin goes (a little above the ground)"}
+  - {name: opts, type: table, optional: true, doc: "{yaw, mass, torque, rpm, steer, grip, lean, seat}"}
+  returns:
+  - {name: id, type: integer, doc: "The vehicle, or nil"}
+  - {name: why, type: string, doc: "Why not, when it is nil"}
+  errors: []
+  example: |
+    local bike = vehicle.spawn("POLYGON_Street_Racer/SM_Veh_Motorbike_01", Vec(3, 0.5, 0))
+    player.ride(bike)
+- name: drive
+  tip: Sets a vehicle's throttle, brake and steering.
+  doc: |
+    Stays until changed. throttle -1..1 (below 0 reverses once stopped), steer -1 left .. 1 right, brake and handBrake
+    0..1. player.ride drives with the player's own keys unless told drive = false.
+  params:
+  - {name: id, type: integer, doc: "The vehicle"}
+  - {name: input, type: table, doc: "{throttle, brake, steer, handBrake}"}
+  returns: []
+  errors: ["there is no such vehicle"]
+- name: state
+  tip: Where a vehicle is and how fast it goes.
+  doc: '{pos, yaw, speed (m/s along its front), rpm, gear, wheelsOnGround, seat (where the rider sits)}.'
+  params:
+  - {name: id, type: integer, doc: "The vehicle"}
+  returns: [{name: state, type: table, doc: "{pos, yaw, speed, rpm, gear, wheelsOnGround, seat}"}]
+  errors: ["there is no such vehicle"]
+- name: reset
+  tip: Puts a vehicle back upright and still.
+  doc: Where it is (a little higher), or at pos with that yaw.
+  params:
+  - {name: id, type: integer, doc: "The vehicle"}
+  - {name: pos, type: Vec, optional: true, doc: "Where to put it"}
+  - {name: yaw, type: number, optional: true, doc: "Which way it faces, degrees"}
+  returns: []
+  errors: ["there is no such vehicle"]
+- name: remove
+  tip: Takes a vehicle out of the world.
+  doc: A rider on it gets off by itself.
+  params:
+  - {name: id, type: integer, doc: "The vehicle"}
+  returns: []
+  errors: ["there is no such vehicle"]

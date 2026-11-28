@@ -6,7 +6,7 @@ top of each file; edit the file, not this page. Libraries are in
 [DEPENDENCIES.md](DEPENDENCIES.md). We learn and write anew; where code was taken, the
 block names the licence.
 
-**221 files cited, 0 still to trace** (the list is in
+**225 files cited, 0 still to trace** (the list is in
 `tools/ci/credits_pending.json` and may only shrink; releases need it empty).
 
 ## `engine/include/kke/Accessibility.h`
@@ -2231,6 +2231,25 @@ so the pelvis can be posed a few hundredths of a second ahead of the chest (the 
 sequence: pelvis peaks before the trunk, about 33 ms in elite pitching, Leenen et al. 2022).
 ```
 
+## `engine/include/kke/Vehicle.h`
+
+```text
+Above 0: a motorcycle. Two wheels, front then rear; the rear one drives, anti-roll bars and drivenAxles are
+ignored, and Jolt's motorcycle controller keeps it upright and leans it into turns up to this angle
+(Jolt's MotorcycleController; about 45). Learned from: Jolt Physics' motorcycle sample
+(https://github.com/jrouwe/JoltPhysics, MIT).
+```
+
+## `engine/include/kke/VehicleRider.h`
+
+```text
+A game's player sitting on a vehicle.spawn vehicle (player.ride): a seated copy of the player's body rides on the
+seat (the model's "Driving_Loop" clip, else "Sitting_Idle_Loop") while the player module hides the walking body and
+keeps its capsule there. Learned from (idea only): Godot games seat the character on the vehicle themselves the same
+way (move it to a seat, play a sitting clip, switch the walking controller off;
+https://docs.godotengine.org/en/stable/classes/class_vehiclebody3d.html).
+```
+
 ## `engine/include/kke/VolumetricFog.h`
 
 ```text
@@ -3503,6 +3522,13 @@ sledgehammer animation set); moved here from games/kreative_destruction/animatio
 include "kke/TwoHandBody.h"
 ```
 
+## `engine/src/VehicleModel.cpp`
+
+```text
+Credit: original (finding a vehicle's wheels by the part names the art packs use).
+include "kke/VehicleModel.h"
+```
+
 ## `engine/src/VoxelField.cpp`
 
 ```text
@@ -4032,6 +4058,18 @@ with the asset's other interaction shapes so one editor and one file hold them.
 include "kke/modules/ScriptModule.h"
 ```
 
+## `engine/src/modules/ScriptVehicles.cpp`
+
+```text
+vehicle.*: drivable bikes and cars from Lua, made from a model whose wheels are separate parts (kke/VehicleModel.h)
+on Jolt's vehicle physics (kke/Vehicle.h, docs/VEHICLES.md). A rider sits on one with player.ride in the game's
+player module (kke/VehicleRider.h).
+
+Learned from (idea only, nothing copied): Godot's VehicleBody3D, where a script sets throttle, brake and steering and
+seats the character itself (https://docs.godotengine.org/en/stable/classes/class_vehiclebody3d.html).
+include "kke/modules/ScriptModule.h"
+```
+
 ## `engine/src/rhi/GlShaderCross.h`
 
 ```text
@@ -4246,6 +4284,7 @@ What changes on the way:
 - `engine/src/modules/ScriptAnim.cpp`: see `kke/MotionMatching.h`
 - `engine/src/modules/ScriptModule.cpp`: see `kke/Wfc.h`
 - `engine/src/modules/SettingsModule.cpp`: see `kke/Smaa.h`
+- `engine/src/modules/VehicleRider.cpp`: see `kke/VehicleRider.h`
 - `engine/src/net/BitStream.cpp`: see `kke/net/BitStream.h`
 - `engine/src/net/Transport.cpp`: see `kke/net/Transport.h`
 - `engine/src/storage/SqliteStore.cpp`: see `kke/storage/SqliteStore.h`

@@ -561,6 +561,21 @@ functions:
   source: games/kreative_destruction/src/PlayerModule.cpp:495
   returns_vary: true
   stability: experimental
+- name: ride
+  tip: Sits the player on a vehicle, or gets off.
+  doc: |
+    player.ride(id) sits on a vehicle.spawn vehicle; the move keys throttle, reverse and steer it and jump is the
+    handbrake. player.ride() gets off beside it. {drive = false} sits without the keys driving (a script drives).
+    Gives false and the reason when there is no such vehicle.
+  returns_vary: true
+  params:
+  - {name: vehicle, type: integer, optional: true, doc: "A vehicle.spawn id; left out: get off"}
+  - {name: opts, type: table, optional: true, doc: "{drive = false}"}
+  returns:
+  - {name: ok, type: boolean, doc: "Seated, or off"}
+  - {name: why, type: string, doc: "Why not"}
+  errors: []
+  example: player.ride(bike)
 - name: teleport
   tip: Puts the player somewhere, optionally turned.
   doc: |

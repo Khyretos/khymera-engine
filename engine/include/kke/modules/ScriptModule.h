@@ -13,6 +13,7 @@
 #include "kke/Prefab.h"
 #include "kke/Module.h"
 #include "kke/Uuid.h"
+#include "kke/Vehicle.h"
 #include "kke/SceneLoader.h"
 #include "kke/ScriptBehavior.h"
 #include "kke/ScriptStateMachine.h"
@@ -39,6 +40,7 @@
 #include "kke/RulesScript.h"
 #include "kke/TuneScript.h"
 #include "kke/ScriptVM.h"
+#include "kke/Vehicle.h"
 #include "kke/ai/AiWorld.h"
 #include "kke/ai/Crowd.h"
 #include "kke/Mods.h"
@@ -172,6 +174,12 @@ public:
     void renderUi() override;
     // Calls the scripts' Shutdown hook and lets go of everything they made.
     void shutdown() override;
+
+    // Where a rider of a vehicle.spawn vehicle sits now: the place of the hips and the vehicle's turn (world). False
+    // when there is no such vehicle.
+    bool vehicleSeat(int vehicle, glm::mat4& world) const;
+    // Drives a vehicle.spawn vehicle, as vehicle.drive does. False when there is no such vehicle.
+    bool driveVehicle(int vehicle, const VehicleInput& input);
 
     // The script engine.
     ScriptVM& vm() { return *m_vm; }
@@ -646,6 +654,19 @@ private:
         bool playerScale = false;
         float applied = 1.0f;
     };
+    // A vehicle.spawn vehicle: its id for the script, the script, the physics vehicle, the models drawn for it and where a
+    // rider's hips go (body space).
+    struct ScriptVehicle {
+        int id;
+        std::string source;
+        uint32_t vehicle;
+        ModelModule::InstanceId body = 0;
+        std::vector<ModelModule::InstanceId> wheels;
+        glm::vec3 seat{0.0f};
+    };
+    std::vector<ScriptVehicle> m_scriptVehicles;
+    int m_nextScriptVehicle = 1;
+    const ScriptVehicle* scriptVehicle(int id) const;
     // Gives a page its ui.scale factor (only when it changed).
     void applyDocumentScale(Document& d) const;
     // A ui.onClick (or ui.onDrop, element "drop:<id>") handler: the document, the element, the Lua function's ref, and its script.
@@ -922,6 +943,11 @@ private:
     void dropAssetBodies();
     void bindInteractions(); // interact.* (ScriptInteractions.cpp)
     void bindSlots();        // slots.* (ScriptSlots.cpp, G135)
+    void bindVehicles();     // vehicle.* (ScriptVehicles.cpp)
+    // Puts each vehicle's body and wheels where the physics has them.
+    void updateVehicles();
+    // Takes out the vehicles a script made (null: every one).
+    void releaseVehicles(const std::string* source);
     void bindInteractables(); // interact.add / set / remove / focus / look (task 208, ScriptInteractions.cpp)
     void applySurface(ModelModule::InstanceId instance, const std::string& key); // the saved texture, if any (ScriptSurfaces.cpp)
     void applyAssetSurfaces();                                                     // every instance's asset texture (start, C++ models)

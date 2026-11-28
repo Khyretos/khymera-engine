@@ -139,6 +139,15 @@ function player.position() end
 ---@return boolean ok true when started
 function player.reach(pos, opts) end
 
+--- player.ride(id) sits on a vehicle.spawn vehicle; the move keys throttle, reverse and steer it and jump is the
+--- handbrake. player.ride() gets off beside it. {drive = false} sits without the keys driving (a script drives).
+--- Gives false and the reason when there is no such vehicle.
+---@param vehicle? integer A vehicle.spawn id; left out: get off
+---@param opts? table {drive = false}
+---@return boolean ok Seated, or off
+---@return string why Why not
+function player.ride(vehicle, opts) end
+
 --- Off unless a game turns it on (Chaos Buddies does, for its "Walls" layer). What is on `layers` and nearer the camera than you, from your shins up, is hidden in a circle round you that covers `share` of the screen, its rim dithered. Outside the circle, the rest of that wall in the way is `outside` see-through (0.5: half), so it still shows the camera is in a wall. Characters and what they hold are never hidden. Without arguments it only reports.
 ---@param on? boolean true turns it on, false off
 ---@param share? number the share of the screen the circle clears, 0..1 (0.8 to start with)

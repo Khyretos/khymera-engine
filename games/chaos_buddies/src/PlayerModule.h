@@ -5,6 +5,7 @@
 #include "kke/Locomotion.h"
 #include "kke/Module.h"
 #include "kke/RigidWorld.h"
+#include "kke/VehicleRider.h"
 #include "kke/modules/ModelModule.h"
 
 #include <functional>
@@ -227,6 +228,8 @@ private:
     kke::FirstPersonBody m_fp;
     kke::ModelModule::InstanceId m_fpOn = 0;
     void firstPersonEyes(const glm::vec3& drawFeet, float dt);
+    kke::VehicleRider m_ride; // player.ride: sitting on a vehicle.spawn vehicle
+    void stopRiding();        // gets off, standing beside it (nothing when not riding)
     struct Steps;
     std::unique_ptr<Steps> m_steps;   // footsteps (playSteps)
     std::vector<glm::mat4> m_stepBones;

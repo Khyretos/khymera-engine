@@ -1,0 +1,130 @@
+// vehicle.spawn's model split (kke/VehicleModel.h) and the motorcycle (VehicleDesc::maxLeanDegrees).
+#include "kke/RigidWorld.h"
+#include "kke/VehicleModel.h"
+
+#include <gtest/gtest.h>
+
+#include <cmath>
+#include <string>
+
+namespace {
+
+// A box mesh named `name` from lo to hi.
+kke::ModelMesh box(const char* name, const glm::vec3& lo, const glm::vec3& hi) {
+    kke::ModelMesh m;
+    m.name = name;
+    for (int i = 0; i < 8; ++i) {
+        kke::ModelVertex v{};
+        v.position = glm::vec3(i & 1 ? hi.x : lo.x, i & 2 ? hi.y : lo.y, i & 4 ? hi.z : lo.z);
+        m.vertices.push_back(v);
+    }
+    m.indices = { 0, 1, 2 };
+    return m;
+}
+
+} // namespace
+
+TEST(VehicleModel, ABikeIsTakenApartFrontWheelFirst) {
+    kke::ModelData bike;
+    bike.meshes = { box("Bike_01", { -0.3f, 0.3f, -0.8f }, { 0.3f, 1.0f, 0.9f }),
+                    box("Bike_01_Wheel_Rear", { -0.1f, 0.0f, -1.0f }, { 0.1f, 0.66f, -0.34f }),
+                    box("Bike_01_Wheel_Front", { -0.08f, 0.0f, 0.6f }, { 0.08f, 0.62f, 1.22f }),
+                    box("Bike_01_Kickstand", { -0.2f, 0.0f, -0.1f }, { -0.1f, 0.3f, 0.0f }) };
+    kke::VehicleModelParts parts;
+    std::string why;
+    ASSERT_TRUE(kke::splitVehicleModel(bike, parts, &why)) << why;
+    EXPECT_TRUE(parts.bike());
+    ASSERT_EQ(parts.wheels.size(), 2u);
+    EXPECT_NEAR(parts.centres[0].z, 0.91f, 1e-4f);
+    EXPECT_NEAR(parts.centres[1].z, -0.67f, 1e-4f);
+    EXPECT_NEAR(parts.radius[0], 0.31f, 1e-4f);
+    EXPECT_NEAR(parts.wheels[0].meshes[0].vertices[0].position.y, -0.31f, 1e-4f) << "the wheel is centred on itself";
+    EXPECT_EQ(parts.body.meshes.size(), 1u) << "the kickstand is up while riding";
+}
+
+TEST(VehicleModel, ACarsWheelsComeFrontLeftFirstAndASteeringWheelStays) {
+    kke::ModelData car;
+    car.meshes = { box("Car", { -0.9f, 0.3f, -2.0f }, { 0.9f, 1.4f, 2.0f }),
+                   box("Car_SteeringWheel", { 0.2f, 0.9f, 0.3f }, { 0.5f, 1.1f, 0.4f }),
+                   box("Car_Wheel_rr", { -1.0f, 0.0f, -1.6f }, { -0.75f, 0.7f, -0.9f }),
+                   box("Car_Wheel_fl", { 0.75f, 0.0f, 0.9f }, { 1.0f, 0.7f, 1.6f }),
+                   box("Car_Wheel_rl", { 0.75f, 0.0f, -1.6f }, { 1.0f, 0.7f, -0.9f }),
+                   box("Car_Wheel_fr", { -1.0f, 0.0f, 0.9f }, { -0.75f, 0.7f, 1.6f }) };
+    kke::VehicleModelParts parts;
+    ASSERT_TRUE(kke::splitVehicleModel(car, parts));
+    ASSERT_EQ(parts.wheels.size(), 4u);
+    EXPECT_GT(parts.centres[0].x, 0.0f);
+    EXPECT_GT(parts.centres[0].z, 0.0f); // front left
+    EXPECT_LT(parts.centres[1].x, 0.0f);
+    EXPECT_GT(parts.centres[1].z, 0.0f); // front right
+    EXPECT_GT(parts.centres[2].x, 0.0f);
+    EXPECT_LT(parts.centres[2].z, 0.0f); // rear left
+    EXPECT_EQ(parts.body.meshes.size(), 2u);
+}
+
+TEST(VehicleModel, AModelWithoutWheelsSaysWhy) {
+    kke::ModelData crate;
+    crate.meshes = { box("Crate", { -0.5f, 0.0f, -0.5f }, { 0.5f, 1.0f, 0.5f }) };
+    kke::VehicleModelParts parts;
+    std::string why;
+    EXPECT_FALSE(kke::splitVehicleModel(crate, parts, &why));
+    EXPECT_NE(why.find("wheel"), std::string::npos);
+}
+
+TEST(Motorcycle, StandsAtRestDrivesAndStaysUpWhileTurning) {
+    kke::RigidWorld::Settings settings;
+    settings.threads = 0;
+    kke::RigidWorld w(settings);
+    if (!w.supports(kke::RigidWorld::Feature::Vehicles)) GTEST_SKIP() << "no vehicles in this physics engine";
+    kke::RigidWorld::BodyDesc ground;
+    ground.motion = kke::RigidWorld::Motion::Static;
+    ground.halfExtents = glm::vec3(200.0f, 0.5f, 200.0f);
+    ground.position = glm::vec3(0.0f, -0.5f, 0.0f);
+    w.add(ground);
+    kke::VehicleDesc d;
+    d.halfExtents = glm::vec3(0.18f, 0.25f, 0.5f);
+    d.boxOffset = glm::vec3(0.0f, 0.6f, 0.0f);
+    d.centerOfMassOffset = glm::vec3(0.0f, -0.2f, 0.0f);
+    d.mass = 240.0f;
+    d.maxTorque = 150.0f;
+    d.maxRpm = 10000.0f;
+    d.shiftUpRpm = 8000.0f;
+    d.shiftDownRpm = 3000.0f;
+    d.gearRatios = { 2.27f, 1.63f, 1.3f, 1.09f, 0.96f, 0.88f };
+    d.differentialRatio = 4.8f;
+    d.maxLeanDegrees = 45.0f;
+    d.antiRollStiffness = 0.0f;
+    for (int i = 0; i < 2; ++i) {
+        kke::VehicleWheelDesc wheel;
+        wheel.radius = 0.31f;
+        wheel.width = 0.15f;
+        wheel.suspensionMin = 0.12f;
+        wheel.suspensionMax = 0.34f;
+        wheel.suspensionFrequency = i == 0 ? 1.5f : 2.0f;
+        wheel.casterDegrees = i == 0 ? 28.0f : 0.0f;
+        const glm::vec3 down = glm::normalize(glm::vec3(0.0f, -1.0f, std::tan(glm::radians(wheel.casterDegrees))));
+        wheel.position = glm::vec3(0.0f, 0.31f, i == 0 ? 0.75f : -0.7f) - down * 0.28f;
+        wheel.maxSteerDegrees = i == 0 ? 30.0f : 0.0f;
+        wheel.maxBrakeTorque = i == 0 ? 500.0f : 250.0f;
+        d.wheels.push_back(wheel);
+    }
+    d.position = glm::vec3(0.0f, 0.1f, 0.0f);
+    const auto bike = w.addVehicle(d);
+    ASSERT_NE(bike, 0u);
+    const auto body = w.vehicleBody(bike);
+    auto upright = [&] { return (w.rotation(body) * glm::vec3(0.0f, 1.0f, 0.0f)).y; };
+    for (int i = 0; i < 180; ++i) w.step(1.0f / 60.0f);
+    EXPECT_GT(upright(), 0.95f) << "it stands at rest";
+    kke::VehicleInput in;
+    in.throttle = 0.6f;
+    w.setVehicleInput(bike, in);
+    for (int i = 0; i < 180; ++i) w.step(1.0f / 60.0f);
+    EXPECT_GT(w.position(body).z, 5.0f) << "it drives forward";
+    const float x0 = w.position(body).x;
+    in.throttle = 0.35f;
+    in.steer = 0.5f;
+    w.setVehicleInput(bike, in);
+    for (int i = 0; i < 120; ++i) w.step(1.0f / 60.0f);
+    EXPECT_GT(upright(), 0.6f) << "it leans into the turn without falling";
+    EXPECT_LT(w.position(body).x - x0, -0.5f) << "steering right turns it to its right (-X)";
+}

@@ -52,6 +52,7 @@
 #include <Jolt/Physics/StateRecorderImpl.h>
 #include <Jolt/Physics/Vehicle/VehicleCollisionTester.h>
 #include <Jolt/Physics/Vehicle/VehicleConstraint.h>
+#include <Jolt/Physics/Vehicle/MotorcycleController.h>
 #include <Jolt/Physics/Vehicle/WheeledVehicleController.h>
 #include <Jolt/RegisterTypes.h>
 
@@ -1803,7 +1804,9 @@ RigidWorld::VehicleId JoltWorld::addVehicle(const VehicleDesc& d) {
         JPH::WheelSettingsWV* ws = new JPH::WheelSettingsWV;
         wheelSettings.push_back(ws);
         ws->mPosition = toJ(w.position);
-        ws->mSuspensionDirection = JPH::Vec3(0.0f, -1.0f, 0.0f);
+        const float caster = glm::radians(glm::clamp(w.casterDegrees, -60.0f, 60.0f));
+        ws->mSuspensionDirection = JPH::Vec3(0.0f, -1.0f, std::tan(caster)).Normalized(); // down and forward along the fork
+        if (w.casterDegrees != 0.0f) ws->mSteeringAxis = -ws->mSuspensionDirection;
         ws->mRadius = std::max(0.05f, w.radius);
         ws->mWidth = std::max(0.02f, w.width);
         ws->mSuspensionMinLength = std::max(0.0f, w.suspensionMin);
@@ -1828,6 +1831,7 @@ RigidWorld::VehicleId JoltWorld::addVehicle(const VehicleDesc& d) {
         ws->mLateralFriction.AddPoint(90.0f, w.lateralGrip * slide);
         vcs.mWheels.push_back(ws);
     }
+    const bool bike = d.maxLeanDegrees > 0.0f && d.wheels.size() == 2;
     const int pairs = static_cast<int>(d.wheels.size()) / 2;
     // Jolt hands an anti-roll bar's impulse to the suspension as a velocity
     // bias, which the solver multiplies by the suspension's (softened)
@@ -1842,7 +1846,7 @@ RigidWorld::VehicleId JoltWorld::addVehicle(const VehicleDesc& d) {
         const float k = effectiveMass * omega * omega, c = 2.0f * effectiveMass * ws.mSuspensionSpring.mDamping * omega, dt = 1.0f / 60.0f;
         return 1.0f / (1.0f / effectiveMass + 1.0f / (dt * (c + dt * k)));
     };
-    if (d.antiRollStiffness > 0.0f)
+    if (d.antiRollStiffness > 0.0f && !bike)
         for (int a = 0; a < pairs; ++a) {
             JPH::VehicleAntiRollBar bar;
             bar.mLeftWheel = 2 * a;
@@ -1851,7 +1855,14 @@ RigidWorld::VehicleId JoltWorld::addVehicle(const VehicleDesc& d) {
             bar.mStiffness = d.antiRollStiffness / mass;
             vcs.mAntiRollBars.push_back(bar);
         }
-    JPH::WheeledVehicleControllerSettings* cs = new JPH::WheeledVehicleControllerSettings;
+    JPH::WheeledVehicleControllerSettings* cs;
+    if (bike) {
+        auto* moto = new JPH::MotorcycleControllerSettings;
+        moto->mMaxLeanAngle = glm::radians(glm::clamp(d.maxLeanDegrees, 1.0f, 70.0f));
+        cs = moto;
+    } else {
+        cs = new JPH::WheeledVehicleControllerSettings;
+    }
     cs->mEngine.mMaxTorque = d.maxTorque;
     cs->mEngine.mMinRPM = d.minRpm;
     cs->mEngine.mMaxRPM = std::max(d.minRpm + 100.0f, d.maxRpm);
@@ -1868,6 +1879,14 @@ RigidWorld::VehicleId JoltWorld::addVehicle(const VehicleDesc& d) {
     cs->mTransmission.mSwitchLatency = d.gearSwitchSeconds;
     std::vector<int> driven = d.drivenAxles;
     if (driven.empty()) driven.push_back(std::max(0, pairs - 1));
+    if (bike) { // one differential with only the rear wheel on it
+        driven.clear();
+        JPH::VehicleDifferentialSettings diff;
+        diff.mLeftWheel = -1;
+        diff.mRightWheel = 1;
+        diff.mDifferentialRatio = d.differentialRatio;
+        cs->mDifferentials.push_back(diff);
+    }
     for (int a : driven) {
         if (a < 0 || a >= pairs) continue;
         JPH::VehicleDifferentialSettings diff;
