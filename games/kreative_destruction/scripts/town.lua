@@ -1,16 +1,21 @@
--- town.lua: after the first job, "Continue to town" (job.lua's summary) builds a small town behind the
--- yard, through the gap in the back fence: three wooden huts (the first job's hut again, quick money)
--- and two brick houses on steel posts under a steel ring beam and a concrete roof (Kees 2026-11-26:
--- "houses which will have steel beams, so people can experiment with that"). Every piece pays at the
--- skip like the hut's. A house's steel stays whole: a hammer only rings off it.
+-- town.lua: the second level (G156: main menu -> tutorial (the hut) -> congratulations -> the town). "Continue to
+-- town" on job.lua's summary, or "The town" in the main menu's Play list, takes you there: a place of its own 200 m
+-- east of the yard, on its own ground with a road, three wooden huts (the first job's hut again, quick money) and
+-- two brick houses on steel posts under a steel ring beam and a concrete roof (Kees 2026-11-26: "houses which will
+-- have steel beams, so people can experiment with that"). The computer and the skip come with you. Every piece
+-- pays at the skip like the hut's. A house's steel stays whole: a hammer only rings off it (the grinder cuts it).
 --
--- What you can edit, and where: TOWN below (where each building stands, the house's size and materials).
--- Runs hook "TownBuilt" (the list of structure ids) once; shared.town holds them.
+-- What you can edit, and where: TOWN below (where it is, where each building stands, the house's size and materials).
+-- Runs hook "TownBuilt" (the list of structure ids) once; shared.town holds them; shared.enterTown() goes there.
 if not breakable or not breakable.structure then return end
 
+local O = Vec(200, 0, 0) -- the town's middle: far enough that the yard is out of sight
 local TOWN = {
-  huts = { Vec(-10, 0, -22), Vec(0, 0, -22), Vec(10, 0, -22) },
-  houses = { Vec(-8, 0, -33), Vec(8, 0, -33) },
+  origin = O,
+  huts = { O + Vec(-10, 0, -8), O + Vec(0, 0, -8), O + Vec(10, 0, -8) },
+  houses = { O + Vec(-8, 0, -21), O + Vec(8, 0, -21) },
+  start = O + Vec(0, 0, 9), facing = Vec(0, 0, -1),
+  skip = O + Vec(9, 0, 2), computer = O + Vec(-9, 0, 2),
   house = { width = 6.0, depth = 5.0, height = 2.8, wall = 0.24, post = 0.2, brick = 0.22, roof = 0.2,
             door = { width = 1.0, height = 2.1 }, window = { width = 1.2, height = 1.0, sill = 0.9 } },
 }
@@ -69,6 +74,10 @@ local function build()
   built = true
   local ids = {}
   shared.structures = shared.structures or {}
+  -- Its own ground: grass, and a road along the front where you arrive.
+  local M = audio and audio.materials() or {}
+  physics.box { pos = O + Vec(0, -0.25, -8), size = Vec(70, 0.5, 50), color = Vec(0.36, 0.45, 0.30), material = M.Grass or M.Stone or 0, static = true }
+  physics.box { pos = O + Vec(0, -0.246, 9), size = Vec(70, 0.5, 6), color = Vec(0.22, 0.22, 0.24), material = M.Stone or 0, static = true }
   local function add(name, at, parts, cell)
     local id, why = breakable.structure { pos = at, parts = parts, exact = true, fracture = true, cell = cell }
     if not id then
@@ -87,10 +96,22 @@ local function build()
   print(("town.lua: the town stands behind the yard: %d buildings"):format(#ids))
   hook.Run("TownBuilt", ids)
 end
-hook.Add("TownRequested", "town", build)
-shared.buildTown = build -- tests, and KKE_OPTION_TOWN=1 (below)
+-- Go there: build it the first time, then you, the computer and the skip move to it.
+local function enter()
+  build()
+  player.teleport(TOWN.start, TOWN.facing)
+  if shared.kit and shared.kit.moveTo then shared.kit.moveTo(TOWN.computer, TOWN.skip) end
+  print("town.lua: you are in the town")
+  hook.Run("TownEntered")
+end
+hook.Add("TownRequested", "town", enter)
+shared.buildTown, shared.enterTown = build, enter -- tests
 
--- KKE_OPTION_TOWN=1 starts with the town already there (to try it without doing the first job).
+-- The main menu's Play list (main.cpp): "The town" starts there; "Tutorial" (or no menu) starts at the hut.
+hook.Add("PlayMode", "town", function(mode)
+  if mode == "town" then enter() end
+end)
+-- KKE_OPTION_TOWN=1 starts in the town (to try it without the menu or the first job).
 hook.Add("Init", "town.option", function()
-  if kke.option("town") == "1" then build() end
+  if kke.option("town") == "1" then timer.Simple(0.1, enter) end
 end)
