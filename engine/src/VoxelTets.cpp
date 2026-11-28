@@ -418,4 +418,34 @@ TetEmbedding embedPoints(const TetMeshData& mesh, const std::vector<glm::vec3>& 
     return e;
 }
 
+size_t keepShell(TetMeshData& tets, const std::vector<glm::vec3>& positions, const std::vector<uint32_t>& tris, float within) {
+    if (tris.size() < 3 || tets.tets.empty()) return 0;
+    std::vector<std::array<uint32_t, 4>> kept;
+    kept.reserve(tets.tets.size());
+    for (const std::array<uint32_t, 4>& t : tets.tets) {
+        const glm::vec3 mid = (tets.vertices[t[0]] + tets.vertices[t[1]] + tets.vertices[t[2]] + tets.vertices[t[3]]) * 0.25f;
+        float best = std::numeric_limits<float>::max();
+        for (size_t i = 0; i + 2 < tris.size() && best > within * within; i += 3) {
+            const glm::vec3 q = closestPointOnTriangle(mid, positions[tris[i]], positions[tris[i + 1]], positions[tris[i + 2]]);
+            best = std::min(best, glm::dot(q - mid, q - mid));
+        }
+        if (best <= within * within) kept.push_back(t);
+    }
+    const size_t dropped = tets.tets.size() - kept.size();
+    if (dropped == 0 || kept.empty()) return 0; // nothing hollow, or all of it: keep it solid
+    std::vector<uint32_t> remap(tets.vertices.size(), UINT32_MAX);
+    std::vector<glm::vec3> verts;
+    for (std::array<uint32_t, 4>& t : kept)
+        for (uint32_t& v : t) {
+            if (remap[v] == UINT32_MAX) {
+                remap[v] = uint32_t(verts.size());
+                verts.push_back(tets.vertices[v]);
+            }
+            v = remap[v];
+        }
+    tets.vertices = std::move(verts);
+    tets.tets = std::move(kept);
+    return dropped;
+}
+
 } // namespace kke

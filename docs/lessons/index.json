@@ -24,7 +24,7 @@
   },
   "destruction": {
    "about": "breaking, fracture, rubble, tools and guns",
-   "count": 26
+   "count": 27
   },
   "effects": {
    "about": "mist, water, spray, particles, sky effects",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 422,
+ "count": 423,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -844,6 +844,7 @@
    "network/hot-potato-no-dead-holder"
   ],
   "220": [
+   "destruction/a-prop-breaks-as-what-it-is-made-of",
    "destruction/textures-on-breakable-pieces",
    "editor/show-what-it-is-made-of",
    "feel/hold-for-a-tool-wheel",
@@ -5308,6 +5309,31 @@
    "proof": [],
    "path": "controls/touch-stick-and-button.md",
    "words": 201
+  },
+  {
+   "id": "destruction/a-prop-breaks-as-what-it-is-made-of",
+   "title": "A prop breaks as what it is made of, and a box is hollow",
+   "area": "destruction",
+   "kind": "technique",
+   "status": "merged",
+   "date": "2026-11-28",
+   "tasks": [
+    "220"
+   ],
+   "tags": [
+    "materials",
+    "breakables",
+    "hollow",
+    "cardboard",
+    "plastic",
+    "concrete"
+   ],
+   "what": "Every breakable model broke as one of five looks and was solid inside, so a cardboard box shattered like stone.",
+   "why": "breakable.box only knew stone, glass, wood, ice and iron, and voxelizing a model fills its inside.",
+   "how": "breakable.box takes any shared material id; a material with a shell keeps only the tets near the model's faces.",
+   "source": "engine thread 2026-11-28, Kees asked for a hollow cardboard box and cement pipes",
+   "path": "destruction/a-prop-breaks-as-what-it-is-made-of.md",
+   "words": 227
   },
   {
    "id": "destruction/a-thrown-stone-is-a-rigid-sphere",
