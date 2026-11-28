@@ -214,7 +214,7 @@ std::unique_ptr<GraphicsPipeline> VulkanGpuDevice::createGraphicsPipeline(const 
     fullRate.sType = VK_STRUCTURE_TYPE_PIPELINE_FRAGMENT_SHADING_RATE_STATE_CREATE_INFO_KHR;
     fullRate.fragmentSize = { 1, 1 };
     fullRate.combinerOps[0] = fullRate.combinerOps[1] = VK_FRAGMENT_SHADING_RATE_COMBINER_OP_KEEP_KHR;
-    if (desc.fullRateShading && pipelinecache::shadingRateImage()) pipelineInfo.pNext = &fullRate;
+    if (rhi::needsFullRate(desc) && pipelinecache::shadingRateImage()) pipelineInfo.pNext = &fullRate;
 
     VkPipeline pipeline = VK_NULL_HANDLE;
     VK_CHECK(pipelinecache::createGraphics(m_device.device(), &pipelineInfo, &pipeline));

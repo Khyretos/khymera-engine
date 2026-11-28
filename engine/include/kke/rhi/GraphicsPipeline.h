@@ -58,6 +58,11 @@ struct GraphicsPipelineDesc {
     std::span<const uint32_t> fragmentConstants; // constant_id 0, 1, ..., 32 bits each
 };
 
+// True when a pipeline must shade every pixel under variable-rate shading: it asks for it,
+// blends (glass, smoke, fades, UI) or tests stencil (see-through). Coarse tiles on those
+// show as blocks (G148), so they stay full rate as in other engines; opaque draws follow the rate image.
+inline bool needsFullRate(const GraphicsPipelineDesc& d) { return d.fullRateShading || d.blendEnable || d.stencilTestEnable; }
+
 // A graphics pipeline made by the Device.
 class GraphicsPipeline {
 public:

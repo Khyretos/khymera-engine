@@ -606,6 +606,66 @@ TEST(RigidBreakables, RubbleAtRestIsSolidToCharactersAndRays) {
     }
 }
 
+// Kees 2026-11-28 (KD, the local assistant): rubble launched the player. A piece that fell through a
+// character (rubble passes through characters) and settled inside them turned solid there, and the
+// controller pushed the player out of it at once. It now waits until the character has stepped out.
+TEST(RigidBreakables, RubbleWaitsForTheCharacterInsideItBeforeTurningSolid) {
+    kke::RigidWorld w(single());
+    ground(w);
+    kke::RigidBreakables br(w);
+    kke::RigidBreakables::Options o;
+    o.density = 2000.0f;
+    o.strength = 60.0f;
+    o.radius = 0.6f;
+    kke::RigidFracture f = slab(glm::vec3(1.2f, 1.2f, 0.2f), 0.06f, 0.3f, 5);
+    const size_t pieces = f.chunks.size();
+    const auto wall = br.add(std::move(f), glm::vec3(0.0f, 0.61f, 0.0f), glm::quat(1, 0, 0, 0), o);
+    run(w, br, 60);
+    ball(w, glm::vec3(0.1f, 0.9f, 2.0f), glm::vec3(0.0f, 0.0f, -24.0f), 10.0f);
+    run(w, br, 10);
+    // Pieces still falling (rubble passes through characters), big enough to turn solid.
+    std::vector<kke::RigidWorld::BodyId> falling;
+    for (uint32_t c = 0; c < pieces; ++c) {
+        const auto body = br.bodyOf(wall, c);
+        if (body == kke::RigidWorld::kNoBody || !w.isDebris(body)) continue;
+        glm::vec3 lo(1e9f), hi(-1e9f);
+        for (const glm::vec3& v : br.fracture(wall)->chunks[c].hull) {
+            lo = glm::min(lo, v);
+            hi = glm::max(hi, v);
+        }
+        if (std::max({ hi.x - lo.x, hi.y - lo.y, hi.z - lo.z }) >= o.solidMinSize) falling.push_back(body);
+    }
+    ASSERT_FALSE(falling.empty()) << "no falling piece";
+    // The moment one lands, a character is standing where it lies.
+    kke::RigidWorld::BodyId piece = kke::RigidWorld::kNoBody;
+    for (int i = 0; i < 300 && piece == kke::RigidWorld::kNoBody; ++i) {
+        run(w, br, 1);
+        for (const auto body : falling)
+            if (w.isDebris(body) && glm::length(w.velocity(body)) < 0.3f && w.position(body).y < 0.5f) piece = body;
+    }
+    ASSERT_NE(piece, kke::RigidWorld::kNoBody) << "no piece landed";
+    const glm::vec3 at = w.position(piece);
+    kke::RigidWorld::CharacterDesc cd;
+    cd.radius = 0.3f;
+    cd.height = 1.8f;
+    cd.position = glm::vec3(at.x, 0.0f, at.z);
+    const auto ch = w.addCharacter(cd);
+    // Lain still long enough, but someone stands in it: still rubble, and nobody is thrown.
+    float fastest = 0.0f;
+    for (int i = 0; i < 90; ++i) {
+        run(w, br, 1);
+        const glm::vec3 v = w.characterVelocity(ch);
+        fastest = std::max({ fastest, glm::length(glm::vec2(v.x, v.z)), v.y }); // thrown sideways or up (falling is fine)
+    }
+    std::printf("[ rubble ] piece under the character: debris %d, fastest character speed %.2f m/s\n", int(w.isDebris(piece)), fastest);
+    EXPECT_TRUE(w.isDebris(piece)) << "it waits while a character is in it";
+    EXPECT_LT(fastest, 1.0f) << "the character is not thrown";
+    // Stepped away: it turns solid.
+    w.teleportCharacter(ch, glm::vec3(at.x + 3.0f, 0.0f, at.z + 3.0f));
+    run(w, br, 60);
+    EXPECT_FALSE(w.isDebris(piece)) << "solid once the character has left";
+}
+
 // Kees 2026-11-24 (Chaos Buddies): a C4 on a wall broke it, but "the pieces break and they just stay
 // static in place". A wall as the game builds it (breakable.structure, steel footings and columns, a
 // brick panel between them, a steel beam on top, only the footings held), the game's C4 on its face

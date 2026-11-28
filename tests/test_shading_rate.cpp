@@ -1,5 +1,6 @@
 #include "kke/EngineSettings.h"
 #include "kke/ShadingRate.h"
+#include "kke/rhi/GraphicsPipeline.h"
 
 #include <gtest/gtest.h>
 
@@ -157,4 +158,19 @@ TEST(ShadingRate, SettingsRoundTripAndSanitize) {
     s.sanitize();
     EXPECT_EQ(s.graphics.shadingRate, "game");
     EXPECT_FLOAT_EQ(s.graphics.shadingRateStrength, 2.0f);
+}
+
+TEST(ShadingRate, SeeThroughAndBlendedDrawsStayFullRate) {
+    // G148: coarse tiles on glass, smoke, fades and the see-through stencil showed as 8x8 blocks on AMD.
+    kke::rhi::GraphicsPipelineDesc opaque;
+    EXPECT_FALSE(kke::rhi::needsFullRate(opaque)) << "opaque draws follow the rate image";
+    kke::rhi::GraphicsPipelineDesc d = opaque;
+    d.blendEnable = true;
+    EXPECT_TRUE(kke::rhi::needsFullRate(d));
+    d = opaque;
+    d.stencilTestEnable = true;
+    EXPECT_TRUE(kke::rhi::needsFullRate(d));
+    d = opaque;
+    d.fullRateShading = true;
+    EXPECT_TRUE(kke::rhi::needsFullRate(d));
 }

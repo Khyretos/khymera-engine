@@ -867,6 +867,18 @@ size_t RigidBreakables::stillPieces() const {
 }
 
 void RigidBreakables::solidifyRubble(float dt) {
+    // Rubble that settled in a character (it passed through them while it fell) waits until they
+    // step out: turning solid inside a capsule makes the character controller push out of it at
+    // once and launches the player (Kees 2026-11-28, G148 note). Only pieces near a character are found.
+    std::vector<RigidWorld::BodyBox> near;
+    if (m_world.supports(RigidWorld::Feature::Characters))
+        for (RigidWorld::CharacterId c : m_world.characterIds()) {
+            const glm::vec3 feet = m_world.characterPosition(c);
+            const float r = m_world.characterRadius(c) + 0.02f;
+            m_world.bodiesInBox(feet - glm::vec3(r, 0.02f, r), feet + glm::vec3(r, m_world.characterHeight(c) + 0.02f, r), near, true);
+        }
+    std::unordered_set<BodyId> inCharacter;
+    for (const RigidWorld::BodyBox& b : near) inCharacter.insert(b.id);
     for (auto& [id, o] : m_objects) {
         if (o.options.solidAfter < 0.0f) continue;
         for (Piece& p : o.bodies) {
@@ -874,7 +886,7 @@ void RigidBreakables::solidifyRubble(float dt) {
             const bool slow = p.still || (glm::length(m_world.velocity(p.body)) < std::max(restSpeed, o.options.solidSpeed) &&
                                           glm::length(m_world.angularVelocity(p.body)) < 2.0f);
             p.lain = slow ? p.lain + dt : 0.0f;
-            if (p.lain < o.options.solidAfter) continue;
+            if (p.lain < o.options.solidAfter || inCharacter.count(p.body)) continue;
             p.rubble = false;
             // Its longest side: gravel stays walk-through.
             glm::vec3 lo(std::numeric_limits<float>::max()), hi(-std::numeric_limits<float>::max());
