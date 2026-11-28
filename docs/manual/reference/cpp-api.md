@@ -4,7 +4,7 @@
 
 Every header under `engine/include/kke/`, what it is for, and how many of its public types and functions have a comment. Games include these headers and nothing else (`tools/ci/check_layer.py` enforces it). The full list of declarations, with signatures and comments, is in the manual's C++ reference (one page per header) and in `manual.py cpp --json`.
 
-**553 headers, 11882 public declarations, 11877 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
+**555 headers, 11896 public declarations, 11891 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
 
 
 ## Core (kke/)
@@ -19,7 +19,7 @@ Every header under `engine/include/kke/`, what it is for, and how many of its pu
 | `AnimEvents.h` | Animation events (Unity's animation events, Unreal's anim notifies): a name at a point in a clip ("footstep" when a foot lands, "hit" when… | 3 | 3 |
 | `AnimPlayer.h` | Credit: see kke/Inertialization.h. | 109 | 109 |
 | `AnimRig.h` | Posing on top of animation, in the model's own space (the space ModelModule draws bones in; the instance transform maps it to the world). | 47 | 47 |
-| `Animator.h` | Credit: idea only (product features, no code taken): blend spaces and a crossfading state machine as in Unreal Engine's AnimGraph and Unity… | 62 | 62 |
+| `Animator.h` | Credit: idea only (product features, no code taken): blend spaces and a crossfading state machine as in Unreal Engine's AnimGraph and Unity… | 63 | 63 |
 | `AnimeRenderer.h` | Draws a VRM avatar the way anime games do (docs/ANIME.md): VRM's MToon materials (lit colour, shade colour, where and how hard light turns… | 11 | 11 |
 | `ApiDocs.h` | The engine's Lua API as documentation: every table, function and hook with its signature, parameters, sources and the cookbook recipes that… | 10 | 10 |
 | `Application.h` | Credit: see kke/LightProbes.h. | 232 | 232 |
@@ -61,6 +61,7 @@ Every header under `engine/include/kke/`, what it is for, and how many of its pu
 | `CameraRig.h` | Learned from, written anew (nothing copied): Catmull, Rom 1974, "A Class of Local Interpolating Splines" (Computer Aided Geometric Design,… | 14 | 14 |
 | `Capabilities.h` | A "capability" is a small interface a module can optionally implement so other* modules can discover and use it without either side dependi… | 28 | 28 |
 | `CharacterIk.h` | The layers a person gets on top of their animation, in the order the big engines (and PointDown's SkeletonModifier3D video) run them: 1. | 50 | 50 |
+| `ChargedStrike.h` | A charged strike (Kees 2026-11-28: "the longer you hold it, the farther it goes behind ... | 11 | 11 |
 | `City.h` | A city made of data (task 93, docs/CITY.md): population and direction maps that you paint, centres to grow from, a road graph that grows by… | 29 | 29 |
 | `ClimbWall.h` | A generated mountain face to climb: the rock (a height field standing up, so slabs, vertical bands and overhangs), the holds on it, and res… | 28 | 28 |
 | `Climber.h` | Free climbing on a ClimbWall: two hands and two feet on holds, a body that hangs between them, and stamina that runs out. | 63 | 63 |
@@ -225,6 +226,7 @@ Every header under `engine/include/kke/`, what it is for, and how many of its pu
 | `LowGap.h` | Low gaps (task G120, Kees 2026-11-26): how a character gets through an opening lower than itself. | 8 | 8 |
 | `LuaApi.h` | What a Lua binding takes, gives back and does, written next to the binding itself (ScriptVM::registerFunction(ApiFunction, fn)), so tools b… | 4 | 4 |
 | `LuaAux.h` | Include this instead of <lauxlib.h>: Lua's auxiliary library, plus two things it lacks (tools/ci/check_lua_formats.py keeps every file on i… | 3 | 3 |
+| `LuaCharge.h` | Lua for kke::ChargedStrike (kke/ChargedStrike.h): an item's "charge" block as settings, and the state as a table. | 2 | 2 |
 | `LuaCheck.h` | The Lua script checker (docs/LUA_CHECK.md): finds mistakes in a game script before it runs, for the editor (squiggles, Problems, hover tips… | 22 | 22 |
 | `MachineDoc.h` | MachineDoc: a state machine as a file you edit (task 158-36, docs/EDITOR.md "The State Machine panel"). | 31 | 31 |
 | `Magazine.h` | A gun's magazine and its reload, the same in every game and demo (Kees 2026-11-15: "I don't know how to reload or shoot"). | 11 | 11 |

@@ -44,6 +44,8 @@
 #include "kke/modules/ModelModule.h"
 #include "kke/modules/ThumbnailModule.h"
 #include "kke/modules/UiModule.h"
+#include "kke/ChargedStrike.h"
+#include "kke/LuaCharge.h"
 #if KKE_ENABLE_FEMFX
 #include "kke/FracturePattern.h"
 #include "kke/modules/PhysicsModule.h"
@@ -63,6 +65,9 @@
 #include <optional>
 #include <set>
 #include <unordered_set>
+#include <unordered_map>
+#include <memory>
+#include <string>
 
 #include <lua.h>
 
@@ -1180,6 +1185,42 @@ void ScriptModule::bindModels() {
 }
 
 // ------------------------------------------------------------- breakable.*
+// charge.update(key, dt, held [, settings]) -> state: a hold-to-charge strike (kke/ChargedStrike.h), one per key (a
+// player's slap, a hammer). settings is an item's "charge" block (kke/LuaCharge.h), read when given; the state is
+// {charging, held, charge, sweet, windBack, released, tap, force, radius, damage}, released for one frame.
+// charge.state(key) -> the same without a step (nil for an unknown key); charge.cancel(key) drops a charge unstruck.
+void ScriptModule::bindCharge() {
+    ScriptVM& vm = *m_vm;
+    auto charges = std::make_shared<std::unordered_map<std::string, ChargedStrike>>();
+    vm.registerFunction("charge", "update", [charges](lua_State* L) {
+        const std::string key = luaL_checkstring(L, 1);
+        const float dt = static_cast<float>(luaL_checknumber(L, 2));
+        const bool held = lua_toboolean(L, 3) != 0;
+        if (!std::isfinite(dt) || dt < 0.0f) return luaL_error(L, "charge.update: dt must be 0 or more seconds");
+        ChargedStrike& c = (*charges)[key];
+        if (lua_istable(L, 4)) {
+            ChargeSettings s = c.settings();
+            const char* why = nullptr;
+            if (!readChargeSettings(L, 4, s, &why)) return luaL_error(L, "charge.update: %s", why ? why : "bad settings");
+            c.settings() = s;
+        }
+        c.update(dt, held);
+        pushChargeState(L, c.state());
+        return 1;
+    });
+    vm.registerFunction("charge", "state", [charges](lua_State* L) {
+        const auto it = charges->find(luaL_checkstring(L, 1));
+        if (it == charges->end()) return 0;
+        pushChargeState(L, it->second.state());
+        return 1;
+    });
+    vm.registerFunction("charge", "cancel", [charges](lua_State* L) {
+        const auto it = charges->find(luaL_checkstring(L, 1));
+        if (it != charges->end()) it->second.cancel();
+        return 0;
+    });
+}
+
 void ScriptModule::bindBreakables() {
 #if KKE_ENABLE_FEMFX
     auto* femfx = m_app->getModule<PhysicsModule>();

@@ -272,6 +272,13 @@ public:
     bool strike(const std::string& clip, float rate = 1.0f, bool mirror = false, float fade = 0.06f, float hitAt = 0.0f,
                 const std::vector<std::string>& mask = {});
     void endStrike(float fade = 0.1f);
+    // A charged strike's wind-up (kke/ChargedStrike.h, Kees 2026-11-28): the strike clip held at windBack (0..1) of
+    // the way to its wind-up's end (where the hand is furthest back, kke::boneWindUpAt), the chest turned twistDeg x windBack away
+    // with the hand going back. Call it every frame the button is held; strike() with the same clip plays on from
+    // there (the release). False without that clip.
+    bool windup(const std::string& clip, float windBack, float twistDeg = 0.0f, bool mirror = false,
+                const std::vector<std::string>& mask = {});
+    bool windingUp() const { return m_windClip >= 0; }
     bool striking() const { return m_strike != nullptr; }
     // The human speed limits on the layers (task 122b): unlimited(seconds) for a superpower move.
     kke::PoseRateLimiter& limits() { return m_limiter; }
@@ -397,6 +404,12 @@ private:
     kke::AnimState *m_vaultStandIn = nullptr, *m_climbStandIn = nullptr, *m_vault = nullptr;
     kke::AnimState* m_vaultMirror = nullptr; // the vault on the other lead foot
     kke::AnimState* m_strike = nullptr;      // task 175: the swing playing on the arms' layer
+    int m_windClip = -1;                     // the clip windup() holds (-1: none)
+    float m_windHitS = 0.0f;                 // its wind-up's end (kke::boneWindUpAt), s
+    float m_twistWant = 0.0f, m_twistNow = 0.0f; // the wind-up's chest turn, radians (+ about up)
+    float m_armBackWant = 0.0f, m_armBackNow = 0.0f; // 0..1: the arm drawn back by hand (a clip with no wind-up)
+    bool m_windLeft = false;                         // the wind-up is the left hand's
+    void twistPose(kke::Pose& pose, const glm::vec3& facing, float dt);
     int m_holdSide = 1;                      // task 175b: the hand hold() carries in (0 left, 1 right)
     kke::EquipSlot holdSlot() const { return m_holdSide == 0 ? kke::EquipSlot::LeftHand : kke::EquipSlot::RightHand; }
     std::shared_ptr<const kke::WarpTrack> m_vaultWarp;

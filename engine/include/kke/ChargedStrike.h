@@ -19,6 +19,7 @@
 
 namespace kke {
 
+// An item's charge numbers (its data's "charge" block, kke/LuaCharge.h).
 struct ChargeSettings {
     float maxS = 1.2f;        // s of holding to a full charge
     float windBack = 1.0f;    // share of the clip's wind-up the pose reaches at a full charge (0..1)
@@ -48,16 +49,22 @@ struct ChargeState {
     float damage = 0.0f;    // the release's damage share: force, x sweetBonus on the sweet spot
 };
 
+// One hold-to-charge strike: update it every frame with the button, read state().
 class ChargedStrike {
 public:
+    // With the default settings.
     ChargedStrike() = default;
+    // With an item's settings.
     explicit ChargedStrike(const ChargeSettings& s) : m_settings(s) {}
+    // The settings, to change (the next frame uses them).
     ChargeSettings& settings() { return m_settings; }
+    // The settings.
     const ChargeSettings& settings() const { return m_settings; }
     // One frame: `held` is the button. A release is reported for exactly one frame.
     void update(float dt, bool held);
     // Drops a charge without striking (knocked out, the item changed).
     void cancel();
+    // What it is doing now (released is true on the release frame only).
     const ChargeState& state() const { return m_state; }
 
     // The numbers for a charge (0..1) held `heldS` seconds: what a release at that moment would give.

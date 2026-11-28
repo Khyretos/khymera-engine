@@ -1,0 +1,71 @@
+table: charge
+module: ScriptBindings
+tip: A hold-to-charge strike - the wind-up, the sweet spot, and a force and reach that grow with the charge.
+doc: |
+  The engine's charged strike (kke/ChargedStrike.h, Kees 2026-11-28): hold a button to charge, let go to strike.
+  The longer it is held (up to max_s) the further the arm or tool winds back (windBack, for player.windup) and the
+  harder the hit: force and radius grow from their min to their max. Letting go inside the sweet spot (a band near
+  the top of the charge, until sweet_over_s past full) multiplies the damage by sweet_bonus. Shared by Chaos
+  Buddies' slap and Kreative Destruction's hammers; the numbers are each item's "charge" block in its data. One
+  charge per key (a player's slap: "p1:slap"). The meter is the game's own UI; this is only the numbers.
+page: docs/SCRIPTING.md
+functions:
+- name: update
+  tip: One frame of a charge; returns its state (released is true on the frame it is let go).
+  doc: |
+    Call it every frame with whether the button is held. settings (an item's "charge" block) is read when given;
+    fields left out keep their value. The state's released, tap, sweet, force, radius and damage on the release
+    frame are the strike's numbers: force, radius and damage are shares of the item's own (multiply them in).
+  params:
+  - name: key
+    type: string
+    doc: Which charge ("p1:slap")
+  - name: dt
+    type: number
+    doc: Seconds since the last frame
+  - name: held
+    type: boolean
+    doc: The button is held
+  - name: settings
+    type: table
+    optional: true
+    doc: "The charge block"
+    fields:
+    - {name: max_s, type: number, optional: true, default: "1.2", doc: "Seconds of holding to a full charge"}
+    - {name: wind_back, type: number, optional: true, default: "1", doc: "0..1: how far into the swing's wind-up a full charge goes"}
+    - {name: sweet, type: table, optional: true, default: "{0.78, 1}", doc: "{from, to}: the sweet spot, shares of the charge"}
+    - {name: sweet_over_s, type: number, optional: true, default: "0.25", doc: "Held this long past full and the sweet spot is gone"}
+    - {name: sweet_bonus, type: number, optional: true, default: "1.5", doc: "Damage times this on a sweet-spot release"}
+    - {name: force, type: table, optional: true, default: "{0.25, 1}", doc: "{min, max}: the force share at no charge and a full one"}
+    - {name: force_curve, type: number, optional: true, default: "1", doc: "The charge to this power: above 1 the end of the charge counts most"}
+    - {name: radius, type: table, optional: true, default: "{0.6, 1}", doc: "{min, max}: the reach or blast radius share (a harder hit breaks a bigger area)"}
+    - {name: tap_s, type: number, optional: true, default: "0.12", doc: "Let go before this: a tap, no wind-up"}
+  returns:
+  - name: state
+    type: table
+    doc: '{charging, held (s), charge 0..1, sweet, windBack 0..1, released, tap, force, radius, damage}'
+  errors: ["dt must be 0 or more seconds", "max_s above 0, wind_back 0..1, sweet {from <= to} in 0..1, force and radius {min <= max}, the rest 0 or more"]
+  example: |
+    local cs = charge.update("p1:slap", dt, input.held("cb_slap"), items.slap.charge)
+    if cs.released then push = 11 * cs.force end
+- name: state
+  tip: The charge's state without a step; nil for a key never updated.
+  doc: The same table as charge.update, for a meter.
+  params:
+  - name: key
+    type: string
+    doc: Which charge
+  returns:
+  - name: state
+    type: table
+    doc: As charge.update's, or nil
+  example: local cs = charge.state("p1:slap")
+- name: cancel
+  tip: Drops a charge without striking (knocked out, the item changed).
+  doc: The next held frame starts a new charge.
+  params:
+  - name: key
+    type: string
+    doc: Which charge
+  returns: []
+  example: charge.cancel("p1:slap")

@@ -592,6 +592,31 @@ float boneStrikeAt(const AnimationSet& set, const ModelData& model, int bone, in
     return length * (static_cast<float>(at) + 0.5f) / static_cast<float>(samples - 1);
 }
 
+float boneWindUpAt(const AnimationSet& set, const ModelData& model, int bone, int clip, int relativeTo) {
+    const float hit = boneStrikeAt(set, model, bone, clip, relativeTo);
+    if (!(hit > 0.0f)) return hit;
+    const glm::mat4 rest = relativeTo >= 0 ? poseToModel(model, set.restPose())[toIndex(relativeTo)] : glm::mat4(1.0f);
+    const glm::vec3 forward = modelForward(model);
+    const int samples = std::clamp(static_cast<int>(hit * 120.0f) + 1, 4, 2400);
+    Pose pose;
+    float back = 1e9f, at = 0.0f, start = 0.0f;
+    for (int i = 0; i < samples; ++i) {
+        const float t = hit * static_cast<float>(i) / static_cast<float>(samples - 1);
+        set.sample(clip, t, false, pose);
+        const std::vector<glm::mat4> w = poseToModel(model, pose);
+        glm::vec4 p = w[toIndex(bone)][3];
+        if (relativeTo >= 0) p = rest * glm::inverse(w[toIndex(relativeTo)]) * p;
+        const float z = glm::dot(glm::vec3(p), forward);
+        if (i == 0) start = z;
+        if (z < back) {
+            back = z;
+            at = t;
+        }
+    }
+    // under 3 cm further back than the start is no wind-up
+    return start - back < 0.03f ? 0.0f : at;
+}
+
 float rateToReachAt(float clipAt, float at, float fallback) {
     if (!(clipAt > 0.0f) || !(at > 0.0f)) return fallback;
     return std::clamp(clipAt / at, 0.4f, 3.0f);

@@ -2001,6 +2001,7 @@ void ScriptModule::bindAll() {
     });
     bindAnim();
     bindBreakables();
+    bindCharge();
     bindUi();
     bindScenes();
     bindIds();

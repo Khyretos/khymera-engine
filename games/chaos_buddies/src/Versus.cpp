@@ -287,6 +287,36 @@ void VersusModule::registerLua() {
         lua_pushboolean(L, in() && m_p2->strike(clips, rate, mirror, hitAt, mask));
         return 1;
     });
+    // p2.windup({clips...}, windBack [, {twist, mirror, mask}]) -> true: player 2's charged wind-up (as player.windup)
+    vm.registerFunction("p2", "windup", [this](lua_State* L) {
+        std::vector<std::string> clips;
+        if (lua_istable(L, 1)) {
+            for (lua_Integer i = 1; i <= 16; ++i) {
+                lua_rawgeti(L, 1, i);
+                if (lua_type(L, -1) == LUA_TSTRING) clips.emplace_back(lua_tostring(L, -1));
+                lua_pop(L, 1);
+            }
+        } else if (lua_type(L, 1) == LUA_TSTRING) {
+            clips.emplace_back(lua_tostring(L, 1));
+        }
+        const float w = static_cast<float>(luaL_checknumber(L, 2));
+        const float twist = lua_istable(L, 3) ? kke::ScriptVM::fieldNumber(L, 3, "twist", 0.0f) : 0.0f;
+        const bool mirror = lua_istable(L, 3) && kke::ScriptVM::fieldBool(L, 3, "mirror", false);
+        std::vector<std::string> mask;
+        if (lua_istable(L, 3)) {
+            lua_getfield(L, 3, "mask");
+            if (lua_istable(L, -1))
+                for (lua_Integer i = 1; i <= 16; ++i) {
+                    lua_rawgeti(L, -1, i);
+                    if (lua_type(L, -1) == LUA_TSTRING) mask.emplace_back(lua_tostring(L, -1));
+                    lua_pop(L, 1);
+                }
+            lua_pop(L, 1);
+        }
+        if (!std::isfinite(w) || !std::isfinite(twist)) return luaL_error(L, "p2.windup: windBack 0..1 and twist in degrees");
+        lua_pushboolean(L, in() && m_p2->windup(clips, w, twist, mirror, mask));
+        return 1;
+    });
     // p2.aim(on): player 2 aims over the shoulder (as player.aim)
     vm.registerFunction("p2", "aim", [this](lua_State* L) {
         if (in()) m_p2->setAim(lua_toboolean(L, 1) != 0);

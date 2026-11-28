@@ -103,6 +103,10 @@ public:
     // A swing on the arms, as player.strike: the first of `clips` that is a clip plays.
     bool strike(const std::vector<std::string>& clips, float rate = 1.0f, bool mirror = false, float hitAt = 0.0f,
                 const std::vector<std::string>& mask = {});
+    // A charged strike's wind-up, as player.windup: the first of `clips` that is a clip is held windBack of the way
+    // to its hit, the chest turned twistDeg x windBack (PlayerBody::windup). strike() with it is the release.
+    bool windup(const std::vector<std::string>& clips, float windBack, float twistDeg = 0.0f, bool mirror = false,
+                const std::vector<std::string>& mask = {});
     bool reach(const glm::vec3& at, int hand, float holdSeconds); // as Lua player.reach
     void endStrike();
     kke::ModelModule::InstanceId bodyInstance() const;  // the mannequin (0 without it)

@@ -268,6 +268,14 @@ bool PlayerModule::strike(const std::vector<std::string>& clips, float rate, boo
     return false;
 }
 
+bool PlayerModule::windup(const std::vector<std::string>& clips, float windBack, float twistDeg, bool mirror,
+                          const std::vector<std::string>& mask) {
+    if (!m_mannequin || !m_mannequin->loaded()) return false;
+    for (const std::string& n : clips)
+        if (m_mannequin->windup(n, windBack, twistDeg, mirror, mask)) return true;
+    return false;
+}
+
 bool PlayerModule::reach(const glm::vec3& at, int hand, float holdSeconds) {
     return m_mannequin && m_mannequin->loaded() && m_mannequin->gestures().reach(at, hand, holdSeconds);
 }
@@ -1624,6 +1632,48 @@ void PlayerModule::registerGesturesLua() {
         if (!std::isfinite(rate) || rate <= 0.0f) return luaL_error(L, "player.strike: rate must be above 0");
         if (!std::isfinite(hitAt) || hitAt < 0.0f) return luaL_error(L, "player.strike: hitAt must be 0 or more seconds");
         lua_pushboolean(L, strike(names, rate, mirror, hitAt, mask) ? 1 : 0);
+        return 1;
+    });
+    // player.windup(clip or {clips...}, windBack [, {twist = degrees, mirror, mask, face}]) -> true: a charged strike's
+    // wind-up (kke/ChargedStrike.h, charge.update's windBack): the clip held windBack (0..1) of the way back (kke::boneWindUpAt),
+    // the chest turned twist x windBack with the hand going back. Call it every frame the button is held; then
+    // player.strike with the same clip is the release, playing on from there.
+    vm.registerFunction("player", "windup", [this, noBody](lua_State* L) {
+        if (!m_mannequin || !m_mannequin->loaded()) return noBody(L);
+        std::vector<std::string> names;
+        if (lua_istable(L, 1)) {
+            const lua_Integer n = luaL_len(L, 1);
+            for (lua_Integer i = 1; i <= n; ++i) {
+                lua_rawgeti(L, 1, i);
+                if (const char* c = lua_tostring(L, -1)) names.emplace_back(c);
+                lua_pop(L, 1);
+            }
+        } else {
+            names.emplace_back(luaL_checkstring(L, 1));
+        }
+        const float w = static_cast<float>(luaL_checknumber(L, 2));
+        if (!std::isfinite(w)) return luaL_error(L, "player.windup: windBack must be a number 0..1");
+        float twist = 0.0f;
+        bool mirror = false;
+        std::vector<std::string> mask;
+        if (lua_istable(L, 3)) {
+            lua_getfield(L, 3, "mask");
+            if (lua_istable(L, -1))
+                for (lua_Integer i = 1; i <= luaL_len(L, -1); ++i) {
+                    lua_rawgeti(L, -1, i);
+                    if (const char* b = lua_tostring(L, -1)) mask.emplace_back(b);
+                    lua_pop(L, 1);
+                }
+            lua_pop(L, 1);
+            twist = kke::ScriptVM::fieldNumber(L, 3, "twist", 0.0f);
+            mirror = kke::ScriptVM::fieldBool(L, 3, "mirror", false);
+            lua_getfield(L, 3, "face");
+            const bool hasFace = !lua_isnil(L, -1);
+            lua_pop(L, 1);
+            if (hasFace) faceFor(kke::ScriptVM::fieldVec3(L, 3, "face", glm::vec3(0.0f)), 0.35f);
+        }
+        if (!std::isfinite(twist)) return luaL_error(L, "player.windup: twist must be degrees");
+        lua_pushboolean(L, windup(names, w, twist, mirror, mask) ? 1 : 0);
         return 1;
     });
     // player.endStrike(): the swing stops and the arms go back to the walk (a feint, a hit taken).

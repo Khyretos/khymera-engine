@@ -170,6 +170,10 @@ private:
 // bone or the clip isn't there or the bone never moves. Samples at 120 per
 // second, speed smoothed over three.
 float boneStrikeAt(const AnimationSet& set, const ModelData& model, int bone, int clip, int relativeTo = -1);
+// The end of a strike's wind-up: the time before boneStrikeAt where `bone` is furthest back (along the model's
+// forward), measured as boneStrikeAt does. A charged strike holds its pose between 0 and here (kke/ChargedStrike.h).
+// 0 when the bone never goes back before the strike (a jab from the guard); -1 as boneStrikeAt.
+float boneWindUpAt(const AnimationSet& set, const ModelData& model, int bone, int clip, int relativeTo = -1);
 // The playback rate that puts clip time `clipAt` at `at` seconds of play
 // (rate = clipAt / at), clamped to 0.4..3 so a clip never crawls or blurs;
 // `fallback` when either is not above 0.

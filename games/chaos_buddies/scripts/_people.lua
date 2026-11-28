@@ -12,6 +12,7 @@
 --   pos(), facing()
 --   pressed(action), held(action)   their own devices only
 --   hold(model or nil), holdAdjust(16 numbers or nil), speed(x), strike(clips, opts)
+--   windup(clips, windBack, opts)   a charged strike's wind-up held (player.windup); strike() releases it
 --   carry(size, color) / carry(nil) / carry() -> centre: a crate locked in both arms
 --   eye()       camera position and forward (aiming)
 --   teleport(pos, facing)
@@ -34,6 +35,7 @@ local p1 = {
   speed = function(x) if player.speedScale then player.speedScale(x) end end,
   carry = function(...) if player.carry then return player.carry(...) end end,
   strike = function(c, o) if player.strike then player.strike(c, o) end end,
+  windup = function(c, w, o) if player.windup then player.windup(c, w, o) end end,
   -- the shared two-handed tool (kke/TwoHandTool.h, from Kreative Destruction):
   -- nil until the engine's module is in this game (items.lua then keeps the old swing)
   swing = player and player.swing and function(o) return player.swing(o) end or nil,
@@ -63,6 +65,7 @@ local q = {
   speed = function(x) p2.speedScale(x) end,
   carry = function(...) if p2.carry then return p2.carry(...) end end,
   strike = function(c, o) p2.strike(c, o) end,
+  windup = function(c, w, o) if p2.windup then p2.windup(c, w, o) end end,
   eye = function() return p2.camera() end,
   aim = function(on) if p2.aim then p2.aim(on) end end,
   teleport = function(at, face) p2.teleport(at, face) end,
