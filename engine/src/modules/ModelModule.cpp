@@ -200,6 +200,7 @@ void ModelModule::init(Application& app) {
     }
 
     PipelineConfig config;
+    config.fullRateShading = true; // every model shader here cuts out, fades or sees through (all copies of it inherit this)
     config.cullMode = rhi::CullMode::Back;
     // ModelAsset outputs counter-clockwise front faces (glTF/OpenGL
     // convention). The projection flips Y (proj[1][1] *= -1), but Vulkan
@@ -239,6 +240,7 @@ void ModelModule::init(Application& app) {
         attrs.push_back({ 12, 1, rhi::VertexFormat::Float4, static_cast<uint32_t>(offsetof(InstanceGpu, tint)) });
         attrs.push_back({ 13, 1, rhi::VertexFormat::Float4, static_cast<uint32_t>(offsetof(InstanceGpu, keep)) });
         PipelineConfig inst;
+        inst.fullRateShading = true; // as config
         inst.cullMode = rhi::CullMode::Back;
         inst.frontFace = rhi::FrontFace::CounterClockwise;
         inst.customVertexBindings = { binding0, binding1 };
@@ -251,7 +253,9 @@ void ModelModule::init(Application& app) {
         // the cut-out casters below: a game whose shader list predates them draws without a prepass.
         if (const char* v = dev::env("KKE_DEPTH_PREPASS"); v && *v) m_depthPrepass = std::string(v) != "0";
         if (const char* v = dev::env("KKE_POINT_SHADOW_CULL"); v && *v) m_pointCull = std::string(v) != "0";
-        try {
+        // Not on the GL tier: depth_prepass.frag narrows the sample mask, which GL 3.3 has no way to do, so there the
+        // copies are shaded without a prepass.
+        if (!gl) try {
             PipelineConfig pre = inst;
             pre.colorWriteEnable = false;
             m_prepassPipeline = std::make_unique<Pipeline>(app.gpu(), app.scenePass(), "shaders/depth_prepass_instanced.vert.spv",
@@ -977,6 +981,7 @@ void ModelModule::setToon(InstanceId id, bool toon, float outline) {
     config.frontFace = rhi::FrontFace::CounterClockwise;
     config.pushConstantRange = { rhi::kVertex | rhi::kFragment, 0, sizeof(PushConstants) };
     config.bindGroupLayouts = { &app.lightingLayout(), &app.shadowMapLayout(), m_surfaceLayout.get(), &app.materialTextureLayout() };
+    config.fullRateShading = true;
     m_toonPipeline = std::make_unique<Pipeline>(app.gpu(), app.scenePass(), "shaders/model.vert.spv", "shaders/model_toon.frag.spv", config);
     // The inverted hull: the mesh pushed out along its normals, only its
     // back faces drawn, so it shows as a rim round the silhouette and creases.
@@ -2173,6 +2178,7 @@ void ModelModule::findImpostorFor(LoadedModel& lm) {
             PipelineConfig config;
             config.cullMode = rhi::CullMode::None; // a card: seen from either side
             config.frontFace = rhi::FrontFace::CounterClockwise;
+            config.fullRateShading = true; // cut out by alpha
             config.pushConstantRange = { rhi::kVertex | rhi::kFragment, 0, sizeof(PushConstants) };
             config.bindGroupLayouts = { &app.lightingLayout(), &app.shadowMapLayout(), m_surfaceLayout.get(), &app.materialTextureLayout() };
             config.customVertexBindings = { rhi::VertexBinding{ 0, sizeof(InstanceGpu), true } };

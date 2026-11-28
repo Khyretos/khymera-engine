@@ -209,6 +209,13 @@ std::unique_ptr<GraphicsPipeline> VulkanGpuDevice::createGraphicsPipeline(const 
     pipelineInfo.renderPass = VulkanCommandList::fromHandle<VkRenderPass>(desc.pass.handle);
     pipelineInfo.subpass = 0;
 
+    // KEEP, KEEP: the pipeline's 1x1, whatever the pass's shading-rate image asks (createGraphics leaves this one alone).
+    VkPipelineFragmentShadingRateStateCreateInfoKHR fullRate{};
+    fullRate.sType = VK_STRUCTURE_TYPE_PIPELINE_FRAGMENT_SHADING_RATE_STATE_CREATE_INFO_KHR;
+    fullRate.fragmentSize = { 1, 1 };
+    fullRate.combinerOps[0] = fullRate.combinerOps[1] = VK_FRAGMENT_SHADING_RATE_COMBINER_OP_KEEP_KHR;
+    if (desc.fullRateShading && pipelinecache::shadingRateImage()) pipelineInfo.pNext = &fullRate;
+
     VkPipeline pipeline = VK_NULL_HANDLE;
     VK_CHECK(pipelinecache::createGraphics(m_device.device(), &pipelineInfo, &pipeline));
 

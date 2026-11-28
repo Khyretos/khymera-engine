@@ -56,6 +56,7 @@ rhi::GraphicsPipelineDesc Pipeline::describe(const PipelineConfig& config, std::
     desc.stencilPassOp = config.stencilPassOp;
     desc.colorWriteEnable = config.colorWriteEnable;
     desc.alphaWriteEnable = config.alphaWriteEnable;
+    desc.fullRateShading = config.fullRateShading;
     desc.depthBiasConstant = config.depthBiasConstant;
     desc.depthBiasSlope = config.depthBiasSlope;
     desc.colorAttachmentCount = config.colorAttachmentCount;

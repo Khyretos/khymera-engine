@@ -58,6 +58,10 @@ struct PipelineConfig {
     bool colorWriteEnable = true;
     // false: only red, green and blue are written; the target's alpha (the scene's reflection mark) stays as it was.
     bool alphaWriteEnable = true;
+    // true: shaded once a pixel even where variable-rate shading runs. For fragment shaders that discard or write the
+    // sample mask (cut-outs, see-through, LOD fades): coarse shading turned them into 8x8 pixel blocks and holes on an
+    // AMD card under Windows (2026-11-28).
+    bool fullRateShading = false;
     // Rasterizer depth bias (both 0 = off). Shadow casters get theirs from
     // ShadowMap::casterConfig(): slope-scaled, so steep surfaces are pushed
     // further than flat ones and neither shows acne.

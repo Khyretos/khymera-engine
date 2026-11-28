@@ -559,6 +559,7 @@ void PhysicsModule::init(Application& app) {
         // the inside of a piece showed through its cracks.
         config.frontFace = rhi::FrontFace::CounterClockwise;
         config.cullMode = rhi::CullMode::Back;
+        config.fullRateShading = true; // cube.frag cuts walls the see-through hides
         config.pushConstantRange = { rhi::kVertex, 0, sizeof(PhysicsPushConstants) };
         config.bindGroupLayouts = { &app.lightingLayout(), &app.shadowMapLayout(), &app.materialTextureLayout() };
         // Through the RHI device, so the GL tier (the web) draws them too.

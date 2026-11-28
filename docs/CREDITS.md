@@ -6,7 +6,7 @@ top of each file; edit the file, not this page. Libraries are in
 [DEPENDENCIES.md](DEPENDENCIES.md). We learn and write anew; where code was taken, the
 block names the licence.
 
-**216 files cited, 0 still to trace** (the list is in
+**217 files cited, 0 still to trace** (the list is in
 `tools/ci/credits_pending.json` and may only shrink; releases need it empty).
 
 ## `engine/include/kke/Accessibility.h`
@@ -3821,6 +3821,16 @@ text being composed shows in the focused text field, underlined, and the
 IME's candidate window opens at the caret (SystemInterface::ActivateKeyboard
 sets SDL's text input area). Set with Rml::SetTextInputHandler() before
 Rml::Initialise(). Adapted from RmlUi's SDL backend (MIT).
+```
+
+## `engine/src/backends/sdl/Window.cpp`
+
+```text
+Nothing pins the size: open at the game's size scaled to the screen
+(defaultWindowSize), not always at the size the game was written for.
+A size saved in settings.json is applied afterwards and wins.
+The editor opens at 1920 x 1080 (less on a smaller screen) whatever the game's own size (Kees 2026-11-27); a size
+saved in settings.json still wins.
 ```
 
 ## `engine/src/modules/EditorAiUi.cpp`

@@ -49,6 +49,7 @@ struct GraphicsPipelineDesc {
     StencilOp stencilPassOp = StencilOp::Keep;
     bool colorWriteEnable = true;
     bool alphaWriteEnable = true; // false: the target's alpha is left as it was (colour written, blended or not)
+    bool fullRateShading = false;  // never coarser than a pixel under variable-rate shading (PipelineConfig::fullRateShading)
     float depthBiasConstant = 0.0f;
     float depthBiasSlope = 0.0f;
     uint32_t colorAttachmentCount = 1;

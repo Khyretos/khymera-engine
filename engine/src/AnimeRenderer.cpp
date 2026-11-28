@@ -56,6 +56,7 @@ struct AnimeRenderer::Shared {
         b[6] = { 6, rhi::BindingType::UniformBuffer, rhi::kVertex | rhi::kFragment };
         group = app.gpu().createBindGroupLayout(b);
         PipelineConfig c;
+        c.fullRateShading = true; // cut out by alpha
         c.frontFace = rhi::FrontFace::CounterClockwise; // as ModelModule's (BUG-040)
         c.cullMode = rhi::CullMode::Back;
         c.pushConstantRange = { rhi::kVertex | rhi::kFragment, 0, sizeof(AnimePush) };

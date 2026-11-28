@@ -36,6 +36,7 @@ std::shared_ptr<Pipeline> sharedPipeline(Application& app, rhi::RenderPassRef pa
 SphereImpostorRenderer::SphereImpostorRenderer(Application& app) : m_app(app) {
     PipelineConfig config;
     config.cullMode = rhi::CullMode::None;
+    config.fullRateShading = true; // impostor.frag cuts the sphere out
     config.bindGroupLayouts = { &app.lightingLayout(), &app.shadowMapLayout() };
     m_pipeline = std::make_unique<Pipeline>(app.gpu(), app.scenePass(), "shaders/impostor.vert.spv", "shaders/impostor.frag.spv", config);
     if constexpr (dev::kEnabled) editor::watch::addSpheres(this);
@@ -94,6 +95,7 @@ DynamicMeshRenderer::DynamicMeshRenderer(Application& app) : m_app(app) {
     m_pipeline = sharedPipeline(app, app.scenePass(), "mesh", [&app] {
         PipelineConfig config;
         config.cullMode = rhi::CullMode::None; // generated surfaces: winding not guaranteed consistent
+        config.fullRateShading = true;         // glow.frag cuts walls the see-through hides
         config.pushConstantRange = { rhi::kVertex, 0, sizeof(MeshPush) };
         config.bindGroupLayouts = { &app.lightingLayout(), &app.shadowMapLayout(), &app.materialTextureLayout() };
         return std::make_shared<Pipeline>(app.gpu(), app.scenePass(), "shaders/cube.vert.spv", tierShader(app.glTier(), "shaders/glow.frag.spv"), config);
