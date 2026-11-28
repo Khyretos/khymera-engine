@@ -58,6 +58,7 @@ def keypress(frame, scancode, key, hold=6):
 SPECIAL = {
     "play": {"skip": "runs in kke_tests (Cookbook.*)"},
     "maze.lua": {"camera": ("-2 14 22", "-10 0 12"), "shot": 4},
+    "bullets.lua": {"camera": ("4.5 7.5 4.5", "-0.2 0.4 -4.6"), "shot": 9},
     "terrain.lua": {"camera": ("-3 10 -2", "10 0 12"), "shot": 4},
     "valley.lua": {"camera": ("-26 24 -30", "30 2 50"), "shot": 3},
     "astar.lua": {"camera": ("0 17 14", "0 0 5.5"), "shot": 6},

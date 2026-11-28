@@ -20,11 +20,20 @@ function materials.define(materials) end
 
 --- The fields: id, label, about, sign (the short text the destruction demo shows), density,
 --- compression, tension, shear, hit_strength, young, poisson, crush_energy, breaks, cell_spread, piece,
---- grain, dent, stretch, crease, bend_strength, color, texture, texture_size, texture_tint, metallic, roughness,
+--- grain, dent, stretch, crease, shell, bullet_resistance, bullet_limit, ricochet, crack_strength, crack_run,
+--- tear_strain, contact_time, bend_strength, color, texture, texture_size, texture_tint, metallic, roughness,
 --- sound, particles and indestructible.
 ---@param id string The material, such as "brick"
 ---@return table material Its fields, or nil
 function materials.get(id) end
+
+--- By the physics research's rule (docs/MATERIALS.md): bending ones (steel, aluminium, cardboard) dent
+--- sqrt(2 E / (pi x tension x thickness)) deep and tear past tear_strain; brittle ones (glass, brick, concrete) go by
+--- the force (impulse / contact_time) against crack_strength x thickness. A few nanoseconds.
+---@param id string The material
+---@param blow {mass?: number, radius?: number, speed?: number, thickness?: number, size?: number} What hits and what is hit
+---@return table|nil response {kind, radius, depth, energy, force}; nil for an unknown material
+function materials.impact(id, blow) end
 
 --- The list is new each call; change it freely.
 ---@return string[] names {"stone", "concrete", ...}

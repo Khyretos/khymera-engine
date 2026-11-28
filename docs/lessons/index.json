@@ -60,7 +60,7 @@
   },
   "physics": {
    "about": "rigid bodies, fluids, sleeping, determinism",
-   "count": 18
+   "count": 19
   },
   "platforms": {
    "about": "web, phone, macOS, Windows, VR, OpenGL",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 427,
+ "count": 428,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -688,6 +688,7 @@
   ],
   "188": [
    "feel/a-gun-shoots-along-its-barrel",
+   "physics/a-bullet-through-a-sheet-needs-its-limit-speed",
    "physics/bullets-hit-push-and-stick"
   ],
   "188b": [
@@ -5409,7 +5410,7 @@
    "how": "breakable.box takes any shared material id; a material with a shell keeps only the tets near the model's faces.",
    "source": "engine thread 2026-11-28, Kees asked for a hollow cardboard box and cement pipes",
    "path": "destruction/a-prop-breaks-as-what-it-is-made-of.md",
-   "words": 227
+   "words": 388
   },
   {
    "id": "destruction/a-thrown-stone-is-a-rigid-sphere",
@@ -11507,6 +11508,31 @@
    "source": "thread lesson file perf/pf2c/lesson.md",
    "path": "physics/a-box-is-only-as-good-as-its-fit.md",
    "words": 230
+  },
+  {
+   "id": "physics/a-bullet-through-a-sheet-needs-its-limit-speed",
+   "title": "A bullet goes through a sheet by its limit speed; one-sided art needs a thickness",
+   "area": "physics",
+   "kind": "technique",
+   "status": "merged",
+   "date": "2026-11-28",
+   "tasks": [
+    "188"
+   ],
+   "tags": [
+    "bullets",
+    "projectiles",
+    "sheets",
+    "materials",
+    "recht-ipson",
+    "containers"
+   ],
+   "what": "Bullets stopped in every one-sided wall and got through sheet steel by an energy budget that did not fit thin plates.",
+   "why": "The far side is found by a ray back from beyond; art without inner faces has none, so it counted as solid. Energy per metre makes a 2 mm plate nearly free and a slant hardly matter.",
+   "how": "ProjectileMaterial::sheet (a thickness when there is no far side) and limitSpeed (Recht-Ipson, v_r = m/(m+plug) sqrt(v^2 - v_bl^2)); the values live in the shared materials table.",
+   "source": "Recht, Ipson 1963 https://doi.org/10.1115/1.3636566 ; form as stated in Sun 2022 eq. 3.7 https://arxiv.org/abs/2207.11314 ; physics research 8.3",
+   "path": "physics/a-bullet-through-a-sheet-needs-its-limit-speed.md",
+   "words": 232
   },
   {
    "id": "physics/a-held-blade-follows-its-hand",

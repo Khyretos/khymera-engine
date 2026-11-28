@@ -102,7 +102,7 @@ functions:
     - {name: pos, type: Vec, optional: true, default: "Vec(0, 1, 0)", doc: "Where"}
     - {name: size, type: Vec, optional: true, default: "Vec(1, 1, 1)", doc: "Metres, each 0.02..20"}
     - {name: model, type: integer, optional: true, doc: "An id from models.load: drawn as that model (fitted to size) while whole and as its pieces once broken, both with the model's own pictures; other players see the box"}
-    - {name: material, type: string, optional: true, default: "\"stone\"", doc: "glass, stone, wood, ice or iron"}
+    - {name: material, type: string, optional: true, default: "\"stone\"", doc: "glass, stone, wood, ice, iron or any materials id (cardboard, plastic, concrete...); left out with a model: what its asset name says (materials.of). A cardboard or plastic model is hollow and caves in and folds where it is hit while whole"}
     - {name: pattern, type: string, optional: true, doc: "How it cracks: shards, voronoi, splinters, radial or solid (default: the material's)"}
     - {name: chunk, type: number, optional: true, doc: "Piece size, metres (default: the material's)"}
     - {name: arm, type: number, optional: true, default: "3", doc: "Seconds before it can break"}
@@ -251,3 +251,28 @@ functions:
   returns: [{name: ratio, type: number, doc: "0 .. 1, at 1 it gives"}]
   errors: ["not a breakable made by a script"]
   stability: experimental
+- name: plate
+  tip: A plate that dents where things hit it, by its material; returns its body.
+  doc: |
+    A static plate (size.z thick) drawn as a fine mesh that bends where it is hit and stays bent: the dent's depth
+    and width come from the blow and the material (materials.impact: steel 2 mm takes a 9 cm dent from a cricket ball,
+    tears from a pistol round). Contacts faster than 1 m/s and bullet.fire hits count.
+  params:
+  - name: opts
+    type: table
+    doc: "The plate"
+    fields:
+    - {name: pos, type: Vec, optional: true, default: "Vec(0, 0, 0)", doc: "Its middle"}
+    - {name: size, type: Vec, optional: true, default: "Vec(1, 1, 0.002)", doc: "Metres; z is its thickness"}
+    - {name: material, type: string, optional: true, default: "\"steel\"", doc: "A materials id"}
+    - {name: rotation, type: Vec, optional: true, doc: "Pitch, yaw, roll in degrees"}
+    - {name: color, type: Vec, optional: true, doc: "Its colour (default: the material's)"}
+  returns:
+  - {name: body, type: integer, doc: "Its physics body"}
+- name: dented
+  tip: How deep a plate is dented at its deepest, in metres.
+  doc: 0 for a body that is no plate.
+  params:
+  - {name: body, type: integer, doc: "A plate's body (breakable.plate)"}
+  returns:
+  - {name: depth, type: number, doc: "Metres"}

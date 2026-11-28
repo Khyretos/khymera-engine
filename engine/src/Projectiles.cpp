@@ -1,5 +1,7 @@
 #include "kke/Projectiles.h"
 
+#include "kke/MaterialLibrary.h"
+
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
@@ -123,16 +125,37 @@ void Projectiles::step(float dt) {
                 // surface, the ground, an open mesh: the ray back meets the face
                 // it went in by, and there is no other side: solid).
                 if (back.hit && back.distance > 1e-4f && back.distance < m.maxThickness - 1e-3f) {
-                    thick = std::max(m.maxThickness - back.distance, 1e-4f);
+                    // A sheet is as thick as it really is, though its collision plate may be thicker (a physics box
+                    // is 2 cm at least, plates of a few cm collide steadily).
+                    thick = m.sheet > 0.0f ? m.sheet / std::max(cosIn, 0.05f) : std::max(m.maxThickness - back.distance, 1e-4f);
                     exitPoint = back.point;
                     exitNormal = back.normal;
                     exits = true;
+                } else if (m.sheet > 0.0f) {
+                    // One-sided art: a sheet of that thickness, crossed on the slant.
+                    thick = m.sheet / std::max(cosIn, 0.05f);
+                    exitPoint = hit.point + dir * thick;
+                    exitNormal = -hit.normal;
+                    exits = true;
                 }
             }
-            const float spend = m.resistance * thick;
-            if (exits && h.energy > spend) {
-                const float e = h.energy - spend;
-                const float out = std::sqrt(2.0f * e / s.type.mass);
+            // What is left of its speed coming out (0: it stays in).
+            float out = 0.0f;
+            float spend = m.resistance * thick;
+            if (exits && m.limitSpeed > 0.0f) {
+                // Recht-Ipson: through only above the limit speed; the plug it punches out takes its share.
+                const float limit = m.limitSpeed * thick / std::max(s.type.diameter, 1e-4f);
+                const float r = 0.5f * s.type.diameter;
+                const float plug = m.density * 3.14159265f * r * r * thick;
+                const float p = std::max(m.exponent, 1.0f);
+                if (speed > limit)
+                    out = s.type.mass / (s.type.mass + plug) * std::pow(std::pow(speed, p) - std::pow(limit, p), 1.0f / p);
+                spend = h.energy - 0.5f * s.type.mass * out * out;
+            } else if (exits && h.energy > spend) {
+                out = std::sqrt(2.0f * (h.energy - spend) / s.type.mass);
+            }
+            if (exits && out > 0.0f) {
+                const float e = 0.5f * s.type.mass * out * out;
                 // A little off line coming out (the same way for the same shot).
                 const uint32_t k = s.id * 2654435761u + uint32_t(s.hits) * 40503u;
                 const glm::vec3 wobble(float(k & 255u) / 255.0f - 0.5f, float((k >> 8) & 255u) / 255.0f - 0.5f, float((k >> 16) & 255u) / 255.0f - 0.5f);
@@ -165,6 +188,22 @@ void Projectiles::step(float dt) {
     }
     kept.insert(kept.end(), m_shots.begin(), m_shots.end());
     m_shots.swap(kept);
+}
+
+ProjectileMaterial Projectiles::fromMaterial(const std::string& id) {
+    const MaterialInfo* m = MaterialLibrary::shared().find(id);
+    if (!m) return brick();
+    ProjectileMaterial p;
+    p.resistance = m->bulletResistance;
+    p.ricochetBelow = m->ricochet;
+    p.bounce = m->ricochet > 0.0f ? 0.5f : 0.3f;
+    p.sheet = m->shell;
+    p.limitSpeed = m->bulletLimit;
+    p.density = m->density;
+    // A sheet or a thin pane: its far side is near; a solid: up to half a metre of it.
+    p.maxThickness = m->shell > 0.0f || m->bulletLimit > 0.0f ? 0.1f : m->breaks == BreakStyle::Shatter ? 0.05f : 0.5f;
+    if (m->bulletLimit > 0.0f && p.sheet <= 0.0f) p.sheet = 0.002f; // a plate (steel, aluminium): 2 mm when the art has one side
+    return p;
 }
 
 } // namespace kke

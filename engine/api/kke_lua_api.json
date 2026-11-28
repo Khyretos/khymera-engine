@@ -2,8 +2,8 @@
  "version": 1,
  "generator": "tools/api_index/lua_index.py",
  "counts": {
-  "functions": 1036,
-  "documented": 1036,
+  "functions": 1041,
+  "documented": 1041,
   "draft": 0,
   "missing": 0
  },
@@ -122,8 +122,8 @@
        "line": 25
       },
       {
-       "path": "docs/cookbook/recipes/caterpillar.lua",
-       "line": 26
+       "path": "docs/cookbook/recipes/bullets.lua",
+       "line": 84
       }
      ]
     },
@@ -4230,7 +4230,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:589"
+      "engine/src/ScriptBreakables.cpp:646"
      ],
      "stability": "stable",
      "example": "breakable.blast(pos, 3)\nfor _, b in ipairs(nearby) do physics.impulse(b, (physics.position(b) - pos):normalized() * 50) end\n",
@@ -4303,7 +4303,7 @@
          "type": "string",
          "optional": true,
          "default": "\"stone\"",
-         "doc": "glass, stone, wood, ice or iron"
+         "doc": "glass, stone, wood, ice, iron or any materials id (cardboard, plastic, concrete...); left out with a model: what its asset name says (materials.of). A cardboard or plastic model is hollow and caves in and folds where it is hit while whole"
         },
         {
          "name": "pattern",
@@ -4366,7 +4366,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:385",
+      "engine/src/ScriptBreakables.cpp:421",
       "engine/src/modules/ScriptBindings.cpp:1267"
      ],
      "stability": "stable",
@@ -4425,7 +4425,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:452",
+      "engine/src/ScriptBreakables.cpp:488",
       "engine/src/modules/ScriptBindings.cpp:1348"
      ],
      "stability": "stable",
@@ -4460,7 +4460,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:460",
+      "engine/src/ScriptBreakables.cpp:517",
       "engine/src/modules/ScriptBindings.cpp:1356"
      ],
      "stability": "stable",
@@ -4495,7 +4495,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:650"
+      "engine/src/ScriptBreakables.cpp:724"
      ],
      "stability": "stable",
      "example": "breakable.crack { hits = 5, width = 0.2 }\nfor key, s in pairs(breakable.crack()) do settings.add { key = \"crack.\" .. key, kind = \"slider\", min = s.min, max = s.max, default = s.value, label = s.label, hint = s.hint } end\n",
@@ -4509,6 +4509,33 @@
        "line": 540
       }
      ]
+    },
+    {
+     "id": "lua:breakable.dented",
+     "name": "dented",
+     "qualified": "breakable.dented",
+     "signature": "breakable.dented(body) -> depth",
+     "tip": "How deep a plate is dented at its deepest, in metres.",
+     "doc": "0 for a body that is no plate.",
+     "params": [
+      {
+       "name": "body",
+       "type": "integer",
+       "doc": "A plate's body (breakable.plate)"
+      }
+     ],
+     "returns": [
+      {
+       "name": "depth",
+       "type": "number",
+       "doc": "Metres"
+      }
+     ],
+     "side": "both",
+     "sources": [
+      "engine/src/ScriptBreakables.cpp:513"
+     ],
+     "stability": "stable"
     },
     {
      "id": "lua:breakable.flying",
@@ -4535,7 +4562,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:692"
+      "engine/src/ScriptBreakables.cpp:766"
      ],
      "stability": "experimental",
      "example": "for _, p in ipairs(breakable.flying(4)) do\n  if (p.pos - target):length() < 0.5 + p.radius then print(\"hit at\", p.speed, \"m/s\") end\nend\n"
@@ -4582,7 +4609,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:618"
+      "engine/src/ScriptBreakables.cpp:692"
      ],
      "stability": "stable",
      "example": "local r = breakable.hit(wall.pos, wall.normal * -1, 500000)\nif r and r.flew > 0 then camera.shake(0.4, 0.3) end\n",
@@ -4613,7 +4640,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:456",
+      "engine/src/ScriptBreakables.cpp:492",
       "engine/src/modules/ScriptBindings.cpp:1352"
      ],
      "stability": "stable",
@@ -4733,6 +4760,68 @@
      ]
     },
     {
+     "id": "lua:breakable.plate",
+     "name": "plate",
+     "qualified": "breakable.plate",
+     "signature": "breakable.plate(opts) -> body",
+     "tip": "A plate that dents where things hit it, by its material; returns its body.",
+     "doc": "A static plate (size.z thick) drawn as a fine mesh that bends where it is hit and stays bent: the dent's depth\nand width come from the blow and the material (materials.impact: steel 2 mm takes a 9 cm dent from a cricket ball,\ntears from a pistol round). Contacts faster than 1 m/s and bullet.fire hits count.\n",
+     "params": [
+      {
+       "name": "opts",
+       "type": "table",
+       "doc": "The plate",
+       "fields": [
+        {
+         "name": "pos",
+         "type": "Vec",
+         "optional": true,
+         "default": "Vec(0, 0, 0)",
+         "doc": "Its middle"
+        },
+        {
+         "name": "size",
+         "type": "Vec",
+         "optional": true,
+         "default": "Vec(1, 1, 0.002)",
+         "doc": "Metres; z is its thickness"
+        },
+        {
+         "name": "material",
+         "type": "string",
+         "optional": true,
+         "default": "\"steel\"",
+         "doc": "A materials id"
+        },
+        {
+         "name": "rotation",
+         "type": "Vec",
+         "optional": true,
+         "doc": "Pitch, yaw, roll in degrees"
+        },
+        {
+         "name": "color",
+         "type": "Vec",
+         "optional": true,
+         "doc": "Its colour (default: the material's)"
+        }
+       ]
+      }
+     ],
+     "returns": [
+      {
+       "name": "body",
+       "type": "integer",
+       "doc": "Its physics body"
+      }
+     ],
+     "side": "both",
+     "sources": [
+      "engine/src/ScriptBreakables.cpp:498"
+     ],
+     "stability": "stable"
+    },
+    {
      "id": "lua:breakable.remove",
      "name": "remove",
      "qualified": "breakable.remove",
@@ -4749,7 +4838,7 @@
      "returns": [],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:448",
+      "engine/src/ScriptBreakables.cpp:484",
       "engine/src/modules/ScriptBindings.cpp:1340"
      ],
      "stability": "stable",
@@ -4789,7 +4878,7 @@
      "returns": [],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:550"
+      "engine/src/ScriptBreakables.cpp:607"
      ],
      "stability": "experimental",
      "errors": [
@@ -4825,7 +4914,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:574"
+      "engine/src/ScriptBreakables.cpp:631"
      ],
      "stability": "experimental",
      "example": "local left, all = breakable.standing(base)\nhud.text(\"base\", string.format(\"%d%% standing\", math.floor(100 * left / all)))\n",
@@ -4870,7 +4959,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:567"
+      "engine/src/ScriptBreakables.cpp:624"
      ],
      "stability": "experimental",
      "errors": [
@@ -4988,7 +5077,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:466"
+      "engine/src/ScriptBreakables.cpp:523"
      ],
      "stability": "experimental",
      "example": "hall = breakable.structure{parts = {\n  {pos = Vec(-1.5, 1.5, 0), size = Vec(0.5, 3, 0.5), chunk = 0.3},\n  {pos = Vec(1.5, 1.5, 0), size = Vec(0.5, 3, 0.5), chunk = 0.3},\n  {pos = Vec(0, 3.15, 0), size = Vec(4, 0.3, 1.2), material = \"concrete\", chunk = 0.6}}}\n",
@@ -5043,7 +5132,7 @@
      "returns": [],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:559"
+      "engine/src/ScriptBreakables.cpp:616"
      ],
      "stability": "experimental",
      "errors": [
@@ -5450,6 +5539,158 @@
       {
        "path": "games/biomes/scripts/biomes.lua",
        "line": 458
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "lua-table:bullet",
+   "name": "bullet",
+   "module": "ScriptBreakables",
+   "tip": "Bullets that go through what they hit by what it is made of.",
+   "doc": "A shot flown through everything in its way at once (kke::Projectiles with the shared materials): a sheet stops\nwhat is slower than its limit speed and slows the rest by the Recht-Ipson rule, so a pistol round goes through a\n2 mm steel container wall slower each time and a BB stops. Tune it per material with materials.define\n(bullet_limit, bullet_resistance, ricochet).\n",
+   "page": "docs/MATERIALS.md",
+   "functions": [
+    {
+     "id": "lua:bullet.fire",
+     "name": "fire",
+     "qualified": "bullet.fire",
+     "signature": "bullet.fire(from, velocity, opts?) -> hits",
+     "tip": "Flies one shot and returns every wall it met, in order.",
+     "doc": "What it hits is pushed by its momentum and a breakable.plate dents. Each hit says what it is made of and how fast\nthe shot came in and went out.\n",
+     "params": [
+      {
+       "name": "from",
+       "type": "Vec",
+       "doc": "Where it starts"
+      },
+      {
+       "name": "velocity",
+       "type": "Vec",
+       "doc": "m/s: its way and speed"
+      },
+      {
+       "name": "opts",
+       "type": "table",
+       "optional": true,
+       "doc": "The round",
+       "fields": [
+        {
+         "name": "mass",
+         "type": "number",
+         "optional": true,
+         "default": "0.008",
+         "doc": "kg"
+        },
+        {
+         "name": "diameter",
+         "type": "number",
+         "optional": true,
+         "default": "0.009",
+         "doc": "m"
+        },
+        {
+         "name": "drag",
+         "type": "number",
+         "optional": true,
+         "default": "0.002",
+         "doc": "1/m"
+        },
+        {
+         "name": "life",
+         "type": "number",
+         "optional": true,
+         "default": "2",
+         "doc": "s it may fly"
+        },
+        {
+         "name": "min_speed",
+         "type": "number",
+         "optional": true,
+         "default": "30",
+         "doc": "m/s: slower it drops"
+        },
+        {
+         "name": "max_hits",
+         "type": "integer",
+         "optional": true,
+         "default": "6",
+         "doc": "walls it may go through or bounce off"
+        },
+        {
+         "name": "ignore",
+         "type": "integer",
+         "optional": true,
+         "doc": "A body it flies through (the shooter)"
+        },
+        {
+         "name": "push",
+         "type": "number",
+         "optional": true,
+         "default": "1",
+         "doc": "x the momentum handed to what it hits"
+        }
+       ]
+      }
+     ],
+     "returns": [
+      {
+       "name": "hits",
+       "type": "table",
+       "doc": "{ {pos, normal, body, material, speed, out, exit, through, ricochet, stopped, energy}, ... }"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "engine/src/ScriptBullets.cpp:64"
+     ],
+     "stability": "stable",
+     "example": "local hits = bullet.fire(camera.position(), camera.forward() * 360)",
+     "examples": [
+      {
+       "path": "docs/cookbook/recipes/bullets.lua",
+       "line": 53
+      }
+     ]
+    },
+    {
+     "id": "lua:bullet.made",
+     "name": "made",
+     "qualified": "bullet.made",
+     "signature": "bullet.made(body, id?) -> id",
+     "tip": "Says what a body is made of for bullets (a materials id), or reads it.",
+     "doc": "Breakable pieces know their own material; a body with none of its own goes by its sound material (metal is steel\nplate). nil as the id forgets it.\n",
+     "params": [
+      {
+       "name": "body",
+       "type": "integer",
+       "doc": "A physics body"
+      },
+      {
+       "name": "id",
+       "type": "string|nil",
+       "optional": true,
+       "doc": "A materials id such as \"steel\""
+      }
+     ],
+     "returns": [
+      {
+       "name": "id",
+       "type": "string|nil",
+       "doc": "With one argument: its id, or nil"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "engine/src/ScriptBullets.cpp:43"
+     ],
+     "stability": "stable",
+     "example": "bullet.made(crate, \"cardboard\")",
+     "examples": [
+      {
+       "path": "docs/cookbook/recipes/bullets.lua",
+       "line": 11
       }
      ]
     }
@@ -5867,6 +6108,10 @@
      "stability": "stable",
      "examples": [
       {
+       "path": "docs/cookbook/recipes/bullets.lua",
+       "line": 86
+      },
+      {
        "path": "docs/cookbook/recipes/compass.lua",
        "line": 19
       },
@@ -5885,10 +6130,6 @@
       {
        "path": "docs/cookbook/recipes/roll_ball.lua",
        "line": 17
-      },
-      {
-       "path": "docs/cookbook/recipes/shooter.lua",
-       "line": 25
       }
      ]
     },
@@ -6103,6 +6344,10 @@
      "stability": "stable",
      "examples": [
       {
+       "path": "docs/cookbook/recipes/bullets.lua",
+       "line": 86
+      },
+      {
        "path": "docs/cookbook/recipes/decals.lua",
        "line": 9
       },
@@ -6121,10 +6366,6 @@
       {
        "path": "docs/cookbook/recipes/sounds.lua",
        "line": 38
-      },
-      {
-       "path": "docs/cookbook/recipes/throw.lua",
-       "line": 22
       }
      ]
     },
@@ -14937,6 +15178,10 @@
        "line": 6
       },
       {
+       "path": "docs/cookbook/recipes/bullets.lua",
+       "line": 83
+      },
+      {
        "path": "docs/cookbook/recipes/collapse.lua",
        "line": 27
       },
@@ -14951,10 +15196,6 @@
       {
        "path": "docs/cookbook/recipes/editing.lua",
        "line": 12
-      },
-      {
-       "path": "docs/cookbook/recipes/effects.lua",
-       "line": 5
       }
      ]
     },
@@ -15215,6 +15456,10 @@
        "line": 26
       },
       {
+       "path": "docs/cookbook/recipes/bullets.lua",
+       "line": 85
+      },
+      {
        "path": "docs/cookbook/recipes/collapse.lua",
        "line": 31
       },
@@ -15229,10 +15474,6 @@
       {
        "path": "docs/cookbook/recipes/editing.lua",
        "line": 18
-      },
-      {
-       "path": "docs/cookbook/recipes/effects.lua",
-       "line": 27
       }
      ]
     },
@@ -16918,7 +17159,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:373"
+      "engine/src/ScriptBreakables.cpp:409"
      ],
      "stability": "stable"
     },
@@ -16928,7 +17169,7 @@
      "qualified": "materials.get",
      "signature": "materials.get(id) -> material",
      "tip": "Reads one material's numbers and names; nil when there is no such material.",
-     "doc": "The fields: id, label, about, sign (the short text the destruction demo shows), density,\ncompression, tension, shear, hit_strength, young, poisson, crush_energy, breaks, cell_spread, piece,\ngrain, dent, stretch, crease, bend_strength, color, texture, texture_size, texture_tint, metallic, roughness,\nsound, particles and indestructible.\n",
+     "doc": "The fields: id, label, about, sign (the short text the destruction demo shows), density,\ncompression, tension, shear, hit_strength, young, poisson, crush_energy, breaks, cell_spread, piece,\ngrain, dent, stretch, crease, shell, bullet_resistance, bullet_limit, ricochet, crack_strength, crack_run,\ntear_strain, contact_time, bend_strength, color, texture, texture_size, texture_tint, metallic, roughness,\nsound, particles and indestructible.\n",
      "params": [
       {
        "name": "id",
@@ -16945,9 +17186,78 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:345"
+      "engine/src/ScriptBreakables.cpp:354"
      ],
      "stability": "stable"
+    },
+    {
+     "id": "lua:materials.impact",
+     "name": "impact",
+     "qualified": "materials.impact",
+     "signature": "materials.impact(id, blow) -> response",
+     "tip": "What one blow does to a material - none, chip, break, shatter, dent or tear - and how big.",
+     "doc": "By the physics research's rule (docs/MATERIALS.md): bending ones (steel, aluminium, cardboard) dent\nsqrt(2 E / (pi x tension x thickness)) deep and tear past tear_strain; brittle ones (glass, brick, concrete) go by\nthe force (impulse / contact_time) against crack_strength x thickness. A few nanoseconds.\n",
+     "params": [
+      {
+       "name": "id",
+       "type": "string",
+       "doc": "The material"
+      },
+      {
+       "name": "blow",
+       "type": "table",
+       "doc": "What hits and what is hit",
+       "fields": [
+        {
+         "name": "mass",
+         "type": "number",
+         "optional": true,
+         "default": "1",
+         "doc": "kg of what hits"
+        },
+        {
+         "name": "radius",
+         "type": "number",
+         "optional": true,
+         "default": "0.05",
+         "doc": "m: its size"
+        },
+        {
+         "name": "speed",
+         "type": "number",
+         "optional": true,
+         "default": "1",
+         "doc": "m/s"
+        },
+        {
+         "name": "thickness",
+         "type": "number",
+         "optional": true,
+         "doc": "m: the wall (default: the material's shell, or 5 cm)"
+        },
+        {
+         "name": "size",
+         "type": "number",
+         "optional": true,
+         "default": "1",
+         "doc": "m: the whole thing hit"
+        }
+       ]
+      }
+     ],
+     "returns": [
+      {
+       "name": "response",
+       "type": "table|nil",
+       "doc": "{kind, radius, depth, energy, force}; nil for an unknown material"
+      }
+     ],
+     "side": "both",
+     "sources": [
+      "engine/src/ScriptBreakables.cpp:373"
+     ],
+     "stability": "stable",
+     "example": "local r = materials.impact(\"steel\", { mass = 0.16, radius = 0.036, speed = 30, thickness = 0.002 }) -- a dent 9 cm wide"
     },
     {
      "id": "lua:materials.names",
@@ -16966,7 +17276,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:362"
+      "engine/src/ScriptBreakables.cpp:398"
      ],
      "stability": "stable"
     },
@@ -16993,7 +17303,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:355"
+      "engine/src/ScriptBreakables.cpp:364"
      ],
      "stability": "stable",
      "example": "local made = materials.of(\"POLYGON_Construction/SM_Prop_Cone_01\") -- \"plastic\""
@@ -22985,16 +23295,16 @@
        "line": 17
       },
       {
+       "path": "docs/cookbook/recipes/bullets.lua",
+       "line": 10
+      },
+      {
        "path": "docs/cookbook/recipes/cutscene.lua",
        "line": 10
       },
       {
        "path": "docs/cookbook/recipes/effects.lua",
        "line": 8
-      },
-      {
-       "path": "docs/cookbook/recipes/endless_field.lua",
-       "line": 44
       }
      ]
     },
@@ -24420,6 +24730,10 @@
        "line": 14
       },
       {
+       "path": "docs/cookbook/recipes/bullets.lua",
+       "line": 70
+      },
+      {
        "path": "docs/cookbook/recipes/caterpillar.lua",
        "line": 21
       },
@@ -24430,10 +24744,6 @@
       {
        "path": "docs/cookbook/recipes/explosion.lua",
        "line": 19
-      },
-      {
-       "path": "docs/cookbook/recipes/flocking.lua",
-       "line": 15
       }
      ]
     },

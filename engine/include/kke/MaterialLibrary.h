@@ -82,6 +82,24 @@ struct MaterialInfo {
     /// is a shell of plates this thick, open where the model is open, and it creases and crumples instead of breaking up
     /// as a solid (Kees 2026-11-28: "the box is paper and should be hollow and bend like cardboard"). 0 = solid.
     float shell = 0.0f;
+    /// J/m: what a bullet loses per metre of it (kke::ProjectileMaterial::resistance): wood 4000, brick 15000.
+    float bulletResistance = 15000.0f;
+    /// m/s: a sheet of it as thick as the bullet is wide stops anything slower (the Recht-Ipson limit speed,
+    /// kke::ProjectileMaterial::limitSpeed): steel 700, cardboard 6. 0 = bullets lose bullet_resistance instead.
+    float bulletLimit = 0.0f;
+    /// degrees off the surface under which a bullet bounces off it (steel 30). 0 = never.
+    float ricochet = 0.0f;
+    /// MPa: what a brittle one (shatter, burst, crack, splinter, crumble) holds against the force of a blow, per metre
+    /// of wall: impact() breaks force / (crack_strength x thickness) metres of it (glass 40, brick 2). Physics research
+    /// 8.2: by force, not energy (by energy a cricket ball shattered everything and a pistol round broke 86 cm of brick).
+    float crackStrength = 0.0f;
+    /// How far cracks run on past what the blow broke, times (glass 8: one hit and the pane goes; brick 1).
+    float crackRun = 1.0f;
+    /// How far a dent may stretch the surface before it tears or a round goes through, a share (steel 0.2,
+    /// aluminium 0.12). 0 = it never tears from one blow.
+    float tearStrain = 0.0f;
+    /// s: how long a blow lasts (its force is impulse / contact_time). 1 ms by default; softer things take longer.
+    float contactTime = 0.001f;
     /// N s per m^2 of bond: in a structure (a steel frame), a hit this hard bends a beam of it where it lands instead
     /// of breaking it: the beam kinks there and holds, and gives only once bent far (RigidBreakables::Options::bendGive).
     /// Steel 15000, aluminium 4000. 0 = it doesn't bend (it breaks, or never gives).
@@ -107,6 +125,25 @@ struct MaterialInfo {
     /// How deep a blow of `energy` joules folds a plate of it in at the crease, in metres: 0 below `crease`, then
     /// what is left over bends it like a dent does (energy / (young x 600)), up to 4 x dent.
     float foldDepth(float energy) const;
+    /// What one blow does to it (impact()): nothing, a chip, a break round the hit, the whole thing shatters, a dent, or a tear.
+    enum class Blow : uint8_t { None, Chip, Break, Shatter, Dent, Tear };
+    /// What a blow is and what it hits: the hitting thing's mass (kg), radius (m) and speed (m/s); the wall's thickness
+    /// (m: a plate, a vase's wall; 0 = shell, or 5 cm) and the hit thing's size (m: what "all of it" is).
+    struct Impact {
+        float mass = 1.0f, radius = 0.05f, speed = 1.0f;
+        float thickness = 0.0f, size = 1.0f;
+    };
+    /// The answer: what happens, how wide (radius of the patch, m), how deep a dent is (m), the blow's energy (J) and force (N).
+    struct Response {
+        Blow kind = Blow::None;
+        float radius = 0.0f, depth = 0.0f, energy = 0.0f, force = 0.0f;
+    };
+    /// One blow, by the material (physics research 8.2, research/impact-physics.md). Ductile (bend, tear): the dent's
+    /// depth from the energy against the yield (tension) and thickness, depth = sqrt(2 E / (pi x yield x h)), as wide as
+    /// the hitter plus its depth; it tears once the stretch 0.5 (depth / radius)^2 passes tear_strain. Brittle: by the
+    /// force (impulse / contact_time) against crack_strength x thickness: a chip, a break crack_run times as wide, or
+    /// all of it once that passes a quarter of its size. Never deeper than `dent`. Costs a few nanoseconds.
+    Response impact(const Impact& blow) const;
     /// The sign text: "Steel: 7850 kg/m3. Bends and dents; tears only under a big force."
     std::string sign() const;
 };

@@ -2,6 +2,7 @@
 // those pipes are cement"): the shared materials cardboard, plastic and concrete, the hollow `shell`, and
 // breakable.box taking any shared material id, or the one its model's asset name says (kke/PropMaterials.h).
 #include "kke/BulletDamage.h"
+#include "kke/Dents.h"
 #include "kke/MaterialLibrary.h"
 #include "kke/PropMaterials.h"
 #include "kke/RigidWorld.h"
@@ -11,6 +12,8 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
+#include <cmath>
 #include <memory>
 
 namespace {
@@ -114,4 +117,44 @@ TEST(BreakableMaterials, BreakableBoxTakesAnySharedMaterialAndItsPiecesCarryIt) 
     world.step(1.0f / 60.0f);
     breakables.update(1.0f / 60.0f, world.takeContacts());
     EXPECT_EQ(wear.materialOf(guessed, 0), "cardboard");
+}
+
+TEST(BreakableMaterials, ACardboardBoxCavesInWhereItIsHitAndStaysWholeAConcreteOneDoesNot) {
+    kke::RigidWorld world;
+    kke::ScriptBreakables breakables{ world };
+    auto look = std::make_shared<kke::BreakableLook>();
+    std::vector<glm::vec3> p;
+    std::vector<uint32_t> idx;
+    // A box with its faces cut fine, so a dent has corners to move (a game's model has its own).
+    const kke::Dents fine = kke::Dents::box(glm::vec3(0.6f), 12);
+    for (uint32_t i : fine.indices()) {
+        kke::Vertex v{};
+        v.position = fine.positions()[i];
+        v.normal = fine.normals()[i];
+        look->corners.push_back(v);
+    }
+    look->size = glm::vec3(0.6f);
+    kke::script_net::RigidBoxSpawn d;
+    d.size = glm::vec3(0.6f);
+    d.position = glm::vec3(0.0f, 0.31f, 0.0f);
+    d.armSeconds = 0.0f;
+    d.chunk = 0.15f;
+    const uint32_t card = breakables.make(d, "test", false, look, "cardboard");
+    d.position.x = 2.0f;
+    const uint32_t block = breakables.make(d, "test", false, look, "concrete");
+    // A 2 kg ball at 6 m/s on the side: 36 J, past cardboard's crease (3 J): a dent and a fold.
+    EXPECT_TRUE(breakables.dentBreakable(card, glm::vec3(0.0f, 0.31f, 0.3f), glm::vec3(0.0f, 0.0f, -6.0f), 2.0f, 0.1f));
+    EXPECT_FALSE(breakables.dentBreakable(block, glm::vec3(2.0f, 0.31f, 0.3f), glm::vec3(0.0f, 0.0f, -6.0f), 2.0f, 0.1f))
+        << "concrete doesn't dent";
+    EXPECT_EQ(breakables.rigid().bodyCount(card), 1u) << "caved in, still one box";
+    std::vector<kke::ScriptBreakables::BucketChange> changed;
+    breakables.meshBuckets(changed);
+    // The front face's middle, as drawn: pushed in from z = 0.3.
+    float front = -1.0f;
+    for (const auto& c : changed)
+        if (c.verts && (c.key >> 32) == card)
+            for (const kke::Vertex& v : *c.verts)
+                if (std::abs(v.position.x) < 0.06f && std::abs(v.position.y - 0.31f) < 0.06f && v.position.z > 0.0f) front = std::max(front, v.position.z);
+    EXPECT_GT(front, 0.0f);
+    EXPECT_LT(front, 0.29f) << "the drawn side is pushed in";
 }

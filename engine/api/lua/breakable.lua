@@ -51,6 +51,11 @@ function breakable.count() end
 ---@return table settings key -> {value, label, hint, min, max}
 function breakable.crack(settings) end
 
+--- 0 for a body that is no plate.
+---@param body integer A plate's body (breakable.plate)
+---@return number depth Metres
+function breakable.dented(body) end
+
 --- Every loose piece of a rigid breakable moving faster than minSpeed m/s: where, how fast and how heavy.
 --- Physics characters get the DebrisHit hook from the engine; use this for what isn't one (an AI walking a
 --- nav mesh, a target). Chaos Buddies knocks people out with it (scripts/slap.lua shared.cb.debrisHit).
@@ -94,6 +99,13 @@ function breakable.pin(pos, normal, reach) end
 ---@return boolean loose Its piece broke out
 ---@return boolean gone Its piece is gone
 function breakable.pinned(pin) end
+
+--- A static plate (size.z thick) drawn as a fine mesh that bends where it is hit and stays bent: the dent's depth
+--- and width come from the blow and the material (materials.impact: steel 2 mm takes a 9 cm dent from a cricket ball,
+--- tears from a pistol round). Contacts faster than 1 m/s and bullet.fire hits count.
+---@param opts {pos?: Vec, size?: Vec, material?: string, rotation?: Vec, color?: Vec} The plate
+---@return integer body Its physics body
+function breakable.plate(opts) end
 
 --- Takes the breakable, and every piece of it, out of the world.
 ---@param id Handle From breakable.box or ball

@@ -22,6 +22,10 @@ constexpr const char* kBuiltIn = R"(# Built-in materials (kke/MaterialLibrary.h,
 # kke::datafile keeps 1.0e9 as text (it would not keep its spelling as a number).
 stone:
   label: Stone
+  crack_strength: 4
+  crack_run: 1.5
+  bullet_resistance: 20000
+  ricochet: 8
   about: breaks into sharp chunks
   density: 2500
   compression: 20
@@ -40,6 +44,10 @@ stone:
   particles: stone_chips
 concrete:
   label: Concrete
+  crack_strength: 3
+  crack_run: 1
+  bullet_resistance: 25000
+  ricochet: 10
   about: crumbles into chunks and dust; weak when pulled
   density: 2400
   compression: 25
@@ -58,6 +66,10 @@ concrete:
   particles: dust
 brick:
   label: Brick
+  crack_strength: 2
+  crack_run: 1
+  bullet_resistance: 15000
+  ricochet: 8
   about: crumbles brick by brick; the mortar gives first
   density: 1900
   compression: 10
@@ -76,6 +88,9 @@ brick:
   particles: dust
 wood:
   label: Wood
+  crack_strength: 10
+  crack_run: 2
+  bullet_resistance: 4000
   about: splinters along the grain
   density: 600
   compression: 10
@@ -95,6 +110,10 @@ wood:
   particles: wood_chips
 steel:
   label: Steel
+  tear_strain: 0.2
+  bullet_resistance: 120000
+  bullet_limit: 700
+  ricochet: 30
   about: bends and dents; tears only under a big force
   density: 7850
   compression: 250
@@ -117,6 +136,9 @@ steel:
   particles: sparks
 glass:
   label: Glass
+  crack_strength: 40
+  crack_run: 8
+  bullet_resistance: 1500
   about: shatters into sharp shards from where it is hit
   density: 2500
   compression: 50
@@ -134,6 +156,10 @@ glass:
   particles: glass_shatter
 aluminium:
   label: Aluminium
+  tear_strain: 0.12
+  bullet_resistance: 60000
+  bullet_limit: 450
+  ricochet: 20
   about: dents easily and tears sooner than steel
   density: 2700
   compression: 100
@@ -156,6 +182,9 @@ aluminium:
   particles: sparks
 car_glass:
   label: Car glass (laminated)
+  crack_strength: 60
+  crack_run: 3
+  bullet_resistance: 3000
   about: cracks into a spider web and stays in one sheet
   density: 2500
   compression: 50
@@ -172,6 +201,9 @@ car_glass:
   sound: glass
 tempered_glass:
   label: Tempered glass
+  crack_strength: 120
+  crack_run: 20
+  bullet_resistance: 2000
   about: bursts into small cubes all at once
   density: 2500
   compression: 50
@@ -189,6 +221,9 @@ tempered_glass:
   particles: glass_shatter
 ice:
   label: Ice
+  crack_strength: 5
+  crack_run: 6
+  bullet_resistance: 3000
   about: shatters like glass, but softer
   density: 920
   compression: 5
@@ -205,6 +240,10 @@ ice:
   sound: glass
 cardboard:
   label: Cardboard
+  tear_strain: 0.05
+  contact_time: 0.004
+  bullet_resistance: 300
+  bullet_limit: 6
   about: a hollow box of thin board; it creases, crumples and tears, it doesn't shatter
   density: 120
   compression: 0.8
@@ -225,6 +264,10 @@ cardboard:
   sound: wood
 plastic:
   label: Plastic
+  tear_strain: 0.3
+  contact_time: 0.002
+  bullet_resistance: 2000
+  bullet_limit: 40
   about: a hollow moulded shell (a barrel, a crate); it dents and springs, and splits along a crack when hit hard
   density: 950
   compression: 25
@@ -245,6 +288,8 @@ plastic:
   sound: plastic
 kevlar:
   label: Kevlar
+  tear_strain: 0.5
+  bullet_resistance: 400000
   about: soaks up bullets; frays and tears only after many hits
   density: 1440
   compression: 400
@@ -264,6 +309,7 @@ kevlar:
   sound: plastic
 adamantium:
   label: Adamantium
+  bullet_resistance: 1000000000
   about: 'never breaks (made up: the "not destructible" reference)'
   density: 9000
   compression: 1000000
@@ -288,7 +334,7 @@ constexpr const char* kBuiltInOrder[] = { "stone", "concrete", "brick", "wood", 
 constexpr const char* kStyleNames[kBreakStyleCount] = { "shatter", "burst", "crack", "splinter", "crumble", "bend", "tear", "none" };
 
 const char* kFields[] = { "label", "about", "like", "density", "compression", "tension", "shear", "hit_strength", "young", "poisson", "crush_energy",
-                          "breaks", "piece", "grain", "dent", "stretch", "crease", "shell", "bend_strength", "cell_spread", "color", "metallic", "roughness", "sound", "particles",
+                          "breaks", "piece", "grain", "dent", "stretch", "crease", "shell", "bullet_resistance", "bullet_limit", "ricochet", "crack_strength", "crack_run", "tear_strain", "contact_time", "bend_strength", "cell_spread", "color", "metallic", "roughness", "sound", "particles",
                           "texture", "texture_size", "texture_tint" };
 
 std::string sentence(std::string s) {
@@ -322,6 +368,45 @@ float MaterialInfo::dentDepth(float energy) const {
 float MaterialInfo::foldDepth(float energy) const {
     if (crease <= 0.0f || energy <= crease) return 0.0f;
     return std::min(4.0f * std::max(dent, 0.01f), (energy - crease) / (std::max(young, 1.0e-3f) * 600.0f));
+}
+
+MaterialInfo::Response MaterialInfo::impact(const Impact& blow) const {
+    Response r;
+    const float mass = std::max(blow.mass, 0.0f), speed = std::max(blow.speed, 0.0f), radius = std::max(blow.radius, 1e-4f);
+    r.energy = 0.5f * mass * speed * speed;
+    r.force = mass * speed / std::max(contactTime, 1e-5f);
+    const float h = blow.thickness > 0.0f ? blow.thickness : shell > 0.0f ? shell : 0.05f;
+    switch (breaks) {
+    case BreakStyle::None: return r;
+    case BreakStyle::Bend:
+    case BreakStyle::Tear: {
+        // Plastic stretch work of a dent, pi/2 x yield x h x depth^2, set equal to the blow's energy.
+        const float yield = std::max(tension, 1e-3f) * 1.0e6f;
+        float depth = std::sqrt(2.0f * r.energy / (3.14159265f * yield * h));
+        if (depth < 0.001f) return r;
+        r.radius = radius + depth;
+        const float strain = 0.5f * (depth / r.radius) * (depth / r.radius);
+        if (dent > 0.0f) depth = std::min(depth, dent);
+        r.depth = depth;
+        r.kind = tearStrain > 0.0f && strain > tearStrain ? Blow::Tear : Blow::Dent;
+        return r;
+    }
+    default: {
+        // Brittle: metres of wall the force breaks through.
+        const float strength = std::max(crackStrength > 0.0f ? crackStrength : tension, 1e-3f) * 1.0e6f;
+        const float fail = r.force / (strength * h);
+        if (fail < 0.5f * radius) return r;
+        if (fail < 1.5f * radius && crackRun * fail < 3.0f * radius) {
+            r.kind = Blow::Chip;
+            r.radius = fail;
+            return r;
+        }
+        r.radius = fail * std::max(crackRun, 1.0f);
+        r.kind = r.radius > 0.25f * blow.size ? Blow::Shatter : Blow::Break;
+        if (r.kind == Blow::Shatter) r.radius = blow.size;
+        return r;
+    }
+    }
 }
 
 std::string MaterialInfo::sign() const {
@@ -436,6 +521,13 @@ bool MaterialLibrary::parseOne(const std::string& id, const nlohmann::json& v, c
     if (!number("stretch", out.stretch, 0.0f, 10.0f)) return fail("stretch must be 0 to 10 (a share of its length)");
     if (!number("crease", out.crease, 0.0f, 1.0e9f)) return fail("crease must be 0 to 1e9 J");
     if (!number("shell", out.shell, 0.0f, 1.0f)) return fail("shell must be 0 to 1 m (0 = solid)");
+    if (!number("bullet_resistance", out.bulletResistance, 0.0f, 1.0e12f)) return fail("bullet_resistance must be 0 to 1e12 J/m");
+    if (!number("bullet_limit", out.bulletLimit, 0.0f, 1.0e5f)) return fail("bullet_limit must be 0 to 100000 m/s (0 = by bullet_resistance)");
+    if (!number("ricochet", out.ricochet, 0.0f, 90.0f)) return fail("ricochet must be 0 to 90 degrees");
+    if (!number("crack_strength", out.crackStrength, 0.0f, 1.0e6f)) return fail("crack_strength must be 0 to 1e6 MPa");
+    if (!number("crack_run", out.crackRun, 0.0f, 100.0f)) return fail("crack_run must be 0 to 100");
+    if (!number("tear_strain", out.tearStrain, 0.0f, 10.0f)) return fail("tear_strain must be 0 to 10");
+    if (!number("contact_time", out.contactTime, 1.0e-5f, 1.0f)) return fail("contact_time must be 0.00001 to 1 s");
     if (!number("bend_strength", out.bendStrength, 0.0f, 1.0e13f)) return fail("bend_strength must be 0 to 1e13 N s per m2");
     if (!number("metallic", out.metallic, 0.0f, 1.0f)) return fail("metallic must be 0 to 1");
     if (!number("roughness", out.roughness, 0.0f, 1.0f)) return fail("roughness must be 0 to 1");
@@ -573,7 +665,9 @@ nlohmann::json MaterialLibrary::toJson(const MaterialInfo& m) {
         { "compression", m.compression }, { "tension", m.tension }, { "shear", m.shear },
         { "hit_strength", m.hitStrength }, { "young", m.young },    { "poisson", m.poisson },
         { "crush_energy", m.crushEnergy }, { "breaks", breakStyleName(m.breaks) }, { "piece", m.piece }, { "grain", m.grain },
-        { "dent", m.dent }, { "stretch", m.stretch }, { "crease", m.crease }, { "shell", m.shell }, { "bend_strength", m.bendStrength },
+        { "dent", m.dent }, { "stretch", m.stretch }, { "crease", m.crease }, { "shell", m.shell }, { "bullet_resistance", m.bulletResistance },
+        { "bullet_limit", m.bulletLimit }, { "ricochet", m.ricochet },
+        { "crack_strength", m.crackStrength }, { "crack_run", m.crackRun }, { "tear_strain", m.tearStrain }, { "contact_time", m.contactTime }, { "bend_strength", m.bendStrength },
         { "cell_spread", m.cellSpread },
         { "color", { m.color.r, m.color.g, m.color.b } }, { "metallic", m.metallic }, { "roughness", m.roughness },
         { "sound", m.sound },       { "particles", m.particles },

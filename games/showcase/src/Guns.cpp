@@ -114,11 +114,9 @@ kke::ProjectileMaterial ShowcaseModule::bulletMaterial(const kke::RigidWorld::Ra
     if (kke::ScriptBreakables* sb = scriptBreakables(); sb && m_wear) {
         uint32_t object = 0, chunk = 0;
         if (kke::breakablePieceAt(sb->rigid(), h.body, h.point, object, chunk)) {
+            // What it is made of, as the shared materials say (a game tunes them with materials.define).
             const std::string m = m_wear->materialOf(object, chunk);
-            if (m == "glass" || m == "ice") return P::glass();
-            if (m == "wood") return P::wood();
-            if (m == "iron" || m == "steel") return P::steel();
-            return P::brick();
+            return P::fromMaterial(m == "iron" ? std::string("steel") : m);
         }
     }
     if (h.material == kMetal) return P::steel();
