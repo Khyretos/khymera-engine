@@ -585,6 +585,32 @@ void PlayerModule::registerLua() {
     });
     // player.stow(true): the held tool goes on the back, the hands free (to carry); player.stow(false)
     // takes it back into the hands. player.stowed() -> true while it is on the back. D-44.
+    // player.holster{slot = "hip" | "hip_left" | "back", swing = true, spring = 22, damping = 2.5, maxAngle = 40,
+    // loopBelowTop = 0.06, out = 0.09, tiltOut = 10}: where player.stow(true) puts the tool and, on a hip, how it swings there
+    // like keys on a ring (Kees 2026-11-28). Missing fields keep what they were. -> true
+    vm.registerFunction("player", "holster", [this](lua_State* L) {
+        if (!m_mannequin) return 0;
+        luaL_checktype(L, 1, LUA_TTABLE);
+        PlayerBody::Holster h = m_mannequin->holster();
+        lua_getfield(L, 1, "slot");
+        if (lua_isstring(L, -1)) {
+            const std::string slot = lua_tostring(L, -1);
+            h.slot = slot == "hip" || slot == "hip_right" ? kke::EquipSlot::HipRight : slot == "hip_left" ? kke::EquipSlot::HipLeft : kke::EquipSlot::Back;
+        }
+        lua_pop(L, 1);
+        lua_getfield(L, 1, "swing");
+        if (!lua_isnil(L, -1)) h.swing = lua_toboolean(L, -1) != 0;
+        lua_pop(L, 1);
+        h.spring = static_cast<float>(kke::ScriptVM::fieldNumber(L, 1, "spring", h.spring));
+        h.damping = static_cast<float>(kke::ScriptVM::fieldNumber(L, 1, "damping", h.damping));
+        h.maxDegrees = static_cast<float>(kke::ScriptVM::fieldNumber(L, 1, "maxAngle", h.maxDegrees));
+        h.loopBelowTop = static_cast<float>(kke::ScriptVM::fieldNumber(L, 1, "loopBelowTop", h.loopBelowTop));
+        h.out = static_cast<float>(kke::ScriptVM::fieldNumber(L, 1, "out", h.out));
+        h.tiltOut = static_cast<float>(kke::ScriptVM::fieldNumber(L, 1, "tiltOut", h.tiltOut));
+        m_mannequin->setHolster(h);
+        lua_pushboolean(L, 1);
+        return 1;
+    });
     vm.registerFunction("player", "stow", [this](lua_State* L) {
         if (m_mannequin) m_mannequin->stow(lua_toboolean(L, 1) != 0);
         return 0;
