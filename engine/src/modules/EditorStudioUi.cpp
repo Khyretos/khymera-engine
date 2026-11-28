@@ -989,6 +989,15 @@ void EditorModule::studioPoseBody() {
         gui::popId();
     }
     gui::textDisabled("Click a point: the gizmo moves it in the scene and the copy follows. The Inspector shows its numbers.");
+    // The game's own UI (a HUD, a guide card) draws over the scene view and can cover the body: one press hides it, as
+    // the scene toolbar's eye does (the editor never hides it by itself).
+    if (gameUiShown()) {
+        if (ui::button(tb::EyeOff, "Hide the game's UI", "The game's own pages (its HUD, the guide card) draw over the scene and can cover the body "
+                                                          "while posing. Hides them in the editor; the scene toolbar's eye shows them again."))
+            setGameUiShown(false);
+    } else if (ui::button(tb::Eye, "Show the game's UI", "Draw the game's own pages (its HUD, menus) over the scene again.")) {
+        setGameUiShown(true);
+    }
     if (ui::button(tb::DeviceFloppy, "Save interactions", "Write the points into interactions.json (Ctrl+S too).")) {
         std::string msg;
         saveInteractions(&msg);

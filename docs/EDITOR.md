@@ -1808,6 +1808,8 @@ like Unreal's Persona or Unity's Animation window preview:
   finger, a tail): each turn is kept as a `bone:<bone>` shape on the thing (kind Use, `bone` the canonical bone name,
   `rotation` the turn), on top of the sitting clip; a bone the reach solves (an upper arm, a forearm, a thigh, a shin)
   is turned after the reach. Every drag is one undo step (Ctrl+Z), adding a shape too; Save interactions keeps them.
+  The game's own UI (its HUD, the template's guide card) draws over the scene and can cover the body: **Hide the
+  game's UI** in the section hides it (as the scene toolbar's eye does) and **Show the game's UI** brings it back.
   Like Unreal's Control Rig and Blender's pose mode: bones as lines, joints you grab, the reach solves the rest.
 
 The clipping check (kke/BodyClipping.h) builds a capsule per bone from the character's skin: the segment to the
