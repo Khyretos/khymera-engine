@@ -230,6 +230,9 @@ ImFont* addIcons(const char* file, float px, const ImWchar* ranges) {
 
 std::map<ImGuiID, float> g_minimised, g_restore; // panel groups shrunk to their titles: dock node -> the height before
 
+// A panel's name in that menu: a tab squeezed to its icon (a narrow side bar) gets its name after it (tabTip's).
+std::string tabMenuName(const char* windowName, const char* shown);
+
 // The arrow at a panel group's corner (ImGui's own menu only hid its tab bar, which looked like nothing happening:
 // Kees 2026-11-27): the group's panels to bring forward, then float or close the one in front.
 void panelMenu(ImGuiContext* ctx, ImGuiDockNode* node, ImGuiTabBar* tabBar) {
@@ -238,7 +241,10 @@ void panelMenu(ImGuiContext* ctx, ImGuiDockNode* node, ImGuiTabBar* tabBar) {
     for (ImGuiTabItem& tab : tabBar->Tabs) {
         if (tab.Window == nullptr) continue;
         if (tab.ID == tabBar->SelectedTabId) front = &tab;
-        if (ImGui::Selectable(ImGui::TabBarGetTabName(tabBar, &tab), tab.ID == tabBar->SelectedTabId)) ImGui::TabBarQueueFocus(tabBar, &tab);
+        ImGui::PushID(int(tab.ID));
+        if (ImGui::Selectable(tabMenuName(tab.Window->Name, ImGui::TabBarGetTabName(tabBar, &tab)).c_str(), tab.ID == tabBar->SelectedTabId))
+            ImGui::TabBarQueueFocus(tabBar, &tab);
+        ImGui::PopID();
     }
     if (!front || !front->Window) return;
     ImGui::Separator();
@@ -1123,6 +1129,13 @@ const TabTip* tabTipOf(const char* name) {
     for (const auto& [key, tip] : tabTipList())
         if (key == id || key == name) return &tip;
     return nullptr;
+}
+std::string tabMenuName(const char* windowName, const char* shown) {
+    const char* hidden = std::strstr(shown, "##");
+    std::string name(shown, hidden ? static_cast<size_t>(hidden - shown) : std::strlen(shown));
+    const bool iconOnly = !name.empty() && static_cast<unsigned char>(name[0]) >= 0x80 && name.find(' ') == std::string::npos;
+    if (const TabTip* t = iconOnly ? tabTipOf(windowName) : nullptr) name += "  " + t->what.substr(0, t->what.find(':'));
+    return name;
 }
 } // namespace
 
