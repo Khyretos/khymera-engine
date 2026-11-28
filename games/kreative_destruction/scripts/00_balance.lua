@@ -120,4 +120,30 @@ for _, t in ipairs(B.tools) do
   if t.headMass and t.headSpeed then t.impulse = t.headMass * t.headSpeed * B.impulsePerMomentum * (t.smash or 1) end
 end
 
+-- Kees 2026-11-28 (the release): how the site looks. A day and night clock with the site's light posts (level entities
+-- "light_post") switching on at dusk, clouds, and the ground and the land round the site as a textured terrain
+-- (look.lua). Every number is here or on the level's entities; nothing about it lives in the engine.
+B.look = {
+  clock = { hour = 16.5, dayLength = 900 },    -- the hour a game starts at; real seconds for a whole day (900 = 15 min)
+  weather = "partly_cloudy",                  -- engine weather (clear, partly_cloudy, overcast, ...): the clouds
+  -- The land round the site: flat where the level is (plain, as a share of half the size), hills beyond.
+  terrain = { size = 400, resolution = 257, height = 22, seed = 7, plain = 0.34, rim = 0.4,
+    -- Up to four layers (engine terrain; 1 grass, 2 rock on steep slopes, then dirt and asphalt). `texture` =
+    -- a picture in the game's folder (e.g. a CC0 photo from ambientCG) repeated every `scale` m; without one the
+    -- engine draws a ground pattern from the colour and the name.
+    layers = {
+      { name = "grass", color = Vec(0.30, 0.42, 0.22), scale = 4 },
+      { name = "rock", color = Vec(0.45, 0.43, 0.40), scale = 6 },
+      { name = "dirt", color = Vec(0.45, 0.36, 0.27), scale = 4 },
+      { name = "asphalt", color = Vec(0.20, 0.20, 0.22), scale = 3, roughness = 0.85 },
+    },
+    -- Which of the level's ground boxes the terrain draws instead (painted with that layer; the box stays, unseen,
+    -- for walking on and its sound). Others (paving, kerb) keep their colour.
+    paint = { grass = 1, dirt = 3, asphalt = 4 },
+  },
+  -- A light post's lamp, unless the entity says otherwise (props light_height, color "r g b", intensity, range).
+  post = { model = "SM_Prop_Light_Portable_01", height = 4.2, color = Vec(1.0, 0.85, 0.62), intensity = 4, range = 16,
+           shadows = false, stand = Vec(1.2, 4.5, 1.2) },
+}
+
 shared.balance = B

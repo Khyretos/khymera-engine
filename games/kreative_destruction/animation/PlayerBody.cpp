@@ -1928,6 +1928,18 @@ void PlayerBody::poseTwoHands(const kke::Locomotion& loco, kke::Pose& pose, cons
     frame.shoulderWorld[1] = m_shoulderWorld[1];
     frame.armReach[0] = m_armReach[0];
     frame.armReach[1] = m_armReach[1];
+    // The forearms as the hands see them at rest (the elbow hint lines each forearm up with its hand's planned turn).
+    if (!m_forearmMeasured && m_set && m_set->restPose().size() == m_rig.bones.size()) {
+        const std::vector<glm::mat4> rest = kke::poseToModel(m_rig, m_set->restPose());
+        for (int i = 0; i < 2; ++i)
+            m_forearmLen[i] = kke::forearmInHand(rest, boneNamed(m_rig, i == 0 ? "lowerarm_l" : "lowerarm_r"), m_handBone[i], m_forearmDir[i]);
+        m_forearmMeasured = true;
+    }
+    static const bool oldElbowHint = std::getenv("KKE_OLD_ELBOW_HINT") != nullptr;
+    for (int i = 0; i < 2 && m_forearmHint && !oldElbowHint; ++i) {
+        frame.forearmInHand[i] = m_forearmDir[i];
+        frame.forearmLength[i] = m_forearmLen[i];
+    }
     const kke::TwoHandTargets tg = kke::twoHandTargets(m_twoHand, held, frame);
     // KKE_SWING_LOG=1: each frame of a two-handed swing (KKE_HOLD_LOG=1: also the carry), the swing's time
     // and twist, its grip (body axes: x right, z forward, from the feet) and where the shoulders and hands
@@ -3030,54 +3042,16 @@ void PlayerBody::pose(const kke::Locomotion& loco, kke::RigidWorld& world, kke::
             const kke::TwoHandFit fit = kke::itemFromHands(held, drawnM[static_cast<size_t>(top)], glm::vec3(drawnM[static_cast<size_t>(low)][3]));
             m_held->posed = m_models->transform(m_instance) * fit.itemModel;
             m_gripSlideNow = fit.slide;
-            // Kees 2026-11-28 (grip order: slots, hands on them, palm turned to the best tangent within the wrist's range,
-            // then the fingers): the fit puts the handle through both hand bones; each hand then turns about its own bone
-            // so its palm lies on the handle. A round handle can be held at any roll about its line, so the roll is
-            // searched (m_gripRolls tries, every 360/n degrees): each try is cut back to the wrist's range
-            // (kke::clampSwingTwist with the pose check's ArmLimits) and the one whose palm ends nearest the handle's
-            // line wins (then the least turn). Rotation only: the bones stay where the fit put the handle.
-            const glm::vec3 g0m(fit.itemModel * m_held->item.grips[0].frame[3]);
-            const glm::vec3 g1m(fit.itemModel * m_held->item.grips[static_cast<size_t>(m_held->support)].frame[3]);
-            const glm::vec3 handleDir = glm::length(g0m - g1m) > 1e-4f ? glm::normalize(g0m - g1m) : glm::normalize(glm::vec3(fit.itemModel[1]));
-            const kke::ArmLimits& lim = m_poseCheck.settings.arm;
-            const kke::Pose* rest = m_set && m_set->restPose().size() == pose.size() ? &m_set->restPose() : nullptr;
-            const auto rotOf = [](const glm::mat4& m) {
-                return glm::quat_cast(glm::mat3(glm::normalize(glm::vec3(m[0])), glm::normalize(glm::vec3(m[1])), glm::normalize(glm::vec3(m[2]))));
-            };
-            for (int i = 0; i < 2 && rest; ++i) {
-                const int hb = m_handBone[i];
-                const int parent = hb >= 0 ? m_rig.bones[static_cast<size_t>(hb)].parent : -1;
-                if (hb < 0 || parent < 0 || !m_held->equip.hand(i).valid()) continue;
-                const int grip = i == m_holdSide ? 0 : m_held->support;
-                const glm::mat4 want = fit.itemModel * m_held->equip.handFor(i, m_held->item, grip, glm::mat4(1.0f));
-                const glm::quat wantModel = rotOf(want);
-                const glm::quat parentModel = rotOf(drawnM[static_cast<size_t>(parent)]);
-                const glm::vec3 bonePos(drawnM[static_cast<size_t>(hb)][3]);
-                const glm::vec3 palmIn(m_held->equip.hand(i).palm[3]);
-                const kke::BoneTRS& r = (*rest)[static_cast<size_t>(hb)];
-                const glm::vec3 twistAxis = glm::length(r.t) > 1e-5f ? r.t : glm::vec3(1.0f, 0.0f, 0.0f); // the forearm, parent space
-                kke::BoneTRS& trs = pose[static_cast<size_t>(hb)];
-                float bestOff = 1e9f, bestTurn = 1e9f;
-                glm::quat best = trs.r;
-                const int rolls = std::max(1, m_gripRolls);
-                for (int k = 0; k < rolls; ++k) {
-                    const float roll = glm::two_pi<float>() * static_cast<float>(k) / static_cast<float>(rolls);
-                    glm::quat local = glm::normalize(glm::inverse(parentModel) * glm::angleAxis(roll, handleDir) * wantModel);
-                    local = kke::clampSwingTwist(local, r.r, twistAxis, lim.wristBend, lim.pronation + lim.wristTwist);
-                    const glm::vec3 palm = bonePos + (parentModel * local) * (palmIn * glm::length(glm::vec3(drawnM[static_cast<size_t>(hb)][0])));
-                    const glm::vec3 rel = palm - g1m;
-                    const float off = glm::length(rel - handleDir * glm::dot(rel, handleDir));
-                    const float turn = std::abs(glm::dot(local, trs.r));
-                    const float turnCost = 1.0f - turn;
-                    if (off < bestOff - 0.002f || (off < bestOff + 0.002f && turnCost < bestTurn)) {
-                        bestOff = std::min(bestOff, off);
-                        bestTurn = turnCost;
-                        best = local;
-                    }
-                }
-                if (glm::dot(best, trs.r) < 0.0f) best = -best;
-                trs.r = glm::normalize(best);
+            {
+                // How far the fit turned the tool off its plan (the top hand's frame): the top palm's turn back onto it.
+                const glm::mat4 topRest = m_held->equip.handFor(m_holdSide, m_held->item, 0, glm::mat4(1.0f));
+                const glm::mat4 planned = drawnM[static_cast<size_t>(top)] * glm::inverse(topRest);
+                const glm::vec3 a = glm::normalize(glm::vec3(planned[1])), b2 = glm::normalize(glm::vec3(fit.itemModel[1]));
+                m_fitTurnDeg = glm::degrees(std::acos(std::clamp(glm::dot(a, b2), -1.0f, 1.0f)));
             }
+            // Kees 2026-11-28 (grip order): each palm turned onto the handle, the best roll within the wrist's range.
+            if (m_set && m_set->restPose().size() == pose.size())
+                kke::handsOntoGrips(m_rig, pose, drawnM, held, fit.itemModel, m_handBone, m_set->restPose(), m_poseCheck.settings.arm, m_gripRolls);
         }
     }
     {
@@ -3109,7 +3083,8 @@ void PlayerBody::pose(const kke::Locomotion& loco, kke::RigidWorld& world, kke::
                     if (gripLog) {
                     const glm::vec3 boneNow(bodyToWorld * drawn[static_cast<size_t>(b)][3]);
                     const glm::vec3 boneWant(heldNow * m_held->equip.handFor(i, m_held->item, i == top ? 0 : std::max(0, sup), glm::mat4(1.0f))[3]);
-                    kke::log::get("Player")->info("grip {} t {:.3f} off {:.0f} mm hold {} bone-to-bone {:.0f} mm fitted {}", i == top ? "top" : "low", m_twoHand.t, off * 1000.0f,
+                    const float planMiss = m_wanted.hand[i] ? glm::length(glm::vec3(drawn[static_cast<size_t>(b)][3]) - *m_wanted.hand[i]) * 1000.0f : -1.0f;
+                    kke::log::get("Player")->info("grip {} t {:.3f} off {:.0f} mm fit turn {:.0f} deg plan miss {:.0f} mm hold {} bone-to-bone {:.0f} mm fitted {}", i == top ? "top" : "low", m_twoHand.t, off * 1000.0f, m_fitTurnDeg, planMiss,
                                                   m_windHold ? 1 : 0, glm::length(boneNow - boneWant) * 1000.0f, (m_wanted.hand[0] && m_wanted.hand[1]) ? 1 : 0);
                 }
                     float& w = i == top ? m_swingClear.topOffMm : m_swingClear.lowOffMm;

@@ -621,6 +621,10 @@ private:
     std::optional<kke::MotionVerifier::Limits> m_verifyLimits; // D-51: the verifier's own limits (a swing widens its twitch limits to its plan)
     std::vector<int> m_fingerBones[2]; // D-51: each hand's finger and thumb bones (openFingers)
     bool m_socketed[2] = { false, false };     // R11: each hand has arrived on its grip (the verifier's Socket check from then on)
+    bool m_forearmMeasured = false, m_forearmHint = true; // TwoHandFrame::forearmInHand (KKE_OLD_ELBOW_HINT=1 turns it off, for comparing)
+    glm::vec3 m_forearmDir[2]{};
+    float m_forearmLen[2] = { 0.0f, 0.0f };
+    float m_fitTurnDeg = 0.0f;                  // degrees the two-hand fit turned the tool off the top hand's plan this frame (KKE_GRIP_LOG)
     int m_gripRolls = 24;                       // tries round a two-handed handle for each palm's best roll (player.gripRolls)
     float m_gripSlideNow = 0.0f;                // R11: the lower hand's slide along the handle this frame (kke::itemFromHands)
     PoseCheck::Wanted m_wanted;                 // D-51: what poseTwoHands asked for this frame

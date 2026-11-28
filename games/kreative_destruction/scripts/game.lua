@@ -225,7 +225,11 @@ local GROUND = {
 for _, b in ipairs(lv.brushes) do
   if b.shape == "box" and not b.cut then
     local g = GROUND[b.material] or { Vec(0.5, 0.5, 0.5), M.Stone }
-    physics.box { pos = b.pos, size = b.size, yaw = b.yaw or 0, color = g[1], material = g[2] or 0, static = true }
+    -- A box the textured terrain draws instead (B.look.terrain.paint, look.lua) stays for walking on, unseen.
+    local L = shared.balance.look
+    local underTerrain = L and L.terrain and L.terrain.paint and L.terrain.paint[b.material] and terrain and terrain.create
+    physics.box { pos = b.pos, size = b.size, yaw = b.yaw or 0, color = g[1], material = g[2] or 0, static = true,
+      visible = not underTerrain }
   end
 end
 

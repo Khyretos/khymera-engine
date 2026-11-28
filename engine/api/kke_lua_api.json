@@ -567,7 +567,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/zz_proof.lua",
-       "line": 1259
+       "line": 1264
       }
      ]
     }
@@ -4928,7 +4928,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/zz_proof.lua",
-       "line": 1367
+       "line": 1372
       },
       {
        "path": "games/kreative_destruction/scripts/job.lua",
@@ -6055,7 +6055,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/zz_proof.lua",
-       "line": 187
+       "line": 192
       }
      ]
     },
@@ -7040,7 +7040,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/zz_proof.lua",
-       "line": 1171
+       "line": 1176
       }
      ]
     }
@@ -7195,7 +7195,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/zz_proof.lua",
-       "line": 1379
+       "line": 1384
       }
      ]
     },
@@ -7308,7 +7308,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/zz_proof.lua",
-       "line": 1378
+       "line": 1383
       }
      ]
     },
@@ -8088,7 +8088,13 @@
      "sources": [
       "engine/src/ScriptClock.cpp:189"
      ],
-     "stability": "stable"
+     "stability": "stable",
+     "examples": [
+      {
+       "path": "games/kreative_destruction/scripts/look.lua",
+       "line": 73
+      }
+     ]
     },
     {
      "id": "lua:clock.moon",
@@ -8230,7 +8236,13 @@
      "sources": [
       "engine/src/ScriptClock.cpp:163"
      ],
-     "stability": "stable"
+     "stability": "stable",
+     "examples": [
+      {
+       "path": "games/kreative_destruction/scripts/look.lua",
+       "line": 76
+      }
+     ]
     },
     {
      "id": "lua:clock.running",
@@ -8293,6 +8305,10 @@
       {
        "path": "demos/crowd_demo/scripts/island.lua",
        "line": 169
+      },
+      {
+       "path": "games/kreative_destruction/scripts/look.lua",
+       "line": 75
       }
      ]
     },
@@ -8441,7 +8457,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/zz_proof.lua",
-       "line": 64
+       "line": 65
       }
      ]
     },
@@ -8470,6 +8486,10 @@
       {
        "path": "docs/cookbook/recipes/valley.lua",
        "line": 33
+      },
+      {
+       "path": "games/kreative_destruction/scripts/look.lua",
+       "line": 80
       }
      ]
     }
@@ -12990,7 +13010,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptStateMachine.cpp:557"
+      "engine/src/ScriptStateMachine.cpp:558"
      ],
      "stability": "stable",
      "example": "fsm.condition(\"lowHealth\", function(m) return (fsm.get(m, \"hp\") or 0) < 30 end)",
@@ -13018,7 +13038,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptStateMachine.cpp:775"
+      "engine/src/ScriptStateMachine.cpp:776"
      ],
      "stability": "stable"
     },
@@ -13072,7 +13092,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptStateMachine.cpp:566"
+      "engine/src/ScriptStateMachine.cpp:567"
      ],
      "stability": "stable",
      "example": "local door = fsm.create(\"door\")",
@@ -13113,7 +13133,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptStateMachine.cpp:545"
+      "engine/src/ScriptStateMachine.cpp:546"
      ],
      "stability": "stable",
      "example": "fsm.define(\"door\", {states = {\n  {name = \"Shut\", on = {open = \"Open\"}},\n  {name = \"Open\", after = 3, go = \"Shut\"}}})\n",
@@ -13150,7 +13170,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptStateMachine.cpp:756"
+      "engine/src/ScriptStateMachine.cpp:757"
      ],
      "stability": "stable"
     },
@@ -13171,7 +13191,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptStateMachine.cpp:763"
+      "engine/src/ScriptStateMachine.cpp:764"
      ],
      "stability": "stable",
      "errors": [
@@ -13201,7 +13221,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptStateMachine.cpp:770"
+      "engine/src/ScriptStateMachine.cpp:771"
      ],
      "stability": "stable"
     },
@@ -13233,7 +13253,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptStateMachine.cpp:712"
+      "engine/src/ScriptStateMachine.cpp:713"
      ],
      "stability": "stable"
     },
@@ -13259,7 +13279,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptStateMachine.cpp:642"
+      "engine/src/ScriptStateMachine.cpp:643"
      ],
      "stability": "stable"
     },
@@ -13291,7 +13311,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptStateMachine.cpp:670"
+      "engine/src/ScriptStateMachine.cpp:671"
      ],
      "stability": "stable"
     },
@@ -13328,7 +13348,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptStateMachine.cpp:728"
+      "engine/src/ScriptStateMachine.cpp:729"
      ],
      "stability": "stable",
      "errors": [
@@ -13358,7 +13378,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptStateMachine.cpp:660"
+      "engine/src/ScriptStateMachine.cpp:661"
      ],
      "stability": "stable"
     },
@@ -13384,7 +13404,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptStateMachine.cpp:651"
+      "engine/src/ScriptStateMachine.cpp:652"
      ],
      "stability": "stable"
     },
@@ -13411,7 +13431,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptStateMachine.cpp:721"
+      "engine/src/ScriptStateMachine.cpp:722"
      ],
      "stability": "stable"
     },
@@ -13443,7 +13463,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptStateMachine.cpp:623"
+      "engine/src/ScriptStateMachine.cpp:624"
      ],
      "stability": "stable",
      "example": "fsm.send(door, \"open\")",
@@ -13485,7 +13505,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptStateMachine.cpp:699"
+      "engine/src/ScriptStateMachine.cpp:700"
      ],
      "stability": "stable",
      "example": "fsm.set(guard, \"hp\", 80)",
@@ -13516,7 +13536,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptStateMachine.cpp:743"
+      "engine/src/ScriptStateMachine.cpp:744"
      ],
      "stability": "stable",
      "errors": [
@@ -13546,7 +13566,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptStateMachine.cpp:678"
+      "engine/src/ScriptStateMachine.cpp:679"
      ],
      "stability": "stable",
      "examples": [
@@ -13585,7 +13605,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptStateMachine.cpp:688"
+      "engine/src/ScriptStateMachine.cpp:689"
      ],
      "stability": "stable"
     },
@@ -13611,7 +13631,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptStateMachine.cpp:634"
+      "engine/src/ScriptStateMachine.cpp:635"
      ],
      "stability": "stable",
      "errors": [
@@ -20639,7 +20659,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/zz_proof.lua",
-       "line": 1194
+       "line": 1199
       }
      ]
     },
@@ -20778,7 +20798,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/zz_proof.lua",
-       "line": 1028
+       "line": 1033
       }
      ]
     },
@@ -23092,7 +23112,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/zz_proof.lua",
-       "line": 692
+       "line": 697
       }
      ]
     },
@@ -25822,7 +25842,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/zz_proof.lua",
-       "line": 1247
+       "line": 1252
       }
      ]
     },
@@ -26013,7 +26033,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/zz_proof.lua",
-       "line": 412
+       "line": 417
       }
      ]
     },
@@ -26186,7 +26206,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/zz_proof.lua",
-       "line": 401
+       "line": 406
       }
      ]
     },
@@ -26251,7 +26271,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/zz_proof.lua",
-       "line": 1347
+       "line": 1352
       }
      ]
     },
@@ -26589,7 +26609,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/zz_proof.lua",
-       "line": 408
+       "line": 413
       }
      ]
     },
@@ -26978,7 +26998,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/zz_proof.lua",
-       "line": 917
+       "line": 922
       }
      ]
     },
@@ -27136,7 +27156,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/zz_proof.lua",
-       "line": 858
+       "line": 863
       }
      ]
     },
@@ -27175,7 +27195,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/zz_proof.lua",
-       "line": 825
+       "line": 830
       },
       {
        "path": "games/kreative_destruction/scripts/hud.lua",
@@ -27621,7 +27641,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/zz_proof.lua",
-       "line": 114
+       "line": 115
       },
       {
        "path": "games/kreative_destruction/scripts/hud.lua",
@@ -29667,7 +29687,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/zz_proof.lua",
-       "line": 1248
+       "line": 1253
       }
      ]
     },
@@ -34107,6 +34127,10 @@
       {
        "path": "demos/walk_demo/scripts/walk.lua",
        "line": 138
+      },
+      {
+       "path": "games/kreative_destruction/scripts/look.lua",
+       "line": 32
       }
      ]
     },
@@ -38554,7 +38578,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/zz_proof.lua",
-       "line": 453
+       "line": 458
       },
       {
        "path": "games/kreative_destruction/scripts/hud.lua",
@@ -39217,7 +39241,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/zz_proof.lua",
-       "line": 919
+       "line": 924
       }
      ]
     },
@@ -39368,7 +39392,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/zz_proof.lua",
-       "line": 906
+       "line": 911
       }
      ]
     }

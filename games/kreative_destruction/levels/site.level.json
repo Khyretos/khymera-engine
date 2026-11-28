@@ -286,7 +286,7 @@
       }
     },
     {
-      "class": "prop",
+      "class": "light_post",
       "pos": [
         -13.0,
         0.0,
@@ -295,12 +295,11 @@
       "yaw": 0.0,
       "props": {
         "model": "SM_Prop_Floodlights_01",
-        "stand": "0.8 3 0.8",
-        "color": "0.3 0.3 0.3"
+        "light_height": "2.6"
       }
     },
     {
-      "class": "prop",
+      "class": "light_post",
       "pos": [
         13.0,
         0.0,
@@ -309,8 +308,7 @@
       "yaw": 0.0,
       "props": {
         "model": "SM_Prop_Floodlights_01",
-        "stand": "0.8 3 0.8",
-        "color": "0.3 0.3 0.3"
+        "light_height": "2.6"
       }
     },
     {
@@ -438,6 +436,26 @@
         "chunk": "0.35",
         "material": "concrete"
       }
+    },
+    {
+      "class": "light_post",
+      "pos": [
+        -13.5,
+        0.0,
+        4.5
+      ],
+      "yaw": 0.0,
+      "props": {}
+    },
+    {
+      "class": "light_post",
+      "pos": [
+        13.5,
+        0.0,
+        4.5
+      ],
+      "yaw": 0.0,
+      "props": {}
     }
   ]
 }

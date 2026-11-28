@@ -6,6 +6,7 @@
 #include "kke/ModelAsset.h"
 #include "kke/TwoHandTool.h"
 
+#include <array>
 #include <glm/glm.hpp>
 #include <glm/gtc/quaternion.hpp>
 
@@ -64,9 +65,18 @@ struct TwoHandFrame {
     float raise = 1.0f;
     glm::vec3 shoulderWorld[2]{};
     float armReach[2] = { 0.0f, 0.0f };
+    // Each forearm as the hand bone sees it at rest: the way from the elbow to the wrist in the hand bone's own
+    // space, and its length (m). Given (length > 0), each elbow's hint is where that forearm puts the elbow for the
+    // hand's planned turn, so the wrist stays in its range (a sledge's top hand at the hit was turned past it, its
+    // palm off the handle); 0 = the old hint, below the hand and out to its side. kke::forearmInHand measures it.
+    glm::vec3 forearmInHand[2]{};
+    float forearmLength[2] = { 0.0f, 0.0f };
 };
+// The forearm as the hand bone sees it at rest (TwoHandFrame::forearmInHand): `rest` the rest pose in model space,
+// `elbow` and `hand` the bones. Returns the length (m, 0 if a bone is missing) and sets `dirInHand`.
+float forearmInHand(const std::vector<glm::mat4>& rest, int elbow, int hand, glm::vec3& dirInHand);
 // Where things go (world space unless it says model): the tool, each hand (0 left, 1 right) with its turn
-// and its elbow's hint (below the hand and out to its side), the hands in model space and the tool's
+// and its elbow's hint (where its forearm puts the elbow for that turn, or below the hand and out to its side), the hands in model space and the tool's
 // capsule (for PoseCheck::Wanted), the body's axes in model space, and `raised` (the eased raise; the
 // lower hand takes hold past 0.6, both hands count as on it at 1).
 struct TwoHandTargets {
@@ -93,6 +103,16 @@ struct TwoHandFit {
 };
 // The fit above: where the item goes so both drawn hands hold it.
 TwoHandFit itemFromHands(const TwoHandHeld& held, const glm::mat4& topHand, const glm::vec3& lowerHand);
+
+// Kees 2026-11-28 (grip order: the slots, the hands on them, each palm turned to the best tangent within the wrist's
+// range, then the fingers): after itemFromHands, each hand turns about its own bone so its palm lies on the handle
+// at `itemModel`. A round handle can be held at any roll about its line, so `rolls` rolls are tried (every 360/n
+// degrees), each cut back to the wrist's range (clampSwingTwist with `limits`: wristBend, pronation + wristTwist,
+// from the rest pose `rest`), and the one whose palm ends nearest the handle's line wins (then the least turn).
+// Rotation only: the bones stay where the fit put them. `world` = poseToModel(rig, pose) before; `handBone` the
+// hand bones (0 left, 1 right). Returns each palm's distance from the handle's line after (m, -1 for a hand left).
+std::array<float, 2> handsOntoGrips(const ModelData& rig, Pose& pose, const std::vector<glm::mat4>& world, const TwoHandHeld& held,
+                                    const glm::mat4& itemModel, const int handBone[2], const Pose& rest, const ArmLimits& limits, int rolls = 24);
 
 // Where to stand for an aimed swing and the target in body space (D-46/D-51): a swing whose face meets
 // `targetWorld` looking `faceWorld` (zero: from the chest to the target). The stance is square to the way

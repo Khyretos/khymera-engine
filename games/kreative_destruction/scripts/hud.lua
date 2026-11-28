@@ -46,9 +46,9 @@ local doc = ui.open([[
   <div id="lvl">
     <div class="title">Level up</div>
     <div class="left" id="left"></div>
-    <div class="row"><span class="key">1</span><span id="str">Strength</span><div class="what">Harder swings, heavier pieces to carry</div></div>
-    <div class="row"><span class="key">2</span><span id="spd">Speed</span><div class="what">Walk, run and swing faster</div></div>
-    <div class="row"><span class="key">3</span><span id="sta">Stamina</span><div class="what">More swings before you rest</div></div>
+    <div class="row"><span class="key"><prompt action="tool.1" label=""/></span><span id="str">Strength</span><div class="what">Harder swings, heavier pieces to carry</div></div>
+    <div class="row"><span class="key"><prompt action="tool.2" label=""/></span><span id="spd">Speed</span><div class="what">Walk, run and swing faster</div></div>
+    <div class="row"><span class="key"><prompt action="tool.3" label=""/></span><span id="sta">Stamina</span><div class="what">More swings before you rest</div></div>
     <div class="close">L closes</div>
   </div>
 </body>

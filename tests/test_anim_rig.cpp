@@ -1264,3 +1264,92 @@ TEST(AnimRig, TheJumpClipsArmsComeDownInTheAir) {
         EXPECT_LT(glm::length(pos(src, q, hand) - pos(src, q0, hand)), 1e-4f);
     }
 }
+
+// ---- M47/M48 (KD): the two-hand elbow hint, joint ranges, bone chains on a surface ------------------------------
+#include "kke/TwoHandBody.h"
+#include "kke/Equipment.h"
+
+// The forearm as the hand sees it at rest: a hand turned 90 degrees about Z sees an X forearm as -Y.
+TEST(TwoHandBodyForearm, ForearmInHandSpace) {
+    std::vector<glm::mat4> rest(2, glm::mat4(1.0f));
+    rest[1] = glm::rotate(glm::translate(glm::mat4(1.0f), glm::vec3(0.25f, 0.0f, 0.0f)), glm::half_pi<float>(), glm::vec3(0, 0, 1));
+    glm::vec3 dir;
+    const float len = kke::forearmInHand(rest, 0, 1, dir);
+    EXPECT_NEAR(len, 0.25f, 1e-5f);
+    EXPECT_NEAR(dir.x, 0.0f, 1e-5f);
+    EXPECT_NEAR(dir.y, -1.0f, 1e-5f);
+    glm::vec3 none;
+    EXPECT_EQ(kke::forearmInHand(rest, -1, 1, none), 0.0f);
+}
+
+// A turn past the swing limit is cut back to it; one inside is kept.
+TEST(TwoHandBodyForearm, ClampSwingTwist) {
+    const glm::quat rest(1, 0, 0, 0);
+    const glm::vec3 axis(1, 0, 0);
+    const glm::quat bent = glm::angleAxis(glm::radians(100.0f), glm::vec3(0, 0, 1)); // a swing (off the X axis)
+    const glm::quat cut = kke::clampSwingTwist(bent, rest, axis, 70.0f, 105.0f);
+    EXPECT_NEAR(glm::degrees(2.0f * std::acos(std::min(1.0f, std::abs(cut.w)))), 70.0f, 0.1f);
+    const glm::quat small = glm::angleAxis(glm::radians(30.0f), glm::vec3(0, 0, 1));
+    EXPECT_NEAR(std::abs(glm::dot(kke::clampSwingTwist(small, rest, axis, 70.0f, 105.0f), small)), 1.0f, 1e-5f);
+    const glm::quat twisted = glm::angleAxis(glm::radians(150.0f), axis); // a twist about the forearm
+    const glm::quat tcut = kke::clampSwingTwist(twisted, rest, axis, 70.0f, 105.0f);
+    EXPECT_NEAR(glm::degrees(2.0f * std::acos(std::min(1.0f, std::abs(tcut.w)))), 105.0f, 0.1f);
+}
+
+namespace {
+// A straight three-bone chain along +X from the origin, each bone 0.1 m.
+kke::ModelData chainRig() {
+    kke::ModelData m;
+    m.bones.resize(3);
+    for (int i = 0; i < 3; ++i) {
+        m.bones[static_cast<size_t>(i)].name = "b" + std::to_string(i);
+        m.bones[static_cast<size_t>(i)].parent = i - 1;
+    }
+    return m;
+}
+kke::Pose chainPose() {
+    kke::Pose p(3);
+    p[1].t = glm::vec3(0.1f, 0.0f, 0.0f);
+    p[2].t = glm::vec3(0.1f, 0.0f, 0.0f);
+    return p;
+}
+} // namespace
+
+// Any chain bends toward the surface only until it touches; one that starts inside bends back out to it.
+TEST(BendChain, ConformsAndBacksOut) {
+    const kke::ModelData rig = chainRig();
+    kke::GripSurface floor; // a slab under the chain: its top at y = -0.05
+    kke::GripSurface::Box b;
+    b.frame = glm::translate(glm::mat4(1.0f), glm::vec3(0.1f, -0.55f, 0.0f));
+    b.half = glm::vec3(1.0f, 0.5f, 1.0f);
+    floor.boxes.push_back(b);
+    kke::BendChain c;
+    c.bones = { 0, 1, 2 };
+    c.tipLength = 0.1f;
+    c.maxDegrees = { 90.0f, 90.0f, 90.0f };
+    c.bendToward = glm::vec3(0, -1, 0);
+    c.radius = 0.01f;
+    kke::Pose pose = chainPose();
+    const int touched = kke::conformChain(rig, pose, kke::poseToModel(rig, pose), c, floor, 1.0f);
+    EXPECT_GE(touched, 1);
+    const std::vector<glm::mat4> w = kke::poseToModel(rig, pose);
+    for (int i = 0; i < 3; ++i) EXPECT_GE(w[static_cast<size_t>(i)][3].y, -0.05f + c.radius - 0.004f) << i;
+    for (int i = 0; i < 2; ++i)
+        EXPECT_LT(kke::surfaceDepth({ glm::vec3(w[static_cast<size_t>(i)][3]), glm::vec3(w[static_cast<size_t>(i) + 1][3]), c.radius }, floor), 0.004f);
+    // Starting in it: the slab's top at y = +0.02 over the tip's half. With room to bend back, it ends out of it.
+    kke::GripSurface high;
+    kke::GripSurface::Box hb;
+    hb.frame = glm::translate(glm::mat4(1.0f), glm::vec3(0.35f, -0.48f, 0.0f));
+    hb.half = glm::vec3(0.1f, 0.5f, 1.0f);
+    high.boxes.push_back(hb);
+    kke::Pose p2 = chainPose();
+    c.maxDegrees = { 0.0f, 0.0f, 0.0f };
+    c.extendDegrees = { 0.0f, 0.0f, 60.0f };
+    const std::vector<glm::mat4> w0 = kke::poseToModel(rig, p2);
+    const float before = kke::surfaceDepth({ glm::vec3(w0[2][3]), glm::vec3(w0[2][3]) + glm::vec3(0.1f, 0, 0), c.radius }, high);
+    EXPECT_GT(before, 0.01f);
+    kke::conformChain(rig, p2, w0, c, high, 1.0f);
+    const std::vector<glm::mat4> w2 = kke::poseToModel(rig, p2);
+    const glm::vec3 tip = glm::vec3(w2[2][3]) + glm::mat3(w2[2]) * glm::vec3(0.1f, 0, 0);
+    EXPECT_LT(kke::surfaceDepth({ glm::vec3(w2[2][3]), tip, c.radius }, high), 0.002f);
+}

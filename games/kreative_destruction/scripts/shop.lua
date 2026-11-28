@@ -173,7 +173,7 @@ hook.Add("Think", "shop", function(dt)
     if close and not open then
       local x, y = camera.toScreen(spot + Vec(0, desk.y + 0.55, 0))
       if x then
-        tip = ('<span class="key">E</span> Use the computer (tools for sale)')
+        tip = ('<prompt action="interact" label=""/> Use the computer (tools for sale)')
         ui.property(doc, "tip", "left", ("%.1f%%"):format(x * 100 - 10))
         ui.property(doc, "tip", "top", ("%.1f%%"):format(y * 100))
       end
