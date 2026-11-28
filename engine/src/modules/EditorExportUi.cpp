@@ -52,6 +52,21 @@ struct Target {
     Target(const char* n, const char* a, const char* w, const char* y, ui::Icon i, bool c = false) : name(n), arg(a), what(w), why(y), icon(i), checked(c) {}
 };
 
+// One file of the game's list (G122, export_game.py --list-assets): ticked ones go into the export.
+struct ListedFile {
+    std::string key;   // project:<path>, pack:<file>, sound:<event>: what --exclude-list names when unticked
+    std::string name;  // shown: the path in the project or in the packs, or the sound event
+    std::string where; // project, pack, animations, sound library
+    uintmax_t bytes = 0;
+    bool ticked = true;
+};
+
+// A kind of file in the list (Scripts, 3D models, Images...), with its files.
+struct ListedGroup {
+    std::string name;
+    std::vector<ListedFile> files;
+};
+
 // The export window's state: the projects, the choices, the running script and what it printed.
 struct ExportState {
     bool listed = false;
@@ -79,6 +94,12 @@ struct ExportState {
     int exitCode = -1;
     bool showResults = false;          // an export just ended: scroll to what came out
     int shotIn = -1;                  // KKE_EDITOR_EXPORT_SHOT: frames until the picture of the finished window
+    // The Files list (G122, like Godot's export dialog): every file the chosen game exports, by kind, all ticked at first.
+    std::unique_ptr<platform::Process> lister; // export_game.py --list-assets while it runs
+    std::string listOutput;           // what it printed
+    std::string listedFor;            // the project folder the list is of ("" none yet): another pick lists again
+    std::string listProblem;          // why there is no list
+    std::vector<ListedGroup> groups;
 };
 
 // True when a program of this name is in a PATH folder (Emscripten's emcc for the web export).
@@ -142,6 +163,29 @@ ExportState& exportState() {
         return e;
     }();
     return s;
+}
+
+// A file size as people read it: 12 B, 3.4 kB, 56 MB.
+std::string bytesText(uintmax_t bytes) {
+    char buf[32];
+    if (bytes < 1000) std::snprintf(buf, sizeof buf, "%ju B", bytes);
+    else if (bytes < 1000ull * 1000) std::snprintf(buf, sizeof buf, "%.1f kB", double(bytes) / 1e3);
+    else if (bytes < 1000ull * 1000 * 1000) std::snprintf(buf, sizeof buf, "%.1f MB", double(bytes) / 1e6);
+    else std::snprintf(buf, sizeof buf, "%.2f GB", double(bytes) / 1e9);
+    return buf;
+}
+
+// The icon of a kind of file in the Files list.
+ui::Icon groupIcon(const std::string& group) {
+    if (group == "Scenes and levels") return tb::Map;
+    if (group == "Scripts") return tb::Code;
+    if (group == "3D models") return tb::Cube;
+    if (group == "Images") return tb::Photo;
+    if (group == "Sounds and music") return tb::Music;
+    if (group == "Videos") return tb::Movie;
+    if (group == "Fonts") return tb::Typography;
+    if (group == "Data and settings") return tb::Database;
+    return tb::File;
 }
 
 // `text` cut in the middle with "..." until it is no wider than `width`: the start and the end of a path stay.
@@ -332,6 +376,64 @@ void readOutput(ExportState& s) {
     }
 }
 
+// Asks export_game.py for the chosen game's files (--list-assets), in the background: the Files section fills when it answers.
+void startListing(ExportState& s) {
+    s.groups.clear();
+    s.listOutput.clear();
+    s.listProblem.clear();
+    s.lister.reset();
+    if (s.pick < 0 || s.pick >= int(s.list.size()) || s.repo.empty()) return;
+    const projects::Project& p = s.list[size_t(s.pick)];
+    s.listedFor = p.dir.string();
+    const std::u8string folder = p.dir.u8string();
+    platform::ProcessSpec spec;
+    spec.args = { pythonProgram(s.programs.string()), "-X", "utf8", (s.repo / "tools" / "packaging" / "export_game.py").string(),
+                  "--game", p.scripts.empty() ? p.target : p.name, "--project-folder", std::string(folder.begin(), folder.end()),
+                  "--out", s.out, "--list-assets" };
+    spec.workingFolder = s.repo.string();
+    spec.captureOutput = true;
+    std::string error;
+    s.lister = platform::Process::start(spec, &error);
+    if (!s.lister) s.listProblem = "The list needs Python 3, which could not be started: " + error;
+}
+
+void readListing(ExportState& s) {
+    if (!s.lister) return;
+    char buf[4096];
+    for (size_t n; (n = s.lister->readOutput(buf, sizeof buf)) > 0;) s.listOutput.append(buf, n);
+    int code = 0;
+    if (!s.lister->finished(&code)) return;
+    s.lister.reset();
+    const size_t at = s.listOutput.rfind("\n{");
+    const std::string line = s.listOutput.substr(at == std::string::npos ? 0 : at + 1);
+    const nlohmann::json j = nlohmann::json::parse(line, nullptr, false);
+    if (!j.is_object() || !j.value("ok", false) || !j.contains("groups")) {
+        s.listProblem = "The list of files could not be read (export_game.py --list-assets ended with " + std::to_string(code) + ").";
+        log::get("Editor")->warn("export list: {}", s.listOutput.substr(0, 400));
+        return;
+    }
+    for (const nlohmann::json& g : j["groups"]) {
+        ListedGroup group{ g.value("name", std::string("Other files")), {} };
+        for (const nlohmann::json& i : g.value("items", nlohmann::json::array()))
+            group.files.push_back({ i.value("key", std::string()), i.value("name", std::string()), i.value("where", std::string()), i.value("bytes", uintmax_t(0)), true });
+        s.groups.push_back(std::move(group));
+    }
+}
+
+// The unticked files, for --exclude-list: written next to the export ("" when every file is ticked or there is no list).
+std::string writeUnticked(ExportState& s, const std::string& game) {
+    std::string text;
+    for (const ListedGroup& g : s.groups)
+        for (const ListedFile& f : g.files)
+            if (!f.ticked) text += f.key + "\n";
+    if (s.groups.empty()) return {};
+    std::error_code ec;
+    const fs::path file = fs::path(s.out) / "_lists" / (game + ".unticked.txt");
+    fs::create_directories(file.parent_path(), ec);
+    std::ofstream(file, std::ios::trunc) << text;
+    return file.string();
+}
+
 bool startExport(ExportState& s, std::string* why) {
     if (s.pick < 0 || s.pick >= int(s.list.size())) {
         if (why) *why = "Choose which game to export under Game.";
@@ -369,6 +471,11 @@ bool startExport(ExportState& s, std::string* why) {
     if (s.console && windows) args.push_back("--console");
     if (s.manual) args.push_back("--manual");
     if (s.loose) args.push_back("--loose-assets");
+    // The Files list: the export takes exactly the ticked files, with no recording run first.
+    if (const std::string unticked = writeUnticked(s, p.scripts.empty() ? p.target : p.name); !unticked.empty()) {
+        args.push_back("--exclude-list");
+        args.push_back(unticked);
+    }
     if (s.assets) { // the art this game opens is recorded in a run of this editor's own build, then cooked inside the folder
         args.push_back("--assets");
         args.push_back("--trace-build");
@@ -419,8 +526,10 @@ void EditorModule::exportWindow() {
         return;
     }
     // Looked at anew each time the window opens: the open project may have changed since (not while one is exporting).
-    if (!s.listed || (!s.wasOpen && !s.process)) listProjects(s);
+    if (!s.listed || (!s.wasOpen && !s.process)) listProjects(s), s.listedFor.clear();
     s.wasOpen = true;
+    readListing(s);
+    if (!s.process && !s.lister && s.pick >= 0 && s.pick < int(s.list.size()) && s.listedFor != s.list[size_t(s.pick)].dir.string()) startListing(s);
     if (m_exportGo) { // the export.go step (tests and pictures): Export, as if clicked
         m_exportGo = false;
         std::string why;
@@ -536,6 +645,78 @@ void EditorModule::exportWindow() {
             ui::explain("Show debug console", "Off (the default): the game opens one window and nothing else; what it does is written to the logs folder "
                                               "next to it. On: a black console window with the log opens next to the game every time it starts, "
                                               "for finding problems on a friend's PC.");
+        }
+        gui::endDisabled();
+    }
+
+    // --- Files: every file the game exports, by kind; the ticked ones go in (G122) -----------------------------------
+    {
+        size_t all = 0, ticked = 0;
+        uintmax_t bytes = 0;
+        for (const ListedGroup& g : s.groups)
+            for (const ListedFile& f : g.files) {
+                ++all;
+                if (f.ticked) ++ticked, bytes += f.bytes;
+            }
+        const std::string filesSummary = s.lister ? std::string("listing...")
+                                                  : std::to_string(ticked) + " of " + std::to_string(all) + " files, " + bytesText(bytes);
+        gui::beginDisabled(running);
+        if (ui::Section files(tb::Files, "Files", true,
+                              "Every file of this game's folder that the export takes, by kind, the way other engines' export windows list them. All "
+                              "are ticked: untick what should stay out. The export takes exactly the ticked files.",
+                              filesSummary.c_str());
+            files) {
+            if (s.lister) ui::message(ui::Colour::Info, "Listing the game's files...");
+            else if (!s.listProblem.empty()) ui::message(ui::Colour::Warn, s.listProblem.c_str());
+            else if (s.groups.empty()) gui::textDisabled("This game has no files of its own to list.");
+            else {
+                if (ui::button(tb::Check, "Tick all", "Tick every file in the list.")) {
+                    for (ListedGroup& g : s.groups)
+                        for (ListedFile& f : g.files) f.ticked = true;
+                }
+                gui::sameLine();
+                if (ui::button(tb::Refresh, "List again", "Read the game's files again (after adding or removing some).")) startListing(s);
+                if (!s.assets)
+                    ui::message(ui::Colour::Info, "Rows marked \"cooked\" (the project's assets/ pack folders) go in only with \"Include assets\" ticked under Options.");
+                for (size_t gi = 0; gi < s.groups.size(); ++gi) {
+                    ListedGroup& g = s.groups[gi];
+                    size_t on = 0;
+                    uintmax_t size = 0;
+                    for (const ListedFile& f : g.files) on += f.ticked ? 1 : 0, size += f.ticked ? f.bytes : 0;
+                    gui::pushId(int(gi) + 1000);
+                    bool every = on == g.files.size();
+                    // The kind's own box ticks or unticks all of its files; a part-ticked kind shows unticked with its count.
+                    if (gui::checkbox("##all", &every))
+                        for (ListedFile& f : g.files) f.ticked = every;
+                    if (gui::isItemHovered()) gui::setTooltip("Tick or untick every file under %s.", g.name.c_str());
+                    gui::sameLine();
+                    ui::icon(groupIcon(g.name));
+                    gui::sameLine();
+                    const bool open = gui::treeNode("group", "%s  (%zu of %zu, %s)", g.name.c_str(), on, g.files.size(), bytesText(size).c_str());
+                    if (open) {
+                        if (gui::beginTable("files", 3, gui::TableFlags::RowBg | gui::TableFlags::SizingStretchProp)) {
+                            gui::tableSetupColumn("File", 0, 6.0f);
+                            gui::tableSetupColumn("From", 0, 1.6f);
+                            gui::tableSetupColumn("Size", 0, 1.2f);
+                            for (size_t fi = 0; fi < g.files.size(); ++fi) {
+                                ListedFile& f = g.files[fi];
+                                gui::tableNextColumn();
+                                gui::pushId(int(fi));
+                                gui::checkbox(f.name.c_str(), &f.ticked);
+                                if (gui::isItemHovered()) gui::setTooltip("%s", f.key.c_str());
+                                gui::popId();
+                                gui::tableNextColumn();
+                                gui::textDisabled("%s", f.where.c_str());
+                                gui::tableNextColumn();
+                                gui::textDisabled("%s", f.bytes ? bytesText(f.bytes).c_str() : "");
+                            }
+                            gui::endTable();
+                        }
+                        gui::treePop();
+                    }
+                    gui::popId();
+                }
+            }
         }
         gui::endDisabled();
     }

@@ -168,6 +168,9 @@ void EditorModule::frameStart(const UpdateContext& ctx) {
         m_debugWasVisible = false;
         m_app->debugUi().setVisible(true);
     }
+    // Edit mode: keys, mouse and pads reach the editor and its panels only, never the game (G142). Like Unity's Game
+    // view focus and Godot's running game window: the game hears input in Play (Ctrl+G here, or F5 for the whole window).
+    if (m_app) m_app->setGameInputBlocked(m_open && !m_gameInput);
     trackNotes();
     throttleWhenIdle();
     if (m_app && !m_open) m_app->window().setTitleBarDrag(0); // the game's own top: no dragging there

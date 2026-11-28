@@ -747,6 +747,113 @@ def cook_project(kke_cook, folders, work, say):
     return cooked
 
 
+# ------------------------------------------------------------------ the Export window's list (G122)
+# Like Godot's export dialog: every file of the project that the export takes, grouped by kind, each ticked at first;
+# the export takes exactly the ticked ones. --list-assets prints the list, --exclude-list FILE names the unticked
+# entries (one key a line: "project:<path in the project>").
+
+ASSET_GROUPS = (  # (group, extensions), in the order the window shows them
+    ("Scenes and levels", {".scene", ".level", ".tmx", ".ldtk", ".map", ".kscene"}),
+    ("Scripts", {".lua", ".rml", ".rcss", ".glsl", ".vert", ".frag"}),
+    ("3D models", {".fbx", ".obj", ".gltf", ".glb", ".sk", ".vox", ".blend"}),
+    ("Animations", {".anim", ".bvh"}),
+    ("Images", {".png", ".jpg", ".jpeg", ".tga", ".bmp", ".psd", ".ktx2", ".webp", ".dds", ".hdr", ".exr", ".svg", ".gif"}),
+    ("Sounds and music", {".ogg", ".wav", ".mp3", ".flac", ".opus", ".aiff", ".aif", ".mod", ".xm"}),
+    ("Videos", {".webm", ".mp4", ".mkv", ".mov", ".avi"}),
+    ("Fonts", {".ttf", ".otf", ".woff", ".woff2"}),
+    ("Data and settings", {".json", ".yaml", ".yml", ".toml", ".ini", ".cfg", ".csv", ".txt", ".mtl", ".kmat"}),
+)
+
+
+def asset_group(path):
+    p = Path(path)
+    if "levels" in p.parts or "scenes" in p.parts or any(t in p.name.lower() for t in (".level.", ".scene.")):
+        return "Scenes and levels"
+    if "animations" in p.parts and p.suffix.lower() in (".fbx", ".glb", ".gltf"):
+        return "Animations"
+    ext = p.suffix.lower()
+    for group, exts in ASSET_GROUPS:
+        if ext in exts:
+            return group
+    return "Other files"
+
+
+def project_asset_files(game):
+    """[(file, path in the project)] of everything an export takes from the project: what overlay_project_files() copies
+    (its folders but the C++ and notes ones, its own assets/ but the licensed pack folders, the data files at its top),
+    and with Include assets the files of its licensed pack folders, which go in cooked (own_art)."""
+    proj = project_folder(game)
+    if not proj:
+        return []
+    out = []
+
+    def walk(d):
+        for f in sorted(d.rglob("*")):
+            rel = f.relative_to(proj)
+            if f.is_file() and not runtime_layout.personal(rel.as_posix()) and not any(part.startswith(".") for part in rel.parts):
+                out.append((f, rel.as_posix()))
+    for d in sorted(p for p in proj.iterdir() if p.is_dir() and p.name not in NOT_THE_GAMES_FILES and not p.name.startswith(".")):
+        if not runtime_layout.personal(d.name):
+            walk(d)
+    assets = proj / "assets"
+    if assets.is_dir():
+        for d in sorted(assets.iterdir()):
+            if d.name in LICENSED_ASSET_FOLDERS or d.name.startswith("."):
+                continue
+            if d.is_dir():
+                walk(d)
+            elif d.suffix.lower() not in (".md", ".txt") and not runtime_layout.personal(d.name):
+                out.append((d, d.relative_to(proj).as_posix()))
+        for _name, (_root, files) in own_art(assets).items():
+            out += [(f, f.relative_to(proj).as_posix()) for f in files]
+    for f in sorted(proj.iterdir()):
+        if f.is_file() and f.suffix.lower() in ROOT_DATA_EXT and not runtime_layout.personal(f.name):
+            out.append((f, f.name))
+    return out
+
+
+def asset_list(game):
+    """Every file an export of `game` takes, for the Export window: {"groups": [{"name", "items": [{"key", "name", "where",
+    "bytes"}]}], "project": folder}. "where" says "cooked" for the licensed pack folders' files (they go in only with
+    Include assets) and "project" for the rest."""
+    items = []
+    for f, rel in project_asset_files(game):
+        cooked = len(Path(rel).parts) > 2 and Path(rel).parts[0] == "assets" and Path(rel).parts[1] in OWN_ART_FOLDERS
+        items.append({"key": f"project:{rel}", "name": rel, "where": "cooked" if cooked else "project", "bytes": f.stat().st_size,
+                      "group": asset_group(rel)})
+    groups = []
+    for name in [g for g, _ in ASSET_GROUPS] + ["Other files"]:
+        mine = [{k: v for k, v in i.items() if k != "group"} for i in items if i["group"] == name]
+        if mine:
+            groups.append({"name": name, "items": mine})
+    proj = project_folder(game)
+    return {"ok": True, "game": game, "project": str(proj) if proj else "", "groups": groups, "files": len(items)}
+
+
+def read_exclude_list(path):
+    """The unticked keys from the Export window: one a line (or a JSON list)."""
+    text = Path(path).read_text(encoding="utf-8")
+    try:
+        data = json.loads(text)
+        if isinstance(data, list):
+            return {str(x) for x in data}
+    except ValueError:
+        pass
+    return {line.strip() for line in text.splitlines() if line.strip()}
+
+
+def without_unticked(folders, project, exclude):
+    """own_art() folders less the files unticked in the Export window (a folder left empty goes)."""
+    if not exclude:
+        return folders
+    out = {}
+    for name, (root, files) in folders.items():
+        kept = [f for f in files if f"project:{f.relative_to(project).as_posix()}" not in exclude]
+        if kept:
+            out[name] = (root, kept)
+    return out
+
+
 # ------------------------------------------------------------------ the folder
 
 NOT_THE_GAMES_FILES = {"assets", "docs", "src", "animation", "tools", "build", "tests", "node_modules", "__pycache__"}
@@ -1581,7 +1688,8 @@ def editor_probe(folder, game, say, frames=150):
     say(f"  editor probe: {game} with KKE_EDITOR=1, KKE_LIVE=1 and F2 pressed twice: no editor, no live link")
 
 
-def export(build, game, out, version, plat, rebuild, say, assets=False, assets_dir=None, seconds=40, trace_build=None, verify=False, console=False, debug_tools=False, label=None, manual=False, loose=False):
+def export(build, game, out, version, plat, rebuild, say, assets=False, assets_dir=None, seconds=40, trace_build=None, verify=False, console=False, debug_tools=False, label=None, manual=False, loose=False, exclude=None):
+    """exclude: the Export window's unticked keys (asset_list): those files stay out."""
     label = label or plat
     # A Lua-only project (a New project: Blank, 3D base, 2D kit) is not a program: it runs in its host (game.json "host"), so the host is
     # what is built and copied, and the project's scripts and files replace the host's own. Its folder and its program carry its name.
@@ -1626,7 +1734,7 @@ def export(build, game, out, version, plat, rebuild, say, assets=False, assets_d
         work.mkdir(parents=True, exist_ok=True)
         project = project_folder(game)
         own = project / "assets" if project else None
-        folders = own_art(own) if own else {}
+        folders = without_unticked(own_art(own), project, exclude) if own else {}
         if not folders:
             say(f"  {game} has no art of its own (no files in its assets/ pack folders): nothing to cook")
         else:
@@ -1653,6 +1761,16 @@ def export(build, game, out, version, plat, rebuild, say, assets=False, assets_d
     say(f"copying {len(files)} files into {folder}")
     stage(files, folder)
     overlay_project_files(folder, game, say, runtime_game=program, replace=lua_only)
+    if exclude:  # the project's own files unticked in the Export window stay out
+        base = (folder / "runtime" / "games" / program).resolve()
+        gone = 0
+        for key in sorted(exclude):
+            f = folder / "runtime" / "games" / program / key[8:] if key.startswith("project:") else None
+            if f is not None and f.is_file() and f.resolve().is_relative_to(base):
+                f.unlink()
+                gone += 1
+        if gone or any(k.startswith("project:assets/") for k in exclude):
+            say(f"  {len(exclude)} file(s) unticked in the Export window left out")
     if cooked is not None:
         shutil.copytree(cooked, folder / "runtime" / "assets", dirs_exist_ok=True, symlinks=True)
     left = art_left_behind(folder, game)
@@ -1727,6 +1845,8 @@ def main(argv=None):
     ap.add_argument("--debug-tools", action="store_true", help="keep the developer panels (Ctrl+`: the Lua console and the node viewer) in the export; a game can ask for this itself with game.json \"debugTools\": true. Default off; the editor is never in an export")
     ap.add_argument("--verify", action="store_true", help="Linux: start the folder's program on its own and fail if it opens a file outside the folder or logs a warning")
     ap.add_argument("--json", action="store_true", help="one JSON line at the end")
+    ap.add_argument("--list-assets", action="store_true", help="print, as JSON, every file of the project an export of --game takes, grouped by kind (the Export window's list), and stop")
+    ap.add_argument("--exclude-list", default=None, help="a file of the Export window's unticked entries (one key a line, project:<path>): those files stay out")
     a = ap.parse_args(argv)
     say = (lambda m: print(m, flush=True))
     results = []
@@ -1738,6 +1858,12 @@ def main(argv=None):
             if a.game == "all":
                 raise ExportError("--project-folder goes with one --game, not 'all'")
             use_project_folder(a.game, a.project_folder)
+        if a.list_assets:  # the Export window's list: nothing is exported
+            if a.game == "all":
+                raise ExportError("--list-assets goes with one --game, not 'all'")
+            print(json.dumps(asset_list(a.game)), flush=True)
+            return 0
+        exclude = read_exclude_list(a.exclude_list) if a.exclude_list else None
         out = Path(a.out)
         try:
             out.mkdir(parents=True, exist_ok=True)
@@ -1819,7 +1945,7 @@ def main(argv=None):
             for name in names:
                 say(f"== {name} for {label}")
                 try:
-                    r = export(build, name, out, a.version, plat, a.rebuild, say, a.assets, a.assets_dir, a.seconds, a.trace_build, a.verify, a.console, a.debug_tools, label, manual=a.manual, loose=a.loose_assets)
+                    r = export(build, name, out, a.version, plat, a.rebuild, say, a.assets, a.assets_dir, a.seconds, a.trace_build, a.verify, a.console, a.debug_tools, label, manual=a.manual, loose=a.loose_assets, exclude=exclude)
                     r["label"] = label
                     results.append(r)
                 except ExportError as e:  # one target failing does not stop the others

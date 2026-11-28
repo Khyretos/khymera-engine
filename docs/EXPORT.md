@@ -61,13 +61,19 @@ space); the export then says so, and the `.zip` still works.
    runtime (MIT) and squashfs; they are build tools, nothing of them is in your game
    (`docs/DEPENDENCIES.md`).
 
-5. Under **Options**: **Build it first** (greyed out in a downloaded or installed engine, which has no build folder:
+5. Under **Files**: every file of the project the export takes, grouped by kind (Scenes and levels, Scripts,
+   3D models, Animations, Images, Sounds and music, Videos, Fonts, Data and settings), the way Godot's export
+   window lists them, with where each comes from (`project`, or `cooked` for the files of its `assets/` pack
+   folders, which go in only with **Include assets**) and its size. All are ticked at first: untick what should
+   stay out; a kind's own box ticks or unticks all of it. From the command line, `export_game.py --game NAME
+   --list-assets` prints the list as JSON and `--exclude-list FILE` (one `project:<path>` a line) leaves those out.
+6. Under **Options**: **Build it first** (greyed out in a downloaded or installed engine, which has no build folder:
    it packs the programs it came with, and your scripts and files as they are now; its exports go into
    "Kreative Kompas Projects/exports" in your documents folder), and **Include assets** (the models,
    textures, animations and sounds the game uses, baked inside; leave it off
    for a plain version with stand-in shapes), and **Allow loose, extractable
    assets** (off: see "One sealed file" below).
-6. Press **Export**. When it ends, each finished target has a **Show it**
+7. Press **Export**. When it ends, each finished target has a **Show it**
    button that opens its folder. **Details** holds every line the export
    printed.
 
@@ -184,6 +190,8 @@ friends directly. **Never** put it on a public download page.
 | `--assets` | put the art and sounds the game uses inside |
 | `--loose-assets` | leave the pictures, models and sounds as separate files anyone can open (default: one sealed file, `runtime/assets.kkpack`) |
 | `--assets-dir DIR` | where your Synty packs are (default `assets/synty`) |
+| `--list-assets` | print, as JSON, every file of the project the export takes, by kind (the editor's Files list), and stop |
+| `--exclude-list FILE` | leave out the files named in FILE, one `project:<path>` a line (the editor's unticked rows) |
 | `--platform host,linux,windows,android,appimage,msi,web` | which targets (comma list; `all` for every one) |
 | `--project-folder DIR` | the game's own folder, wherever it is (the editor passes the open project); without it the game is looked for in the engine's `games/` and `demos/` |
 | `--out DIR` | where the folders go (default `dist/export`) |

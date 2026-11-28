@@ -279,6 +279,9 @@ public:
     // What the player did, in the engine's own terms (kke/InputEvent.h): key, mouse, pad, touch, quit. Called for every event,
     // before update()/fixedUpdate() of that frame, module by module in init order (UiModule hands them to the UI library).
     virtual void onInput(const InputEvent& /*event*/) {}
+    // True for a module of the editor's own (not the game's): it still hears keys, mouse, pads and touches while the editor
+    // edits and the game hears none of them (Application::setGameInputBlocked, G142). The game's modules leave it false.
+    virtual bool hearsInputWhileEditing() const { return false; }
 
     // The editor's Play (Play, F5, F2) gave the game the whole window: a mouse-look game takes the mouse here, so the
     // camera follows it without a click first. Not called while a menu is up.

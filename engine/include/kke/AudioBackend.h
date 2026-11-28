@@ -41,6 +41,10 @@ public:
     virtual void stop() = 0;
     // The microphone's name.
     virtual std::string name() const = 0;
+    // The microphones this backend can open, by name (empty: only its default one). G146: right-click the assistant's mic.
+    virtual std::vector<std::string> devices() const { return {}; }
+    // Which one start() opens, by a name from devices(); empty, or a name no longer there: the system's default.
+    virtual void useDevice(const std::string& /*name*/) {}
 };
 
 // One audio library: its speakers, microphone and decoder. Any part may be empty (the browser has no generic microphone, a decoder

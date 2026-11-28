@@ -109,6 +109,39 @@ class ExportGame(unittest.TestCase):
         if sys.platform.startswith("linux"):  # a real program of this PC: it needs the C library
             self.assertTrue(any(n.startswith("libc.so") or n.startswith("libpython") for n in export_game.elf_needed(os.path.realpath(sys.executable))))
 
+    def test_the_export_window_lists_every_file_by_kind_and_leaves_out_the_unticked(self):
+        # G122: like Godot's export dialog, every file the game exports grouped by kind, all ticked; the unticked stay out.
+        proj = Path(self.tmp.name) / "listed"
+        touch(proj / "game.json", "{}")
+        touch(proj / "CMakeLists.txt")
+        touch(proj / "scripts" / "game.lua", "-- the game")
+        touch(proj / "scripts" / "unused.lua", "-- left out")
+        touch(proj / "levels" / "arena.level.json", "{}")
+        touch(proj / "assets" / "ui" / "logo.png")
+        touch(proj / "assets" / "synty" / "POLYGON_Town" / "SM_Prop_Crate_01.fbx")  # the project's own copy: goes in cooked
+        touch(proj / "docs" / "notes.md")
+        export_game.use_project_folder("kke_demo", proj)
+        try:
+            listed = export_game.asset_list("kke_demo")
+            excl = Path(self.tmp.name) / "unticked.txt"
+            excl.write_text("project:scripts/unused.lua\n")
+            code, out, printed = self.run_export("--exclude-list", str(excl))
+        finally:
+            export_game.PROJECT_FOLDERS.clear()
+        groups = {g["name"]: {i["name"]: i["where"] for i in g["items"]} for g in listed["groups"]}
+        self.assertEqual(list(groups["Scripts"]), ["scripts/game.lua", "scripts/unused.lua"])
+        self.assertEqual(list(groups["Scenes and levels"]), ["levels/arena.level.json"])
+        self.assertEqual(groups["Images"]["assets/ui/logo.png"], "project")
+        self.assertEqual(groups["3D models"]["assets/synty/POLYGON_Town/SM_Prop_Crate_01.fbx"], "cooked")
+        self.assertFalse(any("docs/" in n for names in groups.values() for n in names))
+        self.assertEqual(code, 0, printed)
+        game = out / "this-pc" / "kke_demo" / "runtime" / "games" / "kke_demo"
+        self.assertTrue((game / "scripts" / "game.lua").is_file())
+        self.assertFalse((game / "scripts" / "unused.lua").exists())
+        self.assertIn("unticked in the Export window left out", printed)
+        folders = export_game.without_unticked(export_game.own_art(proj / "assets"), proj, {"project:assets/synty/POLYGON_Town/SM_Prop_Crate_01.fbx"})
+        self.assertEqual(folders, {})  # the only cooked file unticked: nothing to cook
+
     def test_a_game_that_only_shows_paid_packs_says_so(self):
         proj = Path(self.tmp.name) / "window"
         touch(proj / "game.json", '{"needsPacks": "Unity Asset Store packs"}')

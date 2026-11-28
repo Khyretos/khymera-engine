@@ -1106,6 +1106,11 @@ public:
 
     // True while the game is paused.
     bool isPaused() const { return m_paused; }
+    // While blocked, the game's modules hear no key, mouse, pad or touch event (only the editor's own modules and its panels do),
+    // and what the game's actions held is let go: the editor edits, the game is left alone, as Unity's and Godot's editors only
+    // give the game input in Play with its view focused (G142). The editor blocks it while open in Edit (not Ctrl+G, not F5).
+    void setGameInputBlocked(bool blocked);
+    bool gameInputBlocked() const { return m_gameInputBlocked; }
     // Pauses or unpauses the simulation.
     void setPaused(bool paused) { m_paused = paused; }
     // Advances the simulation by exactly one fixed tick + one update()
@@ -1450,6 +1455,7 @@ private:
     std::unordered_map<std::type_index, Module*> m_moduleByType;
 
     bool m_paused = false;
+    bool m_gameInputBlocked = false; // setGameInputBlocked(): the editor is editing, the game hears no player input
     float m_timeScale = 1.0f; // setTimeScale()
     bool m_introEnabled = true;
     bool m_uiCapturesMouse = false;

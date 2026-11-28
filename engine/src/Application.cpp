@@ -22,6 +22,7 @@
 #include "kke/Random.h"
 #include "SkyRenderer.h"
 #include "kke/modules/EditorModule.h"
+#include "kke/modules/InputModule.h"
 #include "modules/LiveLinkModule.h"
 #include "live/LiveServer.h"
 #include "kke/modules/DroneCameraModule.h"
@@ -1300,8 +1301,16 @@ void Application::run() {
                     return;
                 }
         if (m_debugUi && mapped) m_debugUi->processEvent(in);
-        if (mapped)
-            for (Module* m : m_initOrder) safeInvoke(m, "onInput", [&] { m->onInput(in); });
+        if (mapped) {
+            const bool playerInput = in.type == EventType::KeyDown || in.type == EventType::KeyUp || in.type == EventType::TextInput ||
+                                     in.type == EventType::TextEditing || in.type == EventType::MouseMove || in.type == EventType::MouseDown ||
+                                     in.type == EventType::MouseUp || in.type == EventType::MouseWheel || in.type == EventType::PadButtonDown ||
+                                     in.type == EventType::PadButtonUp || in.type == EventType::PadAxisMove || in.type == EventType::TouchDown ||
+                                     in.type == EventType::TouchUp || in.type == EventType::TouchMove ||
+                                     in.type == EventType::JoystickButtonDown || in.type == EventType::JoystickButtonUp;
+            for (Module* m : m_initOrder)
+                if (!m_gameInputBlocked || !playerInput || m->hearsInputWhileEditing()) safeInvoke(m, "onInput", [&] { m->onInput(in); });
+        }
         m_dispatching = nullptr;
         m_dispatchingIn = nullptr;
     })) {
@@ -2186,6 +2195,15 @@ void Application::finishScreenshot(Renderer::FrameCapture&& capture) {
     if (error.empty()) log::get("Screenshot")->info("{} ({}x{})", r.path, w, h);
     else log::get("Screenshot")->error("{}", error);
     if (r.done) r.done(error.empty(), error);
+}
+
+void Application::setGameInputBlocked(bool blocked) {
+    if (blocked == m_gameInputBlocked) return;
+    m_gameInputBlocked = blocked;
+    if (!blocked) return;
+    // What the game held (a key down as the editor took over) is let go, so the player does not keep walking.
+    if (auto* input = getModule<InputModule>())
+        for (int p = 0; p < input->players(); ++p) input->map(p).resetStates();
 }
 
 } // namespace kke

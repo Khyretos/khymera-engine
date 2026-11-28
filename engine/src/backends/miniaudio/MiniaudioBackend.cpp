@@ -112,12 +112,28 @@ public:
         };
         cfg.pUserData = this;
         cfg.periodSizeInMilliseconds = 10;
-        if (ma_device_init(nullptr, &cfg, &m_device) != MA_SUCCESS) {
+        // A microphone picked by name: its id from a context that lives as long as the device (miniaudio wants that).
+        ma_device_id picked{};
+        if (!m_want.empty() && ma_context_init(nullptr, 0, nullptr, &m_context) == MA_SUCCESS) {
+            m_hasContext = true;
+            ma_device_info* infos = nullptr;
+            ma_uint32 count = 0;
+            if (ma_context_get_devices(&m_context, nullptr, nullptr, &infos, &count) == MA_SUCCESS)
+                for (ma_uint32 i = 0; i < count; ++i)
+                    if (m_want == infos[i].name) {
+                        picked = infos[i].id;
+                        cfg.capture.pDeviceID = &picked;
+                        break;
+                    }
+        }
+        if (ma_device_init(m_hasContext ? &m_context : nullptr, &cfg, &m_device) != MA_SUCCESS) {
+            dropContext();
             if (why) *why = "no microphone";
             return false;
         }
         if (ma_device_start(&m_device) != MA_SUCCESS) {
             ma_device_uninit(&m_device);
+            dropContext();
             if (why) *why = "the microphone would not start";
             return false;
         }
@@ -131,11 +147,35 @@ public:
         m_running = false;
         ma_device_stop(&m_device); // see MiniaudioOutput::stop
         ma_device_uninit(&m_device);
+        dropContext();
     }
 
     std::string name() const override { return m_name; }
 
+    std::vector<std::string> devices() const override {
+        std::vector<std::string> out;
+        ma_context context;
+        if (ma_context_init(nullptr, 0, nullptr, &context) != MA_SUCCESS) return out;
+        ma_device_info* infos = nullptr;
+        ma_uint32 count = 0;
+        if (ma_context_get_devices(&context, nullptr, nullptr, &infos, &count) == MA_SUCCESS)
+            for (ma_uint32 i = 0; i < count; ++i) out.emplace_back(infos[i].name);
+        ma_context_uninit(&context);
+        return out;
+    }
+
+    void useDevice(const std::string& name) override { m_want = name; }
+
 private:
+    void dropContext() {
+        if (!m_hasContext) return;
+        ma_context_uninit(&m_context);
+        m_hasContext = false;
+    }
+
+    std::string m_want;
+    ma_context m_context{};
+    bool m_hasContext = false;
     ma_device m_device{};
     Samples m_samples;
     bool m_running = false;

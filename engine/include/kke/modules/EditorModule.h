@@ -91,6 +91,8 @@ struct Mood;
 // (kke/DevTools.h).
 class EditorModule : public Module {
 public:
+    // The editor hears the keys and mouse while it edits; the game does not (G142).
+    bool hearsInputWhileEditing() const override { return true; }
     // The module's name in logs and the module list.
     const char* name() const override { return "Editor"; }
     // The modules the editor needs started before it.
@@ -439,6 +441,7 @@ public:
     // The assistant's chat, docked lower right (or the whole window when it runs on its own).
     void assistantPanel();
     void dockAssistantBack(unsigned lastDock); // a floating assistant back in its dock at the lower right (EditorAssistantUi.cpp)
+    void dockAssistantBeside(int dir);          // G141: a column of its own beside the game, at gui::Dir::Right or Left, the whole height
     // The assistant in a window of its own (Kees 2026-11-24: "it can float as its own window"): Pop out starts this
     // program again with KKE_EDITOR_PAGE=assistant, which shows only the chat and works on this editor over its live
     // link. assistantWindow draws that program's one window; true while it is that program.
