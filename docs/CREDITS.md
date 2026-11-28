@@ -3606,6 +3606,7 @@ Credit: original (turns about the body's axes applied in each bone's parent fram
 The two-handed tool's body moves and hand targets, shared by every game (Kees 2026-11-25: one shared
 sledgehammer animation set); moved here from games/kreative_destruction/animation/PlayerBody.cpp.
 include "kke/TwoHandBody.h"
+include "kke/AnimRig.h"
 ```
 
 ## `engine/src/VehicleModel.cpp`
