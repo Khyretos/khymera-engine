@@ -554,6 +554,32 @@ class NestedProjectName(unittest.TestCase):
 
 
 class WriteCheckUsesTheModelsPath(unittest.TestCase):
+    def test_env_given_as_one_string_reaches_the_run_whole(self):
+        specs = {s["function"]["name"]: s["function"]["parameters"]["properties"] for s in kke_assistant.tool_specs([])}
+        self.assertEqual(specs["run"]["env"]["type"], "array")
+        seen = {}
+        real = kke_assistant.kke_agent.OPS["run"]
+        kke_assistant.kke_agent.OPS["run"] = (lambda a: seen.update(env=a.env) or {"ok": True}, real[1])
+        try:
+            kke_assistant.kke_agent.call("run", name="x", env="KKE_A=1 KKE_B=two")
+        finally:
+            kke_assistant.kke_agent.OPS["run"] = real
+        self.assertEqual(seen["env"], ["KKE_A=1", "KKE_B=two"])
+
+    def test_line_edits_and_the_log_work_on_the_open_project(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            project = pathlib.Path(tmp) / "my_game"
+            (project / "scripts").mkdir(parents=True)
+            script = project / "scripts" / "game.lua"
+            script.write_text("a = 1\nb = 2\n", encoding="utf-8")
+            kke_assistant.kke_agent.forget_projects()
+            guard = kke_assistant.Guard(project, "never")
+            kke_assistant.run_engine_tool("replace_lines", {"path": str(script), "start": 2, "end": 2, "text": "b = 3"}, str(project), 0, guard)
+            kke_assistant.run_engine_tool("insert", {"path": str(script), "line": 1, "text": "-- top"}, str(project), 0, guard)
+            self.assertEqual(script.read_text(encoding="utf-8"), "-- top\na = 1\nb = 3\n")
+            self.assertIn("log", kke_assistant.TOOLS)
+            kke_assistant.kke_agent.forget_projects()
+
     def test_restart_asks_the_person_and_only_then_says_yes(self):
         asked = []
         def person(reason):

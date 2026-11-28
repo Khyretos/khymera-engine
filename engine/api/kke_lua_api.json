@@ -6784,7 +6784,7 @@
    "name": "character",
    "module": "ScriptModule",
    "tip": "A walking character a script steers - the capsule players use, over the level's bodies and a loaded scene.",
-   "doc": "A character controller a script owns (kke::RigidWorld characters): a capsule that walks on the\nlevel's bodies and a loaded scene's collision, climbs steps, slides along walls and falls. The script\nsays where to go with character.move each frame; the physics step does the walking. It draws nothing:\nput a model on it with models.spawn and models.move if it should be seen. Made for walkers in tests\n(tools/check_game with a script that walks an exported dungeon from the entrance to the boss, docs/WORLD_GENERATORS.md\n\"Walking a dungeon\") and for simple NPCs. A script can only move its own characters, which go when it reloads;\nat most 64 per script (ScriptModule::maxCharactersPerScript). Needs Jolt physics.\n",
+   "doc": "A character controller a script owns (kke::RigidWorld characters): a capsule that walks on the\nlevel's bodies and a loaded scene's collision, climbs steps, slides along walls and falls. The script\nsays where to go with character.move each frame; the physics step does the walking. It draws nothing:\nput a model on it with models.spawn and models.move if it should be seen. Made for walkers in tests\n(tools/check_game with a script that walks an exported dungeon from the entrance to the boss, docs/WORLD_GENERATORS.md\n\"Walking a dungeon\") and for simple NPCs. Any script can use a character's id; it belongs to the script that spawned it and goes when that script reloads;\nat most 64 per script (ScriptModule::maxCharactersPerScript). Needs Jolt physics.\n",
    "page": "docs/WORLD_GENERATORS.md",
    "functions": [
     {
@@ -6804,7 +6804,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1861",
+      "engine/src/modules/ScriptModule.cpp:1858",
       "engine/src/server/ServerScripts.cpp:809"
      ],
      "stability": "stable"
@@ -7024,7 +7024,7 @@
      "name": "valid",
      "qualified": "character.valid",
      "signature": "character.valid(id) -> ok",
-     "tip": "Whether id is a character of this script that is still in the world.",
+     "tip": "Whether id is a script's character that is still in the world.",
      "doc": "Use it when a script keeps an id across a reload, as the node library does.",
      "params": [
       {
@@ -22870,7 +22870,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1866"
+      "engine/src/modules/ScriptModule.cpp:1863"
      ],
      "stability": "stable",
      "example": "local door = physics.box{pos = Vec(0.5, 1.05, 0), size = Vec(1, 2, 0.1)}\nlocal hinge = physics.joint{type = \"hinge\", a = door, pos = Vec(0, 1.05, 0), axis = Vec(0, 1, 0), min = 0, max = 100}\n",
@@ -22910,7 +22910,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1946"
+      "engine/src/modules/ScriptModule.cpp:1943"
      ],
      "stability": "stable",
      "errors": [
@@ -23035,7 +23035,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1935"
+      "engine/src/modules/ScriptModule.cpp:1932"
      ],
      "stability": "stable",
      "example": "physics.motor(hinge, \"position\", 90, 50)",
@@ -23234,7 +23234,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1950"
+      "engine/src/modules/ScriptModule.cpp:1947"
      ],
      "stability": "stable"
     },
@@ -30785,7 +30785,7 @@
      "stability": "stable",
      "example": "sign.move(id, Vec(0, 3, -5))",
      "errors": [
-      "is not a sign this script placed"
+      "is not a sign a script placed"
      ],
      "examples": [
       {
@@ -30816,7 +30816,7 @@
      "stability": "stable",
      "example": "sign.remove(id)",
      "errors": [
-      "is not a sign this script placed"
+      "is not a sign a script placed"
      ],
      "examples": [
       {
@@ -30858,7 +30858,7 @@
      "stability": "stable",
      "example": "sign.text(id, \"Brick\", \"Cracked\")",
      "errors": [
-      "is not a sign this script placed"
+      "is not a sign a script placed"
      ],
      "examples": [
       {

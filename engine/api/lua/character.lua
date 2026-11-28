@@ -8,7 +8,7 @@
 --- says where to go with character.move each frame; the physics step does the walking. It draws nothing:
 --- put a model on it with models.spawn and models.move if it should be seen. Made for walkers in tests
 --- (tools/check_game with a script that walks an exported dungeon from the entrance to the boss, docs/WORLD_GENERATORS.md
---- "Walking a dungeon") and for simple NPCs. A script can only move its own characters, which go when it reloads;
+--- "Walking a dungeon") and for simple NPCs. Any script can use a character's id; it belongs to the script that spawned it and goes when that script reloads;
 --- at most 64 per script (ScriptModule::maxCharactersPerScript). Needs Jolt physics.
 character = {}
 

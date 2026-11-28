@@ -134,7 +134,7 @@ std::string stepWords(const std::string& tool) {
         { "read", "Reading" }, { "write", "Writing" }, { "edit", "Editing" }, { "append", "Adding to" }, { "find", "Searching" },
         { "docs", "Looking up the manual" }, { "lessons", "Looking up lessons" }, { "files", "Listing files" }, { "project", "Looking at the project" },
         { "projects", "Listing projects" }, { "run", "Running the game" }, { "shot", "Taking a picture" }, { "live", "Working in the editor" },
-        { "assets", "Searching the asset packs" }, { "import_asset", "Importing assets" }, { "skill", "Reading a skill" },
+        { "play", "Playing the game" }, { "assets", "Searching the asset packs" }, { "import_asset", "Importing assets" }, { "skill", "Reading a skill" },
         { "show", "Showing you a picture" }, { "restart_editor", "Asking to restart the editor" }, { "delete_file", "Deleting a file" }, { "web_search", "Searching the web" }, { "web_fetch", "Reading a web page" } };
     for (const auto& [name, words] : kWords)
         if (tool == name) return words;

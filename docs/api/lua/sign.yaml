@@ -32,7 +32,7 @@ functions:
   - {name: title, type: string, doc: "The big line"}
   - {name: text, type: string, optional: true, doc: "The line under it"}
   returns: []
-  errors: ["is not a sign this script placed"]
+  errors: ["is not a sign a script placed"]
   example: sign.text(id, "Brick", "Cracked")
 - name: move
   tip: Moves a sign to another point.
@@ -41,14 +41,14 @@ functions:
   - {name: id, type: integer, doc: "From sign.add"}
   - {name: pos, type: Vec, doc: "Where it hangs now"}
   returns: []
-  errors: ["is not a sign this script placed"]
+  errors: ["is not a sign a script placed"]
   example: sign.move(id, Vec(0, 3, -5))
 - name: remove
   tip: Takes a sign away.
   doc: The id is no use after this.
   params: [{name: id, type: integer, doc: "From sign.add"}]
   returns: []
-  errors: ["is not a sign this script placed"]
+  errors: ["is not a sign a script placed"]
   example: sign.remove(id)
 - name: count
   tip: How many signs this script has placed.

@@ -74,12 +74,16 @@ TOOLS = {
     "write": "Write a whole file in the project (Lua, JSON, UI).",
     "edit": "Replace one exact piece of text in a project file with another.",
     "append": "Add text at the end of a project file.",
+    "insert": "Insert lines into a project file before a line number.",
+    "replace_lines": "Replace the lines start to end of a project file with new text (read them first).",
+    "log": "The last run's log: every line, or only warnings and errors, or lines matching a pattern.",
     "get": "Read a value from a JSON file.",
     "set": "Set a value in a JSON file.",
     "run": "Run the project headless for a few seconds: script errors, warnings and prints.",
     "shot": "Take a picture of the project running; answers with the picture's path.",
     "new": "Make a new game from the starter game.",
-    "live": "Work in the editor that is open: run Lua, run an editor command (open a panel: command view.<panel>), list or pick scene objects, list the controls on screen (controls), take a picture, read problems.",
+    "live": "Work in the editor that is open: press a key for the game (key), run Lua, run an editor command (open a panel: command view.<panel>), list or pick scene objects, list the controls on screen (controls), take a picture, read problems.",
+    "play": "Play the game in the open editor as a player does (menus, picking up, using items, walking, aiming): give steps, get a picture back. Test what you built with it.",
     "point": "Show the person where a button or field is in the editor: a glowing frame and arrow with your note, until they click it. Open its panel first if it is not on screen.",
     "add": "Add a thing to the scene the person sees (cube, sphere, light...), as + Add does: it is picked, and Ctrl+Z takes it away.",
     "component": "Give the picked thing a component, as + Add component does: Spin (turns while the game runs), Rigid body (falls), Collider, Player control...",
@@ -89,8 +93,8 @@ TOOLS = {
     "pulse": "Make a button or field in the editor pulse for 1 to 3 seconds so the person finds it; they can click it as usual.",
     "suggest": "Propose a change to lines of a file: the person sees the diff in the Code view and presses Accept or Reject. Use it for code changes the person should check.",
 }
-EDITOR_ONLY = {"live", "add", "component", "point", "goto", "manual", "highlight", "pulse", "suggest"}  # need the open editor (its live link)
-WRITERS = {"write", "edit", "append", "set"}
+EDITOR_ONLY = {"live", "play", "add", "component", "point", "goto", "manual", "highlight", "pulse", "suggest"}  # need the open editor (its live link)
+WRITERS = {"write", "edit", "append", "insert", "replace_lines", "set"}
 IMPORTERS = {"import_asset"}  # change the project's assets/: the running game reads its asset list again afterwards
 RESULT_CAP = 4000  # characters of one tool answer the model sees
 SYSTEM = """You are the AI assistant inside the Kreative Kompas Engine editor. You help one person make their game, \
@@ -349,6 +353,8 @@ def tool_specs(extra, live=True):
                 continue
             p = {"type": "integer" if kw.get("type") is int else "boolean" if kw.get("action") == "store_true" else "string",
                  "description": kw.get("help", "")[:120]}
+            if kw.get("action") == "append":
+                p = {"type": "array", "items": {"type": "string"}, "description": p["description"]}
             if "choices" in kw:
                 p["enum"] = kw["choices"]
             props[dest] = p
@@ -1392,7 +1398,10 @@ def tool_status(cfg, project=None, timeout=6):
             spec = {**spec, "timeout": timeout}
             srv = McpServer(spec) if spec.get("command") else McpHttpServer(spec)
             srv.start()
-            out.append({"id": name, "label": name, "group": "mcp", "count": len(srv.tools), "ok": True, "why": f"MCP server: {len(srv.tools)} tools: " + ", ".join(t["name"] for t in srv.tools)[:300]})
+            adds = [t["name"] for t in srv.tools if t["name"] not in TOOLS and t["name"] not in kke_agent.OPS]  # as turn() takes them
+            out.append({"id": name, "label": name, "group": "mcp", "count": len(adds), "ok": True,
+                        "why": f"MCP server: adds {len(adds)} tools" + (": " + ", ".join(adds)[:300] if adds else "") +
+                               (f" ({len(srv.tools) - len(adds)} are the engine's own: those run here, on this project)" if len(adds) < len(srv.tools) else "")})
         except Exception as e:  # noqa: BLE001  (one server's trouble is that pill's text)
             out.append({"id": name, "label": name, "group": "mcp", "count": 0, "ok": False, "why": plain_error(e, "MCP server")})
         finally:
@@ -1421,8 +1430,8 @@ def turn(cfg, model, said, project, live_port, steps=None, answer=None, max_cost
                 emit("error", text=str(e))
             continue
         for t in s.tools:
-            if t["name"] in TOOLS or t["name"] in owner:
-                continue  # the engine's own tools run here, with the project fence (a remote kke MCP serves the same ones)
+            if t["name"] in TOOLS or t["name"] in owner or t["name"] in kke_agent.OPS:
+                continue  # the engine's own tools run here, on this project; a remote kke MCP's copies act on its own files
             extra.append(t)
             owner[t["name"]] = s
     rules = "\n".join(f"- {r}" for r in cfg.get("rules") or [])
@@ -1439,7 +1448,8 @@ def turn(cfg, model, said, project, live_port, steps=None, answer=None, max_cost
         system += "\nSkills (read the one that fits with `skill` before the work):\n" + "\n".join(
             f"- {n}: {s['description']}" for n, s in sorted(skills.items()))
     if live_port:
-        system += ("\nThe editor is open on this project: check your work there with `live` (shot, problems, log, lua), which is "
+        system += ("\nThe editor is open on this project: check your work there with `live` (shot, problems, log, lua) and `play` (keys and clicks in the "
+                   "game, e.g. a menu, then its picture), which is "
                    "immediate and uses the real graphics card. A saved script is applied by itself. Use `run` only for a fresh start: it "
                    "plays the game in software on a hidden screen and takes minutes.")
     show = getattr(answer, "show", None)  # only the editor's panel can put a picture in front of the person

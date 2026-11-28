@@ -24,6 +24,7 @@ import pathlib
 import re
 import shutil
 import signal
+import shlex
 import subprocess
 import sys
 import time
@@ -1163,6 +1164,67 @@ def op_live(a):
         raise Fail(str(e))
 
 
+def play_steps(steps):
+    """("key", name, seconds) / ("click", x, y) / ("look", dx, dy) / ("wait", seconds), from "w:1.5", "click:960,540", "look:200,0", "wait:2", "Return"."""
+    out = []
+    for step in steps or []:
+        kind, sep, rest = str(step).strip().partition(":")
+        try:
+            if kind in ("click", "look") and sep:
+                x, y = (float(v) for v in rest.split(","))
+                out.append((kind, x, y))
+            elif kind == "wait" and sep:
+                out.append(("wait", min(max(float(rest), 0.0), 30.0)))
+            elif kind:
+                out.append(("key", kind, min(max(float(rest), 0.0), 20.0) if sep else 0.0))
+        except ValueError:
+            raise Fail(f"step '{step}': give a key (\"Return\", \"w:1.5\" held 1.5 s), \"click:X,Y\" (pixels of a live shot), \"look:DX,DY\" or \"wait:SECONDS\"")
+    if not out:
+        raise Fail("give at least one step: a key (\"Return\", \"w:1.5\"), \"click:X,Y\", \"look:DX,DY\" or \"wait:SECONDS\"")
+    return out
+
+
+def op_play(a):
+    """Play the game in the open editor as a player does: press and hold keys, click and move the mouse in the game, then take a picture and give the keys back to the editor."""
+    sys.path.insert(0, str(pathlib.Path(__file__).parent))
+    import kke_live  # noqa: E402
+    steps = play_steps(a.step)
+
+    def live(what, arg=None):
+        try:
+            r = kke_live.request(what, arg, port=a.port)
+        except kke_live.Fail as e:
+            raise Fail(str(e))
+        if not r.get("ok"):
+            raise Fail(f"play: {r.get('error') or what + ' failed'}")
+        return r
+
+    # The game gets the editor's keys first (F13 does nothing in a game): the same hand-over as Ctrl+G.
+    handed = str(live("key", "F13").get("game_input", "")).startswith("turned on")
+    done, at = [], [960.0, 540.0]
+    try:
+        for step in steps:
+            if step[0] == "key":
+                live("key", f"{step[1]} {int(step[2] * 1000)}" if step[2] else step[1])
+            elif step[0] == "click":
+                at = [step[1], step[2]]
+                live("ui_input", json.dumps([{"move": at}, {"wait": 3}, {"down": 1}, {"wait": 2}, {"up": 1}, {"wait": 6}]))
+            elif step[0] == "look":
+                at = [at[0] + step[1], at[1] + step[2]]
+                live("ui_input", json.dumps([{"move": at}, {"wait": 6}]))
+            else:
+                time.sleep(step[1])
+            done.append(":".join(str(v) for v in step[:2]) if step[0] in ("key", "wait") else f"{step[0]}:{step[1]},{step[2]}")
+        time.sleep(0.5)
+        shot = live("shot", str(work_dir("play") / f"play-{int(time.time() * 1000)}.png"))
+    finally:
+        if handed and not a.stay:
+            kke_live.request("command", "scene.gameInput", port=a.port)
+    problems = kke_live.request("problems", port=a.port)
+    return {"ok": True, "did": done, "picture": shot.get("path") or shot.get("picture"), "errors": problems.get("errors", 0),
+            "problems": problems.get("problems", [])[-5:]}
+
+
 def op_point(a):
     """Show the person a control in the open editor: a glowing frame, an arrow and a note on it, until they click it."""
     sys.path.insert(0, str(pathlib.Path(__file__).parent))
@@ -1383,6 +1445,9 @@ OPS = {
     "component": (op_component, [arg("name", choices=["Rigid body", "Collider", "Trigger area", "Script", "Breakable", "Sound", "Player control",
                                                      "Follow camera", "Chase", "Spin", "Move between two points"], help="the component to put on the picked thing"),
                                  arg("--port", type=int, help="the live port (default 7357, or KKE_LIVE_PORT)")]),
+    "play": (op_play, [arg("--step", action="append", help="one step: a key (Return, E, Space, w:1.5 held 1.5 s), click:X,Y (pixels of a live shot), look:DX,DY or wait:SECONDS"),
+                       arg("--stay", action="store_true", help="leave the keys with the game afterwards"),
+                       arg("--port", type=int, help="the live port (default 7357, or KKE_LIVE_PORT)")]),
     "point": (op_point, [arg("control", help="the button, field or menu's name as the editor shows it, e.g. Play, Save, Filter nodes"),
                          arg("--note", help="a short line on what to do there, shown next to it"),
                          arg("--port", type=int, help="the live port (default 7357, or KKE_LIVE_PORT)")]),
@@ -1451,7 +1516,10 @@ def call(op, /, **kwargs):
     for names, kw in args:
         dest = names[0].lstrip("-").replace("-", "_")
         default = kw.get("default", False if kw.get("action") == "store_true" else None)
-        setattr(ns, dest, kwargs.pop(dest, default))
+        value = kwargs.pop(dest, default)
+        if kw.get("action") == "append" and isinstance(value, str):
+            value = shlex.split(value)  # "KKE_A=1 KKE_B=2" from a model or a person, not one letter at a time
+        setattr(ns, dest, value)
     if kwargs:
         raise Fail(f"{op}: unknown argument(s) {', '.join(kwargs)}")
     return fn(ns)
