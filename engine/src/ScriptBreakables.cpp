@@ -95,6 +95,10 @@ void pushMaterial(lua_State* L, const MaterialInfo& m) {
     number("bullet_resistance", m.bulletResistance);
     number("bullet_limit", m.bulletLimit);
     number("ricochet", m.ricochet);
+    number("crack_strength", m.crackStrength);
+    number("crack_run", m.crackRun);
+    number("tear_strain", m.tearStrain);
+    number("contact_time", m.contactTime);
     number("bend_strength", m.bendStrength);
     ScriptVM::pushVec3(L, m.color);
     lua_setfield(L, -2, "color");
@@ -364,6 +368,33 @@ void ScriptBreakables::bind(ScriptVM& vm) {
         return 1;
     });
     // materials.names() -> {"stone", "concrete", ...}: every material, the built-in ones first
+    // materials.impact(id, {mass, radius, speed, thickness, size}) -> {kind, radius, depth, energy, force}: what one
+    // blow does to it (MaterialInfo::impact): kind "none", "chip", "break", "shatter", "dent" or "tear"; nil for an unknown id.
+    vm.registerFunction("materials", "impact", [](lua_State* L) {
+        const MaterialInfo* m = MaterialLibrary::shared().find(luaL_checkstring(L, 1));
+        if (!m) return 0;
+        luaL_checktype(L, 2, LUA_TTABLE);
+        MaterialInfo::Impact b;
+        b.mass = ScriptVM::fieldNumber(L, 2, "mass", b.mass);
+        b.radius = ScriptVM::fieldNumber(L, 2, "radius", b.radius);
+        b.speed = ScriptVM::fieldNumber(L, 2, "speed", b.speed);
+        b.thickness = ScriptVM::fieldNumber(L, 2, "thickness", b.thickness);
+        b.size = ScriptVM::fieldNumber(L, 2, "size", b.size);
+        const MaterialInfo::Response r = m->impact(b);
+        static const char* kKinds[] = { "none", "chip", "break", "shatter", "dent", "tear" };
+        lua_createtable(L, 0, 5);
+        lua_pushstring(L, kKinds[int(r.kind)]);
+        lua_setfield(L, -2, "kind");
+        lua_pushnumber(L, r.radius);
+        lua_setfield(L, -2, "radius");
+        lua_pushnumber(L, r.depth);
+        lua_setfield(L, -2, "depth");
+        lua_pushnumber(L, r.energy);
+        lua_setfield(L, -2, "energy");
+        lua_pushnumber(L, r.force);
+        lua_setfield(L, -2, "force");
+        return 1;
+    });
     vm.registerFunction("materials", "names", [](lua_State* L) {
         const std::vector<std::string> names = MaterialLibrary::shared().names();
         lua_createtable(L, int(names.size()), 0);
@@ -460,6 +491,27 @@ void ScriptBreakables::bind(ScriptVM& vm) {
     });
     vm.registerFunction("breakable", "pieces", [this, owned](lua_State* L) {
         lua_pushinteger(L, lua_Integer(m_rigid.bodyCount(owned(L, 1, "breakable.pieces").id)));
+        return 1;
+    });
+    // breakable.plate{pos, size, material = "steel", rotation = Vec(pitch, yaw, roll) degrees, color} -> body: a plate
+    // (size.z thick) that dents where things land on it and bullets hit it, by its material (MaterialInfo::impact).
+    vm.registerFunction("breakable", "plate", [this, &vm](lua_State* L) {
+        luaL_checktype(L, 1, LUA_TTABLE);
+        const std::string material = ScriptVM::fieldString(L, 1, "material", "steel");
+        const MaterialInfo* m = MaterialLibrary::shared().find(material);
+        if (!m) return luaL_error(L, "breakable.plate: unknown material '%s' (materials.names() lists them)", material.c_str());
+        const glm::vec3 size = glm::clamp(ScriptVM::fieldVec3(L, 1, "size", glm::vec3(1.0f, 1.0f, 0.002f)), glm::vec3(0.001f), glm::vec3(20.0f));
+        const glm::vec3 turn = glm::radians(ScriptVM::fieldVec3(L, 1, "rotation", glm::vec3(0.0f)));
+        const glm::vec3 color = ScriptVM::fieldVec3(L, 1, "color", m->color);
+        const RigidWorld::BodyId body = addPlate(ScriptVM::fieldVec3(L, 1, "pos", glm::vec3(0.0f)), size, glm::quat(turn), material, color,
+                                                 vm.currentSource());
+        if (body == RigidWorld::kNoBody) return 0;
+        lua_pushinteger(L, lua_Integer(body));
+        return 1;
+    });
+    // breakable.dented(body) -> how deep a plate is dented at its deepest, m (0 for no plate).
+    vm.registerFunction("breakable", "dented", [this](lua_State* L) {
+        lua_pushnumber(L, plateDeepest(RigidWorld::BodyId(luaL_checkinteger(L, 1))));
         return 1;
     });
     vm.registerFunction("breakable", "count", [this](lua_State* L) {
@@ -614,6 +666,23 @@ void ScriptBreakables::bind(ScriptVM& vm) {
             blast.dir = ScriptVM::toVec3(L, 5);
         }
         if (!(glm::dot(blast.dir, blast.dir) < 1e12f)) blast.dir = glm::vec3(0.0f); // NaN or huge: none
+        // Whole cardboard (creasing) models in reach cave in where the blast meets them first: its impulse on the
+        // object's own mass, from the blast's side.
+        for (Item& item : m_items) {
+            if (!item.dents || m_rigid.bodyCount(item.id) > 1) continue;
+            const RigidWorld::BodyId body = m_rigid.bodyOf(item.id, 0);
+            const glm::vec3 centre = m_rigid.world().position(body);
+            glm::vec3 way = blast.dir != glm::vec3(0.0f) ? glm::normalize(blast.dir) : centre - at;
+            const float far = glm::length(centre - at);
+            if (far > radius + 1.0f) continue;
+            if (glm::dot(way, way) < 1e-8f) way = glm::vec3(0.0f, -1.0f, 0.0f);
+            way = glm::normalize(way);
+            const float mass = std::max(m_rigid.world().mass(body), 0.1f);
+            const float share = std::clamp(1.0f - far / (radius + 1.0f), 0.2f, 1.0f);
+            const RigidWorld::RayHit hit = m_rigid.world().raycast(at - way * 0.5f, way, far + 2.0f);
+            const glm::vec3 spot = hit.hit && hit.body == body ? hit.point : centre - way * 0.2f;
+            dentItem(item, spot, way * (blast.impulse * share / mass), mass, std::max(radius * 0.5f, 0.05f));
+        }
         lua_pushinteger(L, lua_Integer(m_rigid.blast(std::vector<RigidBreakables::Blast>{ blast })));
         return 1;
     });
@@ -782,7 +851,28 @@ uint32_t ScriptBreakables::make(const script_net::RigidBoxSpawn& d, const std::s
     const uint32_t id = m_rigid.add(std::move(fracture), d.position, glm::quat(1.0f, 0.0f, 0.0f, 0.0f), ro, standing ? glm::vec3(0.0f) : d.velocity);
     if (!id) return 0;
     // A standing one isn't offered to the network (the description doesn't carry it).
-    m_items.push_back({ id, source, look.color, look.glass, false, standing ? std::vector<uint8_t>{} : script_net::encode(d), 0, {}, false, lookName, nullptr, glm::vec3(1.0f) });
+    Item fresh;
+    fresh.id = id;
+    fresh.source = source;
+    fresh.color = look.color;
+    fresh.glass = look.glass;
+    if (!standing) fresh.netDesc = script_net::encode(d);
+    fresh.material = lookName;
+    m_items.push_back(std::move(fresh));
+    // Cardboard and other creasing shells dent and fold where they are hit while whole (Kees 2026-11-28: "the box is
+    // paper and should ... bend like cardboard").
+    if (model && info && info->shell > 0.0f && (info->crease > 0.0f || info->dent > 0.0f)) {
+        std::vector<glm::vec3> p;
+        std::vector<uint32_t> idx;
+        p.reserve(model->corners.size());
+        for (const Vertex& v : model->corners) {
+            idx.push_back(uint32_t(p.size()));
+            p.push_back(v.position * fit);
+        }
+        auto dents = std::make_shared<Dents>(std::move(p), std::move(idx));
+        dents->maxDepth = info->dent > 0.0f ? info->dent : 0.05f;
+        m_items.back().dents = std::move(dents);
+    }
     if (model) {
         // Each piece takes the colour of the model's surface nearest its middle (mean of the few nearest corners).
         Item& made = m_items.back();
@@ -1045,6 +1135,26 @@ uint32_t ScriptBreakables::crumble(uint32_t id, uint32_t chunk, float pieceSize,
 
 std::vector<uint32_t> ScriptBreakables::update(float dt, const std::vector<RigidWorld::Contact>& contacts) {
     m_rigid.step(dt, contacts);
+    m_time += dt;
+    if (!m_plates.empty()) platesFromContacts(contacts);
+    // Whole creasing models (cardboard) dent and fold where something lands on them or they land.
+    for (const RigidWorld::Contact& c : contacts) {
+        if (c.speed < plateSpeed) continue;
+        for (Item& item : m_items) {
+            if (!item.dents || m_rigid.bodyCount(item.id) > 1) continue;
+            const RigidWorld::BodyId mine = m_rigid.bodyOf(item.id, 0);
+            if (mine == RigidWorld::kNoBody || (c.a != mine && c.b != mine)) continue;
+            const RigidWorld::BodyId other = c.a == mine ? c.b : c.a;
+            float& last = item.lastBlow[other];
+            if (last > 0.0f && m_time - last < plateHitEvery) continue;
+            last = m_time;
+            // Into it: the normal points from a to b. What hits it: the other (or, landing on the fixed world, itself).
+            const glm::vec3 into = c.a == mine ? -c.normal : c.normal;
+            const float otherMass = m_rigid.world().mass(other);
+            const float mass = otherMass > 0.0f ? otherMass : m_rigid.world().mass(mine);
+            dentItem(item, c.point, into * c.speed, mass, 0.1f);
+        }
+    }
     // Pieces on their own hitting something hard crumble.
     if (crumbleSpeed > 0.0f) {
         size_t done = 0;
@@ -1165,7 +1275,7 @@ unsigned ScriptBreakables::refreshMeshes() const {
         // changed list, so they aren't looked at one by one (CB soak 2026-11-26: 3 700 pieces a frame, 1.5-2 ms in
         // the cloud, for a few loose stones elsewhere). A body woken by a script's push is awake.
         const bool awakeNow = m_rigid.anyAwake(item.id);
-        if (!awakeNow && !im.awake && im.version == version) continue;
+        if (!awakeNow && !im.awake && im.version == version && im.dentStamp == item.dentStamp) continue;
         im.awake = awakeNow;
         // A split changes which crack faces are open, but only on the
         // pieces along it: the rest of a house keeps what it had.
@@ -1184,7 +1294,7 @@ unsigned ScriptBreakables::refreshMeshes() const {
             // Held (on a fixed body) or gone, and the object no different: it is where it was (a fixed body never
             // moves; a crack, a split or a piece going changes the version), so a house's standing pieces aren't
             // looked at again for a few loose stones of it (CB: 3 000 of them every frame).
-            if (!split && (im.list[c] == kHeldList || im.list[c] == kNoList)) continue;
+            if (!split && (im.list[c] == kHeldList || im.list[c] == kNoList) && !(c == 0 && im.dentStamp != item.dentStamp)) continue;
             // Which list it is in now (none once it has gone).
             const RigidWorld::BodyId bodyNow = m_rigid.bodyOf(item.id, c);
             const uint8_t list = bodyNow == RigidWorld::kNoBody || (asModel && c != 0) ? kNoList
@@ -1201,7 +1311,9 @@ unsigned ScriptBreakables::refreshMeshes() const {
             }
             if (list == kNoList) continue;
             const glm::mat4 m = m_rigid.chunkTransform(item.id, c); // its body's, and moved into a crack (crackHit)
-            const bool movedNow = moved(m, im.at[c]);
+            const bool dentedNow = asModel && item.dents && im.dentStamp != item.dentStamp;
+            if (dentedNow) im.dentStamp = item.dentStamp;
+            const bool movedNow = moved(m, im.at[c]) || dentedNow;
             uint64_t openHash = im.open[c];
             if (split || movedNow) {
                 // Crack faces only once they're open (between two bodies): inside one body they're hidden anyway.
@@ -1239,8 +1351,13 @@ unsigned ScriptBreakables::refreshMeshes() const {
                                              ? textureSlot(look->textures[size_t(look->triangleTexture[k / 3]) - 1])
                                              : uint8_t(0);
                     Vertex x = item.model->corners[k];
-                    x.position = glm::vec3(m * glm::vec4(x.position * item.modelScale, 1.0f));
-                    x.normal = glm::normalize(r * x.normal);
+                    if (item.dents) { // dented and folded where it was hit
+                        x.position = glm::vec3(m * glm::vec4(item.dents->positions()[k], 1.0f));
+                        x.normal = glm::normalize(r * item.dents->normals()[k]);
+                    } else {
+                        x.position = glm::vec3(m * glm::vec4(x.position * item.modelScale, 1.0f));
+                        x.normal = glm::normalize(r * x.normal);
+                    }
                     if (slot) {
                         x.color = look->triangleTint[k / 3];
                         x.uv = look->uv[k];
@@ -1407,6 +1524,29 @@ bool ScriptBreakables::meshBuckets(std::vector<BucketChange>& changed) const {
         changed.push_back({ key, list, &to, texture });
     }
     m_bucketDirty.clear();
+    // Plates (breakable.plate): one bucket each, made again when it was dented.
+    for (size_t i = 0; i < m_plates.size(); ++i) {
+        const Plate& p = m_plates[i];
+        if (!p.dirty && !reset) continue;
+        p.dirty = false;
+        const uint64_t key = bucketKey(kPlateIds + uint32_t(i), kHeldList, 0);
+        std::vector<Vertex>& to = m_buckets[key];
+        to.clear();
+        if (!p.gone) {
+            const std::vector<glm::vec3>& pos = p.dents.positions();
+            const std::vector<glm::vec3>& nrm = p.dents.normals();
+            const glm::mat3 turn(p.transform);
+            to.reserve(p.dents.indices().size());
+            for (const uint32_t k : p.dents.indices()) {
+                Vertex v{};
+                v.position = glm::vec3(p.transform * glm::vec4(pos[k], 1.0f));
+                v.normal = glm::normalize(turn * nrm[k]);
+                v.color = p.color;
+                to.push_back(v);
+            }
+        }
+        changed.push_back({ key, kHeldList, &to, 0 });
+    }
     // Gone buckets: handed out empty this once, then forgotten after the caller has seen them (next call).
     for (auto it = m_buckets.begin(); it != m_buckets.end();) {
         if (it->second.empty() && std::none_of(changed.begin(), changed.end(), [&](const BucketChange& b) { return b.key == it->first; }))
@@ -1476,6 +1616,12 @@ std::vector<uint32_t> ScriptBreakables::ids() const {
 }
 
 void ScriptBreakables::release(const std::string& source) {
+    for (Plate& p : m_plates)
+        if (!p.gone && p.source == source) {
+            m_rigid.world().remove(p.body);
+            p.gone = true;
+            p.dirty = true;
+        }
     for (const Item& i : m_items)
         if (i.source == source) {
             if (i.netId && onGone) onGone(i.netId);
@@ -1486,6 +1632,12 @@ void ScriptBreakables::release(const std::string& source) {
 }
 
 void ScriptBreakables::clear() {
+    for (Plate& p : m_plates)
+        if (!p.gone) {
+            m_rigid.world().remove(p.body);
+            p.gone = true;
+            p.dirty = true;
+        }
     if (onRemoved)
         for (const Item& i : m_items) onRemoved(i.id);
     m_rigid.clear();
@@ -1494,6 +1646,123 @@ void ScriptBreakables::clear() {
     m_drawn = {};
     m_bucketsReset = true;
     m_bucketDirty.clear();
+}
+
+bool ScriptBreakables::dentItem(Item& item, const glm::vec3& point, const glm::vec3& velocity, float mass, float radius) {
+    const MaterialInfo* m = MaterialLibrary::shared().find(item.material);
+    if (!item.dents || !m) return false;
+    const float speed = glm::length(velocity);
+    if (speed <= 1e-4f) return false;
+    MaterialInfo::Impact blow;
+    blow.mass = mass;
+    blow.radius = radius;
+    blow.speed = speed;
+    blow.thickness = m->shell;
+    const glm::mat4 at = m_rigid.chunkTransform(item.id, 0);
+    const glm::mat4 inv = glm::inverse(at);
+    const glm::vec3 local = glm::vec3(inv * glm::vec4(point, 1.0f));
+    const glm::vec3 along = glm::normalize(glm::mat3(inv) * velocity);
+    const MaterialInfo::Response r = m->impact(blow);
+    float movedBy = 0.0f;
+    if (r.depth > 0.0f) movedBy = item.dents->dent(local, along, std::max(r.radius, 0.03f), r.depth);
+    // A blow past its crease folds it along a line through the hit, across the blow (a box's side caving in).
+    const float fold = m->foldDepth(r.energy);
+    if (fold > 0.0f) {
+        glm::vec3 line = glm::cross(along, glm::vec3(0.0f, 1.0f, 0.0f));
+        if (glm::dot(line, line) < 1e-4f) line = glm::cross(along, glm::vec3(1.0f, 0.0f, 0.0f));
+        movedBy = std::max(movedBy, item.dents->fold(local, along, glm::normalize(line), std::max(r.radius, 0.08f), fold));
+    }
+    if (movedBy <= 0.0f) return false;
+    ++item.dentStamp;
+    return true;
+}
+
+bool ScriptBreakables::dentBreakable(uint32_t id, const glm::vec3& point, const glm::vec3& velocity, float mass, float radius) {
+    for (Item& item : m_items)
+        if (item.id == id && m_rigid.bodyCount(id) <= 1) return dentItem(item, point, velocity, mass, radius);
+    return false;
+}
+
+RigidWorld::BodyId ScriptBreakables::addPlate(const glm::vec3& centre, const glm::vec3& size, const glm::quat& rotation,
+                                              const std::string& material, const glm::vec3& color, const std::string& source) {
+    Plate p;
+    p.material = material;
+    p.source = source;
+    p.size = glm::max(size, glm::vec3(0.001f));
+    p.color = color;
+    // Squares about 2.5 cm wide (a round's dent, 3 to 5 cm across, bends several), 24 to 96 along a side.
+    p.dents = Dents::box(p.size, std::clamp(int(std::max({ p.size.x, p.size.y, p.size.z }) / 0.025f), 24, 96));
+    const MaterialInfo* m = MaterialLibrary::shared().find(material);
+    p.dents.maxDepth = m && m->dent > 0.0f ? m->dent : 0.06f;
+    p.dents.tearStretch = m ? m->stretch : 0.0f;
+    p.transform = glm::translate(glm::mat4(1.0f), centre) * glm::mat4_cast(rotation);
+    RigidWorld::BodyDesc d;
+    d.shape = RigidWorld::Shape::Box;
+    d.motion = RigidWorld::Motion::Static;
+    d.halfExtents = p.size * 0.5f;
+    d.position = centre;
+    d.rotation = rotation;
+    p.body = m_rigid.world().add(d);
+    if (p.body == RigidWorld::kNoBody) return p.body;
+    const RigidWorld::BodyId body = p.body;
+    m_plates.push_back(std::move(p));
+    return body;
+}
+
+MaterialInfo::Response ScriptBreakables::hitPlate(RigidWorld::BodyId body, const glm::vec3& point, const glm::vec3& velocity, float mass, float radius) {
+    for (Plate& p : m_plates) {
+        if (p.gone || p.body != body) continue;
+        const MaterialInfo* m = MaterialLibrary::shared().find(p.material);
+        if (!m) return {};
+        MaterialInfo::Impact blow;
+        blow.mass = mass;
+        blow.radius = radius;
+        blow.speed = glm::length(velocity);
+        blow.thickness = std::min({ p.size.x, p.size.y, p.size.z });
+        blow.size = std::max({ p.size.x, p.size.y, p.size.z });
+        const MaterialInfo::Response r = m->impact(blow);
+        if (r.depth <= 0.0f || blow.speed <= 0.0f) return r;
+        const glm::mat4 inv = glm::inverse(p.transform);
+        const glm::vec3 local = glm::vec3(inv * glm::vec4(point, 1.0f));
+        const glm::vec3 along = glm::normalize(glm::mat3(inv) * velocity);
+        p.dents.dent(local, along, std::max(r.radius, 0.02f), r.depth);
+        p.dirty = true;
+        return r;
+    }
+    return {};
+}
+
+float ScriptBreakables::plateDeepest(RigidWorld::BodyId body) const {
+    for (const Plate& p : m_plates)
+        if (!p.gone && p.body == body) return p.dents.deepest();
+    return 0.0f;
+}
+
+void ScriptBreakables::platesFromContacts(const std::vector<RigidWorld::Contact>& contacts) {
+    RigidWorld& world = m_rigid.world();
+    std::vector<RigidWorld::BodyBox> near;
+    for (const RigidWorld::Contact& c : contacts) {
+        if (c.speed < plateSpeed) continue;
+        for (Plate& p : m_plates) {
+            if (p.gone || (c.a != p.body && c.b != p.body)) continue;
+            const RigidWorld::BodyId other = c.a == p.body ? c.b : c.a;
+            const float mass = world.mass(other);
+            if (mass <= 0.0f) continue;
+            float& last = p.lastHit[other];
+            if (last > 0.0f && m_time - last < plateHitEvery) continue;
+            last = m_time;
+            // The other's size: its bounds' smallest half (a ball's radius).
+            float radius = 0.1f;
+            near.clear();
+            world.bodiesInBox(c.point - glm::vec3(0.01f), c.point + glm::vec3(0.01f), near);
+            for (const RigidWorld::BodyBox& b : near)
+                if (b.id == other) radius = std::min({ b.halfExtents.x, b.halfExtents.y, b.halfExtents.z });
+            // Into the plate: the normal points from a to b.
+            const glm::vec3 into = c.a == p.body ? -c.normal : c.normal;
+            const float in = std::max(c.speed, glm::dot(world.velocity(other), into));
+            hitPlate(p.body, c.point, into * in, mass, std::max(radius, 0.005f));
+        }
+    }
 }
 
 } // namespace kke

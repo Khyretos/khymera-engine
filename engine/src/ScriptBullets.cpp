@@ -109,6 +109,8 @@ void bindBullets(ScriptVM& vm, ScriptBreakables& sb) {
         shots.onHit = [&](const Projectiles::Hit& h) {
             hits.push_back(h);
             names.push_back(last);
+            // A plate (breakable.plate) dents where the round lands.
+            if (!h.exit && !h.ricochet) sb.hitPlate(h.body, h.point, h.velocity, t.mass, 0.5f * t.diameter);
         };
         shots.fire(from, velocity, t, ignore);
         for (int i = 0; i < 1200 && !shots.shots().empty(); ++i) shots.step(1.0f / 120.0f);

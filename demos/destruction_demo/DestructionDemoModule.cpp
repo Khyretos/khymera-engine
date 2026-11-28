@@ -1330,11 +1330,19 @@ void DestructionDemoModule::onHit(const kke::Projectiles::Hit& h) {
             const glm::mat4 inv = glm::inverse(p.transform);
             const glm::vec3 lp = glm::vec3(inv * glm::vec4(h.point, 1.0f));
             const glm::vec3 ld = glm::normalize(glm::mat3(inv) * h.velocity);
-            // Stiffer bends less (MaterialInfo::dentDepth: steel ~e / 120000 m, aluminium nearly three times that).
+            // What the round does to this plate (MaterialInfo::impact, physics research 8.2): the dent's depth from its
+            // energy against the metal's yield and the plate's thickness, as wide as the round plus that depth.
             const kke::MaterialInfo* m = kke::MaterialLibrary::shared().find(p.material);
-            const float depth = std::min(0.5f * p.dents.maxDepth, m ? m->dentDepth(e) : e / 120000.0f);
+            kke::MaterialInfo::Impact blow;
+            blow.mass = h.mass;
+            blow.radius = 0.0045f;
+            blow.speed = glm::length(h.velocity);
+            blow.thickness = 2.0f * std::min({ p.halfSize.x, p.halfSize.y, p.halfSize.z });
+            blow.size = 2.0f * std::max({ p.halfSize.x, p.halfSize.y, p.halfSize.z });
+            const kke::MaterialInfo::Response r = m ? m->impact(blow) : kke::MaterialInfo::Response{};
+            const float depth = std::min(0.5f * p.dents.maxDepth, r.depth);
             const size_t torn = p.dents.tornTriangles();
-            p.dents.dent(lp, ld, 0.025f + depth * 1.5f, depth);
+            if (depth > 0.0f) p.dents.dent(lp, ld, std::max(r.radius, 0.02f), depth);
             tornBy(p, torn, "a bullet");
         }
     // A breakable's joints near the hit take the blow: its momentum (a
@@ -2028,11 +2036,19 @@ void DestructionDemoModule::update(const kke::UpdateContext& ctx) {
                     const float in = std::max(c.speed, std::fabs(glm::dot(b.velocity, c.normal)));
                     const float e = 0.5f * m_ballMass * in * in;
                     const glm::vec3 ld = glm::normalize(glm::mat3(inv) * (p.body == c.a ? c.normal : -c.normal));
+                    // What the ball does to this plate (MaterialInfo::impact): depth and width from the blow and the metal.
                     const kke::MaterialInfo* m = kke::MaterialLibrary::shared().find(p.material);
-                    const float depth = m ? m->dentDepth(0.3f * e) : std::min(0.05f, e / 400000.0f); // a ball's blow spreads wider
+                    kke::MaterialInfo::Impact blow;
+                    blow.mass = m_ballMass;
+                    blow.radius = 0.15f;
+                    blow.speed = in;
+                    blow.thickness = 2.0f * std::min({ p.halfSize.x, p.halfSize.y, p.halfSize.z });
+                    blow.size = 2.0f * std::max({ p.halfSize.x, p.halfSize.y, p.halfSize.z });
+                    const kke::MaterialInfo::Response r = m ? m->impact(blow) : kke::MaterialInfo::Response{};
+                    const float depth = r.depth;
                     const glm::vec3 local = glm::vec3(inv * glm::vec4(c.point, 1.0f));
                     const size_t torn = p.dents.tornTriangles();
-                    const float moved = p.dents.dent(local, ld, 0.15f, depth);
+                    const float moved = depth > 0.0f ? p.dents.dent(local, ld, std::max(r.radius, 0.05f), depth) : 0.0f;
                     if (moved > 0.002f)
                         std::printf("[destruct] the ball dents the %s plate %.1f cm (%.0f J, deepest now %.1f cm)\n", p.material.c_str(),
                                     double(moved * 100.0f), double(e), double(p.dents.deepest() * 100.0f));

@@ -1,11 +1,14 @@
 #pragma once
 // Credit: see kke/VoronoiFracture.h.
 // ScriptBreakables: Lua's breakable.* on Jolt, for builds without FEMFX (ENG-F34).
+#include "kke/Dents.h"
+#include "kke/MaterialLibrary.h"
 #include "kke/Mesh.h"
 #include "kke/RigidBreakables.h"
 #include "kke/net/ScriptSpawns.h"
 
 #include <glm/glm.hpp>
+#include <glm/gtc/quaternion.hpp>
 
 #include <cstdint>
 #include <functional>
@@ -174,6 +177,24 @@ public:
     const RigidBreakables& rigid() const { return m_rigid; }
     size_t maxPerScript = 64;
 
+    // breakable.plate: a plate that dents where it is hit and stays dented (kke::Dents), by what it is made of
+    // (MaterialInfo::impact, physics research 8.2: the dent's depth and width from the blow, the metal's yield and the
+    // plate's thickness; it tears where a blow stretches it too far). Hits are what lands on it (a contact faster than
+    // plateSpeed, the other body's mass and size) and bullets (bullet.fire). A static box body; drawn by meshBuckets.
+    // size.z is its thickness. Returns its body.
+    RigidWorld::BodyId addPlate(const glm::vec3& centre, const glm::vec3& size, const glm::quat& rotation, const std::string& material,
+                                const glm::vec3& color, const std::string& source);
+    // Dents the whole model breakable `id` (breakable.box{model} of a creasing material, Item::dents) as a blow of
+    // `mass` kg, `radius` m at `velocity` landing at `point` would; false when it has none or nothing moved.
+    bool dentBreakable(uint32_t id, const glm::vec3& point, const glm::vec3& velocity, float mass, float radius);
+    // A blow on a plate (its body): `mass` kg of `radius` m at `velocity`, at `point`. Returns the response (Blow::None
+    // when `body` is no plate).
+    MaterialInfo::Response hitPlate(RigidWorld::BodyId body, const glm::vec3& point, const glm::vec3& velocity, float mass, float radius);
+    // How deep a plate is dented at its deepest (m); 0 for no plate.
+    float plateDeepest(RigidWorld::BodyId body) const;
+    float plateSpeed = 1.0f;        // m/s: slower contacts don't dent (something resting on it)
+    float plateHitEvery = 0.15f;    // s: one blow per body per plate in this long (a bouncing ball, not every step)
+
 private:
     struct Item {
         uint32_t id = 0;
@@ -189,7 +210,15 @@ private:
         std::shared_ptr<const BreakableLook> model; // drawn instead of the box while it is whole (breakable.box{model=})
         glm::vec3 modelScale{1.0f};                // fits the model's bounds to the box
         uint32_t layers = 1u;                      // layersOf
+        // A model of a material that creases (cardboard, plastic: MaterialInfo::crease, shell): its surface, dented and
+        // folded where it is hit while it is whole (kke::Dents keeps the triangles in order, so its picture stays on).
+        std::shared_ptr<Dents> dents;
+        uint64_t dentStamp = 0;                    // counts its dents (the drawn model is made again)
+        std::unordered_map<RigidWorld::BodyId, float> lastBlow; // plateHitEvery, per body that hit it
     };
+    // A blow on a whole model with dents (Item::dents): a dent, and past the material's crease a fold through the
+    // hit. `point` and `velocity` in the world. True when it moved.
+    bool dentItem(Item& item, const glm::vec3& point, const glm::vec3& velocity, float mass, float radius);
     void offer(Item& item);
     RigidBreakables m_rigid;
     std::vector<Item> m_items;
@@ -209,6 +238,7 @@ private:
         std::vector<uint8_t> list;  // per piece: the list it is drawn in (kNoList: gone)
         bool wasModel = false;      // the whole box was drawn as its model last time
         bool awake = true;          // a body of it was awake last time: look at its pieces again this time
+        uint64_t dentStamp = 0;     // Item::dentStamp it was drawn with
     };
     mutable std::unordered_map<uint32_t, ItemMesh> m_meshes;
     struct Drawn {
@@ -234,6 +264,20 @@ private:
     mutable bool m_bucketsReset = true; // the next meshBuckets says "drop every renderer"
     mutable std::unordered_set<uint64_t> m_bucketDirty;
     mutable std::unordered_map<uint64_t, std::vector<Vertex>> m_buckets;
+    struct Plate {
+        Dents dents;
+        RigidWorld::BodyId body = RigidWorld::kNoBody;
+        glm::mat4 transform{ 1.0f };
+        std::string material, source;
+        glm::vec3 size{ 1.0f }, color{ 0.5f };
+        mutable bool dirty = true;
+        bool gone = false;
+        std::unordered_map<RigidWorld::BodyId, float> lastHit; // plateHitEvery
+    };
+    std::vector<Plate> m_plates;
+    float m_time = 0.0f;
+    static constexpr uint32_t kPlateIds = 0xffff0000u; // bucket ids of plates: kPlateIds + index
+    void platesFromContacts(const std::vector<RigidWorld::Contact>& contacts);
 };
 
 } // namespace kke

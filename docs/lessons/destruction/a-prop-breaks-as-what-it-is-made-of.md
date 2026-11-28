@@ -29,3 +29,14 @@ middle (tests/test_prop_materials.cpp). Whether it looks like cardboard is [theo
 
 **Next.** Creases and crumples on the model itself with `kke::Dents::fold` (it keeps the vertex order, so the
 texture stays on); plastic dents that spring part way back; concrete dust.
+
+**Cost, measured** (tests/test_material_cost.cpp, `KKE_BENCH_MATERIALS=1`, cloud CPU 4 cores; a 0.6 m box model of
+1 728 triangles): making it 10 to 15 ms whatever the material (keepShell asked every triangle per tet at first: a
+cardboard box took 103 ms; a grid of triangles brought it to 12), breaking it 5 ms hollow, 10 ms solid; 53 pieces
+hollow, 72 solid; the physics step with 50 broken lying about 2.6 to 3.7 ms on average, 15 ms (hollow) to 30 ms
+(solid) worst in the step they all break. A dent and fold on a whole cardboard box 47 us, drawing it again 0.2 ms,
+MaterialInfo::impact 7 ns.
+
+**Cardboard caves in.** A whole cardboard (or plastic) model keeps a kke::Dents of its own triangles: a blow dents it
+(MaterialInfo::impact) and, past the material's crease, folds it along a line through the hit; contacts faster than
+1 m/s and breakable.blast do it, and its picture stays on (the triangles keep their order).

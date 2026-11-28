@@ -1,0 +1,45 @@
+table: bullet
+module: ScriptBreakables
+tip: Bullets that go through what they hit by what it is made of.
+doc: |
+  A shot flown through everything in its way at once (kke::Projectiles with the shared materials): a sheet stops
+  what is slower than its limit speed and slows the rest by the Recht-Ipson rule, so a pistol round goes through a
+  2 mm steel container wall slower each time and a BB stops. Tune it per material with materials.define
+  (bullet_limit, bullet_resistance, ricochet).
+page: docs/MATERIALS.md
+functions:
+- name: fire
+  tip: Flies one shot and returns every wall it met, in order.
+  doc: |
+    What it hits is pushed by its momentum and a breakable.plate dents. Each hit says what it is made of and how fast
+    the shot came in and went out.
+  params:
+  - {name: from, type: Vec, doc: "Where it starts"}
+  - {name: velocity, type: Vec, doc: "m/s: its way and speed"}
+  - name: opts
+    type: table
+    optional: true
+    doc: "The round"
+    fields:
+    - {name: mass, type: number, optional: true, default: "0.008", doc: "kg"}
+    - {name: diameter, type: number, optional: true, default: "0.009", doc: "m"}
+    - {name: drag, type: number, optional: true, default: "0.002", doc: "1/m"}
+    - {name: life, type: number, optional: true, default: "2", doc: "s it may fly"}
+    - {name: min_speed, type: number, optional: true, default: "30", doc: "m/s: slower it drops"}
+    - {name: max_hits, type: integer, optional: true, default: "6", doc: "walls it may go through or bounce off"}
+    - {name: ignore, type: integer, optional: true, doc: "A body it flies through (the shooter)"}
+    - {name: push, type: number, optional: true, default: "1", doc: "x the momentum handed to what it hits"}
+  returns:
+  - {name: hits, type: table, doc: "{ {pos, normal, body, material, speed, out, exit, through, ricochet, stopped, energy}, ... }"}
+  example: local hits = bullet.fire(camera.position(), camera.forward() * 360)
+- name: made
+  tip: Says what a body is made of for bullets (a materials id), or reads it.
+  doc: |
+    Breakable pieces know their own material; a body with none of its own goes by its sound material (metal is steel
+    plate). nil as the id forgets it.
+  params:
+  - {name: body, type: integer, doc: "A physics body"}
+  - {name: id, type: "string|nil", optional: true, doc: "A materials id such as \"steel\""}
+  returns:
+  - {name: id, type: "string|nil", doc: "With one argument: its id, or nil"}
+  example: bullet.made(crate, "cardboard")
