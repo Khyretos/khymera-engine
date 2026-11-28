@@ -4,7 +4,7 @@
 
 Every header under `engine/include/kke/`, what it is for, and how many of its public types and functions have a comment. Games include these headers and nothing else (`tools/ci/check_layer.py` enforces it). The full list of declarations, with signatures and comments, is in the manual's C++ reference (one page per header) and in `manual.py cpp --json`.
 
-**549 headers, 11826 public declarations, 11821 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
+**550 headers, 11834 public declarations, 11829 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
 
 
 ## Core (kke/)
@@ -309,6 +309,7 @@ Every header under `engine/include/kke/`, what it is for, and how many of its pu
 | `Renderer.h` | Credit: see kke/Smaa.h. | 86 | 86 |
 | `ResourceGovernor.h` | The resource governor (docs/ACTION_PLAN.md 1.6): "run with what it needs; take everything only if the user says so". | 3 | 3 |
 | `ReverbZones.h` | Authored reverb zones (ENG-F42, docs/AUDIO.md "Reverb zones"): places a level designer says sound a certain way (a cathedral, a sewer pipe,… | 11 | 11 |
+| `RiderPose.h` | How a character sits on a vehicle, without a game running: the sitting clip, the hips on the seat, the hands and feet reaching their points… | 5 | 5 |
 | `RigidBreakables.h` | RigidBreakables: pre-cut objects that break on Jolt (ENG-F34). | 68 | 68 |
 | `RigidFracture.h` | RigidFracture: an object pre-cut into rigid pieces held by breakable bonds (ENG-F34, docs/BREAKABLES.md "Without FEMFX"). | 18 | 18 |
 | `RigidWorld.h` | Credit: uses Jolt Physics as a library (https://github.com/jrouwe/JoltPhysics, MIT), which Horizon Forbidden West and Godot 4 use too. | 167 | 167 |
@@ -416,9 +417,9 @@ Every header under `engine/include/kke/`, what it is for, and how many of its pu
 | `Upscale.h` | Credit: see upscale_fsr1.glsl. | 3 | 3 |
 | `UserData.h` | The folder where this user's data for `name` lives (saves, settings): created if it is not there, with a trailing slash. | 1 | 1 |
 | `Uuid.h` | Uuid: the id every asset and every placed thing carries (task 234, docs/UUIDS.md). | 7 | 7 |
-| `Vehicle.h` | Wheeled vehicles on Jolt's vehicle physics (JPH::VehicleConstraint with a WheeledVehicleController: ray-less cylinder casts per wheel, spri… | 5 | 5 |
-| `VehicleModel.h` | A vehicle's art taken apart for kke::VehicleDesc: the body without its wheels, and each wheel as a model of its own, centred on the wheel. | 5 | 5 |
-| `VehicleRider.h` | A game's player sitting on a vehicle.spawn vehicle (player.ride): a seated copy of the player's body rides on the seat (the model's "Drivin… | 7 | 7 |
+| `Vehicle.h` | Wheeled vehicles on Jolt's vehicle physics (JPH::VehicleConstraint with a WheeledVehicleController: ray-less cylinder casts per wheel, spri… | 6 | 6 |
+| `VehicleModel.h` | A vehicle's art taken apart for kke::VehicleDesc: the body without its wheels, and each wheel as a model of its own, centred on the wheel. | 6 | 6 |
+| `VehicleRider.h` | A game's player sitting on a vehicle.spawn vehicle (player.ride): a seated copy of the player's body rides on the seat in the model's "Driv… | 8 | 8 |
 | `Video.h` | Playing video files (support matrix, /mnt/project-files/import/support-matrix.md): AV1 video in a WebM file, the open video format of the w… | 27 | 27 |
 | `Viewports.h` | Split screen and picture-in-picture (docs/ACTION_PLAN.md 1.3): where each view goes in the window. | 7 | 7 |
 | `VirtualKeyboard.h` | An on-screen keyboard (task 231): the keys of a keyboard as buttons a finger, the mouse or a controller can press, for phones, kiosks, stre… | 34 | 34 |

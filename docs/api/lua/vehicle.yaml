@@ -10,13 +10,15 @@ functions:
 - name: spawn
   tip: Makes a drivable vehicle from a model.
   doc: |
+    Instead of a model name, give a placed model's id (and nil for pos): that copy becomes the vehicle where it stands,
+    hidden while it lives, and follows when the editor moves it. The editor's Vehicle component does this.
     Options: yaw (degrees), mass (kg), torque (Nm), rpm, steer (degrees of front lock), grip, lean (a bike's, degrees),
     seat (where a rider's hips go, in the vehicle's own space). Gives nil and the reason when the model has no two or
     four wheel parts, or there are 32 vehicles already.
   returns_vary: true
   params:
-  - {name: model, type: string, doc: "A model as models.load takes it, e.g. POLYGON_Street_Racer/SM_Veh_Motorbike_01"}
-  - {name: pos, type: Vec, doc: "Where its origin goes (a little above the ground)"}
+  - {name: model, type: "string|InstanceId", doc: "A model as models.load takes it, e.g. POLYGON_Street_Racer/SM_Veh_Motorbike_01, or a placed model"}
+  - {name: pos, type: Vec, optional: true, doc: "Where its origin goes (a little above the ground); nil for a placed model"}
   - {name: opts, type: table, optional: true, doc: "{yaw, mass, torque, rpm, steer, grip, lean, seat}"}
   returns:
   - {name: id, type: integer, doc: "The vehicle, or nil"}

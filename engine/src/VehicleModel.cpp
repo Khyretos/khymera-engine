@@ -52,7 +52,7 @@ bool splitVehicleModel(const ModelData& model, VehicleModelParts& out, std::stri
         std::vector<const ModelMesh*> parts;
     };
     std::vector<Wheel> found;
-    Bounds body, seat;
+    Bounds body, seat, handle;
     for (const ModelMesh& m : model.meshes) {
         if (m.vertices.empty()) continue;
         const std::string name = lower(m.name);
@@ -72,6 +72,8 @@ bool splitVehicleModel(const ModelData& model, VehicleModelParts& out, std::stri
         out.body.meshes.push_back(m);
         body.add(m);
         if (name.find("seat") != std::string::npos) seat.add(m);
+        if (name.find("handlebar") != std::string::npos || (name.find("steering") != std::string::npos && name.find("wheel") != std::string::npos))
+            handle.add(m);
     }
     if (found.size() != 2 && found.size() != 4)
         return fail("found " + std::to_string(found.size()) + " wheel parts (names with \"wheel\"): a bike needs 2, a car 4");
@@ -105,7 +107,41 @@ bool splitVehicleModel(const ModelData& model, VehicleModelParts& out, std::stri
         out.seat = glm::vec3(0.0f, body.lo.y + 0.8f * (body.hi.y - body.lo.y), body.middle().z - 0.1f * (body.hi.z - body.lo.z));
     else // the driver, left of the middle
         out.seat = glm::vec3(0.25f * (body.hi.x - body.lo.x), body.lo.y + 0.4f * (body.hi.y - body.lo.y), body.middle().z);
+    if (!handle.empty()) {
+        out.hasHandle = true;
+        out.handle = handle.middle();
+        const float half = 0.5f * (handle.hi.x - handle.lo.x);
+        out.handleReach = out.bike() ? std::max(0.15f, half - 0.06f) : std::max(0.1f, half * 0.9f);
+    }
     return true;
+}
+
+std::vector<interact::Shape> vehicleRiderShapes(const VehicleModelParts& parts) {
+    std::vector<interact::Shape> out;
+    auto add = [&](const char* name, interact::ShapeKind kind, const glm::vec3& at, const glm::vec3& half) {
+        interact::Shape s;
+        s.name = name;
+        s.kind = kind;
+        s.position = at;
+        s.halfSize = half;
+        out.push_back(s);
+    };
+    const bool bike = parts.bike();
+    const glm::vec3 seat = parts.seat;
+    add("seat", interact::ShapeKind::Sit, seat, { 0.15f, 0.0f, 0.2f });
+    // Left is +X. Without a handlebar part, in front of the shoulders.
+    const glm::vec3 hold = parts.hasHandle ? parts.handle : seat + glm::vec3(0.0f, 0.25f, bike ? 0.5f : 0.45f);
+    const float reach = parts.hasHandle ? parts.handleReach : (bike ? 0.28f : 0.17f);
+    const glm::vec3 middle = bike ? hold : glm::vec3(seat.x, hold.y, hold.z); // a driver's wheel is in front of them
+    add("hand_l", interact::ShapeKind::Grab, middle + glm::vec3(reach, 0.0f, 0.0f), { 0.02f, 0.06f, 0.02f });
+    add("hand_r", interact::ShapeKind::Grab, middle - glm::vec3(reach, 0.0f, 0.0f), { 0.02f, 0.06f, 0.02f });
+    float low = parts.boundsMin.y;
+    for (const glm::vec3& c : parts.centres) low = std::max(low, c.y);
+    const glm::vec3 feet = bike ? glm::vec3(0.0f, low, seat.z + 0.2f) : glm::vec3(seat.x, parts.boundsMin.y + 0.05f, seat.z + 0.55f);
+    const float apart = bike ? 0.22f : 0.14f;
+    add("foot_l", interact::ShapeKind::Use, feet + glm::vec3(apart, 0.0f, 0.0f), { 0.06f, 0.0f, 0.1f });
+    add("foot_r", interact::ShapeKind::Use, feet - glm::vec3(apart, 0.0f, 0.0f), { 0.06f, 0.0f, 0.1f });
+    return out;
 }
 
 VehicleDesc describeVehicle(const VehicleModelParts& parts, const VehicleModelOptions& options) {

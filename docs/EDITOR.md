@@ -809,6 +809,11 @@ model makes it a prefab first.
   component gives it a kinematic Rigid body and a Collider, so whoever stands on it rides along. F2 puts it back as you
   placed it. Saved as `"mover": {"a": [0, 0, 0], "b": [0, 3, 0], "speed": 2, "wait": 1}` in its prefab.
 
+- **Vehicle**: the model becomes something to ride, a motorbike (two parts named "wheel") or a car (four). Add
+  component writes `scripts/<prefab>.lua`: walk up and press E to get on and off, W A S D drive, Space brakes by hand.
+  Its **Engine power**, **Weight**, **Lean**, **Steering** and **Get on within** show in the Inspector as game
+  settings, and changing one makes the vehicle again with it.
+
 Ctrl+Z takes back an added component (and Ctrl+Y puts it on again), like any other edit.
 
 **Play and the editor.** While the editor is open, everything the editor placed holds still where you put it (a

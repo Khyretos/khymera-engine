@@ -141,4 +141,15 @@ struct VehicleState {
     std::vector<VehicleWheelState> wheels;
 };
 
+// Where a rider's body goes on a vehicle now (world): the hips' seat (its turn too) and, when the vehicle says where,
+// the hands on the handlebar or wheel and the feet on the pegs or pedals. 0 is the left, 1 the right.
+struct VehicleRiderPoints {
+    glm::mat4 seat{1.0f};
+    glm::vec3 hand[2]{}, foot[2]{};
+    bool hasHand[2] = { false, false }, hasFoot[2] = { false, false };
+    // Optional: where the elbows and knees bend toward ("elbow_l", "knee_r", ... use shapes).
+    glm::vec3 elbow[2]{}, knee[2]{};
+    bool hasElbow[2] = { false, false }, hasKnee[2] = { false, false };
+};
+
 } // namespace kke

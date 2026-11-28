@@ -1,5 +1,6 @@
 #pragma once
 
+#include "kke/Interactions.h"
 #include "kke/ModelAsset.h"
 #include "kke/Vehicle.h"
 
@@ -22,6 +23,9 @@ struct VehicleModelParts {
     std::vector<float> radius, width;
     glm::vec3 boundsMin{0.0f}, boundsMax{0.0f}; // the body without the wheels
     glm::vec3 seat{0.0f};                        // where a rider's hips go (a part named "seat", else a guess from the size)
+    bool hasHandle = false;                      // a handlebar or steering wheel part was found
+    glm::vec3 handle{0.0f};                      // its middle
+    float handleReach = 0.0f;                    // m from its middle to where each hand holds it
     // Two wheels: a motorcycle.
     bool bike() const { return wheels.size() == 2; }
 };
@@ -38,6 +42,11 @@ struct VehicleModelOptions {
     float grip = 0.0f;   // x the tyres' grip (1)
     float lean = 0.0f;   // a bike's, degrees (45)
 };
+
+// Where a rider sits and holds on, as interactions.json shapes in the vehicle's model space (so the editor moves them
+// with its gizmos): "seat" (sit), "hand_l" and "hand_r" (grab) and "foot_l" and "foot_r" (use). These are first
+// guesses from the parts' sizes; the vehicle's own shapes in interactions.json win.
+std::vector<interact::Shape> vehicleRiderShapes(const VehicleModelParts& parts);
 
 // The physics for a model taken apart: its wheels where the art has them, a chassis box above the wheels' middles.
 VehicleDesc describeVehicle(const VehicleModelParts& parts, const VehicleModelOptions& options = {});

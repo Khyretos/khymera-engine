@@ -175,11 +175,11 @@ public:
     // Calls the scripts' Shutdown hook and lets go of everything they made.
     void shutdown() override;
 
-    // Where a rider of a vehicle.spawn vehicle sits now: the place of the hips and the vehicle's turn (world). False
-    // when there is no such vehicle.
-    bool vehicleSeat(int vehicle, glm::mat4& world) const;
     // Drives a vehicle.spawn vehicle, as vehicle.drive does. False when there is no such vehicle.
     bool driveVehicle(int vehicle, const VehicleInput& input);
+    // Where a rider's hips, hands and feet go now: the vehicle's own interactions.json shapes ("seat", "hand_l",
+    // "hand_r", "foot_l", "foot_r"; the editor moves them and the rider follows), else the guesses made at spawn.
+    bool vehicleRiderPoints(int vehicle, VehicleRiderPoints& out);
 
     // The script engine.
     ScriptVM& vm() { return *m_vm; }
@@ -657,12 +657,18 @@ private:
     // A vehicle.spawn vehicle: its id for the script, the script, the physics vehicle, the models drawn for it and where a
     // rider's hips go (body space).
     struct ScriptVehicle {
-        int id;
+        int id = 0;
         std::string source;
-        uint32_t vehicle;
+        uint32_t vehicle = 0;
         ModelModule::InstanceId body = 0;
         std::vector<ModelModule::InstanceId> wheels;
         glm::vec3 seat{0.0f};
+        // vehicle.spawn(instance): the placed model it was made from, hidden while the vehicle lives; moving it (the
+        // editor's gizmo) moves the vehicle there.
+        ModelModule::InstanceId from = 0;
+        glm::mat4 fromAt{1.0f};
+        std::string asset; // the interactions.json key of a vehicle spawned from a model's name
+        std::vector<interact::Shape> guesses; // kke::vehicleRiderShapes of its model
     };
     std::vector<ScriptVehicle> m_scriptVehicles;
     int m_nextScriptVehicle = 1;
@@ -946,6 +952,8 @@ private:
     void bindVehicles();     // vehicle.* (ScriptVehicles.cpp)
     // Puts each vehicle's body and wheels where the physics has them.
     void updateVehicles();
+    // The vehicle goes, and the model it was made from shows again.
+    void dropVehicle(const ScriptVehicle& v);
     // Takes out the vehicles a script made (null: every one).
     void releaseVehicles(const std::string* source);
     void bindInteractables(); // interact.add / set / remove / focus / look (task 208, ScriptInteractions.cpp)

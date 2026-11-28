@@ -5003,7 +5003,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/town.lua",
-       "line": 73
+       "line": 82
       }
      ]
     },
@@ -38314,7 +38314,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:197"
+      "engine/src/modules/ScriptVehicles.cpp:207"
      ],
      "stability": "stable",
      "errors": [
@@ -38338,7 +38338,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:253"
+      "engine/src/modules/ScriptVehicles.cpp:263"
      ],
      "stability": "stable",
      "errors": [
@@ -38374,7 +38374,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:239"
+      "engine/src/modules/ScriptVehicles.cpp:249"
      ],
      "stability": "stable",
      "errors": [
@@ -38385,19 +38385,20 @@
      "id": "lua:vehicle.spawn",
      "name": "spawn",
      "qualified": "vehicle.spawn",
-     "signature": "vehicle.spawn(model, pos, opts?) -> id, why",
+     "signature": "vehicle.spawn(model, pos?, opts?) -> id, why",
      "tip": "Makes a drivable vehicle from a model.",
-     "doc": "Options: yaw (degrees), mass (kg), torque (Nm), rpm, steer (degrees of front lock), grip, lean (a bike's, degrees),\nseat (where a rider's hips go, in the vehicle's own space). Gives nil and the reason when the model has no two or\nfour wheel parts, or there are 32 vehicles already.\n",
+     "doc": "Instead of a model name, give a placed model's id (and nil for pos): that copy becomes the vehicle where it stands,\nhidden while it lives, and follows when the editor moves it. The editor's Vehicle component does this.\nOptions: yaw (degrees), mass (kg), torque (Nm), rpm, steer (degrees of front lock), grip, lean (a bike's, degrees),\nseat (where a rider's hips go, in the vehicle's own space). Gives nil and the reason when the model has no two or\nfour wheel parts, or there are 32 vehicles already.\n",
      "params": [
       {
        "name": "model",
-       "type": "string",
-       "doc": "A model as models.load takes it, e.g. POLYGON_Street_Racer/SM_Veh_Motorbike_01"
+       "type": "string|InstanceId",
+       "doc": "A model as models.load takes it, e.g. POLYGON_Street_Racer/SM_Veh_Motorbike_01, or a placed model"
       },
       {
        "name": "pos",
        "type": "Vec",
-       "doc": "Where its origin goes (a little above the ground)"
+       "optional": true,
+       "doc": "Where its origin goes (a little above the ground); nil for a placed model"
       },
       {
        "name": "opts",
@@ -38420,7 +38421,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:156"
+      "engine/src/modules/ScriptVehicles.cpp:132"
      ],
      "stability": "stable",
      "example": "local bike = vehicle.spawn(\"POLYGON_Street_Racer/SM_Veh_Motorbike_01\", Vec(3, 0.5, 0))\nplayer.ride(bike)\n"
@@ -38448,7 +38449,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:209"
+      "engine/src/modules/ScriptVehicles.cpp:219"
      ],
      "stability": "stable",
      "errors": [

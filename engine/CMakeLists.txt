@@ -333,6 +333,7 @@ set(ENGINE_SOURCES
     src/EngineSound.cpp
     src/Tyre.cpp
     src/VehicleModel.cpp
+    src/animation/RiderPose.cpp
     src/Footsteps.cpp
     src/RoomAcoustics.cpp
     src/WavFile.cpp

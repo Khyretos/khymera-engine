@@ -1,7 +1,9 @@
 // vehicle.spawn's model split (kke/VehicleModel.h) and the motorcycle (VehicleDesc::maxLeanDegrees).
+#include "kke/RiderPose.h"
 #include "kke/RigidWorld.h"
 #include "kke/VehicleModel.h"
 
+#include <glm/gtc/matrix_transform.hpp>
 #include <gtest/gtest.h>
 
 #include <algorithm>
@@ -173,4 +175,29 @@ TEST(Motorcycle, AModelsBikeLandsStandsAndDrives) {
     w.setVehicleInput(bike, in);
     for (int i = 0; i < 180; ++i) w.step(1.0f / 60.0f);
     EXPECT_GT(upright(), 0.6f) << "it leans into the turn without falling";
+}
+
+TEST(RiderPose, TheVehiclesOwnShapesWinAndPolesAreOptional) {
+    kke::VehicleModelParts parts;
+    parts.wheels.resize(2);
+    parts.centres = { { 0.0f, 0.31f, 0.9f }, { 0.0f, 0.33f, -0.63f } };
+    parts.boundsMin = { -0.33f, 0.18f, -0.74f };
+    parts.boundsMax = { 0.33f, 0.99f, 1.1f };
+    parts.seat = { 0.0f, 0.83f, -0.1f };
+    parts.hasHandle = true;
+    parts.handle = { 0.0f, 0.95f, 0.45f };
+    parts.handleReach = 0.28f;
+    const auto guesses = kke::vehicleRiderShapes(parts);
+    kke::interact::Entry own;
+    kke::interact::Shape hand;
+    hand.name = "hand_l";
+    hand.position = { 0.4f, 1.0f, 0.5f };
+    own.shapes.push_back(hand);
+    const glm::mat4 vehicle = glm::translate(glm::mat4(1.0f), glm::vec3(10.0f, 0.0f, 0.0f));
+    const kke::VehicleRiderPoints p = kke::riderPoints(vehicle, &own, guesses);
+    EXPECT_NEAR(p.hand[0].x, 10.4f, 1e-4f) << "its own hand_l";
+    EXPECT_NEAR(p.hand[1].x, 9.72f, 1e-4f) << "the guessed right hand on the handlebar";
+    EXPECT_TRUE(p.hasFoot[0] && p.hasFoot[1]);
+    EXPECT_FALSE(p.hasKnee[0] || p.hasElbow[1]);
+    EXPECT_NEAR(p.seat[3].y, 0.83f, 1e-4f);
 }

@@ -1,0 +1,48 @@
+#pragma once
+
+#include "kke/AnimRig.h"
+#include "kke/Animator.h"
+#include "kke/Interactions.h"
+#include "kke/ModelAsset.h"
+#include "kke/Vehicle.h"
+
+#include <glm/glm.hpp>
+
+#include <memory>
+#include <vector>
+
+namespace kke {
+
+// How a character sits on a vehicle, without a game running: the sitting clip, the hips on the seat, the hands and feet
+// reaching their points by two-bone IK. kke::VehicleRider (player.ride) and an editor's ghost rider use the same solve,
+// so what the editor shows is what the game draws.
+// Learned from: the two-bone limb IK of kke/AnimRig.h (Tolani, Goswami & Badler 2000).
+
+// The points for a vehicle standing at `vehicle` (body space shapes: "seat" (sit), "hand_l"/"hand_r" (grab),
+// "foot_l"/"foot_r" and optionally "elbow_l"/"elbow_r"/"knee_l"/"knee_r" (use)). `own` (the vehicle's interactions.json
+// entry, may be null) wins over `guesses` (vehicleRiderShapes) name by name. Without a "seat" the hips go to `seat`.
+VehicleRiderPoints riderPoints(const glm::mat4& vehicle, const interact::Entry* own, const std::vector<interact::Shape>& guesses,
+                               const glm::vec3& seat = glm::vec3(0.0f));
+
+// One character's rig, ready to sit: reads the model once. The model must outlive it.
+class RiderRig {
+public:
+    explicit RiderRig(const ModelData& model);
+    // Where the character's model goes in the world (its transform): the hips just over the seat, facing its front.
+    glm::mat4 place(const VehicleRiderPoints& points) const;
+    // Its bones in model space (as ModelModule::boneWorld) at `time` seconds into the sitting clip, the hands, feet,
+    // elbows and knees at the points.
+    std::vector<glm::mat4> bones(const VehicleRiderPoints& points, float time = 0.0f) const;
+    // The sitting clip used: "Driving_Loop", else "Sitting_Idle_Loop", else -1 (the rest pose).
+    int clip() const { return m_clip; }
+
+private:
+    const ModelData& m_model;
+    std::unique_ptr<AnimationSet> m_clips;
+    int m_clip = -1;
+    TwoBoneChain m_arm[2], m_leg[2];
+    bool m_turn = false;          // the model faces -Z: turned round on the seat
+    glm::vec3 m_hips{0.0f, 0.5f, 0.0f}; // the clip's hips from the model's origin
+};
+
+} // namespace kke

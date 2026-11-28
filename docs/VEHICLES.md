@@ -22,6 +22,12 @@ player.ride(bike)
 
 A motorcycle uses Jolt's motorcycle controller (`VehicleDesc::maxLeanDegrees`).
 
+**Where the rider sits and holds on** are shapes in the game's `interactions.json` for the vehicle (its prefab or
+model), in the vehicle's own space: `seat` (sit), `hand_l`, `hand_r` (grab), `foot_l`, `foot_r` (use), and
+optionally `elbow_l`/`elbow_r`/`knee_l`/`knee_r` (use) to aim the elbows and knees. Select the model in the editor and
+move them with the Interactions section's gizmos; the rider follows at once. Missing ones are guessed from the model's
+parts. `kke::riderPoints` and `kke::RiderRig` (kke/RiderPose.h) give the same pose without a running game.
+
 ## A car in a few lines
 
 ```cpp

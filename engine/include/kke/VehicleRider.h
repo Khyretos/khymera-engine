@@ -4,6 +4,7 @@
 
 #include <glm/glm.hpp>
 
+#include <memory>
 #include <string>
 
 namespace kke {
@@ -12,10 +13,11 @@ class InputMap;
 class ScriptModule;
 
 // A game's player sitting on a vehicle.spawn vehicle (player.ride): a seated copy of the player's body rides on the
-// seat (the model's "Driving_Loop" clip, else "Sitting_Idle_Loop") while the player module hides the walking body and
-// keeps its capsule there. Learned from (idea only): Godot games seat the character on the vehicle themselves the same
-// way (move it to a seat, play a sitting clip, switch the walking controller off;
-// https://docs.godotengine.org/en/stable/classes/class_vehiclebody3d.html).
+// seat in the model's "Driving_Loop" clip (else "Sitting_Idle_Loop"), its hands and feet reaching for the vehicle's
+// "hand_l"/"hand_r"/"foot_l"/"foot_r" points (two-bone IK; the editor's Interactions shapes move them live), while the
+// player module hides the walking body and keeps its capsule there. Learned from (idea only): Godot games seat the
+// character on the vehicle themselves the same way (move it to a seat, play a sitting clip, switch the walking
+// controller off; https://docs.godotengine.org/en/stable/classes/class_vehiclebody3d.html).
 class VehicleRider {
 public:
     // Sits on `vehicle`: makes the seated copy of `body`. False with `why` when there is no such vehicle or body.
@@ -31,16 +33,17 @@ public:
     glm::vec3 stop(ScriptModule& scripts, ModelModule& models);
     // True while sitting on a vehicle.
     bool riding() const { return m_vehicle != 0; }
+    // The seated copy of the body (0 when not riding).
+    ModelModule::InstanceId body() const { return m_rider; }
     // The vehicle sat on (0 none).
     int vehicle() const { return m_vehicle; }
     bool drives = true; // the player's controls drive it (player.ride{drive = false}: a script drives it)
 
 private:
+    struct Seated; // the seated copy's rig and points, shared with its pose modifier
     int m_vehicle = 0;
     ModelModule::InstanceId m_rider = 0;
-    glm::vec3 m_hips{0.0f, 0.5f, 0.0f}; // the sitting clip's hips from the body's own origin (model space)
-    bool m_haveHips = false;
-    bool m_turn = false;               // the body's model faces -Z: turned round on the seat
+    std::shared_ptr<Seated> m_seated;
     glm::vec3 m_lastSeat{0.0f}, m_right{-1.0f, 0.0f, 0.0f};
 };
 

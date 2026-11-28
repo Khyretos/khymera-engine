@@ -6,7 +6,7 @@ top of each file; edit the file, not this page. Libraries are in
 [DEPENDENCIES.md](DEPENDENCIES.md). We learn and write anew; where code was taken, the
 block names the licence.
 
-**225 files cited, 0 still to trace** (the list is in
+**226 files cited, 0 still to trace** (the list is in
 `tools/ci/credits_pending.json` and may only shrink; releases need it empty).
 
 ## `engine/include/kke/Accessibility.h`
@@ -1644,6 +1644,15 @@ Learned from, written anew (nothing copied):
 - Fowler, Noll, Vo, the FNV-1a hash (http://www.isthe.com/chongo/tech/comp/fnv/, public domain).
 ```
 
+## `engine/include/kke/RiderPose.h`
+
+```text
+How a character sits on a vehicle, without a game running: the sitting clip, the hips on the seat, the hands and feet
+reaching their points by two-bone IK. kke::VehicleRider (player.ride) and an editor's ghost rider use the same solve,
+so what the editor shows is what the game draws.
+Learned from: the two-bone limb IK of kke/AnimRig.h (Tolani, Goswami & Badler 2000).
+```
+
 ## `engine/include/kke/RigidBreakables.h`
 
 ```text
@@ -2244,10 +2253,11 @@ ignored, and Jolt's motorcycle controller keeps it upright and leans it into tur
 
 ```text
 A game's player sitting on a vehicle.spawn vehicle (player.ride): a seated copy of the player's body rides on the
-seat (the model's "Driving_Loop" clip, else "Sitting_Idle_Loop") while the player module hides the walking body and
-keeps its capsule there. Learned from (idea only): Godot games seat the character on the vehicle themselves the same
-way (move it to a seat, play a sitting clip, switch the walking controller off;
-https://docs.godotengine.org/en/stable/classes/class_vehiclebody3d.html).
+seat in the model's "Driving_Loop" clip (else "Sitting_Idle_Loop"), its hands and feet reaching for the vehicle's
+"hand_l"/"hand_r"/"foot_l"/"foot_r" points (two-bone IK; the editor's Interactions shapes move them live), while the
+player module hides the walking body and keeps its capsule there. Learned from (idea only): Godot games seat the
+character on the vehicle themselves the same way (move it to a seat, play a sitting clip, switch the walking
+controller off; https://docs.godotengine.org/en/stable/classes/class_vehiclebody3d.html).
 ```
 
 ## `engine/include/kke/VolumetricFog.h`
@@ -4234,6 +4244,7 @@ What changes on the way:
 - `engine/src/ai/Perception.cpp`: see `kke/ai/Perception.h`
 - `engine/src/ai/Steering.cpp`: see `kke/ai/Steering.h`
 - `engine/src/ai/Utility.cpp`: see `kke/ai/Utility.h`
+- `engine/src/animation/RiderPose.cpp`: see `kke/RiderPose.h`
 - `engine/src/animation/procedural/MotionLimits.cpp`: see `kke/MotionLimits.h`
 - `engine/src/animation/procedural/StairGait.cpp`: see `kke/StairGait.h`
 - `engine/src/backends/enet/EnetTransport.cpp`: see `kke/net/EnetTransport.h`

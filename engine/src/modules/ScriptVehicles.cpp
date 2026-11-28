@@ -8,6 +8,7 @@
 
 #include "kke/Log.h"
 #include "kke/LuaAux.h"
+#include "kke/RiderPose.h"
 #include "kke/ScriptVM.h"
 #include "kke/VehicleModel.h"
 #include "kke/modules/ModelModule.h"
@@ -45,13 +46,22 @@ float optNumber(lua_State* L, int table, const char* key, float fallback, float 
     return std::clamp(v, lo, hi);
 }
 
+// Where a vehicle stands for a placed model at `at`: its position, turned only about the upright.
+void standingAt(const glm::mat4& at, glm::vec3& pos, glm::quat& turn) {
+    pos = glm::vec3(at[3]);
+    const glm::vec3 forward = glm::vec3(at[2]);
+    turn = glm::angleAxis(std::atan2(forward.x, forward.z), glm::vec3(0.0f, 1.0f, 0.0f));
+}
+
 } // namespace
 
-bool ScriptModule::vehicleSeat(int id, glm::mat4& world) const {
+bool ScriptModule::vehicleRiderPoints(int id, VehicleRiderPoints& out) {
     const ScriptVehicle* v = scriptVehicle(id);
     auto* rb = m_app->getModule<RigidBodyModule>();
     if (!v || !rb) return false;
-    world = rb->world().transform(rb->world().vehicleBody(v->vehicle)) * glm::translate(glm::mat4(1.0f), v->seat);
+    const interact::Entry* own = v->from ? interactionsOf(v->from) : nullptr;
+    if (!own) own = interactions().get(v->asset);
+    out = riderPoints(rb->world().transform(rb->world().vehicleBody(v->vehicle)), own, v->guesses, v->seat);
     return true;
 }
 
@@ -69,7 +79,18 @@ void ScriptModule::updateVehicles() {
     auto* models = m_app->getModule<ModelModule>();
     if (!rb || !models) return;
     VehicleState state;
-    for (const ScriptVehicle& v : m_scriptVehicles) {
+    for (ScriptVehicle& v : m_scriptVehicles) {
+        if (v.from && models->instanceModel(v.from)) {
+            models->setVisible(v.from, false);
+            if (const glm::mat4 at = models->transform(v.from); at != v.fromAt) { // moved: the vehicle goes there
+                v.fromAt = at;
+                glm::vec3 pos;
+                glm::quat turn;
+                standingAt(at, pos, turn);
+                rb->world().setTransform(rb->world().vehicleBody(v.vehicle), pos, turn);
+                rb->world().resetVehicle(v.vehicle);
+            }
+        }
         models->setTransform(v.body, rb->world().transform(rb->world().vehicleBody(v.vehicle)));
         if (!rb->world().vehicleState(v.vehicle, state)) continue;
         for (size_t i = 0; i < v.wheels.size() && i < state.wheels.size(); ++i) models->setTransform(v.wheels[i], state.wheels[i].transform);
@@ -77,17 +98,20 @@ void ScriptModule::updateVehicles() {
 }
 
 void ScriptModule::releaseVehicles(const std::string* source) {
-    auto* rb = m_app->getModule<RigidBodyModule>();
-    auto* models = m_app->getModule<ModelModule>();
     std::erase_if(m_scriptVehicles, [&](const ScriptVehicle& v) {
         if (source && v.source != *source) return false;
-        if (rb) rb->world().removeVehicle(v.vehicle);
-        if (models) {
-            models->remove(v.body);
-            for (ModelModule::InstanceId w : v.wheels) models->remove(w);
-        }
+        dropVehicle(v);
         return true;
     });
+}
+
+void ScriptModule::dropVehicle(const ScriptVehicle& v) {
+    if (auto* rb = m_app->getModule<RigidBodyModule>()) rb->world().removeVehicle(v.vehicle);
+    auto* models = m_app->getModule<ModelModule>();
+    if (!models) return;
+    models->remove(v.body);
+    for (ModelModule::InstanceId w : v.wheels) models->remove(w);
+    if (v.from && models->instanceModel(v.from)) models->setVisible(v.from, true);
 }
 
 void ScriptModule::bindVehicles() {
@@ -104,9 +128,12 @@ void ScriptModule::bindVehicles() {
         return *v;
     };
     // vehicle.spawn(model, pos [, {yaw, mass, torque, rpm, lean, steer, grip, seat}]) -> id, or nil + why
+    // vehicle.spawn(instance [, nil, {...}]): the placed model becomes the vehicle, standing where it stands.
     vm.registerFunction("vehicle", "spawn", [this, fail](lua_State* L) {
-        const std::string asset = luaL_checkstring(L, 1);
-        const glm::vec3 pos = ScriptVM::toVec3(L, 2);
+        const bool fromPlaced = lua_isinteger(L, 1) != 0;
+        const ModelModule::InstanceId from = fromPlaced ? ModelModule::InstanceId(lua_tointeger(L, 1)) : 0;
+        std::string asset = fromPlaced ? std::string() : std::string(luaL_checkstring(L, 1));
+        glm::vec3 pos = fromPlaced ? glm::vec3(0.0f) : ScriptVM::toVec3(L, 2);
         auto* rb = m_app->getModule<RigidBodyModule>();
         auto* models = m_app->getModule<ModelModule>();
         if (!rb || !models) return fail(L, "this game has no physics or no models");
@@ -115,7 +142,18 @@ void ScriptModule::bindVehicles() {
         if (m_scriptVehicles.size() >= kMost) return fail(L, "there are already 32 vehicles");
         ModelData data;
         std::string why;
-        if (!loadAssetData(asset, data, &why)) return fail(L, why);
+        glm::quat standing(1.0f, 0.0f, 0.0f, 0.0f);
+        if (fromPlaced) {
+            const ModelData* had = models->instanceModel(from) ? models->model(models->instanceModel(from)) : nullptr;
+            if (!had) return fail(L, "there is no model " + std::to_string(from));
+            for (const ScriptVehicle& v : m_scriptVehicles)
+                if (v.from == from) return fail(L, "that model is a vehicle already");
+            data = *had;
+            asset = had->sourcePath;
+            standingAt(models->transform(from), pos, standing);
+        } else if (!loadAssetData(asset, data, &why)) {
+            return fail(L, why);
+        }
         VehicleModelParts parts;
         if (!splitVehicleModel(data, parts, &why)) return fail(L, asset + ": " + why);
         VehicleModelOptions o;
@@ -128,18 +166,29 @@ void ScriptModule::bindVehicles() {
         VehicleDesc d = describeVehicle(parts, o);
         const float yaw = optNumber(L, 3, "yaw", 0.0f, -36000.0f, 36000.0f);
         d.position = pos;
-        d.rotation = glm::angleAxis(glm::radians(yaw), glm::vec3(0.0f, 1.0f, 0.0f));
+        d.rotation = fromPlaced ? standing : glm::angleAxis(glm::radians(yaw), glm::vec3(0.0f, 1.0f, 0.0f));
         const RigidWorld::VehicleId made = rb->world().addVehicle(d);
         if (!made) return fail(L, "the physics engine could not make the vehicle");
-        ScriptVehicle v{ m_nextScriptVehicle++, m_vm->currentSource(), made, 0, {}, glm::vec3(0.0f) };
+        ScriptVehicle v;
+        v.id = m_nextScriptVehicle++;
+        v.source = m_vm->currentSource();
+        v.vehicle = made;
         v.seat = parts.seat;
+        v.guesses = vehicleRiderShapes(parts);
         if (lua_istable(L, 3)) {
             lua_getfield(L, 3, "seat");
-            if (!lua_isnil(L, -1)) v.seat = ScriptVM::toVec3(L, lua_gettop(L), v.seat);
+            if (!lua_isnil(L, -1)) {
+                v.seat = ScriptVM::toVec3(L, lua_gettop(L), v.seat);
+                for (interact::Shape& s : v.guesses)
+                    if (s.name == "seat") s.position = v.seat;
+            }
             lua_pop(L, 1);
         }
         const std::vector<glm::vec3> centres = parts.centres;
         const glm::vec3 lo = parts.boundsMin, hi = parts.boundsMax;
+        v.asset = asset;
+        v.from = from;
+        if (from) v.fromAt = models->transform(from);
         const std::string key = "vehicle/" + asset;
         auto modelFor = [models](const std::string& k, ModelData&& m) {
             if (const ModelModule::ModelId had = models->find(k)) return had;
@@ -193,9 +242,9 @@ void ScriptModule::bindVehicles() {
         for (const VehicleWheelState& w : s.wheels) grounded += w.contact ? 1 : 0;
         lua_pushinteger(L, grounded);
         lua_setfield(L, -2, "wheelsOnGround");
-        glm::mat4 seat(1.0f);
-        vehicleSeat(v.id, seat);
-        ScriptVM::pushVec3(L, glm::vec3(seat[3]));
+        VehicleRiderPoints rider;
+        vehicleRiderPoints(v.id, rider);
+        ScriptVM::pushVec3(L, glm::vec3(rider.seat[3]));
         lua_setfield(L, -2, "seat");
         return 1;
     });
@@ -216,15 +265,9 @@ void ScriptModule::bindVehicles() {
     // vehicle.remove(id)
     vm.registerFunction("vehicle", "remove", [this, vehicle](lua_State* L) {
         const int id = vehicle(L, "vehicle.remove").id;
-        auto* rb = m_app->getModule<RigidBodyModule>();
-        auto* models = m_app->getModule<ModelModule>();
         std::erase_if(m_scriptVehicles, [&](const ScriptVehicle& v) {
             if (v.id != id) return false;
-            rb->world().removeVehicle(v.vehicle);
-            if (models) {
-                models->remove(v.body);
-                for (ModelModule::InstanceId w : v.wheels) models->remove(w);
-            }
+            dropVehicle(v);
             return true;
         });
         return 0;
@@ -233,9 +276,10 @@ void ScriptModule::bindVehicles() {
 
 #else // no Jolt: no vehicles
 
-bool ScriptModule::vehicleSeat(int, glm::mat4&) const { return false; }
+bool ScriptModule::vehicleRiderPoints(int, VehicleRiderPoints&) { return false; }
 bool ScriptModule::driveVehicle(int, const VehicleInput&) { return false; }
 void ScriptModule::updateVehicles() {}
+void ScriptModule::dropVehicle(const ScriptVehicle&) {}
 void ScriptModule::releaseVehicles(const std::string*) {}
 void ScriptModule::bindVehicles() {}
 
