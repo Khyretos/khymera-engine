@@ -1164,6 +1164,42 @@ def op_live(a):
         raise Fail(str(e))
 
 
+EXPORT_PLATFORMS = ("linux", "windows", "android")
+
+
+def export_command(project, platforms, out=None):
+    """export_game.py's command for a project's release with every asset in it, as the editor's Export makes it."""
+    p = find_project(project)
+    bad = [t for t in platforms if t not in EXPORT_PLATFORMS]
+    if bad:
+        raise Fail(f"export: '{bad[0]}' is not a platform: {', '.join(EXPORT_PLATFORMS)}")
+    folder = (ROOT / p["dir"]).resolve()
+    return [sys.executable, "-X", "utf8", str(ROOT / "tools" / "packaging" / "export_game.py"), "--game", p["name"] if p["scripts"] else p["target"],
+            "--project-folder", str(folder), "--platform", ",".join(platforms), "--out", str(out or ROOT / "dist" / "export"),
+            "--assets", "--trace-build", str(ROOT / "build-docker" / "linux"), "--json"]
+
+
+def op_export(a):
+    """Make the release of a game with all its assets (a folder and an archive per platform), from the programs already built."""
+    platforms = [t for t in (a.platform or "linux").replace(" ", "").split(",") if t]
+    code, out = sh(export_command(a.name, platforms, a.out), timeout=a.timeout)
+    result = None
+    for line in reversed(out.splitlines()):
+        if line.startswith("{"):
+            try:
+                result = json.loads(line)
+                break
+            except ValueError:
+                continue
+    built = {}  # how old the programs inside are: a release made from an old build lacks the newest engine changes
+    for t in platforms:
+        folder = ROOT / "build-docker" / t / "bin"
+        bins = sorted(folder.glob("*/*"), key=lambda f: f.stat().st_mtime) if folder.is_dir() else []
+        if bins:
+            built[t] = time.strftime("%Y-%m-%d %H:%M", time.localtime(bins[-1].stat().st_mtime))
+    return {"ok": code == 0, "result": result, "programs_built": built, "tail": "" if code == 0 else "\n".join(out.splitlines()[-30:])}
+
+
 def play_steps(steps):
     """("key", name, seconds) / ("click", x, y) / ("look", dx, dy) / ("wait", seconds), from "w:1.5", "click:960,540", "look:200,0", "wait:2", "Return"."""
     out = []
@@ -1445,6 +1481,10 @@ OPS = {
     "component": (op_component, [arg("name", choices=["Rigid body", "Collider", "Trigger area", "Script", "Breakable", "Sound", "Player control",
                                                      "Follow camera", "Chase", "Spin", "Move between two points"], help="the component to put on the picked thing"),
                                  arg("--port", type=int, help="the live port (default 7357, or KKE_LIVE_PORT)")]),
+    "export": (op_export, [arg("name", help="the project to release"),
+                           arg("--platform", help="linux, windows or android, comma separated (default linux)"),
+                           arg("--out", help="where the release folders go (default dist/export)"),
+                           arg("--timeout", type=int, default=3600, help="give up after this many seconds")]),
     "play": (op_play, [arg("--step", action="append", help="one step: a key (Return, E, Space, w:1.5 held 1.5 s), click:X,Y (pixels of a live shot), look:DX,DY or wait:SECONDS"),
                        arg("--stay", action="store_true", help="leave the keys with the game afterwards"),
                        arg("--port", type=int, help="the live port (default 7357, or KKE_LIVE_PORT)")]),

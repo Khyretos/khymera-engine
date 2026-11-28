@@ -174,6 +174,47 @@ class Assistant(unittest.TestCase):
         self.assertEqual(kept[-1]["content"], "now")
         self.assertEqual(kept[1]["role"], "user")  # a whole turn dropped, never half of one
 
+    def test_engine_code_changes_need_a_yes_and_undo(self):
+        rel = "engine/src/zz_assistant_test.cpp"
+        target = kke_assistant.ROOT / rel
+        target.write_text("int a = 1;\n", encoding="utf-8")
+        self.addCleanup(lambda: target.unlink(missing_ok=True))
+        kke_assistant.kke_agent.forget_projects()
+        said = []
+        guard = kke_assistant.Guard(self.project, "never", lambda q: said.append(q) or True, stamp="t1")
+        kke_assistant.run_engine_tool("edit", {"path": rel, "old": "a = 1", "new": "a = 2"}, str(self.project), 0, guard)
+        self.assertIn("engine's engine/src/zz_assistant_test.cpp", said[0])
+        self.assertIn("a = 2", target.read_text(encoding="utf-8"))
+        kke_assistant.undo_last(self.project)
+        self.assertIn("a = 1", target.read_text(encoding="utf-8"))
+        refused = kke_assistant.Guard(self.project, "never", lambda q: False)
+        with self.assertRaises(kke_assistant.Fail):
+            kke_assistant.run_engine_tool("edit", {"path": rel, "old": "a = 1", "new": "a = 3"}, str(self.project), 0, refused)
+        project = self.project / "host_game"
+        project.mkdir()
+        (project / "game.json").write_text('{"host": "chaos_buddies"}', encoding="utf-8")
+        self.assertTrue(kke_assistant.engine_code(kke_assistant.ROOT / "games/chaos_buddies/src/PlayerModule.cpp", project))
+        self.assertFalse(kke_assistant.engine_code(kke_assistant.ROOT / "games/template/src/PlayerModule.cpp", project))
+        self.assertFalse(kke_assistant.engine_code(kke_assistant.ROOT / "engine/CMakeLists.txt", project))
+        with self.assertRaises(kke_assistant.Fail):  # never its own guard
+            kke_assistant.run_engine_tool("edit", {"path": "tools/agent/kke_assistant.py", "old": "x", "new": "y"}, str(self.project), 0, guard)
+
+    def test_export_asks_first_and_packs_every_asset(self):
+        asked = []
+        guard = kke_assistant.Guard(self.project, "ask", lambda q: asked.append(q) or False)
+        with self.assertRaises(kke_assistant.Fail):
+            guard.before("export", {"name": self.project.name, "platform": "windows"})
+        self.assertIn("windows", asked[0])
+        cmd = kke_assistant.kke_agent.export_command("cloth_demo", ["linux"])
+        self.assertIn("--assets", cmd)
+        with self.assertRaises(kke_assistant.kke_agent.Fail):
+            kke_assistant.kke_agent.export_command("cloth_demo", ["amiga"])
+
+    def test_the_configured_build_command_reports_compiler_errors(self):
+        r = kke_assistant.run_build("echo 'engine/src/A.cpp:3:7: error: x was not declared'; exit 1", {})
+        self.assertFalse(r["ok"])
+        self.assertEqual(r["errors"][0]["line"], 3)
+
     def test_a_long_conversation_is_summarised_not_cut(self):
         history = []
         for i in range(60):
@@ -218,9 +259,11 @@ class Assistant(unittest.TestCase):
             (game / "main.lua").write_text("print('old')\n")
             asked = []
             guard = kke_assistant.Guard(game, "ask", lambda q: asked.append(q) or True, stamp="t1")
-            for bad in ("games/template/game.json", "engine/src/Application.cpp", f"{rel}/.kke/assistant/chat.json", f"{rel}/assistant.yaml"):
+            for bad in ("games/template/game.json", "engine/CMakeLists.txt", f"{rel}/.kke/assistant/chat.json", f"{rel}/assistant.yaml"):
                 with self.assertRaises(kke_assistant.Fail, msg=bad):
                     guard.before("write", {"path": bad, "text": "x"})
+            with self.assertRaises(kke_assistant.Fail):  # the engine's C++: only with a yes
+                kke_assistant.Guard(game, "never", None).before("write", {"path": "engine/src/Application.cpp", "text": "x"})
             # A path inside the project, as the model sees it, is the project's file, handed on from the engine folder.
             args = {"path": "main.lua", "text": "x"}
             guard.before("append", args)

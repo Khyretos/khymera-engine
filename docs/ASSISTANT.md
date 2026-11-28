@@ -337,6 +337,12 @@ the script's own and the headless renderer's, with a hint for the usual Lua mess
 - Claude models see the pictures their `shot` and `run` tools take, stream their answers and notes, and reuse cached
   request starts. Every request's tokens are logged in `~/.cache/kke/assistant-usage.jsonl`.
 
+**C++, builds and releases.** When the game needs C++, the assistant finds and reads the code and changes the game's
+`src/` or the engine, with your yes for every engine file (Undo puts them back). `build` compiles it (the config's
+`buildCommand`, for example a script that builds on another computer, else the local build folder), then it asks to
+restart the editor. `export` makes the open game's release with every asset in it, after your yes. It never changes its
+own tools or settings.
+
 **Pictures as proof.** With the editor open, the assistant can put a picture in the chat with a short question (its
 `show` tool): you answer **Yes**, or **No** with a few words about what is different, and it goes on from your answer.
 Click a picture to see it big. Asking "show me" gets one at any time.

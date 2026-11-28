@@ -83,6 +83,8 @@ TOOLS = {
     "shot": "Take a picture of the project running; answers with the picture's path.",
     "new": "Make a new game from the starter game.",
     "live": "Work in the editor that is open: press a key for the game (key), run Lua, run an editor command (open a panel: command view.<panel>), list or pick scene objects, list the controls on screen (controls), take a picture, read problems.",
+    "export": "Make the open game's release (a folder and archive with all its assets) for linux, windows or android, after the person's yes. Takes minutes.",
+    "build": "Compile the engine and games after a C++ change (the person's yes first); errors come back with file and line.",
     "play": "Play the game in the open editor as a player does (menus, picking up, using items, walking, aiming): give steps, get a picture back. Test what you built with it.",
     "point": "Show the person where a button or field is in the editor: a glowing frame and arrow with your note, until they click it. Open its panel first if it is not on screen.",
     "add": "Add a thing to the scene the person sees (cube, sphere, light...), as + Add does: it is picked, and Ctrl+Z takes it away.",
@@ -108,17 +110,17 @@ view.<panel>) and tell them what it does, one step at a time. To put something i
 `component` on it, so the person sees it happen and can undo it with Ctrl+Z: "a spinning cube" is add cube, then \
 component Spin; "a ball that falls" is add sphere, then component Rigid body. To show code, `goto` the file and `highlight` the lines; \
 to change code the person should check, `suggest` the new lines (they see a diff and accept or reject it). \
-Link manual pages as docs/... paths: the editor opens them in its Manual tab. Game work only: \
-never change the engine itself. The project: {project}; its name for tools such as run, project and files is `{name}`. \
+Link manual pages as docs/... paths: the editor opens them in its Manual tab. Game work first. Prefer Lua; when the \
+game needs C++ (its program's folder games/<its host>/, or the engine/ folder), find the code with `find`, read it, change it with `edit` or `replace_lines` \
+(each engine file waits for their yes), then `build`, and when it built, `restart_editor` so they get it. The project: {project}; its name for tools such as run, project and files is `{name}`. \
 Other games in the project list are only examples to read, never to change. To add behaviour, write a NEW Lua file in the \
 project's scripts/ folder with `write` (every scripts/*.lua runs, so a new file is the safe way); to change what is there, `edit` it. \
 Look things up briefly (a few calls), then do the work. \
 Art packs live in the engine's assets/synty/<Pack>/ (find files with `assets`, e.g. '*SM_Env_Pine*'). A game can only \
 load files inside its own assets/ folder: copy the ones you need with `import_asset` (names as Pack/Name, never a whole \
 pack), then use models.load("Pack/Name"). Scripts apply as soon as they are saved, their Init hook included: never ask \
-the person to restart the game for them. When a change really needs the editor to start again, use `restart_editor` (it asks them). If the job needs C++ (the engine, or a game's src/ folder: how fast the player walks, \
-for example, is a C++ value) do not try to change it: say so, name the file that holds it, and offer the nearest thing Lua can do. \
-Never say you read a file when the read failed. When the person names a file, read THAT file first. Before you say it is done, make sure it \
+the person to restart the game for them. When a change really needs the editor to start again, use `restart_editor` (it asks them). Values such as how fast the player walks live in C++: change them there \
+when asked, and say which file. Never say you read a file when the read failed. When the person names a file, read THAT file first. Before you say it is done, make sure it \
 does what was asked: something that moves needs a hook (`Think` or `Tick`) that moves it every frame; say plainly what you could not check. \
 The editor caps itself at 10 fps when nobody has touched it for 120 s or its window is not in front (not while you work), and the headless `run` is drawn in software: a low frame rate from either says nothing about the game, so do not chase it or cut detail. To check that something MOVES, print its position in Init and again two seconds later (a Think hook with a timer) and read `printed` in the \
 run result: a run with no errors does not prove it moves. When you have a `show` tool: after a change the person can see, and before you build on a guess about what they mean, `show` them a close picture of it with one short question, and act on their answer. With no sound files in the project, `audio.impact(pos, "Metal", 1)` plays the engine's own synthesized sound: use it for a chime."""
@@ -560,10 +562,36 @@ def show_picture(project, args, live_port, show, call_id):
     return {**out, "answer": "no: that is not it", "their_words": comment.strip() or "(nothing; ask what is different)"}
 
 
+CODE_FILES = {".cpp", ".h", ".hpp", ".c", ".cc", ".vert", ".frag", ".comp", ".glsl"}
+
+
+def game_program(project):
+    """The engine's folder of the program the project runs in (game.json "host"), where its C++ lives: games/<host>."""
+    try:
+        host = json.loads((pathlib.Path(project) / "game.json").read_text(encoding="utf-8")).get("host")
+    except (OSError, ValueError, AttributeError, TypeError):
+        host = None
+    return host if isinstance(host, str) and re.fullmatch(r"[a-z0-9_]+", host or "") else None
+
+
+def engine_code(p, project=None):
+    """True for a C++ or shader file the assistant may change with a yes: the engine's (engine/) and the open game's own
+    program (games/<host>/). Never other games, build files, the assistant's own tools, builds or the play folder."""
+    try:
+        rel = p.relative_to(ROOT).as_posix()
+    except ValueError:
+        return False
+    host = game_program(project) if project else None
+    mine = rel.startswith("engine/") and not rel.startswith("engine/api/") or bool(host) and rel.startswith(f"games/{host}/")
+    return mine and p.suffix in CODE_FILES
+
+
 class Guard:
-    """What keeps the assistant inside the game (docs/ASSISTANT.md "What keeps it safe"):
-    - it changes files only inside the open project's folder, never the engine, another project, the project's
-      assistant config or its .kke folder (the conversation and the undo copies);
+    """What keeps the assistant in bounds (docs/ASSISTANT.md "What keeps it safe"):
+    - it changes files inside the open project's folder, and C++ or shaders of the engine and the game's program
+      (engine_code) with a yes for each file;
+      never another project's folder outside the engine, the assistant's own files (tools/agent, the project's
+      assistant config, its .kke folder: the conversation and the undo copies) or build and play folders;
     - before it changes a file, the file is copied to <project>/.kke/assistant/undo/<turn>/, so `--undo` puts the whole
       last turn back;
     - replacing a whole file that is there already, deleting a key and making a new game wait for your yes
@@ -601,8 +629,13 @@ class Guard:
             if own == self.project or self.project in own.parents:
                 p = own
                 args[key] = os.path.relpath(own, ROOT)
-        if not p or not (p == self.project or self.project in p.parents):
-            raise Fail(f"{name}: only files in the open project's folder can be changed (asked: {rel or 'nothing'})")
+        if p and not (p == self.project or self.project in p.parents):
+            if engine_code(p, self.project):
+                return p
+            raise Fail(f"{name}: only files in the open project's folder, or C++ and shaders of the engine and this game's program, "
+                       f"can be changed (asked: {rel})")
+        if not p:
+            raise Fail(f"{name}: only files in the open project's folder can be changed (asked: nothing)")
         inner = p.relative_to(self.project).parts
         if inner and (inner[0] == ".kke" or inner[0] in ("assistant.yaml", "assistant.json")):
             raise Fail(f"{name}: {rel} belongs to the assistant itself and is not changed by it")
@@ -630,12 +663,24 @@ class Guard:
             if args.get("what") == "shot" and args.get("arg"):
                 self.target("live shot", {"path": args["arg"]})
             return
+        if name == "build":
+            if self.confirm != "never":
+                self.ask("Build the engine and games now? It takes a few minutes; the open editor keeps running until a restart.")
+            return
+        if name == "export":
+            if self.confirm != "never":
+                self.ask(f"Make the release of {args.get('name')} for {args.get('platform') or 'linux'}? It packs every asset and takes some minutes.")
+            return
         if name not in WRITERS and name != "delete_file":
             return
         p = self.target(name, args)
+        engine = not (p == self.project or self.project in p.parents)
         existed = p.is_file()
         big = (name == "write" and existed) or (name == "set" and args.get("delete")) or name == "delete_file"
-        if self.confirm == "always" or (self.confirm == "ask" and big):
+        if engine:
+            if p not in self.saved:  # the engine is every game's: a yes for each of its files, whatever `confirm` says
+                self.ask(f"Change the engine's {p.relative_to(ROOT).as_posix()}? Every game uses the engine; Undo puts it back.")
+        elif self.confirm == "always" or (self.confirm == "ask" and big):
             what = "Delete" if name == "delete_file" else "Replace the whole of" if name == "write" else "Delete a key in" if big else f"{name.capitalize()}"
             self.ask(f"{what} {p.relative_to(self.project).as_posix()}?")
         if p in self.saved:
@@ -643,13 +688,14 @@ class Guard:
         self.saved.add(p)
         d = self.undo_dir()
         d.mkdir(parents=True, exist_ok=True)
-        rel = p.relative_to(self.project).as_posix()
+        rel = p.relative_to(ROOT if engine else self.project).as_posix()
+        copies = d / ("engine" if engine else "files")
         if existed:
-            (d / "files" / rel).parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(p, d / "files" / rel)
+            (copies / rel).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(p, copies / rel)
         manifest = d / "manifest.json"
         items = json.loads(manifest.read_text(encoding="utf-8")) if manifest.is_file() else []
-        items.append({"path": rel, "existed": existed})
+        items.append({"path": rel, "existed": existed, **({"engine": True} if engine else {})})
         manifest.write_text(json.dumps(items, indent=1), encoding="utf-8")
 
 
@@ -695,10 +741,10 @@ def undo_last(project):
     d = turns[-1]
     done = []
     for item in json.loads((d / "manifest.json").read_text(encoding="utf-8")):
-        dest = pathlib.Path(project).resolve() / item["path"]
+        dest = (ROOT if item.get("engine") else pathlib.Path(project).resolve()) / item["path"]
         if item["existed"]:
             dest.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(d / "files" / item["path"], dest)
+            shutil.copy2(d / ("engine" if item.get("engine") else "files") / item["path"], dest)
         elif dest.is_file():
             dest.unlink()
         done.append(item["path"])
@@ -863,16 +909,31 @@ def lua_problem(project, name, args):
     return {"ok": False, "api_problems": problems or None, "diagnostics": [{k: d.get(k) for k in ("line", "col", "message")} for d in (r.get("diagnostics") or [])[:4]] or r.get("error")}
 
 
-def run_engine_tool(name, args, project, live_port, guard=None):
+def run_build(command, args, timeout=3600):
+    """The config's `buildCommand` (a script that builds where this person builds, e.g. on another computer) instead of the
+    plain local build."""
+    try:
+        r = subprocess.run(command, shell=True, cwd=ROOT, capture_output=True, text=True, errors="replace", timeout=timeout)
+    except subprocess.TimeoutExpired:
+        raise Fail(f"build: stopped after {timeout // 60} minutes")
+    out = r.stdout + r.stderr
+    probs = kke_agent.compiler_problems(out)
+    return {"ok": r.returncode == 0, "errors": [x for x in probs if x["level"] == "error"],
+            "warnings": [x for x in probs if x["level"] == "warning"], "tail": "" if r.returncode == 0 else "\n".join(out.splitlines()[-40:])}
+
+
+def run_engine_tool(name, args, project, live_port, guard=None, build_command=None):
     if name not in TOOLS:
         raise Fail(f"no tool '{name}'")
     args = own_paths(project, own_project_name(project, args))
     if name == "import_asset" and project:
         args = {**args, "project": str(pathlib.Path(project).resolve())}  # only ever into the open project
-    if project and name in ("run", "shot", "log", "verify") and isinstance(args.get("name"), str) and args["name"] != pathlib.Path(project).name:
+    if project and name in ("run", "shot", "log", "verify", "export") and isinstance(args.get("name"), str) and args["name"] != pathlib.Path(project).name:
         # Trial 3 (speed): the model ran the registered demo "walk_demo", saw no error from ITS script and told the person the change worked.
         raise Fail(f"{name}: '{args['name']}' is another game. Your open project is `{pathlib.Path(project).name}`: use that name, so you test your own changes.")
     (guard or Guard(project, "never")).before(name, args)
+    if name == "build" and build_command:
+        return run_build(build_command, args)
     if name == "highlight" and not args.get("clear"):
         # It stays until the person clicks it: a timed mark faded before they had read the answer that names it (task 236).
         args = {k: v for k, v in args.items() if k != "seconds"}
@@ -1594,7 +1655,7 @@ def turn(cfg, model, said, project, live_port, steps=None, answer=None, max_cost
                     elif name == "restart_editor" and restart:
                         result = restart_editor(args, restart)
                     else:
-                        result = owner[name].call(name, args) if name in owner else run_engine_tool(name, args, project, live_port, guard)
+                        result = owner[name].call(name, args) if name in owner else run_engine_tool(name, args, project, live_port, guard, cfg.get("buildCommand"))
                     ok = bool(result.get("ok", True))
                     if ok and name in IMPORTERS and live_port:
                         try:
@@ -1673,6 +1734,7 @@ def project_from_here(start=None):
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--say", help="what you say")
+    ap.add_argument("--say-file", default="", help="a UTF-8 text file with what you say (any length), added after --say")
     ap.add_argument("--audio", help="a .wav of what you say: transcribed by the config's speech server first")
     ap.add_argument("--project", default=os.environ.get("KKE_PROJECT_DIR", ""), help="the project's folder (the chat is kept there)")
     ap.add_argument("--model", default="", help="the model's name in the config (default: the first chat model)")
@@ -1739,6 +1801,8 @@ def main(argv=None):
             emit("done")
             return 0
         said = a.say or ""
+        if a.say_file:
+            said = (said + "\n" if said else "") + pathlib.Path(a.say_file).read_text(encoding="utf-8", errors="replace")
         if a.audio:
             said = transcribe(cfg, a.audio)
             emit("heard", text=said)
