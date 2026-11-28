@@ -28,6 +28,7 @@ B.tools = {
   { id = "claw", name = "Claw hammer", model = "SM_Tool_Hammer_Claw", price = 0, power = 1,
     headMass = 0.57, headSpeed = 6.0, impulse = 800, radius = 0.22, push = 1, every = 0.6, hitAt = 0.35, reach = 1.6, stamina = 2,
     steel = false, clip = "Sword_Attack", grip = 0.12, shake = 0.0,
+    low = true, restTilt = 110, -- at rest: the arm hanging, the head forward and down (Kees G124); the swing is the clip's, unchanged
     about = "One hand, quick. Knocks planks loose a few at a time. You start with it." },
   { id = "sledge", name = "Sledgehammer", model = "SM_Tool_Hammer_Sledge", price = 150, power = 4,
     -- Kees 2026-11-25 ("underwhelming, almost like the regular hammer"): more force alone broke no more
@@ -43,7 +44,7 @@ B.tools = {
   -- The breakers' and the grinder's numbers are ESTIMATES tuned by feel, not measured.
   { id = "crowbar", name = "Crowbar", model = "SM_Tool_Crowbar_01", price = 60, power = 1,
     headMass = 1.5, headSpeed = 5.0, impulse = 1400, radius = 0.35, push = 4, every = 0.7, hitAt = 0.35, reach = 1.6, stamina = 2,
-    steel = false, clip = "Sword_Attack", grip = 0.1, shake = 0.0,
+    steel = false, clip = "Sword_Attack", grip = 0.1, shake = 0.0, low = true, restTilt = 110,
     about = "One hand. Pries planks off: a wider bite than the claw hammer, and it throws them clear." },
   { id = "breaker", name = "Hand breaker", model = "SM_Tool_Concrete_Breaker_Hand_01", price = 300, power = 2, kind = "breaker",
     headMass = 1.0, headSpeed = 4.0, impulse = 2500, radius = 0.25, push = 2, every = 0.12, hitAt = 0, reach = 1.6, stamina = 0.6,
