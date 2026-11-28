@@ -5,7 +5,9 @@
   <div class="wrap hero-grid">
     <div class="hero-text reveal">
       <p class="eyebrow"><i class="ti ti-compass"></i> Open source · MIT · C++20 · Vulkan · Lua</p>
-      <h1><span class="gradient-text animated">Kreative Kompas</span><br>Engine</h1>
+      <h1 class="kh-titular">{{ site.Title }}</h1>
+      <p class="hero-tagline">{{ site.Params.tagline }}</p>
+      <p class="maker">A product of <a href="{{ site.Params.makerSite }}">{{ site.Params.maker }}</a></p>
       <p class="lead">A game engine for <span class="typed" data-words="walking, running and climbing|things that really break|jelly that wobbles|lava that melts ice|Lua that reloads as you type|playing together|a single core with no GPU"></span><span class="caret">|</span></p>
       <p class="muted">{{ site.Params.description }}</p>
       <div class="cta">
@@ -21,7 +23,7 @@
       <video autoplay muted loop playsinline poster="{{ "media/intro-poster.webp" | relURL }}">
         <source src="{{ "media/intro.mp4" | relURL }}" type="video/mp4">
       </video>
-      <p class="caption">Every KKE game opens with this intro, rendered by the engine itself.</p>
+      <p class="caption">Every Khymera game opens with this intro, rendered by the engine itself.</p>
     </div>
   </div>
 </section>
@@ -92,7 +94,7 @@ cd build/bin && ./kke game my_game
       <i class="ti ti-robot"></i>
       <div>
         <h3>Built by AI, in the open</h3>
-        <p>KKE's code is written by Claude (Anthropic) working directly in the repository, in small slices that are built, run and verified with screenshots, logs and tests before they count as done. Every decision is in the <a href="{{ site.Params.github }}">history</a>. Read it and question it like any codebase you didn't write yourself.</p>
+        <p>Khymera's code is written by Claude (Anthropic) working directly in the repository, in small slices that are built, run and verified with screenshots, logs and tests before they count as done. Every decision is in the <a href="{{ site.Params.github }}">history</a>. Read it and question it like any codebase you didn't write yourself.</p>
       </div>
     </div>
   </div>
@@ -115,7 +117,7 @@ cd build/bin && ./kke game my_game
 
 <section class="section cta-band">
   <div class="wrap narrow center reveal">
-    <h2>Help KKE exist</h2>
+    <h2>Help Khymera exist</h2>
     <p>It's free and MIT-licensed, built by one person with an AI. Star it, try it, tell us what breaks, or buy a coffee.</p>
     <div class="cta center">
       <a class="btn btn-primary" href="{{ site.Params.github }}"><i class="ti ti-star"></i> Star on GitHub</a>

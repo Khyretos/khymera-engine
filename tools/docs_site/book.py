@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The KKE manual as a book: one generator for the offline manual (Help > Manual) and the website.
+"""The Khymera Engine manual as a book: one generator for the offline manual (Help > Manual) and the website.
 
     python3 tools/docs_site/book.py OUT_DIR [--site-url URL] [--showcase DIR] [--media DIR]... [--copy-media]
 
@@ -1036,7 +1036,7 @@ class Book:
                 p.body += f'<ul class="folder-list">{items}</ul>'
 
     def make_home(self):
-        home = self.add(Page("__home__.md", "index.html", title="Kreative Kompas Engine manual"))
+        home = self.add(Page("__home__.md", "index.html", title="Khymera Engine manual"))
         home.kind = "home"
         counts = self.api["counts"]
         n_lessons = sum(1 for p in self.pages.values() if p.key.startswith("lessons/"))
@@ -1070,8 +1070,10 @@ class Book:
                 self.assets[f.resolve()] = Path(src)
                 shots.append(f'<a class="shot" href="{ESC(p.out.as_posix())}"><img loading="lazy" alt="{ESC(cap)}" src="{ESC(src)}"><span>{ESC(cap)}</span></a>')
         home.body = f"""<section class="hero">
-<img class="hero-logo" src="_static/logo.png" alt="">
-<div><h1 id="top">Kreative Kompas Engine</h1>
+<img class="hero-logo on-light" src="_static/logo-light.svg" alt="">
+<img class="hero-logo on-dark" src="_static/logo-dark.svg" alt="">
+<div><h1 id="top">Khymera Engine</h1>
+<p class="tagline">Fuse your ideas<small>A product of Kreative Kompas</small></p>
 <p class="lead">The manual. How to make games with the engine and its editor: step by step, with pictures and videos of every
 part working, every function explained, and the code to copy.</p>
 <form class="hero-search" action="search.html" role="search">{icon("search")}<input name="q" type="search" placeholder="Search the manual: a function, a panel, a question..." aria-label="Search the manual"></form>
@@ -1084,9 +1086,9 @@ part working, every function explained, and the code to copy.</p>
 <p class="for-ai">{icon("robot")} For AI models and tools: every page is clean HTML with its Markdown next to it (<code>page.md</code>),
 <a href="llms.txt">llms.txt</a> lists them all, and <a href="contents.html">contents.html</a> is the whole table of contents on one page.</p>"""
         home.heads = []
-        home.words = "Kreative Kompas Engine manual"
-        home.lead = "How to make games with the engine and its editor."
-        home.md = "# Kreative Kompas Engine manual\n\n" + "\n".join(f"- [{p.title}]({p.out.with_suffix('.md').as_posix()}): {p.blurb}" for p in self.parts) + "\n"
+        home.words = "Khymera Engine manual"
+        home.lead = "Fuse your ideas: how to make games with Khymera Engine and its editor."
+        home.md = "# Khymera Engine manual\n\n**Fuse your ideas.** A product of Kreative Kompas.\n\n" + "\n".join(f"- [{p.title}]({p.out.with_suffix('.md').as_posix()}): {p.blurb}" for p in self.parts) + "\n"
 
     # -- writing
     def nav_tree(self):
@@ -1117,7 +1119,7 @@ part working, every function explained, and the code to copy.</p>
 
     def shell(self, p, prev=None, nxt=None, backlinks=()):
         up = rel(Path("."), p.out.parent) or "."
-        title = p.title if p.kind != "home" else "Kreative Kompas Engine manual"
+        title = p.title if p.kind != "home" else "Khymera Engine manual"
         desc = ESC((p.lead or "")[:200])
         toc = ""
         if len(p.heads) >= 2:
@@ -1147,19 +1149,28 @@ part working, every function explained, and the code to copy.</p>
         md_alternate = f'<link rel="alternate" type="text/markdown" href="{ESC(md_href)}" title="This page as Markdown">' if has_md else ""
         md_tool = f'<a class="tool" href="{ESC(md_href)}" title="This page as plain Markdown (for AI tools)">{icon("markdown")}<span>Markdown</span></a>' if has_md else ""
         canonical = f'<link rel="canonical" href="{ESC(self.site_url)}/{ESC(p.out.as_posix())}">' if self.site_url else ""
+        social = ""  # the website only: link previews (the offline manual is never shared as a link)
+        if self.site_url:
+            card = ESC(f"{self.site_url}/_static/og-image.png")
+            summary = desc or "Fuse your ideas. The Khymera Engine manual."
+            social = (f'\n<meta property="og:site_name" content="Khymera Engine"><meta property="og:title" content="{ESC(title)} · Khymera manual">'
+                      f'<meta property="og:description" content="{summary}"><meta property="og:image" content="{card}">'
+                      f'<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">')
         built = datetime.date.today().isoformat()
         cls = f"kind-{p.kind}"
         return f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{ESC(title)} · KKE manual</title><meta name="description" content="{desc}">{canonical}
+<title>{ESC(title)} · Khymera manual</title><meta name="description" content="{desc}">{canonical}{social}
 {md_alternate}
-<link rel="icon" href="{up}/_static/logo.png"><link rel="stylesheet" href="{up}/_static/book.css">
+<link rel="icon" href="{up}/_static/favicon.ico" sizes="48x48"><link rel="icon" href="{up}/_static/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="{up}/_static/apple-touch-icon.png"><meta name="theme-color" content="#0A0A0A">
+<link rel="stylesheet" href="{up}/_static/book.css">
 <script>try{{var t=localStorage.getItem('kke-manual-theme');if(t)document.documentElement.dataset.theme=t}}catch(e){{}}</script>
 </head><body class="{cls}">
 <a class="skip" href="#content">Skip to the text</a>
 <div class="layout">
 <aside class="sidebar" id="sidebar" aria-label="The manual">
-<a class="brand" href="{up}/index.html"><img src="{up}/_static/logo.png" alt=""><span>Kreative Kompas Engine<small>Manual</small></span></a>
+<a class="brand" href="{up}/index.html"><img src="{up}/_static/logo.png" alt=""><span>Khymera Engine<small>Manual</small></span></a>
 <form class="search" action="{up}/search.html" role="search">{icon("search")}<input name="q" type="search" autocomplete="off" placeholder="Search the manual" aria-label="Search the manual"><kbd>/</kbd><div class="results" hidden></div></form>
 <nav class="tree" data-up="{up}" data-here="{ESC(p.out.as_posix())}" aria-label="Chapters"><a href="{up}/contents.html">Contents</a></nav>
 </aside>
@@ -1170,7 +1181,7 @@ part working, every function explained, and the code to copy.</p>
 <div class="content-wrap"><main id="content"><article class="doc">
 {p.body}
 </article>{pager}{back}
-<footer class="foot"><p>Kreative Kompas Engine manual · built {built} from <code>docs/</code> by <code>tools/docs_site/book.py</code> ·
+<footer class="foot"><p>Khymera Engine manual · A product of Kreative Kompas · built {built} from <code>docs/</code> by <code>tools/docs_site/book.py</code> ·
 MIT licence · <a href="{up}/contents.html">Contents</a> · <a href="{up}/llms.txt">llms.txt</a></p></footer></main>
 {toc}</div></div></div>
 <script src="{up}/nav.js"></script><script src="{up}/_static/book.js"></script>
@@ -1209,7 +1220,12 @@ MIT licence · <a href="{up}/contents.html">Contents</a> · <a href="{up}/llms.t
         st.mkdir(exist_ok=True)
         for f in ("book.css", "book.js"):
             shutil.copy2(STATIC / f, st / f)
-        shutil.copy2(ROOT / "assets/branding/logo-128.png", st / "logo.png")
+        brand = ROOT / "assets/branding"  # docs/BRANDING.md
+        for src, name in ((brand / "generated/app-128.png", "logo.png"), (brand / "khymera/logo/vertical_positivo.svg", "logo-light.svg"),
+                          (brand / "khymera/logo/vertical_negativo.svg", "logo-dark.svg"), (brand / "khymera/web/favicon.ico", "favicon.ico"),
+                          (brand / "khymera/web/favicon.svg", "favicon.svg"), (brand / "khymera/web/apple-touch-icon.png", "apple-touch-icon.png"),
+                          (brand / "khymera/web/og-image-1200x630.png", "og-image.png")):
+            shutil.copy2(src, st / name)
         fonts = st / "fonts"
         fonts.mkdir(exist_ok=True)
         for f in ("Inter-Regular.ttf", "Inter-SemiBold.ttf", "NotoSans-Regular.ttf", "NotoSans-Bold.ttf", "NotoSans-Italic.ttf", "FiraCode-Regular.ttf"):
@@ -1272,8 +1288,8 @@ MIT licence · <a href="{up}/contents.html">Contents</a> · <a href="{up}/llms.t
         (self.out_dir / "contents.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
     def write_llms(self):
-        lines = ["# Kreative Kompas Engine manual", "",
-                 "> A modular, open-source Vulkan game engine in C++20 with Lua scripting and a live editor. "
+        lines = ["# Khymera Engine manual", "",
+                 "> Fuse your ideas. A modular, open-source Vulkan game engine in C++20 with Lua scripting and a live editor, by Kreative Kompas. "
                  "Each page below is also plain Markdown: the same address with .md instead of .html.", ""]
         for part in self.parts:
             lines.append(f"## {part.title}")

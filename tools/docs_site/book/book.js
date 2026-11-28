@@ -1,4 +1,4 @@
-// The KKE manual's page script (tools/docs_site/book.py): the side bar tree, search, copy buttons, filters, the theme
+// The Khymera manual's page script (tools/docs_site/book.py): the side bar tree, search, copy buttons, filters, the theme
 // and "on this page". Every page reads fine without it; it only adds the conveniences.
 (function () {
   'use strict';

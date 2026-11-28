@@ -1,7 +1,8 @@
 <footer class="site-footer">
   <div class="wrap footer-row">
     <div>
-      <a class="brand" href="{{ "/" | relURL }}"><img src="{{ "images/logo.png" | relURL }}" alt="" width="28" height="28"><span class="gradient-text">Kreative Kompas Engine</span></a>
+      <a class="brand" href="{{ "/" | relURL }}"><img class="on-dark" src="{{ "images/logo-dark.svg" | relURL }}" alt="{{ site.Title }}" width="176" height="54"><img class="on-light" src="{{ "images/logo-light.svg" | relURL }}" alt="{{ site.Title }}" width="176" height="54"></a>
+      <p class="maker">{{ site.Params.tagline }}. A product of <a href="{{ site.Params.makerSite }}">{{ site.Params.maker }}</a>.</p>
       <p class="muted">MIT licence. Written by Claude (Anthropic) in the open, directed by <a href="{{ site.Params.authorSite }}">{{ site.Params.author }}</a>.</p>
     </div>
     <div class="footer-links">

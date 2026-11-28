@@ -1,4 +1,4 @@
-/* The KKE manual's look (tools/docs_site/book.py). Layout after the Godot manual (docs.godotengine.org): a dark side
+/* The Khymera manual's look (tools/docs_site/book.py), in the brand kit's colours (docs/BRANDING.md). Layout after the Godot manual (docs.godotengine.org): a dark side
    bar with the parts and chapters, a reading column, "on this page" on the right. Fonts from assets/fonts (OFL). */
 @font-face{font-family:"KKE Sans";src:url(fonts/NotoSans-Regular.ttf);font-weight:400;font-display:swap}
 @font-face{font-family:"KKE Sans";src:url(fonts/NotoSans-Bold.ttf);font-weight:700;font-display:swap}
@@ -8,9 +8,9 @@
 @font-face{font-family:"KKE Mono";src:url(fonts/FiraCode-Regular.ttf);font-display:swap}
 
 :root{
-  --bg:#fbfaf7;--paper:#ffffff;--text:#1e2230;--soft:#4a5064;--dim:#6b7186;--line:#e3e1da;--line2:#efede7;
-  --accent:#d9741c;--accent-soft:#fdf0e3;--link:#2463c7;--link-hover:#d9741c;
-  --side:#232835;--side2:#1b1f2a;--side-text:#c9cedb;--side-dim:#8a91a5;--side-here:#ffffff;--side-hi:#f39c3c;
+  --bg:#f9f8f5;--paper:#ffffff;--text:#0a0a0a;--soft:#34343b;--dim:#5f5f69;--line:#e4e1d9;--line2:#f2f0eb;
+  --accent:#a84900;--on-accent:#ffffff;--accent-soft:#fdeee2;--link:#9a4300;--link-hover:#c45400;
+  --side:#17171a;--side2:#0a0a0a;--side-text:#d6d4cf;--side-dim:#9a9aa3;--side-here:#ffffff;--side-hi:#f56e0a;
   --code-bg:#f4f4f1;--code-line:#e6e4dc;--code-text:#24292f;--inline-code:#f1efe9;
   --t-k:#a626a4;--t-s:#3a7d22;--t-c:#8a8f98;--t-n:#b5530b;--t-f:#2463c7;--t-ty:#0f7b8a;--t-p:#a8530b;--t-api:#c2410c;--t-bi:#7c3aed;--t-v:#b5530b;--t-a:#0f7b8a;
   --note:#2563eb;--note-bg:#eef4ff;--tip:#15803d;--tip-bg:#ecfaf1;--warn:#b45309;--warn-bg:#fff6e6;--imp:#c2410c;--imp-bg:#fff0ea;--ex:#7c3aed;--ex-bg:#f5f0ff;
@@ -19,9 +19,9 @@
   color-scheme:light;
 }
 :root[data-theme="dark"]{
-  --bg:#14161c;--paper:#1a1d25;--text:#e4e6ee;--soft:#b9bdcc;--dim:#8e94a8;--line:#2c303c;--line2:#242833;
-  --accent:#f39c3c;--accent-soft:#2c2116;--link:#7fb0ff;--link-hover:#f6b26b;
-  --side:#0f1117;--side2:#0b0d12;--side-text:#c0c5d3;--side-dim:#7d8498;
+  --bg:#0a0a0a;--paper:#17171a;--text:#f2f0eb;--soft:#cfcdc8;--dim:#9a9aa3;--line:#2a2a30;--line2:#1f1f24;
+  --accent:#f56e0a;--on-accent:#0a0a0a;--accent-soft:#2a1c10;--link:#ff8b33;--link-hover:#ffab6b;
+  --side:#0f0f11;--side2:#0a0a0a;--side-text:#d6d4cf;--side-dim:#8a8a93;
   --code-bg:#111318;--code-line:#272b36;--code-text:#dde1ea;--inline-code:#262a35;
   --t-k:#d38cf5;--t-s:#9ad37a;--t-c:#7b8296;--t-n:#f3a35c;--t-f:#7fb0ff;--t-ty:#5ed0d8;--t-p:#f0a860;--t-api:#ffb173;--t-bi:#b99cff;--t-v:#f3a35c;--t-a:#5ed0d8;
   --note:#7fb0ff;--note-bg:#18233a;--tip:#6fd394;--tip-bg:#15281e;--warn:#f5b454;--warn-bg:#2d2414;--imp:#ff9566;--imp-bg:#2f1c15;--ex:#b99cff;--ex-bg:#221b33;
@@ -29,9 +29,9 @@
   color-scheme:dark;
 }
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
-  --bg:#14161c;--paper:#1a1d25;--text:#e4e6ee;--soft:#b9bdcc;--dim:#8e94a8;--line:#2c303c;--line2:#242833;
-  --accent:#f39c3c;--accent-soft:#2c2116;--link:#7fb0ff;--link-hover:#f6b26b;
-  --side:#0f1117;--side2:#0b0d12;--side-text:#c0c5d3;--side-dim:#7d8498;
+  --bg:#0a0a0a;--paper:#17171a;--text:#f2f0eb;--soft:#cfcdc8;--dim:#9a9aa3;--line:#2a2a30;--line2:#1f1f24;
+  --accent:#f56e0a;--on-accent:#0a0a0a;--accent-soft:#2a1c10;--link:#ff8b33;--link-hover:#ffab6b;
+  --side:#0f0f11;--side2:#0a0a0a;--side-text:#d6d4cf;--side-dim:#8a8a93;
   --code-bg:#111318;--code-line:#272b36;--code-text:#dde1ea;--inline-code:#262a35;
   --t-k:#d38cf5;--t-s:#9ad37a;--t-c:#7b8296;--t-n:#f3a35c;--t-f:#7fb0ff;--t-ty:#5ed0d8;--t-p:#f0a860;--t-api:#ffb173;--t-bi:#b99cff;--t-v:#f3a35c;--t-a:#5ed0d8;
   --note:#7fb0ff;--note-bg:#18233a;--tip:#6fd394;--tip-bg:#15281e;--warn:#f5b454;--warn-bg:#2d2414;--imp:#ff9566;--imp-bg:#2f1c15;--ex:#b99cff;--ex-bg:#221b33;
@@ -58,9 +58,9 @@ main{flex:1;min-width:0;max-width:var(--read);padding:28px 0 64px}
 /* ---- side bar */
 .brand{display:flex;gap:12px;align-items:center;padding:18px 18px 14px;color:#fff;background:var(--side2)}
 .brand:hover{text-decoration:none;color:#fff}
-.brand img{width:38px;height:38px;border-radius:9px}
+.brand img{width:42px;height:42px;border-radius:9px}
 .brand span{font:600 16px/1.2 "KKE Head",system-ui,sans-serif;letter-spacing:.01em}
-.brand small{display:block;color:var(--side-hi);font-weight:400;font-size:13px;letter-spacing:.08em;text-transform:uppercase;margin-top:2px}
+.brand small{display:block;color:var(--side-dim);font-weight:400;font-size:13px;letter-spacing:.08em;text-transform:uppercase;margin-top:2px}
 .search{position:relative;margin:12px 14px 6px;display:flex;align-items:center}
 .search .icon{position:absolute;left:10px;color:var(--side-dim)}
 .search input{width:100%;padding:9px 34px 9px 34px;border-radius:8px;border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.06);
@@ -92,7 +92,7 @@ main{flex:1;min-width:0;max-width:var(--read);padding:28px 0 64px}
 .tree button.tw .icon{transition:transform .15s}
 .tree li.open>.row>button.tw .icon{transform:rotate(90deg)}
 .tree li:not(.open)>ul{display:none}
-.tree a.here{background:rgba(243,156,60,.16);color:var(--side-here);box-shadow:inset 3px 0 0 var(--side-hi)}
+.tree a.here{background:rgba(245,110,10,.16);color:var(--side-here);box-shadow:inset 3px 0 0 var(--side-hi)}
 .tree a.on-path{color:#fff}
 
 /* ---- top bar */
@@ -113,7 +113,7 @@ main{flex:1;min-width:0;max-width:var(--read);padding:28px 0 64px}
 
 /* ---- the text */
 .doc h1,.doc h2,.doc h3,.doc h4{font-family:"KKE Head",system-ui,sans-serif;font-weight:600;line-height:1.25;letter-spacing:-.01em;color:var(--text)}
-.doc h1{font-size:2.35rem;margin:.4em 0 .35em;letter-spacing:-.02em}
+.doc h1{font-family:"Saira Condensed","KKE Head",system-ui,sans-serif;font-weight:900;font-style:italic;text-transform:uppercase;font-size:2.35rem;margin:.4em 0 .35em;letter-spacing:0}
 .doc h2{font-size:1.6rem;margin:2.1em 0 .6em;padding-bottom:.3em;border-bottom:1px solid var(--line)}
 .doc h3{font-size:1.25rem;margin:1.8em 0 .5em}
 .doc h4{font-size:1.05rem;margin:1.5em 0 .4em}
@@ -138,7 +138,7 @@ kbd{font:600 .8em "KKE Head",system-ui,sans-serif;display:inline-block;padding:.
 /* ordered lists as steps: numbered circles (how-tos read as steps) */
 .doc ol{list-style:none;counter-reset:step;padding-left:0}
 .doc ol>li{counter-increment:step;position:relative;padding-left:2.6em;margin:.7em 0}
-.doc ol>li::before{content:counter(step);position:absolute;left:0;top:.08em;width:1.75em;height:1.75em;border-radius:50%;background:var(--accent);color:#fff;
+.doc ol>li::before{content:counter(step);position:absolute;left:0;top:.08em;width:1.75em;height:1.75em;border-radius:50%;background:var(--accent);color:var(--on-accent);
   font:600 .82em/1.75em "KKE Head",sans-serif;text-align:center}
 .doc ol ol>li::before{background:var(--line);color:var(--text)}
 .doc ol.marks>li::before{content:attr(value)}
@@ -185,7 +185,7 @@ pre.diagram{background:var(--code-bg);padding:14px;border-radius:10px;overflow:a
 .figure .frame img,.figure .frame video{display:block;width:100%;border-radius:0}
 .figure .mark{position:absolute;width:30px;height:30px;transform:translate(-50%,-50%);border-radius:50%;border:3px solid var(--accent);
   box-shadow:0 0 0 2px rgba(255,255,255,.85),0 0 12px rgba(0,0,0,.6);pointer-events:none}
-.figure .mark b{position:absolute;left:17px;top:-25px;min-width:26px;height:26px;padding:0 6px;border-radius:13px;background:var(--accent);color:#fff;
+.figure .mark b{position:absolute;left:17px;top:-25px;min-width:26px;height:26px;padding:0 6px;border-radius:13px;background:var(--accent);color:var(--on-accent);
   font:600 14px/26px "KKE Head",sans-serif;text-align:center;box-shadow:0 0 0 2px rgba(255,255,255,.9),0 3px 8px rgba(0,0,0,.5)}
 .figure .zoom{position:absolute;right:10px;bottom:10px;opacity:0;background:rgba(0,0,0,.6);color:#fff;border-radius:7px;padding:6px;line-height:0;transition:opacity .15s}
 .figure .frame:hover .zoom{opacity:1}
@@ -242,7 +242,13 @@ code.type{background:none;color:var(--t-ty)}
 .chapter-card li.more{color:var(--dim)}
 .kind-home main{max-width:1100px}
 .hero{display:flex;gap:28px;align-items:center;padding:36px 0 18px}
-.hero-logo{width:120px;height:120px;border-radius:26px;box-shadow:var(--shadow)}
+.hero-logo{width:180px;height:auto;flex:none} /* the vertical logo: 120 px at least */
+.hero-logo.on-dark{display:none}
+:root[data-theme="dark"] .hero-logo.on-dark{display:block}:root[data-theme="dark"] .hero-logo.on-light{display:none}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .hero-logo.on-dark{display:block}:root:not([data-theme="light"]) .hero-logo.on-light{display:none}}
+@media (max-width:700px){.hero{flex-direction:column;align-items:flex-start}.hero-logo{width:150px}}
+.tagline{font-family:"Saira Condensed","KKE Head",system-ui,sans-serif;font-weight:700;font-size:1.35rem!important;letter-spacing:.12em;text-transform:uppercase;margin:0 0 .6em!important;color:var(--text)!important}
+.tagline small{display:block;font:400 .85rem "KKE Sans",system-ui,sans-serif;letter-spacing:0;text-transform:none;color:var(--dim)}
 .hero h1{font-size:2.8rem!important;margin:0 0 .2em!important}
 .hero .lead{max-width:640px}
 .hero-search{position:relative;max-width:620px;margin:16px 0}
@@ -250,8 +256,8 @@ code.type{background:none;color:var(--t-ty)}
 .hero-search input{width:100%;padding:14px 16px 14px 44px;font:17px "KKE Sans",sans-serif;border-radius:12px;border:1px solid var(--line);background:var(--paper);color:var(--text);box-shadow:var(--shadow)}
 .hero-search input:focus{outline:2px solid var(--accent);border-color:transparent}
 .quick-row{display:flex;flex-wrap:wrap;gap:10px}
-.quick{display:inline-flex;gap:8px;align-items:center;padding:9px 14px;border-radius:999px;background:var(--accent);color:#fff;font:600 14.5px "KKE Head",sans-serif}
-.quick:hover{color:#fff;text-decoration:none;filter:brightness(1.08)}
+.quick{display:inline-flex;gap:8px;align-items:center;padding:9px 14px;border-radius:999px;background:#f56e0a;color:#0a0a0a;font:600 14.5px "KKE Head",sans-serif}
+.quick:hover{color:#0a0a0a;text-decoration:none;filter:brightness(1.08)}
 .quick+.quick{background:var(--paper);color:var(--text);border:1px solid var(--line)}
 .quick+.quick:hover{color:var(--accent)}
 .stats{display:flex;flex-wrap:wrap;gap:10px 26px;padding:14px 0 8px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin:18px 0 8px;color:var(--soft);font-size:.95rem}
