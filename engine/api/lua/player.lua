@@ -90,6 +90,9 @@ function player.hold(model, opts) end
 ---@param m? table 16 numbers; nil resets
 function player.holdAdjust(m) end
 
+---
+function player.holster() end
+
 --- For scripted tours and tests.
 function player.jump() end
 
