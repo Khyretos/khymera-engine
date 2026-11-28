@@ -212,7 +212,7 @@ TEST(EditorUi, ThemesApplyLiveAndComeBackTheSame) {
         if (luminance(window) > 0.5) EXPECT_GE(s.FrameBorderSize, 1.0f) << "a field is lost on the light panel";
         else EXPECT_GE(contrast(field, window), 1.09) << "a field is lost on the panel";
         // Sizes follow the content scale in every theme.
-        EXPECT_FLOAT_EQ(s.WindowPadding.x, 15.0f);
+        EXPECT_FLOAT_EQ(s.WindowPadding.x, 18.0f); // 12 at the 1.5 content scale
         EXPECT_FLOAT_EQ(s.ScrollbarSize, 18.0f);
     }
     // Retro is square, with a line and a light edge around fields and buttons.

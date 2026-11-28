@@ -11027,7 +11027,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:454"
+      "engine/src/modules/EditorModule.cpp:457"
      ],
      "stability": "stable",
      "examples": [
@@ -11079,7 +11079,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:554"
+      "engine/src/modules/EditorModule.cpp:557"
      ],
      "stability": "stable"
     },
@@ -11106,7 +11106,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:625"
+      "engine/src/modules/EditorModule.cpp:628"
      ],
      "stability": "stable",
      "errors": [
@@ -11130,7 +11130,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:637"
+      "engine/src/modules/EditorModule.cpp:640"
      ],
      "stability": "stable",
      "examples": [
@@ -11163,7 +11163,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:630"
+      "engine/src/modules/EditorModule.cpp:633"
      ],
      "stability": "stable",
      "errors": [
@@ -11198,7 +11198,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:615"
+      "engine/src/modules/EditorModule.cpp:618"
      ],
      "stability": "stable",
      "errors": [
@@ -11222,7 +11222,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:491"
+      "engine/src/modules/EditorModule.cpp:494"
      ],
      "stability": "stable",
      "examples": [
@@ -11254,7 +11254,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:414"
+      "engine/src/modules/EditorModule.cpp:417"
      ],
      "stability": "stable",
      "errors": [
@@ -11290,7 +11290,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:432"
+      "engine/src/modules/EditorModule.cpp:435"
      ],
      "stability": "experimental"
     },
@@ -11348,7 +11348,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:396"
+      "engine/src/modules/EditorModule.cpp:399"
      ],
      "stability": "stable",
      "errors": [
@@ -11390,7 +11390,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:357"
+      "engine/src/modules/EditorModule.cpp:360"
      ],
      "stability": "experimental"
     },
@@ -11449,7 +11449,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:376"
+      "engine/src/modules/EditorModule.cpp:379"
      ],
      "stability": "stable",
      "errors": [
@@ -11484,7 +11484,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:520"
+      "engine/src/modules/EditorModule.cpp:523"
      ],
      "stability": "stable"
     },
@@ -11519,7 +11519,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:592"
+      "engine/src/modules/EditorModule.cpp:595"
      ],
      "stability": "stable"
     },
@@ -11563,7 +11563,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:539"
+      "engine/src/modules/EditorModule.cpp:542"
      ],
      "stability": "stable",
      "errors": [
@@ -11594,7 +11594,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:327"
+      "engine/src/modules/EditorModule.cpp:330"
      ],
      "stability": "stable"
     },
@@ -11621,7 +11621,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:467"
+      "engine/src/modules/EditorModule.cpp:470"
      ],
      "stability": "stable",
      "examples": [
@@ -11691,7 +11691,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:333"
+      "engine/src/modules/EditorModule.cpp:336"
      ],
      "stability": "stable",
      "errors": [
@@ -11734,7 +11734,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:599"
+      "engine/src/modules/EditorModule.cpp:602"
      ],
      "stability": "stable"
     },
@@ -11755,7 +11755,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:636"
+      "engine/src/modules/EditorModule.cpp:639"
      ],
      "stability": "stable",
      "examples": [
@@ -11787,7 +11787,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:422"
+      "engine/src/modules/EditorModule.cpp:425"
      ],
      "stability": "experimental"
     },
@@ -11813,7 +11813,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:428"
+      "engine/src/modules/EditorModule.cpp:431"
      ],
      "stability": "experimental"
     },
@@ -11840,7 +11840,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:477"
+      "engine/src/modules/EditorModule.cpp:480"
      ],
      "stability": "stable",
      "examples": [
@@ -11884,7 +11884,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:639"
+      "engine/src/modules/EditorModule.cpp:642"
      ],
      "stability": "stable",
      "examples": [
@@ -11911,7 +11911,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:611"
+      "engine/src/modules/EditorModule.cpp:614"
      ],
      "stability": "stable",
      "errors": [
@@ -11953,7 +11953,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:548"
+      "engine/src/modules/EditorModule.cpp:551"
      ],
      "stability": "stable"
     },
@@ -11980,7 +11980,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:496"
+      "engine/src/modules/EditorModule.cpp:499"
      ],
      "stability": "stable",
      "examples": [
@@ -12025,7 +12025,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:567"
+      "engine/src/modules/EditorModule.cpp:570"
      ],
      "stability": "stable"
     },
@@ -12073,7 +12073,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:502"
+      "engine/src/modules/EditorModule.cpp:505"
      ],
      "stability": "stable",
      "examples": [
@@ -12118,7 +12118,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:482"
+      "engine/src/modules/EditorModule.cpp:485"
      ],
      "stability": "stable",
      "examples": [
@@ -12145,7 +12145,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:635"
+      "engine/src/modules/EditorModule.cpp:638"
      ],
      "stability": "stable",
      "examples": [
@@ -12184,7 +12184,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:368"
+      "engine/src/modules/EditorModule.cpp:371"
      ],
      "stability": "experimental"
     },
@@ -12216,7 +12216,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:579"
+      "engine/src/modules/EditorModule.cpp:582"
      ],
      "stability": "stable"
     }
