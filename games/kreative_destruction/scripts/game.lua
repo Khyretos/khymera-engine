@@ -91,9 +91,37 @@ local function block(pos, size, color, material, visible)
     visible = visible ~= false }
 end
 
+-- G155 (Kees 2026-11-28: "the container should be ... hollow", "you can even climb on top of the container"):
+-- a hollow thing (a skip, a bin) is a floor and four walls `t` thick round its bounds, open at the top, instead
+-- of one solid box: pieces thrown in fall inside, and nobody stands on a lid it hasn't got. Returns the bodies
+-- (a list). Prop "hollow" in the level: the walls' thickness in metres.
+local function shell(pos, size, t, color, material, visible)
+  local hx, hz = size.x / 2, size.z / 2
+  local y0 = pos.y - size.y / 2
+  local floor = math.min(t * 1.5, size.y / 4)
+  local wallY, wallH = y0 + size.y / 2, size.y
+  return {
+    block(Vec(pos.x, y0 + floor / 2, pos.z), Vec(size.x, floor, size.z), color, material, visible),
+    block(Vec(pos.x - hx + t / 2, wallY, pos.z), Vec(t, wallH, size.z), color, material, visible),
+    block(Vec(pos.x + hx - t / 2, wallY, pos.z), Vec(t, wallH, size.z), color, material, visible),
+    block(Vec(pos.x, wallY, pos.z - hz + t / 2), Vec(size.x - 2 * t, wallH, t), color, material, visible),
+    block(Vec(pos.x, wallY, pos.z + hz - t / 2), Vec(size.x - 2 * t, wallH, t), color, material, visible),
+  }
+end
+-- Takes out what place() made solid: one body or a hollow thing's list.
+local function removeBodies(body)
+  if type(body) == "table" then
+    for _, b in ipairs(body) do physics.remove(b) end
+  elseif body then
+    physics.remove(body)
+  end
+end
+shared.removeBodies = removeBodies
+
 -- Places a Synty model by its name in docs/ASSETS.md, standing on the ground at `pos`, turned
 -- `yaw` degrees (0, 90, 180 or 270: the collision box turns with it). `solid`: you can't walk
--- through it (a box round its bounds). Without the pack: a box of `stand` size in `color`.
+-- through it (a box round its bounds; `hollow` = t: a floor and four walls t thick, open at the top).
+-- Without the pack: a box of `stand` size in `color`.
 local function place(name, pos, yaw, opts)
   opts = opts or {}
   yaw = yaw or 0
@@ -131,7 +159,11 @@ local function place(name, pos, yaw, opts)
     if opts.solid ~= false then
       local sx, sz = size.x, size.z
       if quarter % 2 == 1 then sx, sz = sz, sx end
-      body = block(Vec(at.x + mx, at.y + mid.y, at.z + mz), Vec(sx, size.y, sz), nil, opts.material, false)
+      if opts.hollow then
+        body = shell(Vec(at.x + mx, at.y + mid.y, at.z + mz), Vec(sx, size.y, sz), opts.hollow, nil, opts.material, false)
+      else
+        body = block(Vec(at.x + mx, at.y + mid.y, at.z + mz), Vec(sx, size.y, sz), nil, opts.material, false)
+      end
     end
     return inst, size, body
   end
@@ -143,8 +175,12 @@ local function place(name, pos, yaw, opts)
   local s = opts.stand or Vec(1, 1, 1)
   local sx, sz = s.x, s.z
   if quarter % 2 == 1 then sx, sz = sz, sx end
-  local body = block(Vec(pos.x, pos.y + s.y / 2, pos.z), Vec(sx, s.y, sz), opts.color or Vec(0.6, 0.6, 0.6), opts.material,
-    true)
+  local body
+  if opts.hollow then
+    body = shell(Vec(pos.x, pos.y + s.y / 2, pos.z), Vec(sx, s.y, sz), opts.hollow, opts.color or Vec(0.6, 0.6, 0.6), opts.material, true)
+  else
+    body = block(Vec(pos.x, pos.y + s.y / 2, pos.z), Vec(sx, s.y, sz), opts.color or Vec(0.6, 0.6, 0.6), opts.material, true)
+  end
   return nil, s, body
 end
 shared.place = place -- yard_kit.lua puts the skip down again where you want it
@@ -200,7 +236,8 @@ for _, e in ipairs(lv.entities) do
       if name then extras = { { name, Vec(tonumber(x), tonumber(y), tonumber(z)) } } end
     end
     local opts = { stand = vecOf(pr.stand, Vec(1, 1, 1)), color = vecOf(pr.color, Vec(0.6, 0.6, 0.6)),
-      material = pr.material and M[pr.material] or nil, solid = pr.solid ~= "false", extras = extras }
+      material = pr.material and M[pr.material] or nil, solid = pr.solid ~= "false", extras = extras,
+      hollow = tonumber(pr.hollow) }
     local inst, _, body = place(pr.model, e.pos, e.yaw or 0, opts)
     -- The skip can be picked up and put down elsewhere (yard_kit.lua): it keeps how it was placed.
     if SITE.skip and (e.pos - SITE.skip):length() < 0.5 then

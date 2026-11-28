@@ -88,6 +88,9 @@ public:
     void endStrike();
     kke::ModelModule::InstanceId bodyInstance() const;  // the mannequin (0 without it)
     kke::ModelModule::InstanceId heldInstance() const;  // what the hand carries (0: nothing)
+    // G155: a loose piece carried in both arms (CarryModule), the hands on its sides: its middle and axes
+    // (world), half size and weight; nullopt when nothing is carried. Every frame while carrying.
+    void carryBox(const std::optional<glm::mat4>& box, const glm::vec3& half = glm::vec3(0.0f), float kg = 0.0f);
     // Where the player stands (the feet) and which way the body faces
     // (flat, unit length): for C++ that puts things near the player, the
     // way Lua uses player.position() and player.facing(). After init().

@@ -157,6 +157,17 @@ public:
     // While picking something up: its body as a box (world frame, half
     // size) for the hand-inside measure (Stats::pickInsideWorstMm).
     void watchPick(const std::optional<glm::mat4>& box, const glm::vec3& half) { m_pickBox = box; m_pickHalf = half; }
+    // G155 / Kees 2026-11-28 ("I have a very big problem with clipping"): a loose piece carried in both
+    // arms (CarryModule): `box` its middle and axes (world), `half` its half size, `kg` its weight. The
+    // hands take its sides (under it when it is wider than the shoulders), the body leaning against
+    // it. nullopt: nothing carried, the hands go back to the clip. Set every frame while carrying.
+    void carryBox(const std::optional<glm::mat4>& box, const glm::vec3& half = glm::vec3(0.0f), float kg = 0.0f) {
+        m_carryBox = box;
+        m_carryHalf = half;
+        m_carryKg = kg;
+    }
+    // Where a hand goes on the carried box this frame (world), for the box's own placement and the tests.
+    std::optional<glm::vec3> carryHand(int side) const { return m_carryBox ? std::optional<glm::vec3>(m_carryHandAt[side]) : std::nullopt; }
     bool holding() const;
     // The held model's world transform (where it is drawn), nullopt when nothing is held.
     std::optional<glm::mat4> heldTransform() const;
@@ -462,6 +473,12 @@ private:
     glm::vec3 m_pushLastFoot[2]{};   // last frame's clip balls (model)
     bool m_pushHave = false;
     std::optional<glm::mat4> m_pickBox;
+    std::optional<glm::mat4> m_carryBox;   // carryBox(): the piece carried in both arms
+    glm::vec3 m_carryHalf{0.0f};
+    float m_carryKg = 0.0f;
+    glm::vec3 m_carryHandAt[2]{};
+    float m_carryLogClock = 0.0f;
+    void poseCarry(const kke::Locomotion& loco);
     glm::vec3 m_pickHalf{0.0f};
     float m_pickWorst = 0.0f;
     uint64_t m_pickFrames = 0, m_limitedFrames = 0;
