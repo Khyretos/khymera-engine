@@ -2,6 +2,7 @@
 #include "PlayerModule.h"
 
 #include "kke/Application.h"
+#include "kke/Log.h"
 #include "kke/LuaAux.h"
 #include "kke/RigidBreakables.h"
 #include "kke/RigidFracture.h"
@@ -9,7 +10,12 @@
 #include "kke/modules/RigidBodyModule.h"
 #include "kke/modules/ScriptModule.h"
 
+#include <glm/gtc/matrix_transform.hpp>
+#include <glm/gtc/constants.hpp>
+#include <glm/gtc/quaternion.hpp>
+
 #include <algorithm>
+#include <cstdlib>
 #include <limits>
 #include <map>
 #include <typeindex>
@@ -48,6 +54,8 @@ bool CarryModule::describe(BodyId body, Piece& out) {
     float mass = 0.0f, volume = 0.0f;
     std::map<uint8_t, float> byMaterial; // volume per material
     glm::vec3 lo(std::numeric_limits<float>::max()), hi(-std::numeric_limits<float>::max());
+    glm::vec3 llo = lo, lhi = hi; // in the body's own frame
+    const glm::mat4 toBody = glm::inverse(m_world->transform(body));
     for (uint32_t c = 0; c < f->chunks.size(); ++c) {
         if (rb->bodyOf(object, c) != body) continue;
         if (rb->chunkHeld(object, c) || rb->anchored(object, c)) return false; // still part of the building
@@ -61,6 +69,9 @@ bool CarryModule::describe(BodyId body, Piece& out) {
             const glm::vec3 w = glm::vec3(m * glm::vec4(p, 1.0f));
             lo = glm::min(lo, w);
             hi = glm::max(hi, w);
+            const glm::vec3 l = glm::vec3(toBody * glm::vec4(w, 1.0f));
+            llo = glm::min(llo, l);
+            lhi = glm::max(lhi, l);
         }
     }
     if (mass <= 0.0f) return false;
@@ -75,6 +86,9 @@ bool CarryModule::describe(BodyId body, Piece& out) {
     out.material = most < f->materials.size() ? f->materials[most].name : std::string("stone");
     out.size = hi - lo;
     out.pos = m_world->centerOfMass(body);
+    out.mid = 0.5f * (lo + hi);
+    out.localMid = 0.5f * (llo + lhi);
+    out.localHalf = 0.5f * (lhi - llo);
     return true;
 }
 
@@ -97,25 +111,91 @@ void CarryModule::push(lua_State* L, const Piece& p) {
 }
 
 void CarryModule::update(const kke::UpdateContext& ctx) {
-    if (m_held == RigidWorld::kNoBody) return;
-    Piece p;
     PlayerModule* player = m_app->getModule<PlayerModule>();
-    if (!describe(m_held, p) || !player) { // split by a hit, or taken
-        m_held = RigidWorld::kNoBody;
+    Piece p;
+    if (m_held != RigidWorld::kNoBody && (!describe(m_held, p) || !player)) m_held = RigidWorld::kNoBody; // split by a hit, or taken
+    if (m_held == RigidWorld::kNoBody) {
+        if (player && m_armsOn) player->carryBox(std::nullopt);
+        m_armsOn = false;
+        m_dirSet = false;
+        m_lastMidSet = false;
         return;
     }
-    const glm::vec3 target = player->position() + glm::vec3(0.0f, chestUp + lift, 0.0f) + player->facing() * (ahead + 0.5f * std::max(p.size.x, p.size.z));
-    const glm::vec3 to = target - p.pos;
+    // G155: carried in the arms, the way a person carries a board or a box: its longest side across the
+    // body, its thinnest up and down, its near side `ahead` in front of the body and its middle at chestUp.
+    // The hands go on its own box (PlayerBody::poseCarry), so it is turned square to them first.
+    // The way it is carried turns with the body round the body, at most turnRate: turning on the spot, it
+    // swings round in front of the chest, never through it (straight to the new front it went through
+    // the capsule and over the head, the frames of a turn round).
+    glm::vec3 facing = player->facing();
+    facing.y = 0.0f;
+    facing = glm::length(facing) > 1e-4f ? glm::normalize(facing) : glm::vec3(0.0f, 0.0f, -1.0f);
+    if (!m_dirSet) {
+        m_dir = facing;
+        m_dirSet = true;
+    }
+    {
+        const float now = std::atan2(m_dir.x, m_dir.z), want = std::atan2(facing.x, facing.z);
+        float d = want - now;
+        while (d > glm::pi<float>()) d -= glm::two_pi<float>();
+        while (d < -glm::pi<float>()) d += glm::two_pi<float>();
+        const float step = std::clamp(d, -turnRate * ctx.dt, turnRate * ctx.dt);
+        m_dir = glm::vec3(std::sin(now + step), 0.0f, std::cos(now + step));
+    }
+    const glm::vec3 f = m_dir;
+    const glm::vec3 up(0.0f, 1.0f, 0.0f);
+    const glm::vec3 right = glm::cross(f, up);
+    const glm::mat4 bodyNow = m_world->transform(m_held);
+    const glm::vec3& h = p.localHalf;
+    int longest = 0, thinnest = 0;
+    for (int k = 1; k < 3; ++k) {
+        if (h[k] > h[longest]) longest = k;
+        if (h[k] < h[thinnest]) thinnest = k;
+    }
+    if (longest == thinnest) thinnest = (longest + 1) % 3; // a cube: any two
+    const int middle = 3 - longest - thinnest;
+    glm::mat3 want(1.0f);
+    const glm::vec3 nowLong = glm::vec3(bodyNow[longest]), nowThin = glm::vec3(bodyNow[thinnest]);
+    want[longest] = glm::dot(nowLong, right) >= 0.0f ? right : -right; // the nearer way round: no half turn
+    want[thinnest] = glm::dot(nowThin, up) >= 0.0f ? up : -up;
+    want[middle] = glm::cross(want[(middle + 1) % 3], want[(middle + 2) % 3]);
+    glm::quat err = glm::quat_cast(want) * glm::inverse(m_world->rotation(m_held));
+    if (err.w < 0.0f) err = -err;
+    const float angle = 2.0f * std::acos(std::clamp(err.w, -1.0f, 1.0f));
+    const glm::vec3 axis(err.x, err.y, err.z);
+    glm::vec3 spin(0.0f);
+    if (glm::length(axis) > 1e-5f) spin = glm::normalize(axis) * std::min(angle / std::max(turnTime, ctx.dt), 12.0f);
+    // Where its middle goes: its reach along the facing is its middle side's half once turned.
+    const glm::vec3 midAt = player->position() + glm::vec3(0.0f, chestUp + lift, 0.0f) + f * (ahead + h[middle]);
+    const glm::vec3 midNow = glm::vec3(bodyNow * glm::vec4(p.localMid, 1.0f));
+    const glm::vec3 to = midAt - midNow; // the body moves with its middle
     if (glm::length(to) > letGoAt) { // caught on something
         m_held = RigidWorld::kNoBody;
+        player->carryBox(std::nullopt);
+        m_armsOn = false;
         return;
     }
-    // Close the gap in about a tenth of a second, no faster than maxSpeed; the spin dies down.
-    glm::vec3 v = to / std::max(0.1f, ctx.dt * 6.0f);
+    // The hands on it where it is now (not where it is pulled to): its own box.
+    player->carryBox(bodyNow * glm::translate(glm::mat4(1.0f), p.localMid), h, p.mass);
+    m_armsOn = true;
+    if (const char* e = std::getenv("KKE_CARRY_LOG"); e && e[0] == '1') {
+        m_logClock += ctx.dt;
+        if (m_logClock >= 0.25f) {
+            m_logClock = 0.0f;
+            kke::log::get("Carry")->info("carry piece: mid ({:.2f}, {:.2f}, {:.2f}) wants ({:.2f}, {:.2f}, {:.2f}), turn left {:.0f} deg, long {} thin {}, half ({:.2f}, {:.2f}, {:.2f})",
+                                         midNow.x, midNow.y, midNow.z, midAt.x, midAt.y, midAt.z, glm::degrees(angle), longest, thinnest, h.x, h.y, h.z);
+        }
+    }
+    // Move with where it should be (walking, turning: before, it fell 0.45 m behind into the body), and close
+    // the gap in about a tenth of a second, no faster than maxSpeed.
+    const glm::vec3 follow = m_lastMidSet && ctx.dt > 1e-4f ? (midAt - m_lastMidAt) / ctx.dt : glm::vec3(0.0f);
+    m_lastMidAt = midAt;
+    m_lastMidSet = true;
+    glm::vec3 v = follow + to / std::max(0.1f, ctx.dt * 6.0f);
     const float speed = glm::length(v);
     if (speed > maxSpeed) v *= maxSpeed / speed;
     m_world->setVelocity(m_held, v);
-    m_world->setAngularVelocity(m_held, m_world->angularVelocity(m_held) * 0.8f);
+    m_world->setAngularVelocity(m_held, spin);
 }
 
 void CarryModule::registerLua() {

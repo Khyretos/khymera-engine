@@ -13,7 +13,8 @@ S.xp = S.xp or B.start.xp
 S.delivered = S.delivered or 0 -- kg, for the job's progress (M9)
 
 -- The skip's inside: SM_Prop_Skip_Large_01 turned a quarter (game.lua), 1.8 x 3.6 m, its rim 1.4 m up.
--- Pieces lie on its (solid) box top for now, so the space counts up to 3 m.
+-- It is hollow (a floor and four walls, the level's "hollow" prop, game.lua): pieces thrown or dropped in fall
+-- inside. The space counts up to 3 m, so a pile over the rim still pays.
 local HALF = Vec(0.95, 0, 1.85)
 local LO, HI
 -- Where the skip stands now (yard_kit.lua can move it; SITE.skip = nil while it is in your inventory).

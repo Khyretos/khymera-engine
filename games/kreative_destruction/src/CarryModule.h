@@ -36,10 +36,12 @@ public:
     void init(kke::Application& app) override;
     void update(const kke::UpdateContext& ctx) override;
 
-    float ahead = 0.75f;   // m in front of the chest
-    float chestUp = 1.15f; // m above the feet
+    float ahead = 0.33f;   // m from the body's middle to the piece's near side: just outside the 0.3 m capsule, which pushes what it touches (G155)
+    float chestUp = 1.12f; // m above the feet: the piece's middle, between the hips and the chest
     float maxSpeed = 9.0f; // m/s the pull may reach
     float letGoAt = 2.5f;  // m: stuck further than this behind a wall -> dropped
+    float turnRate = 7.0f;  // rad/s: the piece swings round the body this fast when you turn
+    float turnTime = 0.15f; // s: the piece turns into the arms (long side across, flat side down) this fast
     float lift = 0.0f;     // m over chestUp, set from Lua (carry.lift): skip.lua raises the piece over the skip's rim
 
 private:
@@ -51,6 +53,9 @@ private:
         std::string material;
         glm::vec3 size{0.0f};
         glm::vec3 pos{0.0f};
+        glm::vec3 mid{0.0f}; // the middle of its bounds (world)
+        glm::vec3 localMid{0.0f};  // its own box (in the body's frame): middle and half size
+        glm::vec3 localHalf{0.0f};
     };
     kke::RigidBreakables* breakables();
     bool describe(kke::RigidWorld::BodyId body, Piece& out);
@@ -61,6 +66,12 @@ private:
     kke::ScriptModule* m_scripts = nullptr;
     kke::RigidWorld* m_world = nullptr;
     kke::RigidWorld::BodyId m_held = kke::RigidWorld::kNoBody;
+    glm::vec3 m_dir{0.0f, 0.0f, -1.0f}; // which way from the body it is carried (turns toward the facing)
+    bool m_dirSet = false;
+    glm::vec3 m_lastMidAt{0.0f}; // where its middle was wanted last frame (the pull moves with it)
+    bool m_lastMidSet = false;
+    float m_logClock = 0.0f; // KKE_CARRY_LOG=1
+    bool m_armsOn = false; // the player's arms are on the piece (PlayerModule::carryBox)
 };
 
 } // namespace starter

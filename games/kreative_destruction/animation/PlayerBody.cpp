@@ -1904,6 +1904,72 @@ std::optional<glm::mat4> PlayerBody::heldTransform() const {
     return m_held->world;
 }
 
+// G155 (Kees 2026-11-28: "I have a very big problem with clipping"): the piece carried in both arms
+// (carryBox). Before, CarryModule floated it 0.75 m past the chest with the arms hanging at the sides. Now
+// each hand takes the side of the piece facing it, near the body's end of it, a little under its middle;
+// a piece wider than the shoulders is held from under, the hands a shoulder apart. The elbows go out,
+// back and down, as a person carrying a box holds them; the hands stay out of the piece (handKeepOut)
+// and the body leans against its weight (holdSteady). Only with the hands free: nothing held, or the
+// tool on the back.
+void PlayerBody::poseCarry(const kke::Locomotion& loco) {
+    if (!m_carryBox) return;
+    if (m_held->model && !m_held->stowed) return; // a tool in the hands: CarryModule never carries then
+    using State = kke::Locomotion::State;
+    if (loco.state() != State::Ground && loco.state() != State::Air) return;
+    const glm::mat4 toWorld = m_models->transform(m_instance);
+    const glm::vec3 feet(toWorld[3]);
+    const glm::mat4& box = *m_carryBox;
+    const glm::vec3 c(box[3]);
+    // The way to the piece (it swings round the body when you turn, CarryModule), else the facing.
+    glm::vec3 fwd = c - feet;
+    fwd.y = 0.0f;
+    if (glm::dot(fwd, fwd) < 0.01f) fwd = loco.facing();
+    fwd.y = 0.0f;
+    if (glm::dot(fwd, fwd) < 1e-6f) return;
+    fwd = glm::normalize(fwd);
+    const glm::vec3 up(0.0f, 1.0f, 0.0f);
+    const glm::vec3 right = glm::cross(fwd, up);
+    // The piece's reach along a direction: the half extents seen along it.
+    auto extent = [&](const glm::vec3& d) {
+        float e = 0.0f;
+        for (int k = 0; k < 3; ++k) e += std::abs(glm::dot(glm::normalize(glm::vec3(box[k])), d)) * m_carryHalf[k];
+        return e;
+    };
+    const float eR = extent(right), eU = extent(up), eF = extent(fwd);
+    constexpr float kSideMax = 0.30f;  // m: wider than this either side of the middle, the hands go under
+    constexpr float kUnderApart = 0.21f; // m either side of the middle, held from under
+    constexpr float kGrip = 0.16f;     // m in from the near end along the facing
+    const float along = glm::dot(c - feet, fwd);
+    const float handAlong = std::min(along, along - eF + kGrip);
+    for (int i = 0; i < 2; ++i) {
+        const auto side = static_cast<kke::CharacterIk::Side>(i);
+        const float s = side == kke::CharacterIk::Left ? -1.0f : 1.0f;
+        glm::vec3 hand, face; // face: the way out of the piece where the hand is on it
+        if (eR <= kSideMax) {
+            hand = c + right * (s * (eR + 0.02f)) - up * (0.25f * eU);
+            face = right * s;
+        } else {
+            hand = c + right * (s * kUnderApart) - up * (eU + 0.03f);
+            face = -up;
+        }
+        hand += fwd * (handAlong - along);
+        m_carryHandAt[i] = hand;
+        m_ik.hand(side, hand, hand + right * (s * 0.25f) - fwd * 0.3f - up * 0.35f);
+        // The hand stays out of the piece through the face it holds: the box kept out of is the piece seen
+        // square to the body, made deeper away from that face, so a thin board's nearest face is always the
+        // held one (with the board's own box, fingers under a 14 cm board came out of its top: 20 cm too high).
+        constexpr float kDeeper = 0.5f;
+        glm::vec3 keepHalf(eR, eU, eF); // along right, up, forward
+        glm::vec3 keepMid = c;
+        if (eR <= kSideMax) keepHalf.x += 0.5f * kDeeper;
+        else keepHalf.y += 0.5f * kDeeper;
+        keepMid -= face * (0.5f * kDeeper);
+        const glm::mat4 keep(glm::vec4(right, 0.0f), glm::vec4(up, 0.0f), glm::vec4(fwd, 0.0f), glm::vec4(keepMid, 1.0f));
+        m_ik.handKeepOut(side, keep, keepHalf);
+        m_ik.holdSteady(side, 0.5f * m_carryKg);
+    }
+}
+
 // Where the right hand goes this frame: the item held up in front of the
 // shoulder, upright and a little forward, bobbing with the steps; brought
 // up from the side when taken out, lowered when put away. Only on the
@@ -2455,6 +2521,9 @@ void PlayerBody::pose(const kke::Locomotion& loco, kke::RigidWorld& world, kke::
         // fell to the clip's for a frame (11 cm, 30 degrees) and came back.
         if (!heldBefore && m_held->model != 0) poseHeld(loco, pose);
     }
+    // After the gestures: their squeeze took the carried piece in front of the chest for a tight space and
+    // set the hands in front of the belly over the carry's (the hands 20-30 cm off the piece, KKE_CARRY_LOG).
+    poseCarry(loco);
     const glm::mat4 bodyToWorld = m_models->transform(m_instance);
     // Task 122c: stand as tall as the idle on the ground, unless bending to
     // pick something up or under something low (then the clip's height:
@@ -2561,6 +2630,29 @@ void PlayerBody::pose(const kke::Locomotion& loco, kke::RigidWorld& world, kke::
         const float d = m_ik.handDepth(m_rig, pose, bodyToWorld, kke::CharacterIk::Right, *m_pickBox, m_pickHalf);
         m_pickWorst = std::max(m_pickWorst, d);
         ++m_pickFrames;
+    }
+    // KKE_CARRY_LOG=1 (G155): each half second while carrying, where each hand is against where poseCarry put it.
+    static const bool carryLog = [] {
+        const char* e = std::getenv("KKE_CARRY_LOG");
+        return e && e[0] == '1';
+    }();
+    if (carryLog && m_carryBox) {
+        m_carryLogClock += m_dt;
+        if (m_carryLogClock >= 0.5f) {
+            m_carryLogClock = 0.0f;
+            const std::vector<glm::mat4> model = kke::poseToModel(m_rig, pose);
+            std::string line;
+            for (int i = 0; i < 2; ++i) {
+                const int b = m_handBone[i];
+                if (b < 0 || static_cast<size_t>(b) >= model.size()) continue;
+                const glm::vec3 at(bodyToWorld * model[static_cast<size_t>(b)][3]);
+                line += fmt::format(" hand{} at ({:.2f}, {:.2f}, {:.2f}) wants ({:.2f}, {:.2f}, {:.2f}) off {:.0f} mm;", i, at.x, at.y, at.z,
+                                    m_carryHandAt[i].x, m_carryHandAt[i].y, m_carryHandAt[i].z, glm::length(at - m_carryHandAt[i]) * 1000.0f);
+            }
+            const glm::vec3 c((*m_carryBox)[3]);
+            kke::log::get("Player")->info("carry hands: box ({:.2f}, {:.2f}, {:.2f}) half ({:.2f}, {:.2f}, {:.2f}){}", c.x, c.y, c.z, m_carryHalf.x,
+                                          m_carryHalf.y, m_carryHalf.z, line);
+        }
     }
     {
         const std::vector<glm::mat4> drawn = kke::poseToModel(m_rig, pose);

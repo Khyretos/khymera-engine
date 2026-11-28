@@ -75,7 +75,7 @@ local function toggleSkip()
     print(("yard_kit.lua: the skip is down at (%.1f, %.1f)"):format(at.x, at.z))
   elseif SITE.skip and near(SITE.skip) then
     if prop.inst then models.remove(prop.inst) end
-    if prop.body then physics.remove(prop.body) end
+    if shared.removeBodies then shared.removeBodies(prop.body) end
     prop.inst, prop.body = nil, nil
     SITE.skip = nil
     held.skip = true
@@ -101,7 +101,7 @@ local function moveTo(computerAt, skipAt)
   local prop = shared.skipProp
   if prop and shared.place then
     if prop.inst then models.remove(prop.inst) end
-    if prop.body then physics.remove(prop.body) end
+    if shared.removeBodies then shared.removeBodies(prop.body) end
     local inst, _, body = shared.place(prop.model, skipAt, prop.yaw, prop.opts)
     prop.inst, prop.body = inst, body
     SITE.skip = skipAt

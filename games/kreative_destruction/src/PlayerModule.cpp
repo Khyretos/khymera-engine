@@ -712,6 +712,10 @@ void PlayerModule::steer(std::optional<glm::vec3> dir, bool slow) {
 
 glm::vec3 PlayerModule::position() const { return m_loco ? m_rigid->world().characterPosition(m_player) : spawn; }
 
+void PlayerModule::carryBox(const std::optional<glm::mat4>& box, const glm::vec3& half, float kg) {
+    if (m_mannequin) m_mannequin->carryBox(box, half, kg);
+}
+
 glm::vec3 PlayerModule::facing() const { return m_loco ? m_loco->facing() : glm::vec3(0.0f, 0.0f, -1.0f); }
 
 
