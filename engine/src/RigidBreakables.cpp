@@ -10,6 +10,7 @@
 #include <iterator>
 #include <limits>
 #include <map>
+#include <unordered_set>
 #include <utility>
 
 namespace kke {
@@ -1609,8 +1610,11 @@ bool RigidBreakables::asleep(ObjectId id) const {
 uint32_t RigidBreakables::breakableSeed(uint32_t id) const {
     auto it = m_objects.find(id);
     if (it == m_objects.end()) return 0;
-    // FNV-1a over the pieces and their bonds: the same only for the same cut.
-    const RigidFracture& f = it->second.fracture;
+    // FNV-1a over the pieces and their bonds as the object came (its roots): the same only for
+    // the same cut. Pieces real fracture cuts later (Options::fracture) are left out: a host's
+    // blast cuts them there and not on a client, which still follows the roots (brokenBorders).
+    const Object& o = it->second;
+    const RigidFracture& f = o.fracture;
     uint32_t h = 2166136261u;
     auto mix = [&h](uint32_t v) {
         for (int i = 0; i < 4; ++i) {
@@ -1618,11 +1622,12 @@ uint32_t RigidBreakables::breakableSeed(uint32_t id) const {
             h *= 16777619u;
         }
     };
-    mix(uint32_t(f.chunks.size()));
-    mix(uint32_t(f.bonds.size()));
-    for (const RigidFracture::Bond& b : f.bonds) {
-        mix(b.a);
-        mix(b.b);
+    const size_t bonds = std::min<size_t>(o.rootBonds, f.bonds.size());
+    mix(o.roots);
+    mix(uint32_t(bonds));
+    for (size_t k = 0; k < bonds; ++k) {
+        mix(f.bonds[k].a);
+        mix(f.bonds[k].b);
     }
     return h ? h : 1u;
 }
@@ -1636,8 +1641,26 @@ std::vector<std::pair<uint32_t, uint32_t>> RigidBreakables::brokenBorders(uint32
     std::vector<std::pair<uint32_t, uint32_t>> out;
     auto it = m_objects.find(id);
     if (it == m_objects.end()) return out;
-    for (const RigidFracture::Bond& b : it->second.fracture.bonds)
-        if (b.broken()) out.emplace_back(b.a, b.b);
+    const Object& o = it->second;
+    const RigidFracture& f = o.fracture;
+    if (f.chunks.size() <= o.roots) {
+        for (const RigidFracture::Bond& b : f.bonds)
+            if (b.broken()) out.emplace_back(b.a, b.b);
+        return out;
+    }
+    // Real fracture cut some roots into pieces (here only, not on a client): a root border is
+    // broken once no bond across it holds, between the roots or any of their pieces
+    // (stepStress counts them the same way).
+    std::unordered_set<uint64_t> held;
+    for (const RigidFracture::Bond& b : f.bonds) {
+        if (b.broken() || b.a >= o.rootOf.size() || b.b >= o.rootOf.size()) continue;
+        const uint32_t ra = o.rootOf[b.a], rb = o.rootOf[b.b];
+        if (ra != rb) held.insert((uint64_t(std::min(ra, rb)) << 32) | std::max(ra, rb));
+    }
+    for (size_t k = 0; k < o.rootBonds && k < f.bonds.size(); ++k) {
+        const RigidFracture::Bond& b = f.bonds[k];
+        if (!held.count((uint64_t(std::min(b.a, b.b)) << 32) | std::max(b.a, b.b))) out.emplace_back(b.a, b.b);
+    }
     return out;
 }
 
