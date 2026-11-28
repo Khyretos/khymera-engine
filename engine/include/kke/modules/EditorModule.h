@@ -1193,6 +1193,7 @@ private:
     bool uiProfileStep(const std::string& name);
     bool m_exportOpen = false;
     bool m_rewindOpen = false; // View > Motion Recorder (EditorRewindUi.cpp)
+    bool m_showSourceControl = false; // Source Control (EditorSourceControlUi.cpp, G151)
     bool m_exportGo = false; // export.go: start the export the window shows (tests and pictures)
     std::string m_newProjectAsk; // project.new=<name>: the Projects page makes that game, as New game + Make (pictures)
     void exportWindow();
@@ -1221,6 +1222,25 @@ private:
     void videoDetails(const std::string& path); // a video's details, playable or not, and Encode to AV1 (the Inspector)
     bool openTable(const std::string& path, std::string* error = nullptr);
     void mediaWindows();
+    // Source Control (EditorSourceControlUi.cpp, G151): what the left bar's Git icon and the status bar show.
+    struct SourceSummary {
+        bool known = false;  // read at least once for this project
+        bool git = false;    // Git is on (else the engine's own history)
+        std::string branch;
+        int files = 0;       // changed files (Git on: since the last commit; off: since the last restore point)
+        int added = 0, removed = 0; // lines (Git on)
+        bool hasPoint = false; // Git off: a restore point exists to count from
+    };
+    // The summary the last read found (it reads again every 15 s).
+    SourceSummary sourceControlSummary() const;
+    // Reads the project's history again now (after a save).
+    void sourceControlRefresh();
+    // Each frame: starts and collects the reads off the UI thread.
+    void sourceControlTick();
+    // The Source Control panel.
+    void sourceControlPanel();
+    // When the editor closes: a restore point of the project as it is (Git off).
+    void sourceControlOnClose();
     // The motion recorder (EditorRewindUi.cpp): record the picked character's pose while the game runs, then scrub it.
     void rewindWindow();
     // Is the motion recorder open, recording or replaying?

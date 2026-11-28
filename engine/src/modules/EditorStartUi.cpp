@@ -23,6 +23,7 @@
 #include "kke/EditorShell.h"
 #include "kke/Branding.h"
 #include "kke/EditorUi.h"
+#include "kke/GitRepo.h"
 #include "kke/Gui.h"
 #include "kke/Log.h"
 #include "kke/Platform.h"
@@ -75,6 +76,7 @@ struct StartState {
     int newWhere = 0;   // prefs.folders[]
     std::vector<projects::Kit> kits;
     std::string newKit = "blank";
+    bool newGit = false; // G151: the "Use Git" switch (off: the engine keeps the history itself)
     std::string newProblem;
     // Properties of the picked one
     fs::path editing;
@@ -786,6 +788,14 @@ bool EditorModule::startScreen() {
         }
         if (!problem.empty() && s.newName[0]) ui::message(ui::Colour::Warn, problem.c_str());
         if (!s.newProblem.empty()) ui::message(ui::Colour::Bad, s.newProblem.c_str());
+        // G151: Git or the engine's own history. Off is fine for everyone: every save keeps versions anyway, and Source
+        // Control turns Git on later with one button.
+        gui::beginDisabled(!git::available());
+        ui::toggle(tb::GitBranch, "Use Git", &s.newGit,
+                   git::available() ? "Make the game a Git repository (a .git folder, a first commit): commits and branches in Source Control. Off: the "
+                                      "editor still keeps every saved version and restore points for you, and Git can be turned on later."
+                                    : "Git is not installed on this computer (git-scm.com). The editor keeps the history itself; Git can be turned on later.");
+        gui::endDisabled();
         gui::dummy(glm::vec2(0.0f, 0.3f * fs));
         gui::beginDisabled(!problem.empty());
         ui::pushIconTint(ui::colour(ui::Colour::Orange));
@@ -802,6 +812,10 @@ bool EditorModule::startScreen() {
             fs::create_directories(where, ec); // R7 allowed: the folder the person picked for new projects
             if (projects::makeIn(s.repo, where, slug, s.newName, s.newKit, &error)) {
                 gui::closeCurrentPopup();
+                if (s.newGit) {
+                    std::string why;
+                    if (!git::init(where / slug, &why)) log::get("Editor")->warn("New project: Git was not turned on: {} (Source Control can turn it on later)", why);
+                }
                 if (std::find(s.prefs.folders.begin(), s.prefs.folders.end(), where) == s.prefs.folders.end()) {
                     s.prefs.folders.insert(s.prefs.folders.begin(), where);
                     projects::writeLauncher(launcherFile(), s.prefs);

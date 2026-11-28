@@ -89,6 +89,7 @@ void EditorModule::init(Application& app) {
 
 void EditorModule::shutdown() {
     if (!m_app) return;
+    if (m_menuHooked) sourceControlOnClose(); // G151: the session's work kept as a restore point (Git off)
     if (m_menuHooked) {
         rememberPanels();
         keepPrefs();
@@ -1776,6 +1777,8 @@ void EditorModule::renderUi() {
     importWindow(); // files picked with Import or dropped on the window (EditorImportUi.cpp)
     exportWindow(); // File > Export Game (EditorExportUi.cpp)
     rewindWindow(); // View > Motion Recorder (EditorRewindUi.cpp)
+    sourceControlTick();  // Source Control (EditorSourceControlUi.cpp, G151)
+    sourceControlPanel();
     ownCopyWindow(); // a game that came with the engine: "Make my own copy" (EditorOwnCopyUi.cpp)
     assistantPanel(); // the AI assistant at the lower right (EditorAssistantUi.cpp)
     aiTick();         // the AI's pulses on controls (EditorAiUi.cpp)

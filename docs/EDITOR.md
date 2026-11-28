@@ -1726,6 +1726,23 @@ Known limits:
   taken back by the game at once; Freeze plus scrubbing works on any. The
   clip viewer (below) plays any clip on the character itself.
 
+## Source Control: history and Git (G151)
+
+Every project has a history, with or without Git, as VS Code's Source Control shows it. The Git icon on the left bar
+opens it, and the number on the icon is how many files changed. **New project** has a **Use Git** switch.
+
+- **Git on** (the project has a `.git`): the branch (switch, or **New branch**), your changes with their lines added in
+  green and removed in red (click one to open it), a message box and **Commit all**, and the history. The status bar
+  shows the branch and the +/- line counts; click it to open the panel.
+- **Git off**: nothing is lost anyway. Every save keeps the file's old version, and a **restore point** keeps the whole
+  project (the History panel puts any of them back). The panel shows what changed since the last restore point, saves a
+  new one with a name, and **Turn on Git** makes the project a Git repository with one first commit (a `.gitignore`
+  keeps the engine's `.kke/` folder out; its history stays). When the editor closes with changes since the last restore
+  point, it keeps one called "When the editor closed".
+
+It reads the project again every 15 seconds and after each action. Ideas from VS Code, GitHub Desktop and Theo's
+T3 Code (not their code).
+
 ## The Motion Recorder: what code does to a pose
 
 View > Motion Recorder is the animation viewer for procedural motion (legs placed by code, look-at, IK), which a clip
