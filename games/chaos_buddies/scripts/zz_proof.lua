@@ -55,6 +55,7 @@ end
 --                            with a sledgehammer and swing at it: hits 1 to 4
 --                            chip and crack it, the 5th bursts it (Kees
 --                            2026-11-24 22:47). Run it with KKE_OPTION_RIVAL=0.
+--                            KKE_OPTION_VIEWYAW=90 films it from the side.
 if mode == "hammer" then
   -- the base whose gate wall faces the sun most (PC MVP24: the red wall's
   -- face was in deep shadow and the film was dark); clock.sun() is the
@@ -119,6 +120,10 @@ if mode == "hammer" then
       if (player.position() - spot):length() < 0.4 or now > (kke.option and kke.option("equipfirst") == "1" and 5 or 3.5) then
         player.steer(nil)
         step, nextSwing = 2, kke.time() + 0.6
+        -- KKE_OPTION_VIEWYAW=90: filmed from the side to see the hands on the handle
+        -- (degrees round you from the usual view behind; 180 = from the front)
+        local yaw = kke.option and tonumber(kke.option("viewyaw") or "")
+        if yaw then player.view("third", -8, math.deg(math.atan(-out.x, out.z)) + yaw) end
       end
     elseif step == 2 and kke.time() >= nextSwing then
       -- KKE_OPTION_SWING=overhead: every swing is the alt fire's overhead one; =both: they take turns
