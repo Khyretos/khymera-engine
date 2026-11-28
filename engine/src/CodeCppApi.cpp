@@ -11386,7 +11386,7 @@ constexpr ApiEntry kEntries[] = {
     { "setTextFace", "void setTextFace(TextFace face)", "Picks the panels' text face (before setup()).", "kke/EditorUi.h" },
     { "setTextInput", "void setTextInput(bool on)", "", "kke/Window.h" },
     { "setTextInputArea", "void setTextInputArea(int x, int y, int width, int height)", "Where the text field being typed into sits (window points), so the system's input method puts its popup beside it.", "kke/Window.h" },
-    { "setTexture", "void setTexture(rhi::BindGroup texture) { m_texture = texture; }", "The picture draw() multiplies the vertex colours with, at uv (Application::textureSet); {} = none (white).", "kke/SphereImpostors.h" },
+    { "setTexture", "void setTexture(rhi::BindGroup texture) { m_texture = texture; }", "A picture for draw(): the vertex colours times it at uv (Application::textureSet), uv no longer glow; {} = none.", "kke/SphereImpostors.h" },
     { "setTextureOverride", "void setTextureOverride(InstanceId instance, const std::string& texturePath)", "Draw this instance with another image in place of its materials' albedo textures — Synty packs ship recoloured variants of one atlas (PolygonPrototype_Textur...", "kke/modules/ModelModule.h" },
     { "setTextZoom", "void setTextZoom(float zoom)", "Text size (Settings > Text size): 1 is normal, 0.8 to 2 allowed.", "kke/EditorUi.h" },
     { "setTheme", "void setTheme(Theme which)", "Switches the editor's theme, at once when it is running.", "kke/EditorUi.h" },
