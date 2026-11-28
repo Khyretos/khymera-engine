@@ -1040,6 +1040,30 @@ void UiModule::renderOverlay(const RenderContext& ctx) {
     if (m_renderInterface->takeReadableRequest()) m_app->renderer().enableCapture();
 }
 
+namespace {
+// A page's own <body> that paints nothing: a full-screen HUD that forgot pointer-events: none.
+bool isBareBody(const Rml::Element* e) {
+    return e && e == e->GetOwnerDocument() && e->GetComputedValues().background_color().alpha == 0 && !e->GetComputedValues().has_decorator();
+}
+
+// Such a page over a menu must not take the menu's clicks (2026-11-28: Chaos Buddies' match setup couldn't be clicked
+// under its HUD): it goes behind the page with something at that point. With nothing under it, the order stays.
+void yieldBareBodies(Rml::Context& context, Rml::Vector2f point) {
+    std::vector<Rml::ElementDocument*> moved;
+    Rml::Element* at = context.GetElementAtPoint(point);
+    while (isBareBody(at) && int(moved.size()) < context.GetNumDocuments()) {
+        Rml::ElementDocument* doc = at->GetOwnerDocument();
+        if (std::find(moved.begin(), moved.end(), doc) != moved.end()) break;
+        doc->PushToBack();
+        moved.push_back(doc);
+        context.Update(); // the new order counts for the next look
+        at = context.GetElementAtPoint(point);
+    }
+    if (moved.empty() || (at && !isBareBody(at) && at != context.GetRootElement())) return;
+    for (auto it = moved.rbegin(); it != moved.rend(); ++it) (*it)->PullToFront();
+}
+} // namespace
+
 void UiModule::onInput(const InputEvent& event) {
     if (!m_state->context || m_hidden) return;
 
@@ -1053,6 +1077,7 @@ void UiModule::onInput(const InputEvent& event) {
 
     switch (event.type) {
         case EventType::MouseMove:
+            yieldBareBodies(*m_state->context, Rml::Vector2f(cx(event.x), cy(event.y)));
             m_state->context->ProcessMouseMove(static_cast<int>(cx(event.x)), static_cast<int>(cy(event.y)), modifiers);
             // Real slider dragging -- see this class's own header
             // comment on m_state->draggingSlider for why this exists. Every
