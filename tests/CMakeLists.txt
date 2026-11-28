@@ -274,6 +274,7 @@ add_executable(kke_tests
     test_isolation.cpp
     test_git_repo.cpp
     test_body_clipping.cpp
+    test_editor_studio.cpp
     test_platform_process.cpp
     test_node_walk.cpp
     test_viewports.cpp

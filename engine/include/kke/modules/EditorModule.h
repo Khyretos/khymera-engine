@@ -42,6 +42,9 @@ namespace kke {
 namespace prefab {
 struct Prefab;
 }
+namespace interact {
+struct Entry;
+}
 
 class ScriptTerrain;
 class ScriptTimeline;
@@ -146,6 +149,10 @@ public:
     // Lighting panel's cards) still says the right one; other rows keep the
     // label they were picked with.
     static std::string rowTitle(const Item& item, const Mood& mood);
+    // Whether the Animation Studio's stage copy may stay in the scene: only while editing. Play (F5, the editor closed)
+    // and game input (Ctrl+G) take it away, so the game never shows it (Kees 2026-11-28: two riders on the bike in Play),
+    // as Unreal's Persona preview and Unity's preview scene are never in Play.
+    static bool studioCopyStays(bool editorOpen, bool gameInput) { return editorOpen && !gameInput; }
     // The LOD panel's words and counts (EditorLodUi.cpp, task 125): a level's name ("full", "L1".., "card" at or past
     // cardLevel = ModelModule::impostorLevel()), and how many of `levels` sit at each, [0] full .. [cardLevel] card.
     static std::string lodLevelName(int level, int cardLevel);
@@ -635,7 +642,9 @@ private:
     void pickBone(int bone);
     void addClipFix();
     // The turning handle on the picked bone (task 54): rings that turn it about its own axes, making or changing a fix.
-    bool clipBoneHandle(gui::DrawList dl, const glm::vec4& rect, const glm::mat4& boneWorld); // true: shown
+    // The picked bone's handle (bone rotation): rings at its joint, or, aiming, a move handle at `tip` (the bone turns
+    // about its joint to point at it). True: shown.
+    bool clipBoneHandle(gui::DrawList dl, const glm::vec4& rect, const glm::mat4& boneWorld, const glm::vec3& tip);
     int clipFixHere(bool make);                         // the picked bone's fix whole at the frame shown, or -1 (make: add one)
     void clipWarpTab();                                  // the clip viewer's Warp tab (task 46b)
     void clipMatchTab();                                 // the clip viewer's Matching tab (task 46d)
@@ -1264,6 +1273,8 @@ private:
     void studioOverlay(const std::function<void(const glm::vec3&, const glm::vec3&, uint32_t, float)>& line) const;
     // Takes the copy off the stage (and shows what Isolate hid).
     void studioClear();
+    // Takes the copy away when the game is played (studioCopyStays false); called when the editor closes or game input starts.
+    void studioPlayCheck();
     // Hides everything but the copy (on) or shows it again (off).
     void studioIsolate(bool on);
     // Puts a copy of `data` on the stage at `place`; false without a skeleton.
@@ -1285,8 +1296,18 @@ private:
     bool studioPoseOn(uint32_t instance);
     // Puts one pose point (seat, hand_l, foot_r, elbow_l, knee_r...) on the gizmo, adding it to the thing first when missing.
     bool studioPosePoint(const std::string& name);
-    // Each frame while posing: the copy placed and posed by the rider solve. False when not posing.
-    bool studioPoseTick();
+    // Each frame while posing: the copy placed and posed by the rider solve (the clip's time moved on when `advance`).
+    // False when not posing.
+    bool studioPoseTick(bool advance = true);
+    // Bone rotation while posing, any bone: its "bone:<bone>" shape on the gizmo (added with an undo step when missing).
+    // `aim`: the gizmo moves the bone's tip and the bone turns about its joint to point there; else it turns at its joint.
+    bool studioPoseBone(const std::string& bone, bool aim);
+    // While posing: the pose points as dots and every bone as a line with a middle and a tip handle; a click picks one.
+    void studioHandles(gui::DrawList dl, const glm::mat4& viewProj, const glm::vec4& rect);
+    // The gizmo on a picked "bone:<bone>" shape of the thing being posed on (false for any other shape).
+    bool studioBoneGizmo(uint32_t instance, GizmoTarget& out);
+    // Writes the posed-on thing's interactions entry `after` under `key`, with an undo step back to `before`.
+    void studioPut(const std::string& key, const interact::Entry& before, const interact::Entry& after, const std::string& what);
     // The Studio's "Pose on a thing" section.
     void studioPoseSection();
     void studioPoseBody(); // its content (the section's open part)

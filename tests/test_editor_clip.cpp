@@ -142,3 +142,64 @@ TEST(EditorClip, NearestJointWithinReach) {
     EXPECT_EQ(kke::editor::nearestJoint(joints, { 11.0f, 10.0f }, 8.0f), 0);
     EXPECT_EQ(kke::editor::nearestJoint(joints, { 50.0f, 50.0f }, 8.0f), -1);
 }
+
+// Bone rotation's handles: any skeleton, every bone a line from its joint to the child it carries on to (the spine's
+// next bone, not a shoulder), a leaf on along its parent's way; the nearest middle or tip within reach; the shortest turn.
+TEST(EditorClip, BoneLinesForAnySkeleton) {
+    kke::ModelData rig;
+    auto bone = [&rig](const char* name, int parent) {
+        kke::ModelBone b;
+        b.name = name;
+        b.parent = parent;
+        rig.bones.push_back(b);
+        return int(rig.bones.size()) - 1;
+    };
+    const int root = bone("Root", -1);
+    const int chest = bone("Chest", root);
+    const int neck = bone("Neck", chest);
+    const int arm = bone("Wing", chest); // not a person: any names
+    const int tail = bone("TailTip", root);
+    std::vector<glm::vec3> joints(rig.bones.size());
+    auto placed = [&joints, &rig] { // each bone at its joint, unturned (rest offsets from the parent's joint)
+        std::vector<glm::mat4> out;
+        for (size_t b = 0; b < joints.size(); ++b) {
+            out.push_back(glm::translate(glm::mat4(1.0f), joints[b]));
+            const int p = rig.bones[b].parent;
+            rig.bones[b].localRest = glm::translate(glm::mat4(1.0f), p >= 0 ? joints[b] - joints[size_t(p)] : joints[b]);
+        }
+        return out;
+    };
+    joints[size_t(root)] = { 0, 0, 0 };
+    joints[size_t(chest)] = { 0, 0.5f, 0 };
+    joints[size_t(neck)] = { 0, 0.8f, 0.05f };
+    joints[size_t(arm)] = { 0.3f, 0.6f, 0 };
+    joints[size_t(tail)] = { 0, -0.1f, -0.4f };
+
+    std::vector<glm::mat4> bones = placed();
+    kke::editor::BoneLine l;
+    ASSERT_TRUE(kke::editor::boneLineOf(rig, bones, chest, l));
+    EXPECT_EQ(l.tip, joints[size_t(neck)]) << "the child straight on, not the wing";
+    ASSERT_TRUE(kke::editor::boneLineOf(rig, bones, neck, l));
+    EXPECT_GT(l.tip.y, joints[size_t(neck)].y) << "a leaf: on along its parent's way";
+    // The leaf turned 90 degrees: its tip turns with it (not left pointing the parent's way).
+    bones[size_t(neck)] = glm::translate(glm::mat4(1.0f), joints[size_t(neck)]) * glm::rotate(glm::mat4(1.0f), glm::radians(90.0f), glm::vec3(0, 0, 1));
+    ASSERT_TRUE(kke::editor::boneLineOf(rig, bones, neck, l));
+    EXPECT_LT(l.tip.x, joints[size_t(neck)].x - 0.05f) << "the tip follows the bone's turn";
+    ASSERT_TRUE(kke::editor::boneLineOf(rig, bones, root, l));
+    EXPECT_EQ(l.tip, joints[size_t(chest)]) << "no parent: the furthest child";
+    EXPECT_EQ(kke::editor::boneLines(rig, bones).size(), rig.bones.size());
+
+    const float nan = std::numeric_limits<float>::quiet_NaN();
+    const std::vector<glm::vec2> mids = { { 10, 10 }, { nan, nan } }, tips = { { 30, 10 }, { 100, 100 } };
+    auto hit = kke::editor::nearestBoneHandle(mids, tips, { 12, 11 }, 8.0f);
+    EXPECT_EQ(hit.line, 0);
+    EXPECT_FALSE(hit.tip);
+    hit = kke::editor::nearestBoneHandle(mids, tips, { 97, 101 }, 8.0f);
+    EXPECT_EQ(hit.line, 1);
+    EXPECT_TRUE(hit.tip);
+    EXPECT_EQ(kke::editor::nearestBoneHandle(mids, tips, { 60, 60 }, 8.0f).line, -1);
+
+    const glm::quat q = kke::editor::shortestTurn({ 0, 1, 0 }, { 1, 0, 0 });
+    EXPECT_LT(glm::length(q * glm::vec3(0, 1, 0) - glm::vec3(1, 0, 0)), 1e-5f);
+    EXPECT_LT(glm::length(q * glm::vec3(0, 0, 1) - glm::vec3(0, 0, 1)), 1e-5f) << "nothing about the axis it turns round";
+}

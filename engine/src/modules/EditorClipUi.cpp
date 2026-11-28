@@ -131,6 +131,9 @@ struct ClipViewState {
     glm::vec3 handleTurn0{ 0.0f };               // the fix's turn when the drag began
     int handleFix = -1;
     AnimEdits handleBefore;
+    // Bone rotation by the tip (as in the Studio): the handle moves the picked bone's tip, the bone turns to point there.
+    bool aim = false;
+    glm::vec3 aimJoint0{ 0.0f }, aimTip0{ 0.0f }; // where the joint and the tip were when the drag began
 };
 
 namespace {
@@ -1737,7 +1740,7 @@ glm::mat4 unitFrame(const glm::mat4& m) {
 glm::quat turnOf(const glm::mat4& m) { return glm::normalize(glm::quat_cast(glm::mat3(m))); }
 } // namespace
 
-bool EditorModule::clipBoneHandle(gui::DrawList dl, const glm::vec4& rect, const glm::mat4& boneWorld) {
+bool EditorModule::clipBoneHandle(gui::DrawList dl, const glm::vec4& rect, const glm::mat4& boneWorld, const glm::vec3& tip) {
     ClipViewState& c = *m_clipView;
     // The clip as made, the mirror and the game's own input have nothing to fix.
     if (!c.onCharacter || c.clip < 0 || c.original || c.mirror || m_gameInput) {
@@ -1747,7 +1750,8 @@ bool EditorModule::clipBoneHandle(gui::DrawList dl, const glm::vec4& rect, const
     glm::mat4 view, proj;
     if (!viewMatrices(view, proj)) return false;
     const glm::mat4 w = unitFrame(boneWorld);
-    glm::mat4 m = c.handleDrag ? c.handleM : w;
+    const glm::mat4 tipAt = glm::translate(glm::mat4(1.0f), tip);
+    glm::mat4 m = c.handleDrag ? c.handleM : c.aim ? tipAt : w;
     glm::mat4 glProj = proj;
     glProj[1][1] *= -1.0f; // ImGuizmo wants OpenGL's Y up
     gui::gizmo::pushId(0xB0E5);
@@ -1757,8 +1761,9 @@ bool EditorModule::clipBoneHandle(gui::DrawList dl, const glm::vec4& rect, const
     gui::gizmo::setSize(0.11f);
     static const float kSteps[3] = { 5.0f, 5.0f, 5.0f }; // Ctrl: whole 5 degree steps
     dl.pushDrawFlag(gui::DrawFlags::StrokeLegacy, true);    // as the scene's handles (EditorViewport.cpp)
-    const bool changed = gui::gizmo::manipulate(&view[0][0], &glProj[0][0], gui::gizmo::Rotate, gui::gizmo::Space::Local, &m[0][0], nullptr,
-                                              gui::keyCtrl() ? kSteps : nullptr);
+    const bool changed = c.aim ? gui::gizmo::manipulate(&view[0][0], &glProj[0][0], gui::gizmo::Translate, gui::gizmo::Space::World, &m[0][0], nullptr, nullptr)
+                               : gui::gizmo::manipulate(&view[0][0], &glProj[0][0], gui::gizmo::Rotate, gui::gizmo::Space::Local, &m[0][0], nullptr,
+                                                        gui::keyCtrl() ? kSteps : nullptr);
     dl.popDrawFlag();
     const bool using_ = gui::gizmo::isUsing();
     if (gui::gizmo::isOver() || using_) m_overHandle = true;
@@ -1770,6 +1775,8 @@ bool EditorModule::clipBoneHandle(gui::DrawList dl, const glm::vec4& rect, const
         c.playing = false; // the frame being fixed stays put
         c.handleTurn0 = c.edits.clips[c.clipName].fixes[size_t(c.handleFix)].turn;
         c.handleW0 = w;
+        c.aimJoint0 = glm::vec3(boneWorld[3]);
+        c.aimTip0 = tip;
         c.handleDrag = true;
         c.fix = c.handleFix;
         c.pick = ClipViewState::Pick::Fix;
@@ -1779,7 +1786,12 @@ bool EditorModule::clipBoneHandle(gui::DrawList dl, const glm::vec4& rect, const
     ClipEdit& e = c.edits.clips[c.clipName];
     if (changed && size_t(c.handleFix) < e.fixes.size()) {
         // The turn about the bone's own axes since the drag began, on top of the fix's turn then.
-        e.fixes[size_t(c.handleFix)].turn = turnAfter(c.handleTurn0, glm::normalize(glm::inverse(turnOf(c.handleW0)) * turnOf(m)));
+        // The turn about the bone's own axes since the drag began, on top of the fix's turn then. Aiming: the shortest
+        // turn from where the tip was to where the handle is, about the joint, in the bone's own axes.
+        const glm::quat r0 = turnOf(c.handleW0);
+        const glm::quat delta = c.aim ? glm::normalize(glm::inverse(r0) * editor::shortestTurn(c.aimTip0 - c.aimJoint0, glm::vec3(m[3]) - c.aimJoint0) * r0)
+                                      : glm::normalize(glm::inverse(r0) * turnOf(m));
+        e.fixes[size_t(c.handleFix)].turn = turnAfter(c.handleTurn0, delta);
         setClipEdits(c.edits);
     }
     if (!using_) {
@@ -2087,6 +2099,24 @@ bool EditorModule::clipOverlay(gui::DrawList dl, const glm::mat4& viewProj, cons
         dl.addCircleFilled(glm::vec2(j.x, j.y), r + 1.2f, ui::colour(ui::Colour::Night, 0.75f));
         dl.addCircleFilled(glm::vec2(j.x, j.y), r, colourOf(b));
     }
+    // Bone rotation's handles, as in the Studio: a square at each bone's middle (turn it), a ring at its tip (aim it).
+    std::vector<glm::mat4> worldBones(n);
+    for (size_t b = 0; b < n; ++b) worldBones[b] = place * bones[b];
+    const std::vector<editor::BoneLine> lines = editor::boneLines(rig, worldBones);
+    const glm::vec2 offScreen(std::numeric_limits<float>::quiet_NaN());
+    std::vector<glm::vec2> mids(lines.size(), offScreen), tips(lines.size(), offScreen);
+    for (size_t i = 0; i < lines.size(); ++i) {
+        glm::vec2 a, d;
+        if (!editor::projectPoint(viewProj, rect, lines[i].joint, a) || !editor::projectPoint(viewProj, rect, lines[i].tip, d)) continue;
+        const bool picked = lines[i].bone == c.bone;
+        if (!picked && glm::length(d - a) < 18.0f) continue; // too short here to grab apart: its joint still picks it
+        mids[i] = 0.5f * (a + d);
+        tips[i] = d;
+        const uint32_t col = picked ? ui::colour(ui::Colour::Orange) : ui::colour(ui::Colour::Lilac, 0.7f);
+        const float r = picked ? 3.5f : 2.5f;
+        dl.addRectFilled(mids[i] - glm::vec2(r), mids[i] + glm::vec2(r), col);
+        if (picked) dl.addCircle(d, c.aim ? 7.0f : 5.0f, col, 0, 1.5f);
+    }
     // The clip's motion-warp path (task 46b): where the body goes through the clip, drawn so the frame shown sits on
     // the character; a dot where each window ends (its target), a ring where a hand or foot holds on.
     if (const std::shared_ptr<const WarpTrack> warp = c.clip >= 0 ? editedWarp(watch::warp(c.clipName), &c.edits) : nullptr;
@@ -2127,7 +2157,9 @@ bool EditorModule::clipOverlay(gui::DrawList dl, const glm::mat4& viewProj, cons
             const glm::vec3 dir = glm::normalize(glm::vec3(world[k]));
             if (editor::projectSegment(viewProj, rect, at[b], at[b] + dir * len, a, d)) ui::line(dl, glm::vec2(a.x, a.y), glm::vec2(d.x, d.y), ui::colour(kAxis[k]), 2.5f);
         }
-        m_boneHandleShown = clipBoneHandle(dl, rect, world); // rings to turn it: drag them to fix the pose here
+        editor::BoneLine pickedLine;
+        const glm::vec3 tip = editor::boneLineOf(rig, worldBones, c.bone, pickedLine) ? pickedLine.tip : at[b];
+        m_boneHandleShown = clipBoneHandle(dl, rect, world, tip); // rings to turn it (or the tip to aim it): drag to fix the pose here
         const glm::vec2 j = c.joints[b];
         if (!std::isnan(j.x)) {
             const char* name = rig.bones[b].name.c_str();
@@ -2143,9 +2175,14 @@ bool EditorModule::clipOverlay(gui::DrawList dl, const glm::mat4& viewProj, cons
     const int near = editor::nearestJoint(c.joints, glm::vec2(gui::mousePos().x, gui::mousePos().y), 9.0f);
     if (near >= 0 && !gui::wantCaptureMouse()) gui::setTooltip("%s  (click to pick)", rig.bones[size_t(near)].name.c_str());
     if (m_click) {
+        // A joint or a bone's middle: turn it with the rings. The picked bone's tip: aim it.
         const int hit = editor::nearestJoint(c.joints, *m_click, 9.0f);
-        if (hit >= 0) {
-            pickBone(hit);
+        const editor::BoneHandleHit handle = editor::nearestBoneHandle(mids, tips, *m_click, 9.0f);
+        const bool tipOfPicked = handle.line >= 0 && handle.tip && lines[size_t(handle.line)].bone == c.bone;
+        const int bone = tipOfPicked ? c.bone : hit >= 0 ? hit : handle.line >= 0 && !handle.tip ? lines[size_t(handle.line)].bone : -1;
+        if (bone >= 0) {
+            if (bone != c.bone) pickBone(bone);
+            c.aim = tipOfPicked;
             c.wantTab = 0;
             m_click.reset();
             return true;

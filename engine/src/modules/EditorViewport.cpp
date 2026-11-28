@@ -94,6 +94,7 @@ void EditorModule::setGameInput(bool on) {
     // In the game you see it through its own camera; back to editing, through the editor's free one (2026-11-27).
     if (on != m_gameInput) setFreeCamera(!on);
     m_gameInput = on;
+    studioPlayCheck(); // the Animation Studio's copy is never in the game
     if (on) {
         stopFlying();
         m_panning = false;
@@ -815,6 +816,7 @@ void EditorModule::sceneOverlay() {
     prefabOverlay(dl, viewProj, rect);
     componentOverlay(dl, viewProj, rect); // the picked copy's collider (cyan) and trigger area (yellow) (EditorAddUi.cpp)
     interactOverlay(dl, viewProj, rect); // grab points (a ghost hand), sit areas, use zones (EditorInteractUi.cpp)
+    studioHandles(dl, viewProj, rect);   // posing in the Studio: the pose points and the bones, to click (EditorStudioUi.cpp)
     assetOverlay(dl, viewProj, rect);    // the Assets view: the model's own axes, forward and up (EditorAssetUi.cpp)
     surfaceOverlay(dl, viewProj, rect); // the picked model's faces, front and back (EditorSurfaceUi.cpp)
     generatedOverlay(dl, viewProj, rect); // a generated piece's cell and room (EditorGeneratedUi.cpp)

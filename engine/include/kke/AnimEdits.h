@@ -147,6 +147,16 @@ struct ClipLayer {
         glm::vec3 move{ 0.0f };
     };
     std::vector<Fix> fixes;
+    // A mirrored clip's layer (ModelAnimation::mirrorOf): the fixes were made on the clip it mirrors, so the pose is
+    // mirrored back, fixed, and mirrored again (mirroring twice is the pose itself): a fix on the right arm of a jab
+    // lands on the left arm of the mirrored jab, turned the mirrored way.
+    struct Mirror {
+        std::vector<int> partner, parent;
+        std::vector<glm::mat4> rest, restInv; // model space, at rest
+        glm::mat4 reflect{ 1.0f };            // through the character's middle plane
+        void apply(Pose& pose) const;
+    };
+    std::shared_ptr<const Mirror> mirror;
     // True when the layer is trimmed.
     bool trimmed() const { return trimEnd > trimStart; }
     // The fixes onto a pose sampled at `time` seconds into the clip as authored.
@@ -169,10 +179,14 @@ struct LimitLayer {
 // The layer for one clip of `rig` (bones by name; ones it hasn't are left
 // out). Null when the edit changes nothing the game sees.
 std::shared_ptr<const ClipLayer> makeClipLayer(const ModelData& rig, const ClipEdit& edit, float sampleRate, float duration);
+// The same for a clip that mirrors the one `edit` was made on (the fixes land mirrored; the trim is the same).
+std::shared_ptr<const ClipLayer> makeMirroredClipLayer(const ModelData& rig, const ClipEdit& edit, float sampleRate, float duration);
 std::shared_ptr<const LimitLayer> makeLimitLayer(const ModelData& rig, const AnimEdits& edits);
 
-// Lays `edits` over `set`: each clip it names gets its layer, every other
-// clip loses any it had, and the enforced limits are held. `rig` is the
+// Lays `edits` over `set`: each clip it names gets its layer, a mirrored
+// clip it does not name gets the layer of the clip it mirrors (mirrored,
+// found by ModelAnimation::mirrorOf in `rig`), every other clip loses any it
+// had, and the enforced limits are held. `rig` is the
 // skeleton the set was made from (bone names). Players made before keep
 // their clip lengths until AnimPlayer::refreshClipLengths(). Returns how
 // many clips have a layer now.

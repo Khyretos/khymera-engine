@@ -277,3 +277,67 @@ TEST(RiderPose, TheVehiclesOwnShapesWinAndPolesAreOptional) {
     EXPECT_FALSE(p.hasKnee[0] || p.hasElbow[1]);
     EXPECT_NEAR(p.seat[3].y, 0.83f, 1e-4f);
 }
+
+// Bone rotation (Kees 2026-11-28: one system, any bone): a "bone:<bone>" shape turns that bone about its joint on top of
+// the sitting pose, whatever bone it is: the neck (the reach leaves it), the hand at the end of a reached arm, and the
+// forearm the reach itself solves.
+TEST(RiderPose, BoneRotationsTurnAnyBone) {
+    kke::ModelData person;
+    auto bone = [&person](const char* name, int parent, const glm::vec3& at) {
+        kke::ModelBone b;
+        b.name = name;
+        b.parent = parent;
+        b.localRest = glm::translate(glm::mat4(1.0f), at);
+        person.bones.push_back(b);
+        return int(person.bones.size()) - 1;
+    };
+    const int pelvis = bone("pelvis", -1, glm::vec3(0.0f));
+    const int s1 = bone("spine_01", pelvis, { 0.0f, 0.1f, 0.0f });
+    const int s2 = bone("spine_02", s1, { 0.0f, 0.2f, 0.0f });
+    const int s3 = bone("spine_03", s2, { 0.0f, 0.2f, 0.0f });
+    const int neck = bone("neck_01", s3, { 0.0f, 0.15f, 0.0f });
+    const int head = bone("Head", neck, { 0.0f, 0.1f, 0.0f });
+    const int upper = bone("upperarm_l", s3, { 0.2f, 0.05f, 0.0f });
+    const int lower = bone("lowerarm_l", upper, { 0.0f, -0.3f, 0.001f });
+    const int hand = bone("hand_l", lower, { 0.0f, -0.3f, 0.0f });
+    const int finger = bone("index_01_l", hand, { 0.0f, -0.1f, 0.0f });
+    kke::RiderRig rig(person);
+
+    kke::interact::Entry own;
+    kke::interact::Shape grip;
+    grip.name = "hand_l";
+    grip.position = { 0.2f, 0.3f, 0.35f };
+    own.shapes.push_back(grip);
+    const glm::mat4 vehicle(1.0f);
+    const glm::vec3 seat(0.0f, -0.14f, 0.0f);
+    const auto plain = rig.bones(kke::riderPoints(vehicle, &own, {}, seat));
+    auto at = [](const std::vector<glm::mat4>& pose, int b) { return glm::vec3(pose[size_t(b)][3]); };
+    auto turned = [&own, &rig, &vehicle, &seat](const char* bone, const glm::vec3& degrees) {
+        kke::interact::Entry e = own;
+        kke::interact::Shape t;
+        t.name = std::string(kke::interact::kBoneRotationPrefix) + bone;
+        t.kind = kke::interact::ShapeKind::Use;
+        t.bone = bone;
+        t.rotationDegrees = degrees;
+        e.shapes.push_back(t);
+        const kke::VehicleRiderPoints p = kke::riderPoints(vehicle, &e, {}, seat);
+        EXPECT_EQ(p.boneTurns.size(), 1u);
+        return rig.bones(p);
+    };
+
+    // The neck turned 40 degrees forward: the head moves, the back and the reaching hand stay.
+    const auto nod = turned("neck_01", { 40.0f, 0.0f, 0.0f });
+    EXPECT_GT(glm::length(at(nod, head) - at(plain, head)), 0.03f) << "the head moves";
+    EXPECT_LT(glm::length(at(nod, s3) - at(plain, s3)), 1e-4f) << "the back stays";
+    EXPECT_LT(glm::length(at(nod, hand) - at(plain, hand)), 1e-3f) << "the hand still holds";
+
+    // The hand turned 60 degrees: the wrist stays on the grip, the fingers swing round it.
+    const auto wrist = turned("hand_l", { 60.0f, 0.0f, 0.0f });
+    EXPECT_LT(glm::length(at(wrist, hand) - at(plain, hand)), 1e-3f) << "the wrist stays";
+    EXPECT_GT(glm::length(at(wrist, finger) - at(plain, finger)), 0.02f) << "the hand turns";
+
+    // The forearm, which the reach solves: still turned after it (the hand leaves the grip, as asked).
+    const auto fore = turned("lowerarm_l", { 0.0f, 0.0f, 45.0f });
+    EXPECT_LT(glm::length(at(fore, lower) - at(plain, lower)), 1e-3f) << "the elbow stays";
+    EXPECT_GT(glm::length(at(fore, hand) - at(plain, hand)), 0.05f) << "the forearm turns";
+}

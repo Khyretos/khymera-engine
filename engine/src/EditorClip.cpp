@@ -151,6 +151,81 @@ void PoseMirror::apply(const ModelData& rig, std::vector<glm::mat4>& locals) con
     }
 }
 
+bool boneLineOf(const ModelData& rig, const std::vector<glm::mat4>& bones, int bone, BoneLine& out) {
+    if (bone < 0 || size_t(bone) >= rig.bones.size() || size_t(bone) >= bones.size()) return false;
+    const glm::vec3 joint(bones[size_t(bone)][3]);
+    const int parent = rig.bones[size_t(bone)].parent;
+    const bool hasParent = parent >= 0 && size_t(parent) < bones.size();
+    const glm::vec3 way = hasParent ? joint - glm::vec3(bones[size_t(parent)][3]) : glm::vec3(0.0f);
+    const float wayLen = glm::length(way);
+    // The child that carries on the way the bone points (the most nearly straight on); without a parent, the furthest.
+    int best = -1;
+    float bestScore = -2.0f;
+    for (size_t k = 0; k < rig.bones.size() && k < bones.size(); ++k) {
+        if (rig.bones[k].parent != bone) continue;
+        const glm::vec3 d = glm::vec3(bones[k][3]) - joint;
+        const float len = glm::length(d);
+        if (len < 1e-5f) continue;
+        const float score = wayLen > 1e-5f ? glm::dot(d / len, way / wayLen) : len;
+        if (score > bestScore) bestScore = score, best = int(k);
+    }
+    glm::vec3 tip;
+    if (best >= 0) {
+        tip = glm::vec3(bones[size_t(best)][3]);
+    } else {
+        // A leaf: the way it hung from its parent at rest, in its own axes (its rest offset, turned back by its rest
+        // turn), turned as the bone is now.
+        const glm::mat4& rest = rig.bones[size_t(bone)].localRest;
+        const glm::vec3 offset(rest[3]);
+        if (!hasParent || glm::length(offset) < 1e-6f) return false; // no child and no way: nothing to draw
+        glm::mat3 restTurn(rest), now(bones[size_t(bone)]);
+        for (int c = 0; c < 3; ++c) {
+            if (glm::length(restTurn[c]) > 1e-8f) restTurn[c] = glm::normalize(restTurn[c]);
+            if (glm::length(now[c]) > 1e-8f) now[c] = glm::normalize(now[c]);
+        }
+        const glm::vec3 dir = now * (glm::transpose(restTurn) * offset);
+        const float dirLen = glm::length(dir);
+        if (dirLen < 1e-8f || wayLen < 1e-5f) return false;
+        tip = joint + dir / dirLen * std::clamp(wayLen, 0.03f, 0.25f); // about as long as its parent (a head on its neck)
+    }
+    if (glm::length(tip - joint) < 1e-5f) return false;
+    out = { bone, joint, tip };
+    return true;
+}
+
+std::vector<BoneLine> boneLines(const ModelData& rig, const std::vector<glm::mat4>& bones) {
+    std::vector<BoneLine> out;
+    for (size_t b = 0; b < rig.bones.size(); ++b)
+        if (BoneLine l; boneLineOf(rig, bones, int(b), l)) out.push_back(l);
+    return out;
+}
+
+BoneHandleHit nearestBoneHandle(const std::vector<glm::vec2>& mids, const std::vector<glm::vec2>& tips, glm::vec2 at, float radius) {
+    BoneHandleHit hit;
+    float bestD = radius * radius;
+    auto look = [&](const std::vector<glm::vec2>& at2, bool tip) {
+        for (size_t i = 0; i < at2.size(); ++i) {
+            if (std::isnan(at2[i].x) || std::isnan(at2[i].y)) continue;
+            const glm::vec2 d = at2[i] - at;
+            const float dd = glm::dot(d, d);
+            if (dd < bestD) bestD = dd, hit = { int(i), tip };
+        }
+    };
+    look(mids, false);
+    look(tips, true);
+    return hit;
+}
+
+glm::quat shortestTurn(const glm::vec3& from, const glm::vec3& to) {
+    const float a = glm::length(from), b = glm::length(to);
+    if (a < 1e-6f || b < 1e-6f) return glm::quat(1.0f, 0.0f, 0.0f, 0.0f);
+    const glm::vec3 f = from / a, g = to / b;
+    const float along = glm::dot(f, g);
+    if (along < -0.9999f) return glm::quat(1.0f, 0.0f, 0.0f, 0.0f); // straight back: no one shortest turn
+    const glm::vec3 axis = glm::cross(f, g);
+    return glm::normalize(glm::quat(1.0f + along, axis.x, axis.y, axis.z));
+}
+
 int nearestJoint(const std::vector<glm::vec2>& joints, glm::vec2 at, float radius) {
     int best = -1;
     float bestD = radius * radius;

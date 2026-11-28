@@ -251,6 +251,7 @@ void EditorModule::frameSmallGrip(const std::string& shape) {
 
 bool EditorModule::gizmoInteractShape(uint32_t instance, GizmoTarget& out) {
     if (m_interShape.empty() || m_interShapeOf != instance) return false;
+    if (studioBoneGizmo(instance, out)) return true; // a body part the Studio is posing (EditorStudioUi.cpp)
     auto* scripts = m_app->getModule<ScriptModule>();
     auto* models = m_app->getModule<ModelModule>();
     if (!scripts || !models) return false;
@@ -325,6 +326,7 @@ void EditorModule::interactOverlay(gui::DrawList dl, const glm::mat4& viewProj, 
         drawBox(pen, at * glm::translate(glm::mat4(1.0f), b.centre), b.half, ui::srgb(0.95f, 0.85f, 0.75f, picked ? 1.0f : 0.8f), picked ? 2.5f : 1.5f);
     }
     for (const interact::Shape& s : e->shapes) {
+        if (s.name.rfind(interact::kBoneRotationPrefix, 0) == 0) continue; // a bone rotation: the Studio's handles show it
         const glm::mat4 frame = interact::shapeWorld(at, s);
         const bool picked = s.name == m_interShape && m_interShapeOf == m_selected.id;
         const uint32_t col = ui::colour(kindColour(s.kind), picked ? 1.0f : 0.7f);
