@@ -19,6 +19,7 @@
 
 namespace kke {
 
+// An item's charge numbers.
 struct ChargeSettings {
     float maxS = 1.2f;        // s of holding to a full charge
     float windBack = 1.0f;    // share of the clip's wind-up the pose reaches at a full charge (0..1)
@@ -48,11 +49,14 @@ struct ChargeState {
     float damage = 0.0f;    // the release's damage share: force, x sweetBonus on the sweet spot
 };
 
+// One hold-to-charge strike: feed it the button every frame, read the state.
 class ChargedStrike {
 public:
     ChargedStrike() = default;
     explicit ChargedStrike(const ChargeSettings& s) : m_settings(s) {}
+    // The numbers in use; change them between charges (another item in hand).
     ChargeSettings& settings() { return m_settings; }
+    // The numbers in use.
     const ChargeSettings& settings() const { return m_settings; }
     // One frame: `held` is the button. A release is reported for exactly one frame.
     void update(float dt, bool held);

@@ -26,6 +26,12 @@ function player.captureMouse(on) end
 ---@return Vec centre The crate centre (world); only when called with no argument and carrying
 function player.carry(size, color, draw) end
 
+---
+function player.charge() end
+
+---
+function player.chargeTick() end
+
 --- Standing up waits until there is room above.
 ---@param on boolean true crouches
 function player.crouch(on) end

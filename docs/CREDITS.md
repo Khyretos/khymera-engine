@@ -6,7 +6,7 @@ top of each file; edit the file, not this page. Libraries are in
 [DEPENDENCIES.md](DEPENDENCIES.md). We learn and write anew; where code was taken, the
 block names the licence.
 
-**228 files cited, 0 still to trace** (the list is in
+**229 files cited, 0 still to trace** (the list is in
 `tools/ci/credits_pending.json` and may only shrink; releases need it empty).
 
 ## `engine/include/kke/Accessibility.h`
@@ -237,6 +237,27 @@ are shorter: a jog whose own stride covers 5.9 m/s, played at
 3.6, keeps its cadence nearly and takes shorter steps instead of
 sliding its feet or slowing to a float. 1 = off. `strideAxis`: the
 model-space way the body walks (unit, flat; zero = the model's forward).
+```
+
+## `engine/include/kke/ChargedStrike.h`
+
+```text
+pragma once
+A charged strike (Kees 2026-11-28: "the longer you hold it, the farther it goes behind ... you release on the sweet
+spot, which means extra damage, or else you release it just with a lot of force"): hold the button to charge, the
+arm or the tool winds back further the longer it is held, and letting go strikes with a force that grows with the
+charge; let go inside the sweet spot (a band near the top) for a bonus. Shared by Chaos Buddies' slap and Kreative
+Destruction's hammers: the numbers are each item's data (a "charge" block), the body reads the state every frame.
+
+The usual charge-and-release of games (a bow's draw, a charged melee): the pose is the strike clip itself, held at a
+time that moves with the charge (Unity: Animator normalizedTime / Playable time; Godot: AnimationPlayer.seek), then
+played on from there at release. Learned from those; our own code.
+
+  kke::ChargedStrike charge(settings);
+  every frame: charge.update(dt, buttonHeld);
+  charge.state().charge (0..1), .sweet, .released (this frame), .force, .radius
+
+Credit: original (Kees's charge rules; the sweet-spot window from Chaos Buddies' slap, data/items.json).
 ```
 
 ## `engine/include/kke/Cloth.h`
