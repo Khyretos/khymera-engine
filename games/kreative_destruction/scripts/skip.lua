@@ -15,8 +15,15 @@ S.delivered = S.delivered or 0 -- kg, for the job's progress (M9)
 -- The skip's inside: SM_Prop_Skip_Large_01 turned a quarter (game.lua), 1.8 x 3.6 m, its rim 1.4 m up.
 -- Pieces lie on its (solid) box top for now, so the space counts up to 3 m.
 local HALF = Vec(0.95, 0, 1.85)
-local LO = SITE.skip - HALF
-local HI = SITE.skip + HALF + Vec(0, 3.0, 0)
+local LO, HI
+-- Where the skip stands now (yard_kit.lua can move it; SITE.skip = nil while it is in your inventory).
+local function bounds()
+  if not SITE.skip then return false end
+  LO = SITE.skip - HALF
+  HI = SITE.skip + HALF + Vec(0, 3.0, 0)
+  return true
+end
+bounds()
 
 -- Floating labels over the skip.
 local doc = ui.open([[
@@ -84,6 +91,10 @@ end
 local wait = 0
 hook.Add("Think", "economy", function(dt)
   drawLabels(dt)
+  if not bounds() then
+    if lifted and carry then lifted = false; carry.lift(0) end
+    return
+  end
   if carry then liftNearSkip() end
   wait = wait - dt
   if wait > 0 or not carry then return end
@@ -91,4 +102,4 @@ hook.Add("Think", "economy", function(dt)
   for _, p in ipairs(carry.inside(LO, HI)) do pay(p) end
 end)
 
-shared.economy = { skipMin = LO, skipMax = HI }
+shared.economy = { skipMin = LO, skipMax = HI, bounds = function() bounds(); return LO, HI end }

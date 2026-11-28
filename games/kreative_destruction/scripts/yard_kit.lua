@@ -1,0 +1,96 @@
+-- yard_kit.lua: the computer and the skip are yours to move (Kees 2026-11-26: "you should be able to place
+-- the computer and the container, just have them as items in your inventory, like in 0 and 9").
+--   9  the computer: standing within 4 m of it, picks it up; in your inventory, puts it down 2.5 m ahead.
+--   0  the skip: the same.
+-- While one is in your inventory it does nothing (no shop, no pay); the small box over the tool bar's right
+-- end says where each is. The shop (shop.lua) and the skip (skip.lua) read the new place themselves.
+local SITE = shared.site
+
+input.define("kit.computer", "Computer: pick up / put down", "9")
+input.define("kit.skip", "Skip: pick up / put down", "0")
+
+local PICK = 4.0  -- m: how close you stand to pick one up
+local AHEAD = 2.5 -- m: where it goes down, ahead of you along the view
+local held = { computer = false, skip = false }
+
+local doc = ui.open([[
+<rml><head><style>
+  body { width: 100%; height: 100%; font-family: Noto Sans; color: #f4f2ee; }
+  #kit { position: absolute; right: 2%; bottom: 3%; width: 220dp; padding: 6dp 10dp; border-radius: 8dp;
+         background-color: #10141ec0; font-size: 14dp; }
+  .row { display: block; height: 22dp; }
+  .key { display: inline-block; width: 18dp; font-weight: bold; color: #ffd84a; }
+  .held { color: #7fd8ff; }
+</style></head>
+<body><div id="kit"></div></body></rml>]])
+ui.show(doc, true)
+
+local function row(key, name, isHeld)
+  return ('<div class="row"><span class="key">%s</span>%s%s</div>'):format(key, name,
+    isHeld and ' <span class="held">(in your inventory: press to put down)</span>' or "")
+end
+-- Drawn from this script's own Think (another script calling shared.kit may not touch this document).
+local dirty = true
+local function refresh() dirty = true end
+
+-- The ground under a point ahead of you (the floor of the site, or what stands there).
+local function spotAhead()
+  local p = player.position()
+  local f = camera.forward()
+  local flat = Vec(f.x, 0, f.z)
+  if flat:length() < 0.01 then flat = Vec(0, 0, -1) end
+  local at = p + flat:normalized() * AHEAD
+  local down = physics.raycast(at + Vec(0, 3, 0), Vec(0, -1, 0), 10)
+  return Vec(at.x, down and down.pos.y or p.y, at.z)
+end
+
+local function near(at) return at and (Vec(at.x, 0, at.z) - Vec(player.position().x, 0, player.position().z)):length() <= PICK end
+
+local function toggleComputer()
+  local shop = shared.shop
+  if not shop or not shop.moveTo then return end
+  if held.computer then
+    local at = spotAhead()
+    shop.moveTo(at)
+    held.computer = false
+    print(("yard_kit.lua: the computer is down at (%.1f, %.1f)"):format(at.x, at.z))
+  elseif near(shop.spot()) then
+    shop.moveTo(nil)
+    held.computer = true
+    print("yard_kit.lua: the computer is in your inventory")
+  end
+  refresh()
+end
+
+local function toggleSkip()
+  local prop = shared.skipProp
+  if not prop or not shared.place then return end
+  if held.skip then
+    local at = spotAhead()
+    local inst, _, body = shared.place(prop.model, at, prop.yaw, prop.opts)
+    prop.inst, prop.body = inst, body
+    SITE.skip = at
+    held.skip = false
+    print(("yard_kit.lua: the skip is down at (%.1f, %.1f)"):format(at.x, at.z))
+  elseif SITE.skip and near(SITE.skip) then
+    if prop.inst then models.remove(prop.inst) end
+    if prop.body then physics.remove(prop.body) end
+    prop.inst, prop.body = nil, nil
+    SITE.skip = nil
+    held.skip = true
+    print("yard_kit.lua: the skip is in your inventory")
+  end
+  refresh()
+end
+
+hook.Add("Think", "yard_kit", function()
+  if dirty then
+    dirty = false
+    ui.rml(doc, "kit", row("9", "Computer", held.computer) .. row("0", "Skip", held.skip))
+  end
+  if shared.panelOpen then return end
+  if input.pressed("kit.computer") then toggleComputer() end
+  if input.pressed("kit.skip") then toggleSkip() end
+end)
+
+shared.kit = { computer = toggleComputer, skip = toggleSkip, held = held } -- tests

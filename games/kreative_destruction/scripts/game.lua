@@ -99,7 +99,7 @@ local function place(name, pos, yaw, opts)
   yaw = yaw or 0
   local path = A.path(name, opts.pack)
   local model = path and models.load(path)
-  local lo, hi
+  local lo, hi, body
   if model then
     lo, hi = models.bounds(model)
   end
@@ -131,9 +131,9 @@ local function place(name, pos, yaw, opts)
     if opts.solid ~= false then
       local sx, sz = size.x, size.z
       if quarter % 2 == 1 then sx, sz = sz, sx end
-      block(Vec(at.x + mx, at.y + mid.y, at.z + mz), Vec(sx, size.y, sz), nil, opts.material, false)
+      body = block(Vec(at.x + mx, at.y + mid.y, at.z + mz), Vec(sx, size.y, sz), nil, opts.material, false)
     end
-    return inst, size
+    return inst, size, body
   end
   -- stand-in: the pack isn't on this machine
   if not missing[name] then
@@ -143,10 +143,11 @@ local function place(name, pos, yaw, opts)
   local s = opts.stand or Vec(1, 1, 1)
   local sx, sz = s.x, s.z
   if quarter % 2 == 1 then sx, sz = sz, sx end
-  block(Vec(pos.x, pos.y + s.y / 2, pos.z), Vec(sx, s.y, sz), opts.color or Vec(0.6, 0.6, 0.6), opts.material,
+  local body = block(Vec(pos.x, pos.y + s.y / 2, pos.z), Vec(sx, s.y, sz), opts.color or Vec(0.6, 0.6, 0.6), opts.material,
     true)
-  return nil, s
+  return nil, s, body
 end
+shared.place = place -- yard_kit.lua puts the skip down again where you want it
 
 -- The ground: each box of the level, in its material's colour (Kees 2026-11-23: all level, no step
 -- between pavement and grass unless a kerb is meant; each surface sits 4 mm over the one under it,
@@ -198,8 +199,13 @@ for _, e in ipairs(lv.entities) do
       local name, x, y, z = pr.extras:match("^%s*(%S+)%s+(%-?[%d%.]+)%s+(%-?[%d%.]+)%s+(%-?[%d%.]+)")
       if name then extras = { { name, Vec(tonumber(x), tonumber(y), tonumber(z)) } } end
     end
-    place(pr.model, e.pos, e.yaw or 0, { stand = vecOf(pr.stand, Vec(1, 1, 1)), color = vecOf(pr.color, Vec(0.6, 0.6, 0.6)),
-      material = pr.material and M[pr.material] or nil, solid = pr.solid ~= "false", extras = extras })
+    local opts = { stand = vecOf(pr.stand, Vec(1, 1, 1)), color = vecOf(pr.color, Vec(0.6, 0.6, 0.6)),
+      material = pr.material and M[pr.material] or nil, solid = pr.solid ~= "false", extras = extras }
+    local inst, _, body = place(pr.model, e.pos, e.yaw or 0, opts)
+    -- The skip can be picked up and put down elsewhere (yard_kit.lua): it keeps how it was placed.
+    if SITE.skip and (e.pos - SITE.skip):length() < 0.5 then
+      shared.skipProp = { inst = inst, body = body, model = pr.model, yaw = e.yaw or 0, opts = opts }
+    end
   elseif e.class == "fence_line" then
     local to = vecOf(pr.to)
     if to then fenceLine(pr.model or "SM_Prop_Fence_Wire_01", e.pos, to, tonumber(pr.gap)) end

@@ -146,6 +146,10 @@ local function land(t, target)
     hook.Run("ToolHit", t, hit, 0, mat) -- a hammer rings off steel: nothing breaks (D-41)
     return
   end
+  if t.steel and t.kind == "breaker" and mat ~= "steel" then
+    hook.Run("ToolHit", t, hit, 0, mat) -- the grinder's disc only cuts steel
+    return
+  end
   local power = t.impulse * B.strengthBonus(S.strength)
   -- On the surface, a centimetre in: the bonds are inside the wall (D-37).
   local broken = breakable.blast(hit.pos - hit.normal * 0.01, t.radius, power, t.push)
@@ -156,6 +160,56 @@ end
 
 local ready = 0      -- seconds until the next swing may start
 local sinceSwing = 9 -- for the stamina refill
+
+-- kind "breaker" (the breakers, the grinder): held fire hits where you aim every t.every s, no swing.
+local function breakerTick(t)
+  if ready > 0 or (shared.carrying and shared.carrying()) then return end
+  if S.energy < t.stamina then
+    hook.Run("ToolTired", t)
+    return
+  end
+  S.energy = S.energy - t.stamina
+  ready = t.every / B.speedBonus(S.speed)
+  sinceSwing = 0
+  land(t, nil)
+end
+
+-- kind "c4": fire sticks a charge where you aim (a small block on the surface, up to t.charges); alt fire
+-- sets them all off after a beep: each one a blast (breakable.blast) with a fireball and a boom.
+local charges = {}
+local function stickCharge(t)
+  if ready > 0 then return end
+  ready = t.every
+  if #charges >= (t.charges or 4) then
+    print("C4: all charges are out: alt fire sets them off")
+    return
+  end
+  local hit = aim(t)
+  if not hit then return end
+  local at = hit.pos + hit.normal * 0.03
+  local body = physics.box { pos = at, size = Vec(0.2, 0.12, 0.06), color = Vec(0.35, 0.4, 0.2), static = true }
+  charges[#charges + 1] = { pos = hit.pos - hit.normal * 0.05, body = body }
+  audio.event("ui.click", { pos = at, intensity = 0.5 })
+  print(("C4: charge %d stuck at (%.1f, %.1f, %.1f)"):format(#charges, at.x, at.y, at.z))
+end
+local function detonate(t)
+  if #charges == 0 then return end
+  local list = charges
+  charges = {}
+  for _, c in ipairs(list) do audio.event("ui.beep", { pos = c.pos, intensity = 0.6 }) end
+  timer.Simple(0.8, function()
+    local broken = 0
+    for _, c in ipairs(list) do
+      if c.body then physics.remove(c.body) end
+      broken = broken + breakable.blast(c.pos, t.radius, t.impulse, t.push)
+      fx.play("explosion", c.pos, { scale = 1.0 })
+      audio.event("explosion", { pos = c.pos, intensity = 1 })
+    end
+    if camera.shake then camera.shake(t.shake, 0.5) end
+    print(("C4: %d charge(s) went off, %d bonds broken"):format(#list, broken))
+    hook.Run("ToolHit", t, { pos = list[1].pos, normal = Vec(0, 1, 0) }, broken, "stone")
+  end)
+end
 
 -- style: "side" (fire: the level swing) or "overhead" (alt fire: up over the head and down; Kees 2026-11-25).
 local function swing(style)
@@ -217,6 +271,8 @@ hook.Add("Init", "tools.start", function()
   equip(S.tools[S.tool] and S.tool or "claw")
 end)
 
+shared.tools.use = { breaker = breakerTick, stick = stickCharge, detonate = detonate } -- tests
+
 hook.Add("Think", "tools.input", function(dt)
   ready = math.max(0, ready - dt)
   local l = shared.tools.landing
@@ -234,7 +290,12 @@ hook.Add("Think", "tools.input", function(dt)
   if sinceSwing > 1 then
     S.energy = math.min(B.staminaMax(S.stamina), S.energy + B.staminaRefill * dt)
   end
-  if not shared.panelOpen then -- a click on the shop is not a swing
+  local cur = byId[S.tool]
+  if not shared.panelOpen and cur and cur.kind == "breaker" then
+    if input.held("fire") then breakerTick(cur) end
+  elseif not shared.panelOpen and cur and cur.kind == "c4" then
+    if input.pressed("fire") then stickCharge(cur) elseif input.pressed("aim") then detonate(cur) end
+  elseif not shared.panelOpen then -- a click on the shop is not a swing
     if input.pressed("fire") then swing("side")
     elseif input.pressed("aim") and byId[S.tool] and byId[S.tool].twoHands then swing("overhead") end -- alt fire (right mouse, LT)
   end
