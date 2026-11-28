@@ -34,7 +34,7 @@ COPY assets/branding/generated/app-128.png assets/branding/generated/app-128.png
 COPY assets/branding/khymera/ assets/branding/khymera/
 COPY assets/fonts/Saira-Variable.ttf assets/fonts/SairaCondensed-Bold.ttf assets/fonts/SairaCondensed-BlackItalic.ttf assets/fonts/Saira-OFL.txt assets/fonts/Inter-Regular.ttf assets/fonts/Inter-SemiBold.ttf assets/fonts/NotoSans-Regular.ttf assets/fonts/NotoSans-Bold.ttf assets/fonts/NotoSans-Italic.ttf assets/fonts/FiraCode-Regular.ttf assets/fonts/
 ARG SITE_URL=https://engine.kreative-kompas.com/
-RUN python3 tools/docs_site/book.py /out/docs --strict --site-url "${SITE_URL}docs"
+RUN python3 tools/docs_site/book.py /out/docs --strict --public --site-url "${SITE_URL}docs"
 
 # --- Serve (unprivileged nginx on port 8080) ---
 FROM nginxinc/nginx-unprivileged:1.30-alpine

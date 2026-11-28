@@ -35,6 +35,10 @@ healthcheck, and it means the proxy's requests never arrive. Check, in order:
 5. `docker logs kke-website` should then show the proxy's requests with
    the real client IP instead of only the Wget lines.
 
+The manual in this image is built with `book.py --public`: the folders, machine
+names and private pages that the working notes mention are replaced with words
+saying what they are.
+
 ## Work on it
 
 ```bash

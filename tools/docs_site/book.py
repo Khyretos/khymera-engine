@@ -1314,6 +1314,45 @@ MIT licence · <a href="{up}/contents.html">Contents</a> · <a href="{up}/llms.t
             self.problems.append(f"llms-full.txt: {e}")
 
 
+# --public (the website): the working notes name the PCs they were written on. The published copy says what each place
+# is instead: no folders of one person's computer, machine names, private pages or other people's names. In order.
+# The rest of a path: its folders and names, never the comma or full stop that follows it in a sentence.
+_REST = r"(?:/(?:\{[^}\s<]*\}|[A-Za-z0-9_.*-]*[A-Za-z0-9_*-])+)*/?"
+PUBLIC_WORDS = (
+    (r'<a [^>]*href="https://claude\.ai/[^"]*"[^>]*>.*?</a>', "(a private page)"),
+    (r"https://claude\.ai/(?:code/)?artifact/[A-Za-z0-9_-]+", "(a private page)"),
+    (r"/media/development/Software/kk-engine/", ""),
+    (r"/media/development/Software/kk-engine(?![A-Za-z0-9_-])", "the engine folder"),
+    (r"/media/(?:development|gaming-\d+|Server)" + _REST, "(a local folder)"),
+    (r"/mnt/project-files" + _REST, "(a shared folder)"),
+    (r"/home/(?:kees|khyretos)(?![A-Za-z0-9_-])", "/home/you"),
+    (r"~/Server-(?:Docker|Media)" + _REST, "(a local folder)"),
+    (r"\bDESKTOP-[A-Z0-9]{7}\b", "the Windows PC"),
+    (r"(?i)\bsoucouyant\b", "the development PC"),
+    (r"(?i)\bkireserver\b", "the home server"),
+    (r"(?i)\bwindows-runner\b", "windows test PC"),
+    (r"\bMayi\b", "Alex"),
+)
+PUBLIC_FILES = {".html", ".md", ".txt", ".js", ".json", ".xml"}
+
+
+def publish_scrub(out_dir):
+    """Rewrites the finished book for the public website (PUBLIC_WORDS). Returns the files changed."""
+    rules = [(re.compile(pattern), words) for pattern, words in PUBLIC_WORDS]
+    changed = 0
+    for f in sorted(Path(out_dir).rglob("*")):
+        if not f.is_file() or f.suffix not in PUBLIC_FILES:
+            continue
+        text = f.read_text(encoding="utf-8", errors="surrogateescape")
+        new = text
+        for rule, words in rules:
+            new = rule.sub(words, new)
+        if new != text:
+            f.write_text(new, encoding="utf-8", errors="surrogateescape")
+            changed += 1
+    return changed
+
+
 def manual_first(text, limit=160):
     text = " ".join((text or "").split())
     m = re.match(r"^(.*?[.!?])(\s|$)", text)
@@ -1334,8 +1373,11 @@ def main(argv=None):
     ap.add_argument("--media", action="append", default=[], help="another media folder (Recent work: the folder with recent-work.json)")
     ap.add_argument("--copy-media", action="store_true", help="copy showcase and media files in instead of linking to them")
     ap.add_argument("--strict", action="store_true", help="fail on a link to nowhere or a problem in SUMMARY.md")
+    ap.add_argument("--public", action="store_true", help="for the website: leave out folders, machine names and private pages")
     a = ap.parse_args(argv)
     b = build(a.out, site_url=a.site_url, showcase=a.showcase, media=a.media, copy_media=a.copy_media)
+    if a.public:
+        print(f"public copy: rewrote private names in {publish_scrub(a.out)} files")
     dead = [(p.key, d) for p in b.pages.values() for d in p.dead]
     print(f"manual: {len(b.order)} pages in {len(b.parts)} parts, {len(b.assets)} pictures and videos, in {a.out}"
           + (f"; {len(b.unplaced)} pages without a chapter (More pages)" if b.unplaced else ""))
