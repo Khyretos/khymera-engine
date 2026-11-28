@@ -17,7 +17,7 @@ Run it: `cd build/bin && ./kke game chaos_buddies`. The page that describes the 
 
 - Engine modules (from its `game.json`): `Settings`, `Input`, `RigidBodies`, `Models`, `UI`, `Audio`, `Scripts`, `Player`, `Stats`, `GameShell`, `ChaosData`, `Lobby`, `Player2`, `Versus`, `AssetWarning`, `Thumbnails`.
 - Lua scripts: `scripts/_fit.lua`, `scripts/_people.lua`, `scripts/arena.lua`, `scripts/crates.lua`, `scripts/data.lua`, `scripts/door.lua`, `scripts/drone.lua`, `scripts/health.lua`, `scripts/hud.lua`, `scripts/items.lua`, `scripts/knockout.lua`, `scripts/online.lua`, `scripts/rival.lua`, `scripts/rules.lua`, `scripts/slap.lua`, `scripts/wire.lua`, `scripts/zz_proof.lua`.
-- 77 files in the folder; C++ of its own besides `main.cpp`.
+- 78 files in the folder; C++ of its own besides `main.cpp`.
 - Lua tables it uses (see the [Lua API reference](../../reference/lua-api.md)): `breakable`, `models`, `physics`, `timer`, `hook`.
 - C++ headers worth reading: `kke/RigidBreakables.h` ([all headers](../reference/cpp-api.md)).
 - Read next: [BREAKABLES.md](../../BREAKABLES.md), [skills/make-a-game/SKILL.md](../../skills/make-a-game/SKILL.md).

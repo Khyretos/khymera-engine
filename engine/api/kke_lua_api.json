@@ -17750,7 +17750,7 @@
      "name": "color",
      "qualified": "models.color",
      "signature": "models.color(inst, material?, color?)",
-     "tip": "Gives an instance its own colour for a material, in place of the material's (nil puts it back).",
+     "tip": "Gives one instance its own colour in place of a material's (nil puts it back).",
      "doc": "Like Unity's MaterialPropertyBlock or Godot's surface override material: only this copy changes, the model's\nmaterial stays. models.tint multiplies the material's colour (orange times blue reads brown); this replaces\nit, so a team colour on a shared untextured body reads clearly. A texture still multiplies the colour.\nWorks on any model, also one the game made, such as player.body(). Such a copy is drawn on its own.\n",
      "params": [
       {

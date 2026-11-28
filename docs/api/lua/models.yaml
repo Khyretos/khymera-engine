@@ -174,7 +174,7 @@ functions:
   errors: ["there is no model", "a number from 0 to 1"]
   example: models.opacity(player.body(), 0.5)
 - name: color
-  tip: Gives an instance its own colour for a material, in place of the material's (nil puts it back).
+  tip: Gives one instance its own colour in place of a material's (nil puts it back).
   doc: |
     Like Unity's MaterialPropertyBlock or Godot's surface override material: only this copy changes, the model's
     material stays. models.tint multiplies the material's colour (orange times blue reads brown); this replaces
