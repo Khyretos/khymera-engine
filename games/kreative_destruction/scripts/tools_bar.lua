@@ -48,6 +48,8 @@ local doc = ui.open([[
 </style></head>
 <body><div id="bar">]] .. table.concat(slots) .. [[</div></body>
 </rml>]])
+ui.show(doc, shared.hudShown()) -- steps aside under a menu or a screen (01_state.lua)
+hook.Add("HudShown", "tools_bar", function(on) ui.show(doc, on) end)
 
 -- Each tool's picture (Kees 2026-11-25 22:36: icons, not text; "a snapshot of the item itself with a transparent
 -- background"): the engine draws the model once (models.icon); until then, or without the pack, the name shows.
