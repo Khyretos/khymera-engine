@@ -12,3 +12,18 @@ if not shared.state then
   s.points = 0              -- level-up points not spent yet (hud.lua)
   shared.state = s
 end
+
+-- The HUD steps aside while a menu is open (the main menu, pause, settings: hook "Menu") or one of the game's own
+-- screens (the congratulations, the computer's shop: shared.setPanel). Each HUD script hides its own card on hook
+-- "HudShown" (true = show), and reads shared.hudShown() when it opens it.
+local menuOpen = ui.menuOpen and ui.menuOpen() or false
+shared.hudShown = function() return not menuOpen and not shared.panelOpen end
+local function tell() hook.Run("HudShown", shared.hudShown()) end
+hook.Add("Menu", "state.hud", function(open)
+  menuOpen = open and true or false
+  tell()
+end)
+shared.setPanel = function(on)
+  shared.panelOpen = on or nil
+  tell()
+end

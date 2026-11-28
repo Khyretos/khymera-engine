@@ -23,7 +23,8 @@ local doc = ui.open([[
   .held { color: #7fd8ff; }
 </style></head>
 <body><div id="kit"></div></body></rml>]])
-ui.show(doc, true)
+ui.show(doc, shared.hudShown()) -- steps aside under a menu or a screen (01_state.lua)
+hook.Add("HudShown", "kit", function(on) ui.show(doc, on) end)
 
 local function row(key, name, isHeld)
   return ('<div class="row"><span class="key">%s</span>%s%s</div>'):format(key, name,
