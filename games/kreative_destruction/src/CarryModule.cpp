@@ -121,6 +121,9 @@ void CarryModule::update(const kke::UpdateContext& ctx) {
         m_lastMidSet = false;
         return;
     }
+    // The breakables lay a slow piece to rest (kinematic, asleep): a piece held still in the arms would freeze
+    // in the air and stop following (the build check: hands 17-28 cm off, a plank that would not come along).
+    if (!m_world->isActive(m_held)) m_world->setMotion(m_held, RigidWorld::Motion::Dynamic);
     // G155: carried in the arms, the way a person carries a board or a box: its longest side across the
     // body, its thinnest up and down, its near side `ahead` in front of the body and its middle at chestUp.
     // The hands go on its own box (PlayerBody::poseCarry), so it is turned square to them first.

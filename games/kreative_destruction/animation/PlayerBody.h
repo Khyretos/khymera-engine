@@ -150,6 +150,20 @@ public:
     // carry; false takes it back into the hands.
     void stow(bool on);
     bool stowed() const;
+    // Kees 2026-11-28 ("the claw hammer can be slotted to the hip since it's small ... a toolbelt to hang the hammer
+    // in to make it move like keys that are hanging"): where stow() puts the tool, and how it swings there.
+    struct Holster {
+        kke::EquipSlot slot = kke::EquipSlot::Back; // Back, HipLeft or HipRight
+        bool swing = true;      // on a hip: it hangs from the belt loop and swings with the body
+        float spring = 22.0f;   // 1/s^2: how hard it swings back to hanging straight
+        float damping = 2.5f;   // 1/s: how fast the swinging dies down
+        float maxDegrees = 40.0f; // it swings no further from hanging straight
+        float tiltOut = 10.0f;  // degrees: hanging, its bottom out from the leg (it clears the thigh as the leg swings)
+        float loopBelowTop = 0.06f; // m: the belt loop under the tool's top (the head rests on it)
+        float out = 0.09f;      // m: the loop out from the hip's skin
+    };
+    void setHolster(const Holster& h);
+    const Holster& holster() const { return m_holster; }
     // Where the right hand bone goes (world) to hold an item standing at
     // `itemWorld` by the grip hold() would give it (`grip`, `radius`):
     // task 122b, the pick-up takes the handle instead of the middle.
@@ -481,6 +495,11 @@ private:
     glm::vec3 m_carryHandAt[2]{};
     float m_carryLogClock = 0.0f;
     void poseCarry(const kke::Locomotion& loco);
+    void carryFingers(kke::Pose& pose);
+    Holster m_holster;
+    glm::vec3 m_swingTip{0.0f}, m_swingVel{0.0f}; // the holstered tool's swing: its bottom, world
+    bool m_swingOn = false;
+    void holsterWorn(); // the hip's worn frame for the tool held now
     glm::vec3 m_pickHalf{0.0f};
     float m_pickWorst = 0.0f;
     uint64_t m_pickFrames = 0, m_limitedFrames = 0;

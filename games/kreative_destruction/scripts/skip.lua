@@ -1,10 +1,16 @@
 -- luacheck: read globals carry (the game's own table, src/CarryModule.cpp)
--- skip.lua: the skip pays (loads after game.lua, which sets shared.site) (docs/SPEC.md M5, D-08, D-49).
+-- skip.lua: the skip and its pay-out panel (loads after game.lua, which sets shared.site) (docs/SPEC.md M5, D-08, D-49).
 --
--- Every few tenths of a second the game looks for loose pieces lying in the skip (carry.inside on
--- the skip's box), pays each one (mass x material price x size bonus, 00_balance.lua), takes it
--- out of the world (carry.take) and floats "+$1.20 wood 4 kg" up over the skip. Money and XP go
--- into shared.state; hook "Paid" (piece, dollars) for the HUD and the foreman.
+-- Kees 2026-11-28: throw the pieces in and watch them pile up; nothing pays on its own. The skip is hollow
+-- (a floor and four walls, the level's "hollow" prop, game.lua), and what lies inside the model's real bounds
+-- (shared.footprint) is the pile. A panel by the skip shows what the pile is worth (mass x material price x size
+-- bonus, 00_balance.lua); E at the panel ("Pay out") makes the pile vanish piece by piece, each with a puff and
+-- a "+$" over it, and pays. Money and XP go into shared.state; hook "Paid" (piece, dollars) per piece, hook
+-- "PaidOut" (total, pieces) after the last.
+--
+-- What you can edit, and where: SKIP below (the panel's look and reach, the vanish effect and its pace); the
+-- panel's place: a site_spot named "payout" in the level (else a corner of the skip's side facing the start);
+-- the prices: 00_balance.lua.
 
 local B, S = shared.balance, shared.state
 local SITE = shared.site
@@ -12,16 +18,34 @@ S.money = S.money or B.start.money
 S.xp = S.xp or B.start.xp
 S.delivered = S.delivered or 0 -- kg, for the job's progress (M9)
 
--- The skip's inside: SM_Prop_Skip_Large_01 turned a quarter (game.lua), 1.8 x 3.6 m, its rim 1.4 m up.
--- It is hollow (a floor and four walls, the level's "hollow" prop, game.lua): pieces thrown or dropped in fall
--- inside. The space counts up to 3 m, so a pile over the rim still pays.
-local HALF = Vec(0.95, 0, 1.85)
-local LO, HI
--- Where the skip stands now (yard_kit.lua can move it; SITE.skip = nil while it is in your inventory).
+local SKIP = {
+  over = 1.6,          -- m over the rim a pile still counts (a heap sticks out)
+  panelReach = 1.8,    -- m from the panel that E pays out
+  panelSeen = 9,       -- m from the panel its sign shows on screen
+  panelOut = 0.55,     -- m out from the skip's side (no site_spot "payout")
+  vanishEvery = 0.07,  -- s between two pieces vanishing
+  vanishAtMost = 1.5,  -- s the whole pile takes at most (a big pile goes faster)
+  vanishFx = "dust",   -- the puff each piece goes in (fx.names() lists them)
+  vanishFxScale = 0.7,
+  liftNear = 1.5,      -- m from the skip a carried piece rides up over the rim
+  lift = 0.6,          -- m it rides up
+}
+shared.skipTuning = SKIP
+
+local LO, HI, MID, SIZE
+-- Where the skip stands now (yard_kit.lua can move it; SITE.skip = nil while it is in your inventory): the
+-- placed model's own bounds, from its floor up to `over` past the rim.
 local function bounds()
   if not SITE.skip then return false end
-  LO = SITE.skip - HALF
-  HI = SITE.skip + HALF + Vec(0, 3.0, 0)
+  local prop = shared.skipProp
+  if shared.footprint and prop then
+    MID, SIZE = shared.footprint(prop.model, SITE.skip, prop.yaw, prop.opts)
+  else
+    MID, SIZE = SITE.skip + Vec(0, 0.7, 0), Vec(1.9, 1.4, 3.7)
+  end
+  local half = SIZE * 0.5
+  LO = Vec(MID.x - half.x, MID.y - half.y, MID.z - half.z)
+  HI = Vec(MID.x + half.x, MID.y + half.y + SKIP.over, MID.z + half.z)
   return true
 end
 bounds()
@@ -60,11 +84,18 @@ local function drawLabels(dt)
   ui.rml(doc, "root", table.concat(out))
 end
 
+-- What a piece in the pile is worth (nil: dust, D-08).
+local function worth(p)
+  local longest = math.max(p.size.x, p.size.y, p.size.z)
+  if longest < B.dustSize then return nil end
+  return B.payFor(p.mass, p.material, longest)
+end
 local function pay(p)
   local longest = math.max(p.size.x, p.size.y, p.size.z)
   local mass, mat = carry.take(p.body)
-  if not mass then return end
-  if longest < B.dustSize then return end -- dust pays nothing (D-08)
+  if not mass then return 0 end
+  fx.play(SKIP.vanishFx, p.pos, { scale = SKIP.vanishFxScale })
+  if longest < B.dustSize then return 0 end -- dust goes too, for nothing
   local dollars = B.payFor(mass, mat, longest)
   S.money = S.money + dollars
   S.xp = S.xp + mass * B.xpPerKg -- hud.lua turns it into levels
@@ -72,10 +103,135 @@ local function pay(p)
   float(('+$%.2f <span class="what">%s %.0f kg</span>'):format(dollars, mat, mass), p.pos)
   audio.event("money.coin", { pos = p.pos }) -- The Mint coin drops (Shapeforms, tools/sounds/sound_rules.json); ui.activate when the library has none
   hook.Run("Paid", p, dollars, mat, mass)
+  return dollars
 end
 
--- Soak M27: a piece carried at the chest (1.15 m) rubs along the skip's 1.4 m side and falls outside when
--- you let go, so it never paid. Within 1.5 m of the skip the piece rides up over the rim (+0.6 m).
+-- The pile: what lies in the skip now, and what it is worth.
+local pile = { pieces = {}, dollars = 0, kg = 0 }
+local function count()
+  pile.pieces, pile.dollars, pile.kg = {}, 0, 0
+  if not (carry and LO) then return end
+  pile.dust = {}
+  for _, p in ipairs(carry.inside(LO, HI)) do
+    local w = worth(p)
+    if w and w > 0 then
+      pile.pieces[#pile.pieces + 1] = p
+      pile.dollars = pile.dollars + w
+      pile.kg = pile.kg + p.mass
+    else
+      pile.dust[#pile.dust + 1] = p -- goes with the pile, pays nothing
+    end
+  end
+end
+
+-- The panel: a post with a sign by the skip.
+local panelAt, panelBodies
+local function panelSpot()
+  if SITE.payout then return SITE.payout end
+  local start = SITE.start or Vec(0, 0, 10)
+  local half = SIZE * 0.5
+  local d = start - MID
+  if math.abs(d.z) >= math.abs(d.x) then
+    local sz = d.z >= 0 and 1 or -1
+    return Vec(MID.x - half.x + 0.4, 0, MID.z + sz * (half.z + SKIP.panelOut))
+  end
+  local sx = d.x >= 0 and 1 or -1
+  return Vec(MID.x + sx * (half.x + SKIP.panelOut), 0, MID.z - half.z + 0.4)
+end
+local function placePanel()
+  if panelBodies then for _, b in ipairs(panelBodies) do physics.remove(b) end end
+  panelBodies, panelAt = nil, nil
+  if not SITE.skip then return end
+  panelAt = panelSpot()
+  panelBodies = {
+    physics.box { pos = panelAt + Vec(0, 0.6, 0), size = Vec(0.08, 1.2, 0.08), color = Vec(0.35, 0.37, 0.4), static = true },
+    physics.box { pos = panelAt + Vec(0, 1.3, 0), size = Vec(0.55, 0.4, 0.08), color = Vec(0.95, 0.75, 0.15), static = true },
+  }
+end
+shared.placePayPanel = placePanel -- yard_kit.lua after it moves the skip
+
+-- Paying out: the pile goes piece by piece.
+local paying, payClock, payTotal, payCount, payEvery = nil, 0, 0, 0, 0.07
+local function payOut()
+  if paying or #pile.pieces == 0 then return end
+  paying, payClock, payTotal, payCount = pile.pieces, 0, 0, 0
+  payEvery = math.min(SKIP.vanishEvery, SKIP.vanishAtMost / #pile.pieces)
+  for _, d in ipairs(pile.dust or {}) do carry.take(d.body) end
+  audio.event("ui.activate", { pos = panelAt })
+end
+local function payTick(dt)
+  if not paying then return end
+  payClock = payClock - dt
+  while paying and payClock <= 0 do
+    local p = table.remove(paying, 1)
+    if p then
+      payTotal = payTotal + pay(p)
+      payCount = payCount + 1
+      payClock = payClock + payEvery
+    end
+    if #paying == 0 then
+      if panelAt then float(('Paid out <span class="what">$%.2f, %d pieces</span>'):format(payTotal, payCount), panelAt + Vec(0, 1.7, 0)) end
+      print(("skip.lua: paid out $%.2f for %d pieces"):format(payTotal, payCount))
+      hook.Run("PaidOut", payTotal, payCount)
+      paying = nil
+    end
+  end
+end
+shared.skipPayOut = payOut -- tests
+
+-- The sign over the panel: the pile's worth and the button.
+local sign = ui.open([[
+<rml><head><style>
+  body { width: 100%; height: 100%; font-family: Noto Sans; pointer-events: none; }
+  #sign { display: none; position: absolute; width: 190dp; margin-left: -95dp; padding: 6dp 8dp; border-radius: 8dp;
+          background-color: #10141ee0; border-width: 2dp; border-color: #ffd84a90; text-align: center; }
+  #worth { display: block; font-size: 22dp; font-weight: bold; color: #ffd84a; }
+  #what { display: block; font-size: 12dp; color: #c9cbd2; }
+  #button { display: block; margin-top: 5dp; padding: 3dp 0; border-radius: 5dp; font-size: 15dp; font-weight: bold;
+            background-color: #3f9b4f; color: #ffffff; }
+  #button.far { background-color: #3a3f4a; color: #c9cbd2; }
+  #button.empty { background-color: #2a2e36; color: #80848c; }
+  .key { color: #ffd84a; }
+</style></head>
+<body><div id="sign"><div id="worth"></div><div id="what"></div><div id="button"></div></div></body></rml>]])
+ui.show(sign, shared.hudShown())
+hook.Add("HudShown", "skip.sign", function(on) ui.show(sign, on) end)
+local signWas
+local function drawSign()
+  local out = "none"
+  local p = player.position and player.position()
+  if panelAt and p and (Vec(p.x, 0, p.z) - Vec(panelAt.x, 0, panelAt.z)):length() <= SKIP.panelSeen then
+    local x, y = camera.toScreen(panelAt + Vec(0, 1.75, 0))
+    if x then out = ("%.1f %.1f"):format(x * 100, y * 100) end
+  end
+  local close = p and panelAt and (Vec(p.x, 0, p.z) - Vec(panelAt.x, 0, panelAt.z)):length() <= SKIP.panelReach
+  -- While paying out, the sign counts down what is left in the pile.
+  local left, leftN = pile.dollars, #pile.pieces
+  if paying then left, leftN = math.max(0, pile.dollars - payTotal), #paying end
+  local key = ("%s|%.2f|%d|%s|%s"):format(out, left, leftN, tostring(close), tostring(paying ~= nil))
+  if key == signWas then return end
+  signWas = key
+  if out == "none" then
+    ui.property(sign, "sign", "display", "none")
+    return
+  end
+  local x, y = out:match("(%S+) (%S+)")
+  ui.property(sign, "sign", "display", "block")
+  ui.property(sign, "sign", "left", x .. "%")
+  ui.property(sign, "sign", "top", ("%.1f%%"):format(tonumber(y) - 14))
+  ui.text(sign, "worth", ("$%.2f"):format(left))
+  ui.text(sign, "what", paying and ("%d pieces to go"):format(leftN) or ("%d pieces, %.0f kg in the skip"):format(leftN, pile.kg))
+  local cls, label = "", '<span class="key">E</span> Pay out'
+  if paying then cls, label = "empty", "Paying out..."
+  elseif #pile.pieces == 0 then cls, label = "empty", "Throw pieces in"
+  elseif not close then cls = "far" end
+  ui.rml(sign, "button", label)
+  ui.class(sign, "button", "far", cls == "far")
+  ui.class(sign, "button", "empty", cls == "empty")
+end
+
+-- Soak M27: a piece carried at the chest rubs along the skip's 1.4 m side and falls outside when you let go.
+-- Close to the skip the piece rides up over the rim.
 local lifted = false
 local function liftNearSkip()
   local near = false
@@ -83,26 +239,38 @@ local function liftNearSkip()
     local p = player.position()
     local dx = math.max(LO.x - p.x, 0, p.x - HI.x)
     local dz = math.max(LO.z - p.z, 0, p.z - HI.z)
-    near = dx * dx + dz * dz < 1.5 * 1.5
+    near = dx * dx + dz * dz < SKIP.liftNear * SKIP.liftNear
   end
   if near ~= lifted then
     lifted = near
-    carry.lift(near and 0.6 or 0)
+    carry.lift(near and SKIP.lift or 0)
   end
 end
 
-local wait = 0
+local wait, placedFor = 0, nil
 hook.Add("Think", "economy", function(dt)
+  dt = dt or 0.016
   drawLabels(dt)
   if not bounds() then
     if lifted and carry then lifted = false; carry.lift(0) end
+    if panelBodies then placePanel() end
+    drawSign()
     return
   end
+  local where = ("%.2f %.2f"):format(SITE.skip.x, SITE.skip.z)
+  if placedFor ~= where then placedFor = where; placePanel() end -- the skip was put down somewhere new
   if carry then liftNearSkip() end
+  payTick(dt)
   wait = wait - dt
-  if wait > 0 or not carry then return end
-  wait = 0.3
-  for _, p in ipairs(carry.inside(LO, HI)) do pay(p) end
+  if wait <= 0 and carry and not paying then
+    wait = 0.3
+    count()
+  end
+  drawSign()
+  if not paying and not shared.panelOpen and input.pressed("interact") and not (shared.carrying and shared.carrying()) then
+    local p = player.position()
+    if panelAt and (Vec(p.x, 0, p.z) - Vec(panelAt.x, 0, panelAt.z)):length() <= SKIP.panelReach then payOut() end
+  end
 end)
 
-shared.economy = { skipMin = LO, skipMax = HI, bounds = function() bounds(); return LO, HI end }
+shared.economy = { skipMin = LO, skipMax = HI, bounds = function() bounds(); return LO, HI end, pile = pile, payOut = payOut }

@@ -40,6 +40,8 @@ local function equip(id)
   local m = modelOf(t)
   if player.hold then
     if player.stowed and player.stowed() then player.stow(false) end
+    -- Where it goes when the hands are needed (carrying): the tool's holster (00_balance.lua), else the back.
+    if player.holster then player.holster(t.holster or { slot = "back" }) end
     if m then
       player.hold(m, { grip = t.grip, grab = true, twoHands = t.twoHands, support = t.support, kg = t.headMass + 1.0, low = t.low, restTilt = t.restTilt }) -- D-51: the editor's grips (interactions.json) first, grip/support the fallback; kg: head + ~1 kg handle
     else

@@ -118,6 +118,34 @@ local function removeBodies(body)
 end
 shared.removeBodies = removeBodies
 
+-- Where a placed model stands, as place() puts it: its middle and full size in the world (quarter turns
+-- swap x and z), its bottom on pos.y. Without the pack: the `stand` box. The skip pays for what lies inside
+-- this (skip.lua), so it is the model's real size, not a guess.
+local function footprint(name, pos, yaw, opts)
+  opts = opts or {}
+  yaw = yaw or 0
+  local quarter = math.floor((yaw % 360) / 90 + 0.5) % 4
+  local path = A.path(name, opts.pack)
+  local model = path and models.load(path)
+  local lo, hi
+  if model then lo, hi = models.bounds(model) end
+  if lo and hi then
+    local size, mid = hi - lo, (lo + hi) * 0.5
+    local mx, mz = mid.x, mid.z
+    if quarter == 1 then mx, mz = mid.z, -mid.x
+    elseif quarter == 2 then mx, mz = -mid.x, -mid.z
+    elseif quarter == 3 then mx, mz = -mid.z, mid.x end
+    local sx, sz = size.x, size.z
+    if quarter % 2 == 1 then sx, sz = sz, sx end
+    return Vec(pos.x + mx, pos.y + size.y / 2, pos.z + mz), Vec(sx, size.y, sz)
+  end
+  local st = opts.stand or Vec(1, 1, 1)
+  local sx, sz = st.x, st.z
+  if quarter % 2 == 1 then sx, sz = sz, sx end
+  return Vec(pos.x, pos.y + st.y / 2, pos.z), Vec(sx, st.y, sz)
+end
+shared.footprint = footprint
+
 -- Places a Synty model by its name in docs/ASSETS.md, standing on the ground at `pos`, turned
 -- `yaw` degrees (0, 90, 180 or 270: the collision box turns with it). `solid`: you can't walk
 -- through it (a box round its bounds; `hollow` = t: a floor and four walls t thick, open at the top).
