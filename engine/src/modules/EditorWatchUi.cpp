@@ -920,13 +920,8 @@ void EditorModule::watchProps(const Item& item, std::vector<Prop>& out) const {
         char ms[32];
         std::snprintf(ms, sizeof ms, "%.3f ms", sc.cpuMs);
         out.push_back(text("Script", "Time per frame", ms, "How long its code runs each frame, smoothed (the frame has 16.7 ms at 60 fps)."));
-        out.push_back(text("What it made", "Models", std::to_string(sc.models), "models.spawn: in the Models group, editable and saved."));
-        out.push_back(text("What it made", "Lights", std::to_string(sc.lights), "light.point: in the Lights group, editable and saved."));
-        out.push_back(text("What it made", "Physics bodies", std::to_string(sc.bodies), "physics.box / sphere: in the Physics bodies group."));
-        out.push_back(text("What it made", "Sounds playing", std::to_string(sc.sounds), "audio.play: in the Sounds group."));
-        out.push_back(text("What it made", "Effects playing", std::to_string(sc.emitters), "fx.start: in the Effects group."));
-        // G140 (Kees 2026-11-28): the switches this script declares (tune.flag, tune.number) on its own page, to tick
-        // on or off here; the same values as the game's own settings, kept in tuning.json and used at once.
+        // G140 (Kees 2026-11-28): the switches this script declares (tune.flag, tune.number) on its own page, first under
+        // the file, to tick on or off here; the same values as the game's own settings, kept in tuning.json and used at once.
         if (auto* scripts = app->getModule<ScriptModule>())
             if (ScriptTune* tune = scripts->tuning())
                 for (const Tunable& t : tune->list) {
@@ -948,6 +943,11 @@ void EditorModule::watchProps(const Item& item, std::vector<Prop>& out) const {
                     p.tip = (t.hint.empty() ? std::string() : t.hint + " ") + "tune." + (flag ? "flag" : "number") + "(\"" + key + "\") in this script.";
                     out.push_back(std::move(p));
                 }
+        out.push_back(text("What it made", "Models", std::to_string(sc.models), "models.spawn: in the Models group, editable and saved."));
+        out.push_back(text("What it made", "Lights", std::to_string(sc.lights), "light.point: in the Lights group, editable and saved."));
+        out.push_back(text("What it made", "Physics bodies", std::to_string(sc.bodies), "physics.box / sphere: in the Physics bodies group."));
+        out.push_back(text("What it made", "Sounds playing", std::to_string(sc.sounds), "audio.play: in the Sounds group."));
+        out.push_back(text("What it made", "Effects playing", std::to_string(sc.emitters), "fx.start: in the Effects group."));
         for (const ScriptVM::HookInfo& h : w.listing.hooks) {
             if (h.source != sc.path) continue;
             out.push_back(text("Listens to (hooks)", h.event, "'" + h.name + "' at line " + std::to_string(h.line),
