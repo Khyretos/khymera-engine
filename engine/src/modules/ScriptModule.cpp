@@ -2088,6 +2088,8 @@ struct SlowScriptFrame {
 void ScriptModule::update(const UpdateContext& ctx) {
     const SlowScriptFrame slowFrame(m_vm.get());
     updateFlashes(ctx.dt);
+    for (Document& d : m_documents)
+        if (d.playerScale) applyDocumentScale(d); // the player may have moved "Menu and HUD size"
     m_dt = ctx.dt;
     m_time = static_cast<double>(ctx.totalTime);
     if (!m_inited) {

@@ -93,6 +93,16 @@ function ui.property(doc, id, name, value) end
 ---@param rml string Markup
 function ui.rml(doc, id, rml) end
 
+--- As a browser's zoom: the page is laid out on a screen 1/factor as big and drawn factor as big, so what is anchored to
+--- a corner stays in its corner. For full-screen pages such as a HUD (it sets the body's size and transform). Without a
+--- factor it only returns the one in use. With player = true the page also follows the player's "Menu and HUD size"
+--- (graphics.uiScale), for a page written in px; sizes in dp follow that setting by themselves.
+---@param doc integer A document this script opened
+---@param factor? number 0.25 to 4; 1 is the page's own size
+---@param opts? table {player = true}: also times the player's Menu and HUD size
+---@return number factor The factor the page has
+function ui.scale(doc, factor, opts) end
+
 --- Hidden documents keep their state and handlers; show them again with ui.show(doc).
 ---@param doc Handle From ui.open or ui.load
 ---@param visible? boolean Default true; false hides

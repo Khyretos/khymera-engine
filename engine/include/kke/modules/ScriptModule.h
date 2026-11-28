@@ -632,8 +632,18 @@ private:
     struct Walker { uint32_t id; std::string source; }; // character.spawn (RigidWorld::CharacterId)
     // A breakable.* object (FEMFX): its handle, the script that made it, whether it broke, and its multiplayer id and spawn data.
     struct Breakable { uint32_t handle; std::string source; bool broken = false; uint16_t netId = 0; uint16_t netKind = 0; std::vector<uint8_t> netDesc{}; };
-    // A ui.load document: its id for the script, the document, and the script that loaded it.
-    struct Document { int id; ui::Document doc; std::string source; };
+    // A ui.load document: its id for the script, the document, and the script that loaded it; ui.scale's size for the
+    // whole page, whether it also follows the player's Menu and HUD size, and the factor the page has now.
+    struct Document {
+        int id;
+        ui::Document doc;
+        std::string source;
+        float scale = 1.0f;
+        bool playerScale = false;
+        float applied = 1.0f;
+    };
+    // Gives a page its ui.scale factor (only when it changed).
+    void applyDocumentScale(Document& d) const;
     // A ui.onClick (or ui.onDrop, element "drop:<id>") handler: the document, the element, the Lua function's ref, and its script.
     struct ClickHandler { int document; std::string element; int ref; std::string source; };
     // A scene.load scene: its id, what it put in the world, its script, and where the player starts (position and yaw).

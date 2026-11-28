@@ -153,6 +153,22 @@ functions:
   doc: Chosen by the device (kke/UiProfile.h); the body classes kke-phone and so on say the same.
   params: []
   returns: [{name: profile, type: string, doc: "\"phone\", \"desktop\" or \"console\""}]
+- name: scale
+  tip: Makes a whole page bigger or smaller, px and dp sizes alike.
+  doc: |
+    As a browser's zoom: the page is laid out on a screen 1/factor as big and drawn factor as big, so what is anchored to
+    a corner stays in its corner. For full-screen pages such as a HUD (it sets the body's size and transform). Without a
+    factor it only returns the one in use. With player = true the page also follows the player's "Menu and HUD size"
+    (graphics.uiScale), for a page written in px; sizes in dp follow that setting by themselves.
+  params:
+  - {name: doc, type: integer, doc: "A document this script opened"}
+  - {name: factor, type: number, optional: true, doc: "0.25 to 4; 1 is the page's own size"}
+  - {name: opts, type: table, optional: true, doc: "{player = true}: also times the player's Menu and HUD size"}
+  returns: [{name: factor, type: number, doc: "The factor the page has"}]
+  errors: ["not a document this script opened", "the factor is a number from 0.25 to 4"]
+  example: |
+    local hud = ui.load("hud.rml")
+    ui.scale(hud, 0.75)
 - name: menuOpen
   tip: True while the game's own menu (title, pause, settings) is open.
   doc: A script's cards and HUD can step aside while it is.

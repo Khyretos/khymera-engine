@@ -1411,6 +1411,27 @@ void ScriptModule::bindUi() {
         if (!d || d->source != m_vm->currentSource()) kke::luaError(L, "%s: %d is not a document this script opened", what, id);
         return *d;
     };
+    // ui.scale(doc [, factor [, {player = true}]]) -> factor: the size of a whole page, px and dp alike, as a browser's
+    // zoom does: the page is laid out on a screen 1/factor as big and drawn factor as big, so what is anchored to a corner
+    // stays in its corner. player = true multiplies by the player's Menu and HUD size (graphics.uiScale), for a page
+    // written in px; sizes in dp follow that setting by themselves. For full-screen pages such as a HUD.
+    vm.registerFunction("ui", "scale", [this, ownedDoc](lua_State* L) {
+        Document& d = ownedDoc(L, "ui.scale");
+        if (!lua_isnoneornil(L, 2)) {
+            const lua_Number f = luaL_checknumber(L, 2);
+            if (!(f >= 0.25 && f <= 4.0)) return luaL_error(L, "ui.scale: the factor is a number from 0.25 to 4");
+            d.scale = static_cast<float>(f);
+            d.playerScale = false;
+            if (lua_istable(L, 3)) {
+                lua_getfield(L, 3, "player");
+                d.playerScale = lua_toboolean(L, -1) != 0;
+                lua_pop(L, 1);
+            }
+            applyDocumentScale(d);
+        }
+        lua_pushnumber(L, static_cast<lua_Number>(d.scale));
+        return 1;
+    });
     // ui.menuOpen() -> true while the game's own menu (title, pause, settings) is open:
     // a script's cards and HUD can step aside.
     vm.registerFunction("ui", "menuOpen", [this](lua_State* L) {
@@ -2662,6 +2683,23 @@ void ScriptModule::bindCrowd() {
         }
         return 1;
     });
+}
+
+// ui.scale: laid out on a screen 1/factor as big, drawn factor as big from the top left corner.
+void ScriptModule::applyDocumentScale(Document& d) const {
+    const auto* ui = m_app->getModule<UiModule>();
+    const float total = d.scale * (d.playerScale && ui ? ui->uiScale() : 1.0f);
+    if (std::abs(total - d.applied) < 1e-4f) return;
+    d.applied = total;
+    if (std::abs(total - 1.0f) < 1e-4f) {
+        for (const char* name : { "width", "height", "transform", "transform-origin" }) d.doc.root().removeProperty(name);
+        return;
+    }
+    const std::string size = floatText(100.0f / total) + "%";
+    d.doc.setProperty("width", size);
+    d.doc.setProperty("height", size);
+    d.doc.setProperty("transform-origin", "0% 0%");
+    d.doc.setProperty("transform", "scale(" + floatText(total) + ")");
 }
 
 // ---------------------------------------------------------------- window.* (ENG-F46)
