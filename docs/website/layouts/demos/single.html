@@ -8,6 +8,7 @@
   <div class="wrap">
     <p class="eyebrow reveal"><a href="{{ "demos/" | relURL }}"><i class="ti ti-arrow-left"></i> All demos</a></p>
     <h1 class="reveal"><span class="gradient-text">{{ $d.title }}</span></h1>
+    <p class="where reveal"><span class="tag">{{ if eq $d.kind "game" }}Game{{ else }}Demo plus{{ end }}</span></p>
     <div class="section-lead reveal"><p>{{ $d.summary | markdownify }}</p></div>
   </div>
 </section>

@@ -22,6 +22,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 OUT = ROOT / "docs/website/data/demos.json"
 SKIP = {"command_kit"}                     # a library the pet and platoon games share, not a game
 WEB = {"template": "play/"}                # folder -> the page its browser build is played on
+GAMES = {"kreative_destruction", "chaos_buddies"}  # the games; every other project is a "Demo plus"
 FIRST = ["template", "showcase", "kreative_destruction", "chaos_buddies"]
 PLAY_HEADS = ("how it plays", "the scenes", "what to try", "stations")
 
@@ -128,7 +129,7 @@ def data():
             control_head = next((h for h in parts if h.startswith("controls")), None) or next((h for h in parts if "control" in h), None)
             run = folder.name if folder.name != "template" else "starter_game"
             run = "khy_demo" if folder.name == "showcase" else run
-            items.append({"id": folder.name.replace("_", "-"), "folder": folder.name, "kind": "game" if base == "games" else "demo",
+            items.append({"id": folder.name.replace("_", "-"), "folder": folder.name, "kind": "game" if folder.name in GAMES else "plus",
                           "title": info.get("title") or info.get("name") or folder.name, "summary": plain(info.get("description", "")),
                           "intro": public(paragraph(parts.get("", []))), "try": [t for t in tries if public(t)],
                           "controls": table(parts[control_head]) if control_head else None,

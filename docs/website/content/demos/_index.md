@@ -1,5 +1,5 @@
 ---
 title: Demos
-description: Every game and demo that comes with Khymera Engine, what to try in each, and how to play it.
+description: The games and every "Demo plus" that come with Khymera Engine, what to try in each, and how to play it.
 ---
-The games and demos that come with the engine. Each shows some of its systems working together.
+Two games, and every other project as a "Demo plus". Each shows some of the engine's systems working together; the ones marked "Plays in your browser" run on their page.

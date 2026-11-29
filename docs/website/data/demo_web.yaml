@@ -1,5 +1,5 @@
 # Which demos run in a browser: from the web builds and a start test of each in Firefox. url: playable on the
-# page; blocked: why not. Games and demos not listed have not been tried yet.
+# page; blocked: why not. Those not listed have not been tried yet. The games ship as downloads, not here.
 anim-demo:
   blocked: "its own part draws only with the desktop renderer (Vulkan) for now, so in a browser the engine leaves it out."
 cloth-demo:
@@ -10,8 +10,6 @@ destruction-demo:
   blocked: "its own part draws only with the desktop renderer (Vulkan) for now, so in a browser the engine leaves it out."
 jiggle-demo:
   blocked: "its own part draws only with the desktop renderer (Vulkan) for now, so in a browser the engine leaves it out."
-kreative-destruction:
-  blocked: "it stops while starting in the browser (an engine fault we know about)."
 melt-demo:
   blocked: "its own part draws only with the desktop renderer (Vulkan) for now, so in a browser the engine leaves it out."
 particles-demo:
