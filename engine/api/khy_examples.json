@@ -2807,9 +2807,6 @@
    "example:cookbook/recipes/net_scores/scores"
   ],
   "interact": [],
-  "kidsmenu": [
-   "example:cookbook/recipes/kids_goal_menu"
-  ],
   "khy": [
    "example:cookbook/recipes/settings_menu",
    "example:cookbook/recipes/cutscene",
@@ -2822,6 +2819,9 @@
    "example:cookbook/recipes/shading_rate",
    "example:cookbook/recipes/arena_server/sv_arena",
    "example:cookbook/recipes/net_scores/sv_scores"
+  ],
+  "kidsmenu": [
+   "example:cookbook/recipes/kids_goal_menu"
   ],
   "light": [
    "example:cookbook/recipes/settings_menu",
@@ -3573,24 +3573,6 @@
   "input.style": [
    "example:cookbook/recipes/prompts"
   ],
-  "kidsmenu.done": [
-   "example:cookbook/recipes/kids_goal_menu"
-  ],
-  "kidsmenu.input": [
-   "example:cookbook/recipes/kids_goal_menu"
-  ],
-  "kidsmenu.names": [
-   "example:cookbook/recipes/kids_goal_menu"
-  ],
-  "kidsmenu.open": [
-   "example:cookbook/recipes/kids_goal_menu"
-  ],
-  "kidsmenu.save": [
-   "example:cookbook/recipes/kids_goal_menu"
-  ],
-  "kidsmenu.view": [
-   "example:cookbook/recipes/kids_goal_menu"
-  ],
   "khy.log": [
    "example:cookbook/recipes/settings_menu",
    "example:cookbook/recipes/cutscene",
@@ -3612,6 +3594,24 @@
    "example:cookbook/recipes/shading_rate",
    "example:cookbook/recipes/arena_server/sv_arena",
    "example:cookbook/recipes/net_scores/sv_scores"
+  ],
+  "kidsmenu.done": [
+   "example:cookbook/recipes/kids_goal_menu"
+  ],
+  "kidsmenu.input": [
+   "example:cookbook/recipes/kids_goal_menu"
+  ],
+  "kidsmenu.names": [
+   "example:cookbook/recipes/kids_goal_menu"
+  ],
+  "kidsmenu.open": [
+   "example:cookbook/recipes/kids_goal_menu"
+  ],
+  "kidsmenu.save": [
+   "example:cookbook/recipes/kids_goal_menu"
+  ],
+  "kidsmenu.view": [
+   "example:cookbook/recipes/kids_goal_menu"
   ],
   "light.move": [
    "example:cookbook/recipes/instant_bounce",
