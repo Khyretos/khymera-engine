@@ -55,17 +55,22 @@ Prices (dollars per kg by material, size bonus) are in `scripts/00_balance.lua` 
 | `post` | A light post's default lamp: model, `height`, `color`, `intensity`, `range`, `shadows` |
 
 The light posts are `light_post` entities in `levels/site.level.json` (move them in the editor's Level
-panel; props `model`, `light_height`, `color "r g b"`, `intensity`, `range`). They switch on at dusk and off at
-dawn (the engine's `Dusk`/`Dawn` hooks). For tests: `shared.look.setHour(h)`, `shared.look.lightsOn()`.
+panel; props `model`, `light_height`, `color "r g b"`, `intensity`, `range`). Each is a Synty light tower
+(`SM_Prop_Floodlights_01`) whose four lamp heads are listed in `B.look.post.heads` (measured off the FBX): at dusk a lens
+on each head glows (`models/lamp_lens.obj`, `models.glow`) and its light sits just in front of it, aimed down, fading as
+real light does, so the light comes from the lamps. They switch off at dawn (the engine's `Dusk`/`Dawn` hooks). For
+tests: `shared.look.setHour(h)`, `shared.look.lightsOn()`.
 
 The textures are CC0 (Poly Haven, ambientCG; credited in `docs/DEPENDENCIES.md` and `assets/README.md`). They live in
 `assets/textures/<name>/` (color, normal, roughness) and are not in git: the list with the links is
 `/mnt/project-files/kreative-destruction/textures-to-download.md`, or copy them from the PC. Without them the
 ground draws the engine's pattern and the pieces keep their colour.
 
-`B.look.toon = true` (the default) draws cartoony copies of them (Kees 2026-11-29): `color_toon.png` next to each
-`color` file, made by `python3 games/kreative_destruction/tools/toon_textures.py` (fewer colour bands, softer detail,
-stronger colour; `--colors`, `--smooth`, `--contrast`, `--saturation`, `--brightness`). The originals stay.
+`B.look.toon = true` (the default) flattens them so they sit with the Synty props (Kees 2026-11-29): the engine
+stylizes each photo texture as it loads (`materials.stylize`, the patterns and numbers in `B.look.stylize`: smoothed
+detail, a few brightness steps, a pull toward the material's Synty colour) and the light falls in soft bands
+(`shading.toon`, `B.look.toonLight`). The files on disk stay as they are. An engine without `materials.stylize` uses the
+copies `python3 games/kreative_destruction/tools/toon_textures.py` makes (`color_toon.png` next to each `color` file).
 
 The hut (`scripts/hut.lua`) is built from single planks, level rows with a gap between them, nailed to the corner posts
 and upright studs behind them; the roof's planks are nailed to the beams. `shared.hut.nails` lists every nail (place, the
@@ -79,15 +84,17 @@ by the force (full force: half of it), and a second pull finishes it. At `oneCli
 nail pops out and pays `pay`. When a plank's last nail is out the plank comes away whole with the
 engine's `breakable.release`. Hook `NailPulled` (nail, plankFree). Test: `tests/nail_pull.lua`.
 
-**Crowbar lever** (`B.nails.lever`): alt fire with the crowbar puts its tip in a plank where you aim (within `snap` of
-one of its nails); hold, and it levers back while the same bar fills. On release every nail of that plank within
-`reach` of the tip comes out by its share of the force (the nearer the tip, the more); in the sweet spot they all come
-out and the plank peels off.
+**Crowbar** (`scripts/pry.lua`, numbers in `B.pry`; Kees 2026-11-29: it pries whole pieces off, it doesn't pull
+nails): both hands on the bar's grips (`interactions.json`, `SM_Tool_Crowbar_01`: `top`, `bottom`, `face`). Alt fire on a
+wall plank: you step up, the bar's bent flat end goes under the plank's edge at the joint (the nail) nearest where you
+aimed, and the bar stays wedged there (`player.pin`, the engine's `TwoHandFrame::itemPin`). Hold and it levers out while
+the bar fills; let go in the green band and the whole plank comes off with its nails still in it (`breakable.release`),
+elsewhere it is pried loose by the force and a second pry finishes it. Hook `PlankPried` (part, nails left in it).
 
 **Skill tree** (`scripts/skills.lua`, the tree in `B.skills`, how much each does in `B.skillNumbers`): a skill point
 each level (and one to start), spent on K (pad Y). Strength: Quick hands (the pull and lever bars fill faster), Strong
 pull (a click pulls a nail), Pack mule (carry half as much again). Craft: Steady hands (wider sweet spots: swings,
-nails, lever), Lever master (the crowbar takes the whole plank), Salvage eye (gold nail heads), Careful hands (long wood
+nails, the pry), Lever master (every pry takes the whole plank), Salvage eye (gold nail heads), Careful hands (long wood
 pays more). Business: Nail collector (nails pay 5x), Haggler (+15% on everything). Hook `SkillLearned` (id);
 `shared.hasSkill(id)`.
 

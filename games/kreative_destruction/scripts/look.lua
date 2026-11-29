@@ -16,9 +16,17 @@ local look = { posts = {}, on = false }
 shared.look = look
 
 -- The land: flat under the site, hills beyond, painted where the level's ground boxes are.
--- The picture to use: the cartoony copy when B.look.toon (tools/toon_textures.py makes them).
+-- The cartoony look (Kees 2026-11-29: "flatter", "fit in with the Synty assets"): the engine flattens the photo
+-- textures as they load (materials.stylize: smoothed detail, a few brightness steps, a pull toward each material's
+-- Synty colour), and the light falls in soft bands (shading.toon). Without them (an older engine): the flattened
+-- copies tools/toon_textures.py makes (color_toon.png).
+local engineStyle = L.toon and materials and materials.stylize
+if engineStyle then
+  for pattern, style in pairs(L.stylize or {}) do materials.stylize(pattern, style) end
+end
+if L.toonLight and shading and shading.toon then shading.toon(L.toonLight) end
 local function pic(file)
-  if not file or not L.toon then return file end
+  if not file or not L.toon or engineStyle then return file end
   return (file:gsub("/color%.%a+$", "/color_toon.png"))
 end
 
@@ -59,19 +67,41 @@ if materials and materials.define and L.materials then
   if not ok then print("look.lua: materials: " .. tostring(why)) end
 end
 
--- The light posts: a Synty light tower each (a box without the pack), and a lamp that is off by day.
+-- The light posts (Kees 2026-11-29: "the light should come from the lamps themselves"). Each post is a Synty light
+-- tower (a box without the pack) with its lamp heads (B.look.post.heads, in the model's own space: x right, y up, z
+-- its front): a lens on each that glows at night, and the light itself just in front of the lens, aimed down at the
+-- ground (`aim` m out along the lens's look, `drop` down), fading as real light does, so the bright pool is under the
+-- lamps and the lamps are the brightest thing in the dark. Off by day.
 local P = L.post or {}
 local function num(v, d) return tonumber(v) or d end
+local lensModel = models and models.load and models.load(P.lens or "models/lamp_lens.obj") or nil
+local function turn(v, yaw) -- model space to world, about up
+  local r = math.rad(yaw)
+  local c, s = math.cos(r), math.sin(r)
+  return Vec(v.x * c + v.z * s, v.y, -v.x * s + v.z * c)
+end
 for _, e in ipairs((shared.level or {}).entities or {}) do
   if e.class == "light_post" then
     local pr = e.props or {}
     local model = pr.model or P.model
-    if shared.place and model then shared.place(model, e.pos, e.yaw or 0, { stand = P.stand, color = Vec(0.85, 0.7, 0.15) }) end
-    look.posts[#look.posts + 1] = {
-      pos = e.pos + Vec(0, num(pr.light_height, P.height or 4), 0),
-      color = shared.vecOf and shared.vecOf(pr.color, P.color) or P.color,
-      intensity = num(pr.intensity, P.intensity or 10), range = num(pr.range, P.range or 20),
-    }
+    local yaw = e.yaw or 0
+    if shared.place and model then shared.place(model, e.pos, yaw, { stand = P.stand, color = Vec(0.85, 0.7, 0.15) }) end
+    local color = shared.vecOf and shared.vecOf(pr.color, P.color) or P.color
+    local heads = (P.heads or {})[model] or { { pos = Vec(0, num(pr.light_height, P.height or 4), 0), pitch = 30 } }
+    local each = num(pr.intensity, P.intensity or 10) / #heads
+    for _, h in ipairs(heads) do
+      local at = e.pos + turn(h.pos, yaw)
+      local pitch = math.rad(h.pitch or 30)
+      local dir = turn(Vec(0, -math.sin(pitch), math.cos(pitch)), yaw + (h.yaw or 0))
+      local post = { lensAt = at, dir = dir, color = color, intensity = each, range = num(pr.range, P.range or 20),
+                     pos = at + dir * (P.aim or 0.5) - Vec(0, P.drop or 0.3, 0) }
+      if lensModel and (P.heads or {})[model] then -- on a real lamp head only
+        local lensAt = at + dir * (P.lensOut or 0.01)
+        post.lens = models.spawn(lensModel, { pos = lensAt, group = "site/lamps" })
+        models.aim(post.lens, lensAt, dir)
+      end
+      look.posts[#look.posts + 1] = post
+    end
   end
 end
 
@@ -79,9 +109,14 @@ local function setLights(on)
   look.on = on
   for _, p in ipairs(look.posts) do
     if on and not p.id and light and light.point then
-      p.id = light.point { pos = p.pos, color = p.color, intensity = p.intensity, range = p.range, shadows = P.shadows }
+      p.id = light.point { pos = p.pos, color = p.color, intensity = p.intensity, range = p.range, shadows = P.shadows,
+                           inverseSquare = P.inverseSquare }
     elseif p.id then
       light.set(p.id, { on = on })
+    end
+    if p.lens then
+      models.glow(p.lens, "", on and p.color * (P.glow or 6) or Vec(0, 0, 0))
+      models.tint(p.lens, on and Vec(1, 1, 1) or Vec(0.55, 0.55, 0.5))
     end
   end
 end

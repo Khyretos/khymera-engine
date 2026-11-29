@@ -522,6 +522,31 @@ functions:
   - 'player.steer: dir must be a Vec'
   source: games/chaos_buddies/src/PlayerModule.cpp:373
   stability: experimental
+- name: pin
+  tip: Holds the two-handed tool still at a place (a crowbar wedged in a joint); nil lets it go.
+  doc: |
+    Kreative Destruction (Kees 2026-11-29: the crowbar wedged between two pieces, "socketed grips so the hands stay
+    stuck to it"): the tool's own point `point` (item space, metres) goes to `pos`, its +Z along `forward`, its +Y
+    toward `up` (as models.aim), eased in over `seconds`. Both hands stay on its grips as far as the arms reach
+    (kke::TwoHandFrame::itemPin). player.pin(nil [, seconds]) eases it back to the hold; player.pinned() is true once
+    it is all the way in.
+  params:
+  - name: opts
+    type: table
+    doc: "{pos, point = Vec(0, 0, 0), forward = Vec(0, 0, 1), up = Vec(0, 1, 0), seconds = 0.25}; nil lets go"
+  returns: []
+  errors_seen:
+  - 'player.pin: pos (Vec), forward (not zero), point and seconds must be numbers'
+  source: games/kreative_destruction/src/PlayerModule.cpp
+  stability: experimental
+- name: pinned
+  tip: Is the tool held still by player.pin, all the way in.
+  doc: |
+    True once player.pin has eased the tool all the way to its place; false while easing or let go.
+  params: []
+  returns: [{name: pinned, type: boolean, doc: "Held still"}]
+  source: games/kreative_destruction/src/PlayerModule.cpp
+  stability: experimental
 - name: stand
   tip: Walks the player to a spot in a few slow steps, then turns him on the spot to face a way.
   doc: |

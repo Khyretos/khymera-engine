@@ -216,6 +216,13 @@ TwoHandTargets twoHandTargets(const TwoHandSwing& swing, const TwoHandHeld& held
             itemWorld[3] += glm::vec4(shift, 0.0f);
         }
     }
+    if (f.itemPin && f.pinWeight > 0.0f) { // a script holds it (TwoHandFrame::itemPin): turn and place blended
+        const float w = std::clamp(f.pinWeight, 0.0f, 1.0f);
+        const glm::quat a = glm::quat_cast(glm::mat3(itemWorld)), b = glm::quat_cast(glm::mat3(*f.itemPin));
+        const glm::vec3 at = glm::mix(glm::vec3(itemWorld[3]), glm::vec3((*f.itemPin)[3]), w);
+        itemWorld = glm::mat4_cast(glm::slerp(a, b, w));
+        itemWorld[3] = glm::vec4(at, 1.0f);
+    }
     out.itemWorld = itemWorld;
     const glm::mat4 itemModel = inv * itemWorld;
     // The elbows' hint goes with the hands (D-46): below each hand and out to its side, toward the

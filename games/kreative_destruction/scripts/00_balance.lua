@@ -52,10 +52,11 @@ B.tools = {
   -- aim every `every` s (no swing); kind "c4": fire sticks a charge where you aim (up to `charges`), alt
   -- fire sets them all off after a beep. steel = true: it cuts steel (the grinder); a hammer only rings off it.
   -- The breakers' and the grinder's numbers are ESTIMATES tuned by feel, not measured.
-  { id = "crowbar", name = "Crowbar", model = "SM_Tool_Crowbar_01", price = 60, power = 1, pullsNails = "lever", -- alt fire: the lever (nails.lua)
-    headMass = 1.5, headSpeed = 5.0, impulse = 1400, radius = 0.35, push = 4, every = 0.7, hitAt = 0.35, reach = 1.6, stamina = 2,
-    steel = false, clip = "Sword_Attack", grip = 0.1, shake = 0.0, low = true, restTilt = 110,
-    about = "One hand. Pries planks off: a wider bite than the claw hammer, and it throws them clear." },
+  -- Kees 2026-11-29: the crowbar pries whole planks off (pry.lua, alt fire), both hands on it (interactions.json grips).
+  { id = "crowbar", name = "Crowbar", model = "SM_Tool_Crowbar_01", price = 60, power = 1, pries = true, -- alt fire: pry (pry.lua)
+    headMass = 1.5, headSpeed = 5.0, impulse = 1400, radius = 0.35, push = 4, every = 0.8, hitAt = 0.5, reach = 1.7, stamina = 2,
+    steel = false, twoHands = true, grip = 0.25, support = 0.06, shake = 0.05,
+    about = "Two hands. Wedge it under a plank where it's nailed on and pry the whole plank off, nails and all." },
   -- Kees 2026-11-29 ("other fastenings"): the impact driver backs the roof's screws out (alt fire held on a screw,
   -- nails.lua); it is no hammer, so its blow is weak. Grip and rest numbers are ESTIMATES (look on the PC).
   { id = "driver", name = "Impact driver", model = "SM_Tool_Impact_Driver_01", price = 90, power = 0.5, pullsNails = "driver",
@@ -136,6 +137,19 @@ B.look = {
   -- Kees 2026-11-29 ("a bit more of a cartoony look"): true = the flattened copies of the textures (color_toon.png
   -- next to each color file, made by tools/toon_textures.py: fewer colours, softer detail, stronger colour).
   toon = true,
+  -- How flat (materials.stylize, by picture path; the most specific wins): soften = fine detail gone, levels = brightness
+  -- steps, tint = the Synty colour each leans toward. Tuned against the Synty props in the same shot.
+  stylize = {
+    -- Patterns match the whole path the engine loads (absolute), so they start with *.
+    ["*/textures/*"] = { strength = 1, soften = 0.9, levels = 4, step_softness = 0.3, saturation = 1.1, tint_amount = 0.3 },
+    ["*/textures/*planks*"] = { strength = 1, soften = 0.8, levels = 4, step_softness = 0.3, saturation = 1.15,
+                                     tint = Vec(0.70, 0.49, 0.31), tint_amount = 0.4 },
+    ["*/textures/grass_ground/*"] = { strength = 1, soften = 0.9, levels = 3, saturation = 1.2, tint = Vec(0.45, 0.62, 0.28), tint_amount = 0.45 },
+    ["*/textures/dirt_aerial_02/*"] = { strength = 1, soften = 0.95, levels = 3, saturation = 1.0, tint = Vec(0.72, 0.52, 0.34), tint_amount = 0.6 },
+    ["*/textures/tarred_gravel/*"] = { strength = 1, soften = 0.95, levels = 3, saturation = 0.9, tint = Vec(0.36, 0.37, 0.40), tint_amount = 0.5 },
+  },
+  -- The light in soft bands on the ground and what you break (shading.toon); the Synty props keep theirs.
+  toonLight = { bands = 3, softness = 0.35, strength = 0.7, terrain = true, boxes = true, models = false },
   -- The land round the site: flat where the level is (plain, as a share of half the size), hills beyond.
   terrain = { size = 400, resolution = 257, height = 22, seed = 7, plain = 0.34, rim = 0.4,
     -- Up to four layers (engine terrain; 1 grass, 2 rock on steep slopes, then dirt and asphalt). `texture` =
@@ -163,8 +177,21 @@ B.look = {
     cardboard = { texture = "assets/textures/Cardboard001/color.png", size = 0.6 },
   },
   -- A light post's lamp, unless the entity says otherwise (props light_height, color "r g b", intensity, range).
-  post = { model = "SM_Prop_Light_Portable_01", height = 4.2, color = Vec(1.0, 0.85, 0.62), intensity = 4, range = 16,
-           shadows = false, stand = Vec(1.2, 4.5, 1.2) },
+  -- A light post: the tower model, its lamp heads per model (model space: x right, y up, z its front; pitch = degrees
+  -- the lens looks down), a glowing lens on each head, the light `aim` m in front of the lens and `drop` m under it.
+  -- intensity is the whole post's, shared by its heads. A model without heads gets one at `height`.
+  -- [proven] SM_Prop_Floodlights_01's four lenses, measured off the FBX (grey lens faces, normal 0 -0.4 0.9): 0.26 x
+  -- 0.16 m, centres x +-0.275, y 3.25 / 3.84, z 0.10 / 0.19, 24 degrees down. (SM_Prop_Light_Portable_01 is only the
+  -- 1.2 m tripod; its lamp is another model, so the posts use the tower.)
+  post = { model = "SM_Prop_Floodlights_01", height = 3.6, color = Vec(1.0, 0.85, 0.62), intensity = 24, range = 20,
+           shadows = false, inverseSquare = true, stand = Vec(1.4, 3.9, 3.4), glow = 6, aim = 0.6, drop = 0.2,
+           lensOut = 0.012,
+           heads = {
+             SM_Prop_Floodlights_01 = {
+               { pos = Vec(-0.277, 3.249, 0.099), pitch = 24 }, { pos = Vec(0.273, 3.249, 0.099), pitch = 24 },
+               { pos = Vec(-0.278, 3.839, 0.192), pitch = 24 }, { pos = Vec(0.273, 3.839, 0.192), pitch = 24 },
+             },
+           } },
 }
 
 -- Kees 2026-11-29: the nails (scripts/nails.lua). The hut's planks are nailed to its posts, studs and beams
@@ -177,10 +204,8 @@ B.nails = {
   snap = 0.12,        -- m from where the crosshair lands that the claw finds a nail
   reach = 1.7,        -- m from the chest
   pull = { max_s = 0.8, sweet = { 0.72, 0.9 }, offSweet = 0.5, tilt = 40 }, -- s to full force; the bar's sweet band; full force off it pulls this share; degrees the hammer tips back
-  -- The crowbar's lever: the tip on a plank within `snap` of one of its nails; the pull works on the plank's nails within
-  -- `reach` of the tip, the farthest with farShare of the force. Off the sweet spot a nail comes out by charge x share x
-  -- offSweet (the lever is about 3 times the claw: a crowbar's 60 cm over a claw's 20); in it, all of them come out.
-  lever = { max_s = 1.0, sweet = { 0.7, 0.88 }, offSweet = 1.5, tilt = 55, snap = 0.35, reach = 0.7, farShare = 0.4 },
+  -- While the hands work, the camera over the right shoulder: m back from the nail, to the side, up; s to blend. nil: off.
+  focusCam = { back = 0.95, side = 1.15, up = 0.35, blend = 0.35 },
   stand = 0.5, approachMax = 1.5, -- m from the wall you stand to pull: a few steps there and a turn to face it first (at most s)
   clawReach = 0.24,   -- m from the hand up the handle to the claw: the hand goes there below the nail, the claw on it
   oneClickStrength = 40, -- strength at which a click pulls a nail at once (a skill, later the skill tree)
@@ -189,6 +214,19 @@ B.nails = {
   free = { radius = 0.12, impulse = 800, depth = 0.04 }, -- until the engine frees a plank whole: a small break where each nail was
   pop = { up = 2.2, out = 1.6, spin = 720, life = 1.2 }, -- the pulled nail flies off: m/s up and out, deg/s, s
   updatePerFrame = 40, -- nail heads that look where their piece went each frame (round robin; moving ones every frame)
+}
+
+-- The crowbar's pry (Kees 2026-11-29, pry.lua): the bar's flat end goes under a wall plank's bottom edge at the joint
+-- (the nail) nearest where you aimed, within `snap` m; you stand where the hands are `chest` m in front of you (a few
+-- steps there first, at most approachMax s). The bar starts at an angle from straight up that puts the hands near handHeight m (handFromTip:
+-- m from the tip to the hands along the bar; between minAngle and maxAngle), and levers out `tilt` degrees with the
+-- charge (max_s to full). Let go in `sweet` and the plank comes off whole; elsewhere it is pried offSweet x charge
+-- loose (a second pry finishes it). It comes off at `push` m/s out and pushUp up. `tip`: the bar's flat end on the
+-- model (SM_Tool_Crowbar_01, measured off the FBX: the bent end reaches (0, 0.10, 0.686)). Under crouchBelow m you crouch.
+B.pry = {
+  snap = 1.0, chest = 0.3, approachMax = 1.5, handHeight = 1.15, handFromTip = 1.05, minAngle = 15, maxAngle = 115,
+  tilt = 30, max_s = 0.9, sweet = { 0.7, 0.9 }, offSweet = 0.5, push = 1.6, pushUp = 0.6, pinSeconds = 0.3,
+  tip = Vec(0, 0.09, 0.67), edgeUp = 0.01, into = 0.5, crouchBelow = 0.75,
 }
 
 -- Other fastenings (Kees 2026-11-29): what holds each plank (hut.lua's HUT.fastenings says which goes where). A kind's
@@ -207,9 +245,10 @@ B.life = {
                  color = Vec(0.25, 0.18, 0.12), opacity = 1, life = 45, fade = 10 },
   stepDust = { fx = "dust", scale = 0.18, every = 2 }, -- a little puff every `every` steps on dirt (fx.names() lists effects)
   -- Darker, wetter patches of mud on the dirt (they shine), placed the same each game (seed); level "mud" site_spots too.
-  mud = { decal = "splat", count = 9, seed = 11, size = { 1.2, 3.2 }, color = Vec(0.30, 0.22, 0.16), opacity = 0.9, roughness = 0.45 },
-  -- (tools/toon_textures.py also makes assets/decals/mud.png, a real mud patch: decal = "mud" once the engine finds a
-  -- game's own decals in its folder; today it looks in the run folder's assets/decals only, asked of ENGINE)
+  -- decal "mud": the game's assets/decals/mud.png (tools/toon_textures.py makes it from the dirt texture; BUILD's review:
+  -- the "splat" in one colour looked like grey paint), times `tint`; without the file the engine's `fallback` in `color`.
+  mud = { decal = "mud", tint = Vec(1, 1, 1), fallback = "splat", count = 9, seed = 11, size = { 1.2, 3.2 },
+          color = Vec(0.30, 0.22, 0.16), opacity = 0.9, roughness = 0.45 },
   -- Sound beds by the clock (sound library events; with none it is quiet): day and night, and wind always.
   ambience = { day = { { event = "ambience.town_day", volume = 0.35 }, { event = "ambience.meadow_day", volume = 0.25 } },
                night = { { event = "ambience.night_crickets", volume = 0.4 }, { event = "ambience.town_night", volume = 0.25 } },
@@ -223,15 +262,15 @@ B.skillPointsPerLevel = 1
 B.skillStart = 1 -- points a new game starts with, so the tree is there from the start
 B.skills = {
   { id = "quick_hands", branch = "Strength", name = "Quick hands", cost = 1,
-    about = "The pull and lever bars fill a third faster, and the driver backs screws out faster." },
+    about = "The pull and pry bars fill a third faster, and the driver backs screws out faster." },
   { id = "strong_pull", branch = "Strength", name = "Strong pull", cost = 2, needs = "quick_hands",
     about = "A click pulls a nail straight out. No bar." },
   { id = "pack_mule", branch = "Strength", name = "Pack mule", cost = 2, needs = "strong_pull",
     about = "Carry half as much again." },
   { id = "wide_sweet", branch = "Craft", name = "Steady hands", cost = 1,
-    about = "Every sweet spot is wider: swings, nails and the lever." },
+    about = "Every sweet spot is wider: swings, nails and the crowbar's pry." },
   { id = "lever_master", branch = "Craft", name = "Lever master", cost = 2, needs = "wide_sweet",
-    about = "The crowbar reaches the whole plank and pulls every nail as hard." },
+    about = "Every pry with the crowbar takes the whole plank off, sweet spot or not." },
   { id = "salvage_eye", branch = "Craft", name = "Salvage eye", cost = 1, needs = "wide_sweet",
     about = "Nail heads shine gold, so you see every one." },
   { id = "careful_hands", branch = "Craft", name = "Careful hands", cost = 2, needs = "lever_master",

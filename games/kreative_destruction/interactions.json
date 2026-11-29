@@ -9,5 +9,20 @@
       { "name": "bottom", "kind": "grab", "pos": [0, 0, -0.43], "rot": [0, -90, -90], "half": [0.018, 0.05, 0], "hand": "power", "hands": "left" },
       { "name": "face", "kind": "use", "pos": [0, 0.12, 0.4], "rot": [-90, 0, 0], "half": [0.04, 0.05, 0.0] }
     ]
+  },
+  "POLYGON_Construction/SM_Tool_Crowbar_01": {
+    "tags": ["tool", "twoHands"],
+    "shapes": [
+      { "name": "top", "kind": "grab", "pos": [0, 0, -0.25], "rot": [0, -90, -90], "half": [0.014, 0.05, 0], "hand": "power", "hands": "right" },
+      { "name": "bottom", "kind": "grab", "pos": [0, 0, -0.48], "rot": [0, -90, -90], "half": [0.014, 0.05, 0], "hand": "power", "hands": "left" },
+      { "name": "face", "kind": "use", "pos": [0, 0.08, 0.64], "rot": [-90, 0, 0], "half": [0.03, 0.03, 0.0] }
+    ]
+  },
+  "POLYGON_Construction/SM_Tool_Impact_Driver_01": {
+    "tags": ["tool"],
+    "shapes": [
+      { "name": "handle", "kind": "grab", "pos": [0, 0.09, -0.015], "rot": [0, 90, 0], "half": [0.026, 0.05, 0], "hand": "power", "hands": "right" },
+      { "name": "face", "kind": "use", "pos": [0, 0.29, 0.17], "rot": [0, 0, 0], "half": [0.01, 0.01, 0.0] }
+    ]
   }
 }

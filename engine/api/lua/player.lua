@@ -153,6 +153,18 @@ function player.onHeld(fn) end
 ---@return boolean ok true when started
 function player.pickUp(pos, opts) end
 
+--- Kreative Destruction (Kees 2026-11-29: the crowbar wedged between two pieces, "socketed grips so the hands stay
+--- stuck to it"): the tool's own point `point` (item space, metres) goes to `pos`, its +Z along `forward`, its +Y
+--- toward `up` (as models.aim), eased in over `seconds`. Both hands stay on its grips as far as the arms reach
+--- (kke::TwoHandFrame::itemPin). player.pin(nil [, seconds]) eases it back to the hold; player.pinned() is true once
+--- it is all the way in.
+---@param opts table {pos, point = Vec(0, 0, 0), forward = Vec(0, 0, 1), up = Vec(0, 1, 0), seconds = 0.25}; nil lets go
+function player.pin(opts) end
+
+--- True once player.pin has eased the tool all the way to its place; false while easing or let go.
+---@return boolean pinned Held still
+function player.pinned() end
+
 --- player.poseCheck(true) starts it; without an argument it reads. A test fails the swing when bad > 0.
 ---@param on? boolean true starts, false stops
 ---@return table result {frames, bad, report}: frames checked, frames with a fault, "rule part amount at t s" lines worst first

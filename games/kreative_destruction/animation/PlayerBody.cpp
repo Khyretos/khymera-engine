@@ -1940,6 +1940,12 @@ void PlayerBody::poseTwoHands(const kke::Locomotion& loco, kke::Pose& pose, cons
         frame.forearmInHand[i] = m_forearmDir[i];
         frame.forearmLength[i] = m_forearmLen[i];
     }
+    // pinItem (the crowbar in a joint): the tool held still where the script put it, eased in and out.
+    m_pinWeight = std::clamp(m_pinWeight + (m_pinOn ? 1.0f : -1.0f) * m_pinRate * m_dt, 0.0f, 1.0f);
+    if (m_pinWeight > 0.0f) {
+        frame.itemPin = &m_itemPin;
+        frame.pinWeight = m_pinWeight * m_pinWeight * (3.0f - 2.0f * m_pinWeight);
+    }
     const kke::TwoHandTargets tg = kke::twoHandTargets(m_twoHand, held, frame);
     // KKE_SWING_LOG=1: each frame of a two-handed swing (KKE_HOLD_LOG=1: also the carry), the swing's time
     // and twist, its grip (body axes: x right, z forward, from the feet) and where the shoulders and hands

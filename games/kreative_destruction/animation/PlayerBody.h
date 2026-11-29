@@ -110,6 +110,14 @@ public:
     // places it: combat's strike-surface aim (the edge leads the swing) and its keep-out (the blade
     // stays out of the body it hits). Identity = as the hand holds it. Lua: player.holdAdjust.
     void setHeldAdjust(const glm::mat4& itemSpace) { m_heldAdjust = itemSpace; }
+    // Kees 2026-11-29 (the crowbar wedged in a joint, the hands socketed on it): a two-handed tool held still at a
+    // world transform, eased in over `seconds`; nullopt lets it go back to the hold, eased out the same way.
+    void pinItem(const std::optional<glm::mat4>& world, float seconds) {
+        if (world) m_itemPin = *world;
+        m_pinOn = world.has_value();
+        m_pinRate = seconds > 1e-3f ? 1.0f / seconds : 1000.0f;
+    }
+    bool itemPinned() const { return m_pinOn && m_pinWeight >= 1.0f; }
     // Kreative Destruction D-43: a long tool in both hands (a sledgehammer). After hold():
     // `support` is the lower hand's grip frame in the model (the end of the handle), the
     // held hand's grip is the upper one; `face` (model space, across the handle) the way
@@ -639,6 +647,9 @@ private:
     float m_steadyNow = 0.0f;  // 0..1, eased: how much of the walk/run clip's shoulder turn a two-handed hold takes out
     float steadyShare = 0.85f; // of that turn taken out while carrying two-handed (1 = the shoulders stay square)
     glm::mat4 m_heldAdjust{1.0f};               // task 196: setHeldAdjust
+    glm::mat4 m_itemPin{1.0f};                  // pinItem: where the tool is held still (world)
+    bool m_pinOn = false;
+    float m_pinWeight = 0.0f, m_pinRate = 4.0f; // eased in and out
     float m_carryInsideWorst = 0.0f;          // mm
     uint64_t m_carryFrames = 0, m_carryInsideFrames = 0;
     float strideRate(float speed, float* warp = nullptr) const;
