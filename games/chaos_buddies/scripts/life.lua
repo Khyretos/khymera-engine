@@ -96,7 +96,7 @@ hook.Add("Think", "life.move", function(dt)
     b.angle = b.angle + b.speed * dt
     local pos = Vec(math.cos(b.angle) * b.radius, b.height + math.sin(now * 0.7 + b.flap) * 1.5, math.sin(b.angle) * b.radius)
     local fwd = Vec(-math.sin(b.angle), 0, math.cos(b.angle))
-    local yaw = math.deg((math.atan2 or math.atan)(fwd.x, fwd.z))
+    local yaw = math.deg(math.atan(fwd.x, fwd.z))
     local beat = math.sin(now * 0.5 + b.flap) > -0.2 and math.sin(now * 11 + b.flap) or 0.35
     models.move(b.inst, pos, yaw, Vec(2.2, 2.2 * beat, 2.2))
   end

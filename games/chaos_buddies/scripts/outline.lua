@@ -119,7 +119,7 @@ local function place(id, p0, p1, thick)
   prop(id, "width", string.format("%.2fvh", len + thick))
   prop(id, "height", string.format("%.2fvh", thick))
   prop(id, "border-radius", string.format("%.2fvh", thick * 0.5))
-  prop(id, "transform", string.format("rotate(%.2fdeg)", math.deg((math.atan2 or math.atan)(dy, dx))))
+  prop(id, "transform", string.format("rotate(%.2fdeg)", math.deg(math.atan(dy, dx))))
 end
 
 -- What is outlined: the thing whose "E ..." prompt shows now. button.near() is the button the engine

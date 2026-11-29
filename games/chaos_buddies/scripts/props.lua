@@ -270,7 +270,7 @@ end
 -- Textured Synty pieces on the outside of the team-coloured warehouse and the outer wall: air
 -- conditioners, caution signs. Each is put where a ray from outside meets the wall, facing out; when
 -- the wall behind it is blown away it comes off and falls (a loose body, as above).
-local atan2 = math.atan2 or math.atan
+local atan2 = math.atan
 local onWalls = {} -- {inst, m, scale, pos (origin), n (out of the wall), yaw, probe}
 local function onWall(team, name, x, y, z, dx, dz, opts)
   opts = opts or {}
