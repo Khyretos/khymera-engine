@@ -4910,7 +4910,7 @@
       "engine/src/ScriptBreakables.cpp:595"
      ],
      "stability": "stable",
-     "example": "hook.add(\"FastenerLetGo\", function(f) breakable.release(hut, 3, Vec(0, 0, 1)) end)\n",
+     "example": "hook.Add(\"FastenerLetGo\", \"hut.release\", function(f) breakable.release(hut, 3, Vec(0, 0, 1)) end)\n",
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/nails.lua",

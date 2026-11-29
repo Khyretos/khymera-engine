@@ -1266,7 +1266,7 @@
   },
   {
    "id": "animation/a-fast-turn-steadies-the-swinging-arms",
-   "title": "A fast turn steadies the clip's swinging arms against the chest",
+   "title": "Steadying the arms in a fast turn flipped an arm; the sprint-turn flail is the clips'",
    "area": "animation",
    "kind": "fix",
    "status": "open",
@@ -1284,11 +1284,11 @@
    ],
    "what": "Kees on the web demo: turning while holding Shift makes the arms flail.",
    "why": "A sprint turn blends clips whose arms swing wide; at a fast yaw the blend jumps between them and the hands fly out. With every procedural layer off the arms still flew out, so it comes from the clips.",
-   "how": "CharacterIk measures the body's yaw rate (smoothed); HeldArm::steadyArms steadies the hands against the chest from Steady::turnFrom (120 deg/s) to full at turnFull (300 deg/s), weightless (nothing held). [theory]: small visible change in the cloud frames, to be checked on the PC.",
+   "how": "Tried: CharacterIk measures the body's yaw rate; HeldArm::steadyArms steadies the hands against the chest from Steady::turnFrom 120 to turnFull 300 deg/s. Dropped as a default (turnFrom = turnFull = 0, off): it flipped the right arm 88 degrees in a frame on a 180 degree reversal for a small visible gain. Still open: blend the sprint and jog arm swings differently in a turn.",
    "purpose": "Turning hard while sprinting does not make the arms flail.",
    "source": "the starter game, a 180 degree sprint reversal and a 150 deg/s circle (scratch repro)",
    "path": "animation/a-fast-turn-steadies-the-swinging-arms.md",
-   "words": 71
+   "words": 70
   },
   {
    "id": "animation/a-held-foot-settles-onto-the-ground",

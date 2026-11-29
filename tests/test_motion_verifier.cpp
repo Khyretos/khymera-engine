@@ -264,6 +264,21 @@ TEST(MotionVerifier, TheKerbTheRunStartAndTheCarryAreClean) {
     }
 }
 
+// Kees on the web demo (2026-11-29): the hands clip. On flat ground at a walk, a jog and a sprint (the starter's clips and
+// speeds) the clip's own swinging arms stay out of the trunk (the verifier's arm-in-trunk overlaps, BodyShape capsules);
+// the clipping he saw is elsewhere (a guard, not the fix).
+TEST(MotionVerifier, TheSwingingArmsStayOutOfTheTrunkAtEveryPace) {
+    using K = kke::MotionVerifier::Kind;
+    for (float speed : { 1.6f, 3.6f, 6.2f }) {
+        kke::LocomotionScenario s;
+        s.name = "flat";
+        s.speed = speed;
+        kke::MotionVerifier::Report r;
+        ASSERT_TRUE(kke::runLocomotionScenario(ual(), s, r));
+        EXPECT_EQ(r.count(K::Overlap), 0u) << speed << " m/s: " << r.text();
+    }
+}
+
 // Task 46 (2026-11-26): the toes. A foot rolling over its toes on the ground keeps the toe tip on it, not in it: the
 // ball bone bends the toe up (CharacterIk::bendToes). The verifier measures the toe tip's depth under the ground;
 // the same walks with the bend off (toeBendMax 0) are the "before" numbers. [proven, headless verifier]

@@ -256,8 +256,10 @@ public:
             // Turning fast (Kees 2026-11-29: "his arms flail around for no apparent reason when you turn around" at a sprint):
             // the arms are held steady the same way, weightless, from turnFrom degrees a second, fully at turnFull. The
             // swing between the sprint's and the jog's arms as the turn slows the run, whipped round with the body, settles.
-            float turnFrom = 120.0f;
-            float turnFull = 300.0f;
+            // OFF by default (turnFull <= turnFrom): at 120/300 the 180-degree reversal of the weight test flipped the right
+            // arm 88 degrees in a frame (AnimationWeight.PlantedFeetStayPutOnAWalkStopTurnAndRun), for a small visible gain.
+            float turnFrom = 0.0f;
+            float turnFull = 0.0f;
         } steady;
         // Measure foot slide (footSlide()): costs one pass over the bones a frame.
         bool measure = false;
