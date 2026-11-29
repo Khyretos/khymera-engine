@@ -12566,7 +12566,7 @@
    "area": "platforms",
    "kind": "fix",
    "status": "merged",
-   "date": "2026-11-28",
+   "date": "2026-11-29",
    "tasks": [
     "158"
    ],
@@ -12576,7 +12576,8 @@
     "windows",
     "textures",
     "crash",
-    "breakable"
+    "breakable",
+    "decals"
    ],
    "what": "On Windows, where OpenGL is picked automatically on older GPUs, a game with textured breakable walls crashed as it started.",
    "why": "Application::textureSet made its bind group with the Vulkan device, which is null on the OpenGL tier.",
@@ -12585,7 +12586,7 @@
    "settings": [],
    "proof": [],
    "path": "platforms/the-gl-tier-has-no-vulkan-device.md",
-   "words": 35
+   "words": 104
   },
   {
    "id": "platforms/vr-eyes-off-screen-and-layers",

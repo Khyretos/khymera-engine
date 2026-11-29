@@ -108,7 +108,7 @@ folders that are not demos (`cookbook`, `command_kit`) are in
 | goblin_horde | 15 of 40 | 0 | 0 | 25 | Settings, Input, RigidBodies, Models, UI, Audio, Lobby, Network, Horde, Stats, GameShell, AssetWarning |
 | imgui_demo | 1 of 40 | 0 | 0 | 39 | Grid, OrbitCamera, ImGuiShowcase, Stats, DebugControl |
 | jiggle_demo | 7 of 40 | 0 | 0 | 33 | Models, OrbitCamera, UI, DebugControl, DemoPanel, GameShell, Input, JiggleDemo, Stats, DemoControls |
-| kreative_destruction | 20 of 40 | 0 | 0 | 20 | Settings, Input, RigidBodies, Models, UI, Audio, Scripts, Player, Stats, GameShell, Carry, AssetWarning, Thumbnails |
+| kreative_destruction | 21 of 40 | 0 | 0 | 19 | Settings, Input, RigidBodies, Models, UI, Audio, Scripts, Player, Stats, GameShell, Carry, AssetWarning, Thumbnails |
 | melt_demo | 7 of 40 | 0 | 0 | 33 | MeltDemo, OrbitCamera, Audio, DebugControl, DemoPanel, GameShell, Input, Stats, UI, DemoControls |
 | particles_demo | 5 of 40 | 0 | 0 | 35 | ParticlesDemo, OrbitCamera, Audio, DebugControl, DemoPanel, Input, Stats, UI, DemoControls |
 | party | 12 of 40 | 0 | 0 | 28 | Settings, Input, RigidBodies, UI, Audio, Lobby, Network, Voice, Party, Stats, DemoPanel, GameShell, Models, VoiceHud |
@@ -175,7 +175,7 @@ folders that are not demos (`cookbook`, `command_kit`) are in
 | Saved settings (`settings`) | 27 of 45 | settings.json: graphics, sound and controls kept between runs (the Settings module) |
 | Controller (`input`) | 41 of 45 | keyboard, mouse and controller through the action map (the Input module) |
 | Rumble (`haptics`) | 5 of 45 | controller rumble (Haptics, rumble calls) |
-| Save game (`saves`) | 9 of 45 | progress, scores or setups kept between runs (SaveSlots, SqliteStore, datafile::saveFile, the Lua store and saves tables) |
+| Save game (`saves`) | 10 of 45 | progress, scores or setups kept between runs (SaveSlots, SqliteStore, datafile::saveFile, the Lua store and saves tables) |
 | Lua scripts (`lua`) | 17 of 45 | game rules in Lua that reload while it runs (the Scripts module) |
 | Split screen and lobby (`local`) | 11 of 45 | several players on one screen and the shared start menu (Viewports, the Lobby module) |
 | Online play (`online`) | 12 of 45 | play over the network (the Network module, rollback netcode) |
@@ -510,7 +510,7 @@ folders that are not demos (`cookbook`, `command_kit`) are in
 | goblin_horde | yes | yes | yes | yes | no | no | no | yes | yes |
 | imgui_demo | no | no | no | no | no | no | no | no | no |
 | jiggle_demo | yes | yes | no | yes | no | no | no | no | no |
-| kreative_destruction | yes | yes | yes | yes | no | no | yes | no | no |
+| kreative_destruction | yes | yes | yes | yes | no | yes | yes | no | no |
 | melt_demo | yes | yes | no | yes | no | no | no | no | no |
 | particles_demo | yes | no | no | yes | no | no | no | no | no |
 | party | yes | yes | yes | yes | no | no | no | yes | yes |
@@ -622,7 +622,7 @@ Most visible gap first (the order of Kees's rule: animation, clouds, destruction
 
 ### kreative_destruction
 
-- Missing: Volumetric clouds, Music, Cloth, Hair, Water, Soft bodies, NPCs and AI, Crowds, Ragdolls, People and faces, Fog and ground mist, Wind on plants, Bounce light, Vehicles, Combat, Voice chat, Rumble, Save game, Split screen and lobby, Online play.
+- Missing: Volumetric clouds, Music, Cloth, Hair, Water, Soft bodies, NPCs and AI, Crowds, Ragdolls, People and faces, Fog and ground mist, Wind on plants, Bounce light, Vehicles, Combat, Voice chat, Rumble, Split screen and lobby, Online play.
 
 ### melt_demo
 
