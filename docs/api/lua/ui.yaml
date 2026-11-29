@@ -39,6 +39,18 @@ functions:
   returns: [{name: was, type: boolean, doc: "Whether it showed before the call"}]
   errors: []
   example: ui.crosshair(true)
+- name: font
+  tip: Loads a font file of the game's own, for any document's font-family by its family name.
+  doc: |
+    The path is inside the game folder (or a pack): a .ttf or .otf. From then on RCSS can name its family
+    (font-family: Caveat). Bold is its own file (Caveat-Bold.ttf), loaded the same way. Loading the same
+    file again does nothing.
+  params: [{name: path, type: string, doc: "Relative to the game folder, e.g. ui/fonts/Caveat-Regular.ttf"}]
+  returns:
+  - {name: ok, type: boolean, doc: "Whether the font loaded"}
+  - {name: why, type: string, optional: true, doc: "Why not, when it didn't"}
+  errors: ["ui.font: '...' must be a relative path inside the game folder"]
+  example: ui.font("ui/fonts/Caveat-Regular.ttf")
 - name: show
   tip: Shows or hides one of this script's documents.
   doc: Hidden documents keep their state and handlers; show them again with ui.show(doc).

@@ -159,6 +159,15 @@ local function pullNow(nail, charge, how, share)
   return sweet, amount
 end
 
+-- Where the hand goes so the claw (on the hammer's head, `clawReach` up the handle from the hand) sits on the nail:
+-- under it by the handle, and as the pull levers the hammer back `deg` about the head, the hand swings out in an arc
+-- (the head stays on the nail, the fulcrum). Recorded and checked from the side (Kees 2026-11-29: no jank).
+local function clawHand(nail, deg)
+  local L = N.clawReach or 0.24
+  local a = math.rad(deg or 0)
+  return nail.pos + nail.out * (0.03 + L * math.sin(a)) - Vec(0, L * math.cos(a), 0)
+end
+
 -- The claw on a nail: alt fire with the claw hammer (tools.lua calls start). While held, the hand stays on the nail,
 -- the hammer tips back with the charge and the bar fills; on release the pull.
 local pulling
@@ -177,34 +186,59 @@ local function leverNails(nail, tip)
   return hit
 end
 
+-- Where you stand for a pull: `stand` m out from the wall in front of the nail (the arm reaches it there). Farther,
+-- a few steps take you there first (Kees 2026-11-29, the clips: from where you aimed the hand fell 40 cm short).
+local function standFor(nail)
+  local o = Vec(nail.out.x, 0, nail.out.z)
+  if o:length() < 0.3 then return nil end -- a nail facing up or down (the roof): reached from where you are
+  o = o * (1 / o:length())
+  return Vec(nail.pos.x, 0, nail.pos.z) + o * (N.stand or 0.5)
+end
+
+-- The hand goes to work once you stand there.
+local function begin(p)
+  if not player.reach then return end
+  if p.driver then
+    player.reach(p.nail.pos + p.nail.out * 0.06, { hand = "right", hold = 0.5, weight = 1 })
+  elseif p.lever then
+    player.reach(p.tip, { hand = "right", hold = N.lever.max_s + 0.4, weight = 1 })
+  else
+    player.reach(clawHand(p.nail, (p.how.hold or 0)), { hand = "right", hold = N.pull.max_s + 0.4, weight = 1 })
+  end
+end
+
 local function start(t, aimHit)
   if pulling or not aimHit then return false end
   local chest = player.position() + Vec(0, 1.2, 0)
   if (aimHit.pos - chest):length() > N.reach then return false end
+  local p
   if t.pullsNails == "driver" then -- the impact driver: on a screw only
     local screw = at(aimHit.pos, N.snap, "screw")
     if not screw then
       if at(aimHit.pos) then print("nails.lua: the driver backs screws out; a nail wants the claw or the crowbar") end
       return false
     end
-    pulling = { nail = screw, t = 0, tool = t, driver = true, buzz = 0 }
-    if player.reach then player.reach(screw.pos + screw.out * 0.06, { hand = "right", hold = 0.5, weight = 1 }) end
-    return true
+    p = { nail = screw, t = 0, tool = t, driver = true, buzz = 0 }
+  else
+    local lever = t.pullsNails == "lever"
+    local nail = at(aimHit.pos, lever and N.lever.snap or nil)
+    if not nail then return false end
+    p = { nail = nail, t = 0, tool = t, lever = lever, tip = aimHit.pos, how = lever and N.lever or N.pull }
+    if not lever and (N.oneClick or (S.strength or 0) >= (N.oneClickStrength or math.huge)) then -- a click does it
+      if player.reach then player.reach(clawHand(nail, N.pull.tilt), { hand = "right", hold = 0.3, weight = 1 }) end
+      pullNow(nail, 1)
+      return true
+    end
   end
-  local lever = t.pullsNails == "lever"
-  local nail = at(aimHit.pos, lever and N.lever.snap or nil)
-  if not nail then return false end
-  pulling = { nail = nail, t = 0, tool = t, lever = lever, tip = aimHit.pos, how = lever and N.lever or N.pull }
-  if lever then
-    if player.reach then player.reach(aimHit.pos, { hand = "right", hold = N.lever.max_s + 0.4, weight = 1 }) end
-    return true
+  pulling = p
+  local stand = standFor(p.nail)
+  if stand and player.stand then
+    -- even when close, the turn to face the nail (a pull sideways looked wrong in the clips)
+    player.stand(stand, Vec(-p.nail.out.x, 0, -p.nail.out.z), { seconds = N.approachMax or 1.5 })
+    p.approach = { t = 0 }
+  else
+    begin(p)
   end
-  if (N.oneClick or (S.strength or 0) >= (N.oneClickStrength or math.huge)) then -- a click does it
-    pullNow(nail, 1)
-    pulling = nil
-    return true
-  end
-  if player.reach then player.reach(nail.pos + nail.out * 0.03, { hand = "right", hold = N.pull.max_s + 0.4, weight = 1 }) end
   return true
 end
 
@@ -267,6 +301,20 @@ think = function(dt)
   if not p then return end
   local tools = shared.tools or {}
   local held = tools.held and tools.held("aim") or input.held("aim")
+  if p.approach then -- a few steps to where the arm reaches, then a turn to face the nail (player.stand)
+    p.approach.t = p.approach.t + dt
+    if not held or p.nail.gone then
+      if player.stand then player.stand(nil) end
+      pulling = nil
+      return
+    end
+    local st = player.standing and player.standing()
+    if st ~= "there" and st ~= nil and p.approach.t < (N.approachMax or 1.5) + 0.8 then return end
+    if player.stand then player.stand(nil) end
+    p.approach = nil
+    begin(p)
+    return
+  end
   if p.driver then
     local screw = p.nail
     if held and not screw.gone then
@@ -291,10 +339,10 @@ think = function(dt)
   if held and not p.nail.gone then
     p.t = p.t + dt
     charge = math.min(1, p.t / how.max_s)
-    tilt(how.tilt * charge)
+    tilt((how.hold or 0) + how.tilt * charge) -- `hold`: the head turned up to the nail as the arm reaches out
     tools.pullMeter = { st = { charging = true, windBack = 1, charge = charge, sweet = charge >= sw[1] and charge <= sw[2] },
                         t = { charge = { sweet = sw } } }
-    local hand = p.lever and p.tip or (p.nail.pos + p.nail.out * 0.03)
+    local hand = p.lever and p.tip or clawHand(p.nail, how.tilt * charge)
     if player.reach then player.reach(hand, { hand = "right", hold = 0.3, weight = 1 }) end
     return
   end

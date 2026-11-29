@@ -6815,6 +6815,7 @@ constexpr ApiEntry kEntries[] = {
     { "loadFile", "bool loadFile(const std::string& path, std::vector<std::string>& errors)", "a missing file is fine: defaults", "kke/server/ServerConfig.h" },
     { "loadFile", "void loadFile(const std::string& filePath, bool srgb)", "", "kke/Texture.h" },
     { "loadFolder", "int loadFolder(const std::string& folder, std::string* error = nullptr)", "Every *.json in the folder; returns how many loaded (errors, one line each, in `error`).", "kke/Localization.h" },
+    { "loadFont", "bool loadFont(const std::string& path)", "A game's own font face (a .ttf/.otf file on disk), usable by its family name in RCSS `font-family` from then on (Lua ui.font).", "kke/modules/UiModule.h" },
     { "loadGameManifest", "GameManifest loadGameManifest(const std::string& gameFolderPath)", "Parses <gameFolderPath>/game.json.", "kke/GameManifest.h" },
     { "loadGameRulesFile", "int loadGameRulesFile(ScriptRules& rules, const std::string& folder, std::string* error = nullptr)", "<folder>/game_rules.json (or .yml): the game's own rules, the same JSON as rules.json().", "kke/RulesScript.h" },
     { "loadGameValues", "void loadGameValues(const EngineSettings& s)", "Reads the game's own settings' values from `s` (their defaults when missing).", "kke/modules/GameShellModule.h" },

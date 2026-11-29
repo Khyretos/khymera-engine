@@ -206,6 +206,17 @@ function player.slide() end
 ---@return number scale The factor now
 function player.speedScale(scale) end
 
+--- For a job the hands do at a place (Kreative Destruction: pulling a nail). The turn eases like the swing
+--- stance's (at most 240 degrees a second). player.standing() says how far it got; player.stand(nil) lets go.
+---@param feet Vec Where to stand; nil lets go
+---@param facing? Vec The way to face (flat)
+---@param opts? table {seconds = 1.5}: the most the walk takes
+function player.stand(feet, facing, opts) end
+
+--- nil (not standing anywhere), "walking", "turning" or "there".
+---@return string state nil, walking, turning or there
+function player.standing() end
+
 --- For scripted walks and bots. dir must be finite.
 ---@param dir? Vec The way to walk (flat); nil stops
 ---@param opts? table {slow = true} to walk slowly, {fast = true} to sprint

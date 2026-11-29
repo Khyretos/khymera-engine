@@ -173,6 +173,14 @@ private:
     };
     bool aimedSwing(float seconds, float hitAt, const glm::vec3& target, glm::vec3 face, bool walk);
     std::optional<SwingStance> m_stance;
+    // player.stand (Kees 2026-11-29, the nail clips): a few steps to where the hands reach a job (a nail), then a turn on
+    // the spot to face it, eased like the swing stance's; the script starts the hands once it is "there".
+    struct WalkUp {
+        glm::vec3 feet{0.0f}, facing{0.0f, 0.0f, -1.0f};
+        float walkLeft = 0.0f;
+        bool arrived = false, there = false;
+    };
+    std::optional<WalkUp> m_walkUp;
     // Kees 2026-11-28: the held tool's charged swing (player.charge / player.chargeTick); off without a charge block.
     std::optional<kke::ChargedStrike> m_charge;
     float m_chargeWind = 0.0f;  // the two-handed wind-up this share further back at a full charge

@@ -779,6 +779,29 @@ void PlayerModule::registerLua() {
         steer(dir, slow);
         return 0;
     });
+    // player.stand(feet, facing [, {seconds = 1.5}]): walks him to `feet` (a few slow steps) and turns him on the spot
+    // to face `facing`; player.stand(nil) lets go. player.standing() -> nil | "walking" | "turning" | "there".
+    vm.registerFunction("player", "stand", [this](lua_State* L) {
+        if (lua_isnoneornil(L, 1)) {
+            m_walkUp.reset();
+            return 0;
+        }
+        WalkUp w;
+        w.feet = kke::ScriptVM::toVec3(L, 1, glm::vec3(0.0f));
+        glm::vec3 f = kke::ScriptVM::toVec3(L, 2, glm::vec3(0.0f, 0.0f, -1.0f));
+        f.y = 0.0f;
+        if (!std::isfinite(w.feet.x) || !std::isfinite(w.feet.z) || glm::dot(f, f) < 1e-6f || !std::isfinite(f.x) || !std::isfinite(f.z))
+            return luaL_error(L, "player.stand: feet and a flat facing Vec");
+        w.facing = glm::normalize(f);
+        w.walkLeft = lua_istable(L, 3) ? std::max(0.1f, kke::ScriptVM::fieldNumber(L, 3, "seconds", 1.5f)) : 1.5f;
+        m_walkUp = w;
+        return 0;
+    });
+    vm.registerFunction("player", "standing", [this](lua_State* L) {
+        if (!m_walkUp) return 0;
+        lua_pushstring(L, m_walkUp->there ? "there" : (m_walkUp->arrived ? "turning" : "walking"));
+        return 1;
+    });
     // player.jump(): jumps (or vaults or climbs, whatever the way ahead offers) as the jump button does (task 122d's tour).
     vm.registerFunction("player", "jump", [this](lua_State* L) {
         // player.jump{hold = seconds} (task 241): the button held that long, for a standing squat jump or a running
@@ -1102,6 +1125,32 @@ void PlayerModule::update(const kke::UpdateContext& ctx) {
         li.fast = false;
         li.slow = true;
         li.goUp = li.upHeld = false;
+    }
+    if (m_walkUp && !m_stance) { // player.stand: walk up, then turn on the spot (eased: at most 240 deg/s)
+        glm::vec3 to = m_walkUp->feet - world.characterPosition(m_player);
+        to.y = 0.0f;
+        const float d = glm::length(to);
+        m_walkUp->walkLeft -= dt;
+        const bool settled = !m_mannequin || m_mannequin->feetSettled();
+        if (!m_walkUp->arrived && ((d < 0.08f && m_loco->groundSpeed() < 0.25f && settled) || m_walkUp->walkLeft <= 0.0f))
+            m_walkUp->arrived = true;
+        if (!m_walkUp->arrived) {
+            li.move = to / std::max(d, 1e-3f) * std::min(1.0f, d / 0.35f);
+            li.slow = true;
+            li.fast = false;
+            li.goUp = li.upHeld = false;
+        } else {
+            li.move = glm::vec3(0.0f);
+            glm::vec3 now = m_loco->facing();
+            now.y = 0.0f;
+            if (glm::dot(now, now) > 1e-6f) {
+                now = glm::normalize(now);
+                const float angle = std::atan2(glm::dot(glm::cross(now, m_walkUp->facing), glm::vec3(0, 1, 0)), glm::dot(now, m_walkUp->facing));
+                const float stepMax = glm::radians(240.0f) * dt;
+                if (std::abs(angle) > glm::radians(3.0f)) m_loco->setFacing(glm::angleAxis(std::clamp(angle, -stepMax, stepMax), glm::vec3(0, 1, 0)) * now);
+                else m_walkUp->there = settled;
+            } else m_walkUp->there = true;
+        }
     }
     const glm::vec3 faceBefore = m_loco->facing(); // B23: the stance turn eases from where the body faced
     // On a vehicle (player.ride) the walk rests and the capsule goes with the seat.
