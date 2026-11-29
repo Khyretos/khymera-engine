@@ -253,12 +253,8 @@ void JiggleDemoModule::buildHair() {
     m_hairFresh = true;
     kke::log::get(name())->info("hair: '{}', {} guides on a head of {:.3f} m at ({:.3f}, {:.3f}, {:.3f})", kHairStyles[m_hairStyle], d.roots.size(),
                                 m_head.radius, centre.x, centre.y, centre.z);
-    // The strands are drawn from points a compute shader makes, which the GL tier has none of: there the painted
-    // scalp stands for the hair.
-    if (!m_app->glTier()) {
-        m_hairDrawn = std::make_unique<kke::HairRenderer>(*m_app);
-        m_hairDrawn->build(d);
-    }
+    m_hairDrawn = std::make_unique<kke::HairRenderer>(*m_app);
+    m_hairDrawn->build(d);
     // The scalp painted the root colour where hair grows (docs/HAIR.md: skin
     // between the drawn hairs reads as thin hair): the head's own triangles
     // near a root, lifted a hair's width off the skin, in head space.
@@ -314,7 +310,7 @@ void JiggleDemoModule::updateHair(float dt) {
     m_world->setHairJoint(m_hair, m_headNow);
     m_world->step(dt);
     m_world->hairPositions(m_hair, m_guides);
-    if (m_hairDrawn) m_hairDrawn->update(m_guides, m_headNow);
+    m_hairDrawn->update(m_guides, m_headNow);
 #else
     (void)dt;
 #endif
@@ -755,9 +751,9 @@ void JiggleDemoModule::render(const kke::RenderContext& ctx) {
     }
     if (!m_sphereScratch.empty()) m_spheres->draw(ctx, m_sphereScratch);
 #if KKE_ENABLE_JOLT
-    if (m_scene == Scene::Body) {
+    if (m_scene == Scene::Body && m_hairDrawn) {
         if (m_scalpCap) m_scalpCap->draw(ctx, m_headNow, 0.0f, 0.8f);
-        if (m_hairDrawn) m_hairDrawn->draw(ctx);
+        m_hairDrawn->draw(ctx);
     }
 #endif
 }
@@ -765,9 +761,9 @@ void JiggleDemoModule::render(const kke::RenderContext& ctx) {
 void JiggleDemoModule::renderShadow(const kke::ShadowRenderContext& ctx) {
     if (m_scene == Scene::Jelly) m_jellyMesh->drawShadow(ctx);
 #if KKE_ENABLE_JOLT
-    if (m_scene == Scene::Body) {
+    if (m_scene == Scene::Body && m_hairDrawn) {
         if (m_scalpCap) m_scalpCap->drawShadow(ctx, m_headNow);
-        if (m_hairDrawn) m_hairDrawn->drawShadow(ctx, -m_app->lighting().lights[0].direction);
+        m_hairDrawn->drawShadow(ctx, -m_app->lighting().lights[0].direction);
     }
 #endif
 }

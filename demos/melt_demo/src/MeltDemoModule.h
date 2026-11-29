@@ -28,6 +28,7 @@ namespace kke_melt {
 class MeltDemoModule : public kke::Module {
 public:
     const char* name() const override { return "MeltDemo"; }
+    bool drawsOnGlTier() const override { return true; } // meshes and spheres through the RHI; the liquid on the processor there
     ~MeltDemoModule() override;
     void init(kke::Application& app) override;
     void fixedUpdate(const kke::FixedUpdateContext& ctx) override;

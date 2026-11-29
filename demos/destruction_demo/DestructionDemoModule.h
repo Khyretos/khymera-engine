@@ -58,6 +58,7 @@ public:
     DestructionDemoModule();
     ~DestructionDemoModule() override;
     const char* name() const override { return "DestructionDemo"; }
+    bool drawsOnGlTier() const override { return true; } // meshes and spheres through the RHI
     std::vector<kke::ModuleDependency> dependencies() const override;
     void init(kke::Application& app) override;
     void update(const kke::UpdateContext& ctx) override;

@@ -44,6 +44,7 @@ namespace kke_cloth {
 class ClothDemoModule : public kke::Module {
 public:
     const char* name() const override { return "ClothDemo"; }
+    bool drawsOnGlTier() const override { return true; } // cloth meshes through DynamicMeshRenderer; no hair strands there (compute)
     void init(kke::Application& app) override;
     void fixedUpdate(const kke::FixedUpdateContext& ctx) override;
     void update(const kke::UpdateContext& ctx) override;
