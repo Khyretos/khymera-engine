@@ -16,6 +16,7 @@ struct MannequinFiles {
     std::string ual2;     // UAL2.fbx
     std::string ual1Full; // UAL1.fbx
 };
+// Where those files are for a program in `executableDir`; each one "" when it isn't there.
 MannequinFiles findMannequinFiles(const std::string& executableDir);
 
 // Adds the clips of `file` that `rig` has no clip of the same name for, onto `rig`'s skeleton by bone name

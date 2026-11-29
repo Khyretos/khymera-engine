@@ -4244,7 +4244,7 @@ constexpr ApiEntry kEntries[] = {
     { "findJoint", "const RagdollJoint* findJoint(const std::string& name) const", "", "khy/Ragdoll.h" },
     { "findLeap", "bool findLeap(const glm::vec3& side, glm::vec3& outFeet, glm::vec3& outEdge, glm::vec3& outNormal) const", "Ledge leaps: the edge to leap to from the hang, toward `side` (unit, along the wall) or straight up (side = 0). False = none in reach.", "khy/Locomotion.h" },
     { "findLongAxis", "LongAxis findLongAxis(const std::vector<glm::vec3>& points)", "Finds the long axis of a set of points.", "khy/PlayBlocks.h" },
-    { "findMannequinFiles", "MannequinFiles findMannequinFiles(const std::string& executableDir)", "", "khy/Mannequin.h" },
+    { "findMannequinFiles", "MannequinFiles findMannequinFiles(const std::string& executableDir)", "Where those files are for a program in `executableDir`; each one \"\" when it isn't there.", "khy/Mannequin.h" },
     { "findMatch", "bool findMatch(const std::string& name, int rating, std::string* error = nullptr)", "Looks for a match with a player of a similar rating.", "khy/net/RollbackOnline.h" },
     { "findMaterialListMesh", "const std::vector<MaterialListSlot>* findMaterialListMesh(const MaterialList& list, const std::string& meshName)", "The slots of a mesh part, by its name; a part listed under its finest authored LOD only (\"..._LOD0\") is found from any of its levels.", "khy/MaterialList.h" },
     { "findModifier", "int findModifier(const std::string& name) const", "-1 = none", "khy/HumanPack.h" },

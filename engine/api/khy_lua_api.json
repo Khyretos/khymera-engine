@@ -3,9 +3,9 @@
  "generator": "tools/api_index/lua_index.py",
  "counts": {
   "functions": 1074,
-  "documented": 1070,
+  "documented": 1074,
   "draft": 0,
-  "missing": 4
+  "missing": 0
  },
  "tables": [
   {
@@ -7428,83 +7428,97 @@
      "id": "lua:cblobby.isOpen",
      "name": "isOpen",
      "qualified": "cblobby.isOpen",
-     "signature": "cblobby.isOpen()",
-     "tip": "",
-     "doc": "",
+     "signature": "cblobby.isOpen() -> open",
+     "tip": "Whether the lobby card is up.",
+     "doc": "A script loaded again while the lobby is open shows the room at once.\n",
      "params": [],
-     "returns": [],
+     "returns": [
+      {
+       "name": "open",
+       "type": "boolean",
+       "doc": "true while the lobby is up"
+      }
+     ],
      "side": "client",
      "sources": [
       "games/chaos_buddies/src/Versus.cpp:290"
      ],
-     "stability": "stable",
+     "stability": "experimental",
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/setup.lua",
        "line": 309
       }
-     ],
-     "review": "missing"
+     ]
     },
     {
      "id": "lua:cblobby.open",
      "name": "open",
      "qualified": "cblobby.open",
      "signature": "cblobby.open()",
-     "tip": "",
-     "doc": "",
+     "tip": "Opens the lobby again.",
+     "doc": "The win screen's \"Back to the lobby\" uses it.\n",
      "params": [],
      "returns": [],
      "side": "client",
      "sources": [
       "games/chaos_buddies/src/Versus.cpp:302"
      ],
-     "stability": "stable",
+     "stability": "experimental",
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/setup.lua",
        "line": 300
       }
-     ],
-     "review": "missing"
+     ]
     },
     {
      "id": "lua:cblobby.options",
      "name": "options",
      "qualified": "cblobby.options",
-     "signature": "cblobby.options()",
-     "tip": "",
-     "doc": "",
+     "signature": "cblobby.options() -> options",
+     "tip": "Each lobby row's choice, counted from 0.",
+     "doc": "The match setup picked on the lobby card (room, mode, map, rival, crates, win, time); scripts/setup.lua turns it\ninto the match's settings.\n",
      "params": [],
-     "returns": [],
+     "returns": [
+      {
+       "name": "options",
+       "type": "table",
+       "doc": "{room = 0, map = 0, rival = 1, ...}"
+      }
+     ],
      "side": "client",
      "sources": [
       "games/chaos_buddies/src/Versus.cpp:278"
      ],
-     "stability": "stable",
+     "stability": "experimental",
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/setup.lua",
        "line": 282
       }
-     ],
-     "review": "missing"
+     ]
     },
     {
      "id": "lua:cblobby.room",
      "name": "room",
      "qualified": "cblobby.room",
-     "signature": "cblobby.room()",
-     "tip": "",
-     "doc": "",
+     "signature": "cblobby.room() -> room",
+     "tip": "The name of the lobby room picked.",
+     "doc": "\"Site office\", \"Garage clubhouse\" or \"Treehouse\"; \"\" when there is no room row.\n",
      "params": [],
-     "returns": [],
+     "returns": [
+      {
+       "name": "room",
+       "type": "string",
+       "doc": "the room's name"
+      }
+     ],
      "side": "client",
      "sources": [
       "games/chaos_buddies/src/Versus.cpp:295"
      ],
-     "stability": "stable",
-     "review": "missing"
+     "stability": "experimental"
     },
     {
      "id": "lua:cblobby.seats",

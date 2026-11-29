@@ -9,16 +9,20 @@ cblobby = {}
 --- scripts/lobby_room.lua calls it when the walk-out timeline is over (or when there is no room to walk out of).
 function cblobby.done() end
 
----
+--- A script loaded again while the lobby is open shows the room at once.
+---@return boolean open true while the lobby is up
 function cblobby.isOpen() end
 
----
+--- The win screen's "Back to the lobby" uses it.
 function cblobby.open() end
 
----
+--- The match setup picked on the lobby card (room, mode, map, rival, crates, win, time); scripts/setup.lua turns it
+--- into the match's settings.
+---@return table options {room = 0, map = 0, rival = 1, ...}
 function cblobby.options() end
 
----
+--- "Site office", "Garage clubhouse" or "Treehouse"; "" when there is no room row.
+---@return string room the room's name
 function cblobby.room() end
 
 --- A list of {main = Vec, trim = Vec}: the main and second colour each player picked on their card.

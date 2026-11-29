@@ -21,3 +21,41 @@ functions:
   params: []
   returns: []
   stability: experimental
+- name: options
+  tip: Each lobby row's choice, counted from 0.
+  doc: |
+    The match setup picked on the lobby card (room, mode, map, rival, crates, win, time); scripts/setup.lua turns it
+    into the match's settings.
+  params: []
+  returns:
+  - name: options
+    type: table
+    doc: '{room = 0, map = 0, rival = 1, ...}'
+  stability: experimental
+- name: isOpen
+  tip: Whether the lobby card is up.
+  doc: |
+    A script loaded again while the lobby is open shows the room at once.
+  params: []
+  returns:
+  - name: open
+    type: boolean
+    doc: true while the lobby is up
+  stability: experimental
+- name: room
+  tip: The name of the lobby room picked.
+  doc: |
+    "Site office", "Garage clubhouse" or "Treehouse"; "" when there is no room row.
+  params: []
+  returns:
+  - name: room
+    type: string
+    doc: the room's name
+  stability: experimental
+- name: open
+  tip: Opens the lobby again.
+  doc: |
+    The win screen's "Back to the lobby" uses it.
+  params: []
+  returns: []
+  stability: experimental
