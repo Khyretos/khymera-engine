@@ -141,7 +141,8 @@ bool ShowcaseModule::lavaWatched() const {
     // The basin, the block, the spout and the stream, with half a metre to spare.
     const glm::vec3 lo = kLavaCenter + glm::vec3(-LavaStation::kHalf - 1.0f, -0.5f, -LavaStation::kHalf - 1.0f);
     const glm::vec3 hi = kLavaCenter + glm::vec3(LavaStation::kHalf + 1.0f, 2.7f, LavaStation::kHalf + 1.5f);
-    const float windowAspect = m_app->renderer().aspectRatio();
+    const glm::uvec2 frame = m_app->frameSize();
+    const float windowAspect = frame.y ? static_cast<float>(frame.x) / static_cast<float>(frame.y) : 1.0f;
     auto watching = [&](const kke::Camera& c, const kke::ViewRect& rect) {
         if (glm::length(glm::vec2(c.position.x - kLavaCenter.x, c.position.z - kLavaCenter.z)) >= kLavaWatchDistance) return false;
         if (anyView) return true;

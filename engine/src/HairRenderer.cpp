@@ -74,6 +74,9 @@ struct HairRenderer::Shared {
 };
 
 HairRenderer::HairRenderer(Application& app) : m_app(app) {
+    // The GL tier (and browsers) has no compute shaders, which build the strands' points: nothing is made or drawn
+    // there, so a game shows its painted scalp. update() still keeps the hair's CPU data.
+    if (app.glTier()) return;
     {
         static std::mutex lock;
         static std::map<std::tuple<Application*, uint64_t, uint64_t>, std::weak_ptr<Shared>> cache;
@@ -115,6 +118,7 @@ void HairRenderer::build(const HairDesc& desc) {
         g.coil = glm::vec4(h.coilTurns, h.coilPhase, desc.style.plait > 0 ? h.rope.x : h.coilScale, h.rope.y);
         gpu.push_back(g);
     }
+    if (!m_shared) return; // the GL tier: nothing drawn
     if (gpu.empty()) gpu.push_back(HairGpu{}); // a buffer can't be empty
     // The old buffer may still be read by a frame in flight: the renderer
     // frees it once those frames are done.
@@ -258,6 +262,7 @@ void HairRenderer::compute(rhi::CommandList& list) {
 void HairRenderer::setDetail(float detail) { m_detail = std::clamp(detail, 0.05f, 1.0f); }
 
 void HairRenderer::draw(const RenderContext& ctx) {
+    if (!m_shared) return;
     // A pixel's size one metre from the camera, for the shader's minimum
     // width and the level of detail (compute() uses it next frame).
     const glm::uvec2 e = m_app.renderer().renderSize();

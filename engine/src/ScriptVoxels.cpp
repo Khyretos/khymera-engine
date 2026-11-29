@@ -8,6 +8,7 @@
 #include "kke/LuaAux.h"
 #include "kke/Mesh.h"
 #include "kke/Picking.h"
+#include "kke/Platform.h"
 #include "kke/ScriptVM.h"
 #include "kke/SphereImpostors.h"
 #if KKE_ENABLE_JOLT
@@ -21,7 +22,6 @@
 #include <cmath>
 #include <cstdio>
 #include <sstream>
-#include <thread>
 
 namespace kke {
 
@@ -75,7 +75,7 @@ ScriptVoxels::~ScriptVoxels() { clear(); }
 
 BackgroundJobs& ScriptVoxels::jobs() {
     if (!m_jobs) {
-        const int cores = int(std::max(1u, std::thread::hardware_concurrency()));
+        const int cores = int(platform::usableCpuCount()); // capped in a browser: its threads come from a fixed pool
         m_jobs = std::make_unique<BackgroundJobs>(settings.threads > 0 ? settings.threads : std::max(1, cores - 2));
     }
     return *m_jobs;

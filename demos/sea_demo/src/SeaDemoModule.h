@@ -48,6 +48,7 @@ public:
     SeaDemoModule();
     ~SeaDemoModule() override;
     const char* name() const override { return "SeaDemo"; }
+    bool drawsOnGlTier() const override { return true; } // its drawing goes through the RHI the GL tier runs
     void init(kke::Application& app) override;
     void fixedUpdate(const kke::FixedUpdateContext& ctx) override;
     void update(const kke::UpdateContext& ctx) override;

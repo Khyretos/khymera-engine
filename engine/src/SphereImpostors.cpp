@@ -38,7 +38,8 @@ SphereImpostorRenderer::SphereImpostorRenderer(Application& app) : m_app(app) {
     config.cullMode = rhi::CullMode::None;
     config.fullRateShading = true; // impostor.frag cuts the sphere out
     config.bindGroupLayouts = { &app.lightingLayout(), &app.shadowMapLayout() };
-    m_pipeline = std::make_unique<Pipeline>(app.gpu(), app.scenePass(), "shaders/impostor.vert.spv", "shaders/impostor.frag.spv", config);
+    m_pipeline = std::make_unique<Pipeline>(app.gpu(), app.scenePass(), "shaders/impostor.vert.spv", tierShader(app.glTier(), "shaders/impostor.frag.spv"),
+                                            config);
     if constexpr (dev::kEnabled) editor::watch::addSpheres(this);
 }
 

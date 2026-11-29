@@ -651,6 +651,10 @@ void CharacterCreatorModule::applyStyle() {
     // Realistic: the MakeHuman body. Anime: VRoid's avatar, a body of its
     // own (docs/ANIME.md). One shows at a time; the sliders and the share
     // code stay the realistic body's.
+    if (m_anime && m_app->glTier()) { // the anime avatar's renderer has no GL tier shaders yet
+        m_anime = false;
+        log::get(name())->info("the anime body needs the Vulkan renderer; showing the realistic one");
+    }
     const bool real = m_open && !m_anime;
     for (const ModelModule::InstanceId id : { m_body, m_parts, m_irises, m_brows })
         if (id) m_models->setVisible(id, real);
@@ -1349,8 +1353,8 @@ void CharacterCreatorModule::load() {
 }
 
 void CharacterCreatorModule::shutdown() {
-    if (m_hairDrawn) m_app->renderer().retire(std::move(m_hairDrawn));
-    if (m_animeDrawn) m_app->renderer().retire(std::move(m_animeDrawn));
+    if (m_hairDrawn) m_app->retire(std::move(m_hairDrawn));
+    if (m_animeDrawn) m_app->retire(std::move(m_animeDrawn));
     m_springs.reset();
     undress();
     m_world.reset();
@@ -1368,7 +1372,7 @@ void CharacterCreatorModule::buildHair() {
     if (!m_world) return;
     if (m_hair) m_world->removeHair(m_hair);
     m_hair = 0;
-    if (m_hairDrawn) m_app->renderer().retire(std::move(m_hairDrawn));
+    if (m_hairDrawn) m_app->retire(std::move(m_hairDrawn));
     // The body as it is now is what the hair falls on: a mesh only cloth
     // and hair feel, turned with the figure.
     if (m_bodyCollider != RigidWorld::kNoBody) m_world->remove(m_bodyCollider);
@@ -1417,7 +1421,7 @@ void CharacterCreatorModule::undress() {
         if (w->instance) m_models->remove(w->instance);
         if (w->model) m_models->unload(w->model);
         if (w->cloth && m_world) m_world->removeCloth(w->cloth);
-        if (w->drawn) m_app->renderer().retire(std::move(w->drawn));
+        if (w->drawn) m_app->retire(std::move(w->drawn));
     }
     m_worn.clear();
 }

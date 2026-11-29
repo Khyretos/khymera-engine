@@ -686,6 +686,9 @@ behind it, bent by its normal and dimmed and tinted by that much water
 (Beer-Lambert: red goes first), plus the sky's reflection (Fresnel),
 the sun's glint and white foam where the water is churned up.
 
+On the GL tier (OpenGL, WebGL2: no compute) the particles are drawn as
+lit spheres instead, from the same two calls.
+
 Cost: one small offscreen pass (two for clear water) + 2 blur dispatches per iteration at
 screen resolution (render at half resolution is the obvious knob for
 min-spec — see docs/OPTIMIZATION.md backlog). Targets are recreated when the
@@ -4188,6 +4191,14 @@ Rml::Initialise(). Adapted from RmlUi's SDL backend (MIT).
 ```
 
 ## `engine/src/backends/sdl/Window.cpp`
+
+```text
+The web: the game waits for the browser in one place only, pollEvents (kke_web_wait_frame above): SDL must not pause
+inside SDL_GL_SwapWindow or SDL_Delay too (SDL3's Emscripten_GLES_SwapWindow calls emscripten_sleep). Those
+calls come from functions Asyncify doesn't rewrite (web_asyncify.json), and a second one before the first has
+unwound aborts the page with "invalid state: 1", as games that draw loading frames while they start did.
+https://emscripten.org/docs/porting/asyncify.html (ASYNCIFY_ONLY)
+```
 
 ```text
 Nothing pins the size: open at the game's size scaled to the screen

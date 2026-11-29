@@ -64,7 +64,7 @@
   },
   "platforms": {
    "about": "web, phone, macOS, Windows, VR, OpenGL",
-   "count": 23
+   "count": 24
   },
   "libraries": {
    "about": "updating third-party libraries and compilers",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 436,
+ "count": 437,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -545,6 +545,7 @@
    "editor/tree-shows-where-it-is",
    "editor/ui-tab-shows-how-a-page-is-built",
    "editor/zoom-follows-what-you-look-at",
+   "platforms/browser-demos-that-stop-or-show-sky",
    "platforms/the-gl-tier-has-no-vulkan-device",
    "world/an-editor-writes-where-the-user-keeps-things",
    "world/town-hand-edits-survive-regenerate"
@@ -12486,6 +12487,34 @@
    "source": "thread lesson file lessons/android-talkback-rtl-flow.md",
    "path": "platforms/android-talkback-rtl-flow.md",
    "words": 636
+  },
+  {
+   "id": "platforms/browser-demos-that-stop-or-show-sky",
+   "title": "A browser demo that shows only sky, or stops as it starts",
+   "area": "platforms",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-11-29",
+   "tasks": [
+    "158"
+   ],
+   "tags": [
+    "web",
+    "webgl",
+    "asyncify",
+    "sqlite",
+    "threads",
+    "gl tier",
+    "demos"
+   ],
+   "what": "Most of the engine's demos showed only sky in a browser, or stopped at start with 'invalid state', 'indirect call to null' or 'unreachable executed'.",
+   "why": "A module the GL tier leaves out draws nothing; a Vulkan-only helper, a thread past the web's pool or a call that waits on the main thread stops the page.",
+   "how": "Give each drawing module drawsOnGlTier() and RHI paths, keep SQLite off fsync, count cores with platform::usableCpuCount(), and start every demo page in a headless browser before it gets a Play button.",
+   "purpose": "Any demo or game exported for the web.",
+   "settings": [],
+   "proof": [],
+   "path": "platforms/browser-demos-that-stop-or-show-sky.md",
+   "words": 200
   },
   {
    "id": "platforms/cpu-check-before-any-avx2-code",

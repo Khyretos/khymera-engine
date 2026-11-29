@@ -962,7 +962,7 @@ foreach(shader see_through_fade.frag logo.vert logo.frag logo_backdrop.vert logo
 endforeach()
 # The GL tier's variants (docs/plans/rhi.md R2): the lit shaders without storage buffers or compute-made images.
 foreach(shader sky.frag cube.frag model.frag model_toon.frag terrain.frag ocean.frag glow.frag cloth.frag translucent_absorb.frag translucent_light.frag see_through_fade.frag sprite2d.frag
-               effect.vert effect_trail.vert effect_smoke.frag effect_spark.frag effect_glow.frag effect_flake.frag effect_ring.frag effect_spray.frag effect_trail.frag)
+               effect.vert effect_trail.vert effect_smoke.frag effect_spark.frag effect_glow.frag effect_flake.frag effect_ring.frag effect_spray.frag effect_trail.frag impostor.frag)
     engine_add_gl_shader(kke_engine ${CMAKE_SOURCE_DIR}/engine/shaders/${shader})
 endforeach()
 engine_copy_runtime_file(kke_engine ${CMAKE_SOURCE_DIR}/assets/fonts/NotoSans-Bold.ttf assets/fonts/NotoSans-Bold.ttf)

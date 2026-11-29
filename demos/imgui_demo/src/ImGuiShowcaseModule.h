@@ -13,6 +13,7 @@ namespace kke_demo {
 class ImGuiShowcaseModule : public kke::Module {
 public:
     const char* name() const override { return "ImGuiShowcase"; }
+    bool drawsOnGlTier() const override { return true; } // its drawing goes through the RHI the GL tier runs
     void renderUi() override;
 
 };

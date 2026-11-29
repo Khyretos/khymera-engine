@@ -30,6 +30,7 @@ add_executable(kke_tests
     test_fps_counter.cpp
     test_dynamic_resolution.cpp
     test_gl_device.cpp
+    test_fluid_dots.cpp # the GL tier's liquid (engine/src/FluidDots.h)
     test_morph.cpp
     test_face_rig.cpp
     test_lod_chain.cpp

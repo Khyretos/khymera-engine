@@ -1169,6 +1169,13 @@ target_include_directories(kke_sqlite SYSTEM PUBLIC ${sqlite_SOURCE_DIR})
 # Thread-safe, no loadable extensions (nothing outside the engine runs in
 # it), double-quoted strings off (a typo'd column name is an error).
 target_compile_definitions(kke_sqlite PRIVATE SQLITE_THREADSAFE=1 SQLITE_OMIT_LOAD_EXTENSION SQLITE_DQS=0 SQLITE_DEFAULT_WAL_SYNCHRONOUS=1)
+if(EMSCRIPTEN)
+    # In a browser an fsync on a saved file is an asynchronous IndexedDB sync (Emscripten's fd_sync with Asyncify),
+    # called from deep inside the game: the second one before the first unwound aborts the page with "invalid state: 1"
+    # (a game storing something as it starts, as the walking tour counts its visits). The page's own kke-saves.js keeps
+    # what the game writes (docs/WEB.md "Saves in the browser"), so SQLite needn't sync. https://sqlite.org/compile.html
+    target_compile_definitions(kke_sqlite PRIVATE SQLITE_NO_SYNC)
+endif()
 set_target_properties(kke_sqlite PROPERTIES POSITION_INDEPENDENT_CODE ON)
 target_compile_options(kke_sqlite PRIVATE $<$<NOT:$<OR:$<CONFIG:Release>,$<CONFIG:RelWithDebInfo>,$<CONFIG:MinSizeRel>>>:-O2>)
 target_link_libraries(kke_sqlite PUBLIC Threads::Threads ${CMAKE_DL_LIBS})

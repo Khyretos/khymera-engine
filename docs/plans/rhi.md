@@ -135,7 +135,10 @@ That halves the RHI: the ~20 compute passes stay as they are, behind a
   but never started, and the log names them.
   ModelModule, the Lua module and its mesh renderer run on GL too (CPU
   skinning, no GPU culling, streaming or motion vectors there; textures
-  from `Application::materialTexture`). starter_game's body under clear_day
+  from `Application::materialTexture`). Particle liquids
+  (`FluidSurfaceRenderer`: melt, water, lava) draw there as lit spheres
+  (engine/src/FluidDots.h), as the blurred surface is compute; modules get
+  `prepass` on GL too. starter_game's body under clear_day
   on GL is within 0.31/255 of the Vulkan frame on average.
   The menus and developer panels draw on GL with RmlUi's and Dear ImGui's
   own GL3 renderers, over the window after the tone map (RmlUi's is

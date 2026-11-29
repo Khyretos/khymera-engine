@@ -24,6 +24,7 @@ namespace kke {
 class DebugDrawModule : public Module {
 public:
     const char* name() const override { return "DebugDraw"; }
+    bool drawsOnGlTier() const override { return true; } // lines through the RHI, no storage buffers
     void init(Application& app) override;
     void update(const UpdateContext& ctx) override; // clears last frame's lines
     void render(const RenderContext& ctx) override;

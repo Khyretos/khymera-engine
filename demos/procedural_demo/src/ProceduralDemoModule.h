@@ -48,6 +48,7 @@ public:
     ProceduralDemoModule();
     ~ProceduralDemoModule() override;
     const char* name() const override { return "ProceduralDemo"; }
+    bool drawsOnGlTier() const override { return true; } // its drawing goes through the RHI the GL tier runs
     std::vector<kke::ModuleDependency> dependencies() const override;
     void init(kke::Application& app) override;
     void shutdown() override;

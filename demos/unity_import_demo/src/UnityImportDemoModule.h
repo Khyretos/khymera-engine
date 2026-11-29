@@ -40,6 +40,7 @@ namespace kke_unity {
 class UnityImportDemoModule : public kke::Module {
 public:
     const char* name() const override { return "UnityImportDemo"; }
+    bool drawsOnGlTier() const override { return true; } // its drawing goes through the RHI the GL tier runs
     void init(kke::Application& app) override;
     void update(const kke::UpdateContext& ctx) override;
     void render(const kke::RenderContext& ctx) override;

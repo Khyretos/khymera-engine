@@ -208,7 +208,7 @@ void ClothDemoModule::clear() {
     m_solids.clear();
     m_heads.clear();
     m_balls.clear();
-    m_app->renderer().retire(std::shared_ptr<void>(std::move(last)));
+    m_app->retire(std::shared_ptr<void>(std::move(last)));
     // A new world per scene: nothing of the last one lingers in Jolt.
     m_world = std::make_unique<kke::RigidWorld>();
     kke::watch::add("Cloth demo", *m_world); // the editor's Cloth panel lists its cloth (the world takes itself off when it goes)
@@ -774,7 +774,7 @@ void ClothDemoModule::finishSewing() {
     const kke::Fabric fabric = m_cloth.front()->fabric;
     m_sewing.end(*m_world);
     // The sewing piece's mesh may still be drawing in frames in flight.
-    m_app->renderer().retire(std::shared_ptr<void>(std::move(m_cloth.front())));
+    m_app->retire(std::shared_ptr<void>(std::move(m_cloth.front())));
     m_cloth.erase(m_cloth.begin());
     kke::ClothDesc d;
     d.mesh = kke::weldGarment(m_garment, pos);
@@ -1322,12 +1322,13 @@ void ClothDemoModule::buildPanel() {
     // How hard the GPU works: a screen redrawn as fast as it can be (vsync
     // off, no frame cap) keeps it at full power, and some cards whine.
     cost.text([this] {
-        const float gpu = m_app->renderer().lastGpuFrameTimeMs();
+        const bool gl = m_app->glTier(); // the GL tier: no GPU timing, the browser paces the frames
+        const float gpu = gl ? -1.0f : m_app->renderer().lastGpuFrameTimeMs();
         const float cap = m_app->effectiveFrameRateLimit();
         char buf[200];
         int n = std::snprintf(buf, sizeof(buf), "%.0f frames a second", m_frameMs > 0.0 ? 1000.0 / m_frameMs : 0.0);
         if (gpu >= 0.0f) n += std::snprintf(buf + n, sizeof(buf) - size_t(n), ", GPU %.1f ms a frame", double(gpu));
-        n += std::snprintf(buf + n, sizeof(buf) - size_t(n), ", vsync %s", m_app->renderer().vsync() ? "on" : "off");
+        n += std::snprintf(buf + n, sizeof(buf) - size_t(n), ", vsync %s", gl || m_app->renderer().vsync() ? "on" : "off");
         if (cap > 0.0f) std::snprintf(buf + n, sizeof(buf) - size_t(n), ", capped at %.0f", double(cap));
         else std::snprintf(buf + n, sizeof(buf) - size_t(n), ", no frame cap");
         return std::string(buf);

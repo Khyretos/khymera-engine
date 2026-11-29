@@ -1,11 +1,13 @@
 // Credit: see kke/FluidSurface.h.
 #include "kke/FluidSurface.h"
 
+#include "FluidDots.h"
 #include "FluidSurfaceGpu.h"
 #include "kke/Application.h"
 #include "kke/DevTools.h"
 #include "kke/EditorWatch.h"
 #include "kke/Renderer.h"
+#include "kke/SphereImpostors.h"
 
 #include <algorithm>
 #include <cmath>
@@ -17,7 +19,16 @@ static_assert(offsetof(FluidSurfaceRenderer::Particle, radius) == 12 && offsetof
                   offsetof(FluidSurfaceRenderer::Particle, foam) == 32 && sizeof(FluidSurfaceRenderer::Particle) == 36,
               "shaders/fluid_particle.vert reads Particle as vec4 (centre, radius), vec4 (colour, glow), float foam");
 
-FluidSurfaceRenderer::FluidSurfaceRenderer(Application& app) : m_app(app), m_gpu(Gpu::make(app)) {
+struct FluidSurfaceRenderer::Dots {
+    explicit Dots(Application& app) : renderer(app) {}
+    SphereImpostorRenderer renderer;
+    std::vector<SphereImpostorRenderer::Sphere> spheres;
+};
+
+FluidSurfaceRenderer::FluidSurfaceRenderer(Application& app) : m_app(app) {
+    // The GL tier has no compute for the blur (and no Vulkan): sphere impostors there (FluidDots.h).
+    if (app.glTier()) m_dots = std::make_unique<Dots>(app);
+    else m_gpu = Gpu::make(app);
     if constexpr (dev::kEnabled) editor::watch::addLiquid(this);
 }
 
@@ -43,6 +54,11 @@ void FluidSurfaceRenderer::prepass(const PrepassContext& ctx, const std::vector<
         }
     }
     if (particles.empty() || ctx.extent.width == 0 || ctx.extent.height == 0) return;
+    if (m_dots) {
+        fluidDots(m_settings, particles, depthCount, m_dots->spheres);
+        m_hasContent = true;
+        return;
+    }
     m_gpu->resize(ctx.extent.width, ctx.extent.height);
     rhi::CommandList& list = *ctx.list;
     // The particles as they are: one instance each (fluid_particle.vert).
@@ -79,7 +95,8 @@ void FluidSurfaceRenderer::prepass(const PrepassContext& ctx, const std::vector<
 }
 
 void FluidSurfaceRenderer::drawWater(const RenderContext& ctx) {
-    if (!m_hasContent || ctx.viewCount > 1 || !m_settings.clearWater) return;
+    if (m_hasContent && m_dots && m_settings.clearWater) m_dots->renderer.draw(ctx, m_dots->spheres);
+    if (!m_hasContent || m_dots || ctx.viewCount > 1 || !m_settings.clearWater) return;
     FluidWaterPush pc{};
     pc.invProj = m_invProj;
     const glm::vec3& a = m_settings.absorption;
@@ -89,9 +106,10 @@ void FluidSurfaceRenderer::drawWater(const RenderContext& ctx) {
 }
 
 void FluidSurfaceRenderer::draw(const RenderContext& ctx) {
+    if (m_hasContent && m_dots && !m_settings.clearWater) m_dots->renderer.draw(ctx, m_dots->spheres);
     // The prepass drew the whole window from the first view's camera:
     // with split screen that image fits none of the views.
-    if (!m_hasContent || ctx.viewCount > 1 || m_settings.clearWater) return;
+    if (!m_hasContent || m_dots || ctx.viewCount > 1 || m_settings.clearWater) return;
     m_gpu->composite(*ctx.list, ctx.lightingGroup, FluidCompositePush{ m_invProj, m_invView });
 }
 

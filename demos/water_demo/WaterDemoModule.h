@@ -30,6 +30,7 @@ namespace kke_water {
 class WaterDemoModule : public kke::Module {
 public:
     const char* name() const override { return "WaterDemo"; }
+    bool drawsOnGlTier() const override { return true; } // meshes, spray and spheres through the RHI; the water on the processor there
     std::vector<kke::ModuleDependency> dependencies() const override;
     void init(kke::Application& app) override;
     void fixedUpdate(const kke::FixedUpdateContext& ctx) override;

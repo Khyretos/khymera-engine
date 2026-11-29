@@ -1,6 +1,7 @@
 #include "BackdropModule.h"
 
 #include "kke/Application.h"
+#include "kke/GlFrame.h"
 
 #include <glm/gtc/matrix_transform.hpp>
 #include <cmath>
@@ -37,7 +38,7 @@ void BackdropModule::init(kke::Application& app) {
     config.pushConstantRange = { kke::rhi::kVertex, 0, sizeof(PushConstants) };
     config.bindGroupLayouts = { &app.lightingLayout(), &app.shadowMapLayout(), &app.materialTextureLayout() };
     m_pipeline = std::make_unique<kke::Pipeline>(app.gpu(), app.scenePass(),
-                                                 "shaders/cube.vert.spv", "shaders/cube.frag.spv", config);
+                                                 "shaders/cube.vert.spv", kke::tierShader(app.glTier(), "shaders/cube.frag.spv"), config);
     kke::PipelineConfig shadowConfig = kke::ShadowMap::casterConfig();
     shadowConfig.pushConstantRange = { kke::rhi::kVertex, 0, sizeof(ShadowPushConstants) };
     m_shadowPipeline = std::make_unique<kke::Pipeline>(app.gpu(), app.shadowPass(),

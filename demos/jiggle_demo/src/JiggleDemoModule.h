@@ -32,6 +32,7 @@ namespace kke_jiggle {
 class JiggleDemoModule : public kke::Module {
 public:
     const char* name() const override { return "JiggleDemo"; }
+    bool drawsOnGlTier() const override { return true; } // meshes, spheres and the body through the RHI; no hair strands there (compute)
     std::vector<kke::ModuleDependency> dependencies() const override;
     void init(kke::Application& app) override;
     void update(const kke::UpdateContext& ctx) override;

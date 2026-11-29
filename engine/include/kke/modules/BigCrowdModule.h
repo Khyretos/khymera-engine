@@ -46,6 +46,7 @@ public:
     ~BigCrowdModule() override;
     // "BigCrowd".
     const char* name() const override { return "BigCrowd"; }
+    bool drawsOnGlTier() const override { return true; } // its drawing goes through the RHI the GL tier runs
     // Makes the GPU layouts, pipelines and compute passes (Vulkan with drawIndirectFirstInstance only; off otherwise, with a warning).
     void init(Application& app) override;
     // Counts the time the crowd moves by and the stats.

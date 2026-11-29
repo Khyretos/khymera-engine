@@ -304,6 +304,7 @@ void PlayerBody::animate(const kke::Locomotion& loco, float) {
             m_climbStandIn->setNormalizedTime(std::min(progress, 0.7f));
         }
         break;
+    case State::Ladder: // on a ladder: the hang's pose (no ladder clip yet, as in the showcase)
     case State::Hang:
         if (m_climbStandIn) {
             if (cur != m_climbStandIn) play(m_climbStandIn, 0.12f);

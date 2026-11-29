@@ -17,6 +17,7 @@ namespace kke_demo {
 class BackdropModule : public kke::Module {
 public:
     const char* name() const override { return "Backdrop"; }
+    bool drawsOnGlTier() const override { return true; } // its drawing goes through the RHI the GL tier runs
     void init(kke::Application& app) override;
     void update(const kke::UpdateContext& ctx) override;
     void render(const kke::RenderContext& ctx) override;
