@@ -63,6 +63,15 @@ The textures are CC0 (Poly Haven, ambientCG; credited in `docs/DEPENDENCIES.md` 
 `/mnt/project-files/kreative-destruction/textures-to-download.md`, or copy them from the PC. Without them the
 ground draws the engine's pattern and the pieces keep their colour.
 
+`B.look.toon = true` (the default) draws cartoony copies of them (Kees 2026-11-29): `color_toon.png` next to each
+`color` file, made by `python3 games/kreative_destruction/tools/toon_textures.py` (fewer colour bands, softer detail,
+stronger colour; `--colors`, `--smooth`, `--contrast`, `--saturation`, `--brightness`). The originals stay.
+
+The hut (`scripts/hut.lua`) is built from single planks, level rows with a gap between them, nailed to the corner posts
+and upright studs behind them; the roof's planks are nailed to the beams. `shared.hut.nails` lists every nail (place, the
+plank it holds, the way its head faces) for the claw hammer's pull. The level's `wood_hut` props `planks` ("false": the
+old solid walls), `plank_width` and `plank_thick` change it.
+
 ## Read first
 
 | File | What |

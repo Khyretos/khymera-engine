@@ -34,6 +34,16 @@ local HUT = {
   windows = "left right",
   ridge = "steel",  -- the ridge beam's material ("none": no ridge beam)
   lamp = true,
+  -- Kees 2026-11-29 ("make it from wooden planks", nails): the walls and the roof are single planks with a gap between
+  -- them, on rails (walls) and beams (roof) they are nailed to. Each plank only touches what it is nailed to, so a
+  -- plank comes off on its own. planks = false: the old solid plank walls.
+  planks = true,
+  plankWidth = 0.2,   -- m, a plank's width (the wood texture's boards: B.look.materials.wood size / 6)
+  plankThick = 0.05,  -- m (no thinner than the structure's cell, 5 cm)
+  plankGap = 0.006,   -- m between two planks (so they are not bonded to each other)
+  stud = { 0.06, 0.1 }, -- m: an upright stud's width and depth, behind the planks
+  studEvery = 0.6,    -- m between studs
+  nailsPerCrossing = 2, -- nails where a plank crosses a stud, post or beam (shared.hut.nails, for the claw hammer)
 }
 
 -- The level's wood_hut entity (its props are text: a missing or wrong one keeps the default above).
@@ -52,6 +62,8 @@ for _, e in ipairs(level.entities or {}) do
     if pr.windows then HUT.windows = pr.windows end
     if pr.ridge and pr.ridge ~= "" then HUT.ridge = pr.ridge end
     if pr.lamp then HUT.lamp = pr.lamp ~= "false" end
+    if pr.planks then HUT.planks = pr.planks ~= "false" end
+    HUT.plankWidth, HUT.plankThick = n("plank_width", HUT.plankWidth), n("plank_thick", HUT.plankThick)
     if (e.yaw or 0) % 360 ~= 0 then print("hut.lua: the hut can't be turned yet (its Turn is left at 0)") end
   elseif e.class == "structure_box" and (pr.structure or "hut") == "hut" then
     extraBoxes[#extraBoxes + 1] = e
@@ -123,6 +135,70 @@ local function wallZ(x, z0, z1, hole)
   box(hole[1], hole[2], hole[4], H)
 end
 
+-- Kees 2026-11-29: the planked walls, as a shed is clad: the planks run level, one row above the other with a gap,
+-- on the outside of the posts and the upright studs behind them, and are nailed to every post and stud they cross.
+-- A wall runs along `axis` ("x" or "z"); `at` is the posts' outer line, `outward` (+1/-1) the way out of the hut; the
+-- planks go from a0 to a1, the studs between the posts. Holes {a0, a1, y0, y1} cut the rows, with a stud each side.
+local nails = {}
+local function plankWall(axis, at, a0, a1, holes, outward)
+  local pw, pt, gap = HUT.plankWidth, HUT.plankThick, HUT.plankGap
+  local sw, sd = HUT.stud[1], HUT.stud[2]
+  local function place(a, y, depth, sa, sy, sd2, mat, chunk, grain)
+    -- depth: out from the posts' line to the box's middle (negative: inside)
+    local pos = axis == "x" and Vec(a, y0 + y, at + outward * depth) or Vec(at + outward * depth, y0 + y, a)
+    local size = axis == "x" and Vec(sa, sy, sd2) or Vec(sd2, sy, sa)
+    part(pos, size, mat, chunk, grain)
+    return #parts
+  end
+  -- The studs: one each side of every hole, then one every studEvery m where there is room; the corner posts hold the ends.
+  local studs = { { a = a0 + HUT.post / 2, post = true }, { a = a1 - HUT.post / 2, post = true } }
+  local function free(a, keep)
+    for _, st in ipairs(studs) do if math.abs(st.a - a) < keep then return false end end
+    for _, h in ipairs(holes) do if a > h[1] - sw / 2 and a < h[2] + sw / 2 then return false end end
+    return true
+  end
+  for _, h in ipairs(holes) do
+    for _, a in ipairs({ h[1] - sw / 2, h[2] + sw / 2 }) do
+      if a > a0 + HUT.post and a < a1 - HUT.post then studs[#studs + 1] = { a = a } end
+    end
+  end
+  local n = math.floor((a1 - a0) / HUT.studEvery)
+  for k = 1, n - 1 do
+    local a = a0 + k * (a1 - a0) / n
+    if free(a, HUT.studEvery * 0.5) then studs[#studs + 1] = { a = a } end
+  end
+  for _, st in ipairs(studs) do
+    if not st.post then st.id = place(st.a, H / 2, -sd / 2, sw, H, sd, "wood", 0.6, "y") end
+  end
+  -- The rows of planks, cut by the holes; each piece nailed to the studs and posts it crosses.
+  local rows = math.max(1, math.floor((H + gap) / (pw + gap)))
+  local h = (H - (rows - 1) * gap) / rows
+  for r = 0, rows - 1 do
+    local ylo = r * (h + gap)
+    local yhi = ylo + h
+    local cuts = {}
+    for _, ho in ipairs(holes) do if yhi > ho[3] + 0.02 and ylo < ho[4] - 0.02 then cuts[#cuts + 1] = ho end end
+    table.sort(cuts, function(p, q) return p[1] < q[1] end)
+    local segs, from = {}, a0
+    for _, ho in ipairs(cuts) do segs[#segs + 1] = { from, ho[1] }; from = ho[2] end
+    segs[#segs + 1] = { from, a1 }
+    for _, sg in ipairs(segs) do
+      if sg[2] - sg[1] > 0.1 then
+        local id = place((sg[1] + sg[2]) / 2, (ylo + yhi) / 2, pt / 2, sg[2] - sg[1], h, pt, "wood", HUT.plank, axis)
+        for _, st in ipairs(studs) do
+          if st.a > sg[1] and st.a < sg[2] then
+            for k = 1, HUT.nailsPerCrossing do
+              local y = ylo + h * k / (HUT.nailsPerCrossing + 1)
+              local pos = axis == "x" and Vec(st.a, y0 + y, at + outward * pt) or Vec(at + outward * pt, y0 + y, st.a)
+              nails[#nails + 1] = { pos = pos, plank = id, out = axis == "x" and Vec(0, 0, outward) or Vec(outward, 0, 0) }
+            end
+          end
+        end
+      end
+    end
+  end
+end
+
 -- Corner posts, full height.
 for _, c in ipairs({ { -1, -1 }, { 1, -1 }, { -1, 1 }, { 1, 1 } }) do
   part(Vec(c[1] * (hx - HUT.post / 2), y0 + H / 2, c[2] * (hz - HUT.post / 2)), Vec(HUT.post, H, HUT.post), "wood", 0.6, "y")
@@ -132,12 +208,24 @@ end
 local inX0, inX1 = -hx + HUT.post, hx - HUT.post
 local inZ0, inZ1 = -hz + HUT.post, hz - HUT.post
 local dw, ww = HUT.door.width, HUT.window.width
-wallX(hz - t / 2, inX0, inX1, { HUT.doorX - dw / 2, HUT.doorX + dw / 2, 0, HUT.door.height })   -- front, door
-wallX(-hz + t / 2, inX0, inX1)                                                                -- back
 local wy0, wy1 = HUT.window.sill, HUT.window.sill + HUT.window.height
 local function hasWindow(side) return tostring(HUT.windows):find(side, 1, true) ~= nil end
-wallZ(-hx + t / 2, inZ0, inZ1, hasWindow("left") and { -ww / 2, ww / 2, wy0, wy1 } or nil)     -- left, window
-wallZ(hx - t / 2, inZ0, inZ1, hasWindow("right") and { -ww / 2, ww / 2, wy0, wy1 } or nil)     -- right, window
+local door = { HUT.doorX - dw / 2, HUT.doorX + dw / 2, 0, HUT.door.height }
+local function win(side) return hasWindow(side) and { -ww / 2, ww / 2, wy0, wy1 } or nil end
+if HUT.planks then
+  -- the planks run from post to post on the outside of the posts' line, the rails inside them
+  -- front and back run past the corners over the side walls' ends
+  local pt = HUT.plankThick
+  plankWall("x", hz, -hx - pt, hx + pt, { door }, 1)                              -- front, door
+  plankWall("x", -hz, -hx - pt, hx + pt, {}, -1)                                  -- back
+  plankWall("z", -hx, -hz, hz, win("left") and { win("left") } or {}, -1)         -- left, window
+  plankWall("z", hx, -hz, hz, win("right") and { win("right") } or {}, 1)         -- right, window
+else
+  wallX(hz - t / 2, inX0, inX1, door)          -- front, door
+  wallX(-hz + t / 2, inX0, inX1)               -- back
+  wallZ(-hx + t / 2, inZ0, inZ1, win("left"))  -- left, window
+  wallZ(hx - t / 2, inZ0, inZ1, win("right"))  -- right, window
+end
 
 -- Roof: beams across the width on top of the front and back walls, a steel ridge beam along
 -- the middle (D-34), and a flat plank roof on them.
@@ -151,7 +239,29 @@ if HUT.ridge ~= "none" then
   part(Vec(0, top + rb / 2, 0), Vec(W - 2 * rb, rb, 0.1), HUT.ridge, 0, "x")                -- the (steel) ridge beam, whole
 end
 local o = HUT.roof.overhang
-part(Vec(0, top + rb + HUT.roof.thick / 2, 0), Vec(W + 2 * o, HUT.roof.thick, D + 2 * o), "wood", 0.4, "x")
+if HUT.planks then
+  -- The roof's planks run front to back across the beams, a gap between them, nailed to each beam they lie on.
+  local pw, gap, th = HUT.plankWidth, HUT.plankGap, HUT.roof.thick
+  local a0, a1 = -hx - o, hx + o
+  local n = math.max(1, math.floor((a1 - a0 + gap) / (pw + gap)))
+  local w = (a1 - a0 - (n - 1) * gap) / n
+  local y = top + rb + th / 2
+  local beamsZ = { hz - rb / 2, -hz + rb / 2 }
+  if HUT.ridge ~= "none" then beamsZ[#beamsZ + 1] = 0 end
+  for i = 0, n - 1 do
+    local x = a0 + i * (w + gap) + w / 2
+    part(Vec(x, y, 0), Vec(w, th, D + 2 * o), "wood", HUT.plank, "z")
+    local id = #parts
+    for _, bz in ipairs(beamsZ) do
+      for k = 1, HUT.nailsPerCrossing do
+        local off = (k - (HUT.nailsPerCrossing + 1) / 2) * (w * 0.5)
+        nails[#nails + 1] = { pos = Vec(x + off, y + th / 2, bz), plank = id, out = Vec(0, 1, 0) }
+      end
+    end
+  end
+else
+  part(Vec(0, top + rb + HUT.roof.thick / 2, 0), Vec(W + 2 * o, HUT.roof.thick, D + 2 * o), "wood", 0.4, "x")
+end
 
 -- The level's extra boxes (structure_box): world place -> the hut's own (from the middle of its floor).
 for _, e in ipairs(extraBoxes) do
@@ -177,14 +287,17 @@ end
 if HUT.lamp and light and light.point then
   light.point { pos = site.hut + Vec(0, HUT.height - 0.3, 0), color = Vec(1.0, 0.85, 0.65), intensity = 3, range = 6 }
 end
-shared.hut = { id = hutId, parts = #parts, size = Vec(W, H, D) }
+-- The nails (Kees 2026-11-29): where each is in the world, the plank it holds (a part index) and the way its head
+-- faces. The claw hammer's pull (next) works from this list.
+for _, nl in ipairs(nails) do nl.pos = site.hut + nl.pos end
+shared.hut = { id = hutId, parts = #parts, size = Vec(W, H, D), nails = nails }
 -- The same hut again elsewhere (town.lua builds the town's huts from these parts).
 shared.hutParts = parts
 -- What each part is made of and where it stood, so a hit knows wood from steel (tools.lua; the
 -- engine doesn't say yet which material a breakable's piece is: request E4 in TASKS.md).
 shared.structures = shared.structures or {}
 shared.structures.hut = { id = hutId, origin = site.hut, parts = parts }
-print(("hut.lua: the wooden hut stands (%d parts, %d pieces)"):format(#parts, breakable.pieces(hutId)))
+print(("hut.lua: the wooden hut stands (%d parts, %d pieces, %d nails)"):format(#parts, breakable.pieces(hutId), #nails))
 
 hook.Add("Break", "hut.broke", function(id)
   if id == hutId then hook.Run("HutBroke", breakable.pieces(id)) end

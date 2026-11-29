@@ -16,10 +16,23 @@ local look = { posts = {}, on = false }
 shared.look = look
 
 -- The land: flat under the site, hills beyond, painted where the level's ground boxes are.
+-- The picture to use: the cartoony copy when B.look.toon (tools/toon_textures.py makes them).
+local function pic(file)
+  if not file or not L.toon then return file end
+  return (file:gsub("/color%.%a+$", "/color_toon.png"))
+end
+
 local T = L.terrain
 if T and terrain and terrain.create then
+  local layers = {}
+  for i, l in ipairs(T.layers or {}) do
+    local c = {}
+    for k, v in pairs(l) do c[k] = v end
+    c.texture = pic(l.texture)
+    layers[i] = c
+  end
   local ok, why = terrain.create { size = T.size, resolution = T.resolution, pos = Vec(0, 0, 0), height = T.height,
-    seed = T.seed, plain = T.plain, plainHeight = 0, rim = T.rim, layers = T.layers }
+    seed = T.seed, plain = T.plain, plainHeight = 0, rim = T.rim, layers = layers }
   if not ok then
     print("look.lua: no terrain: " .. tostring(why))
   else
@@ -41,7 +54,7 @@ if weather and weather.set and L.weather then weather.set(L.weather) end
 -- The materials' pictures (B.look.materials) on what you break.
 if materials and materials.define and L.materials then
   local set = {}
-  for id, m in pairs(L.materials) do set[id] = { texture = m.texture, texture_size = m.size or 1 } end
+  for id, m in pairs(L.materials) do set[id] = { texture = pic(m.texture), texture_size = m.size or 1 } end
   local ok, why = materials.define(set)
   if not ok then print("look.lua: materials: " .. tostring(why)) end
 end
