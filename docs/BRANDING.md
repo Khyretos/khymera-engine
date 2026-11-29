@@ -93,6 +93,20 @@ loading screen, with the stripes sliding in, the logo, the motto and who makes
 it. The last frame stays up as the loading screen with an orange progress bar,
 in games and in the editor.
 
+## Shorts
+
+[`tools/shorts/make_short.py`](../tools/shorts/make_short.py) makes a vertical
+video from engine clips in this look: title, BEFORE and AFTER, a caption, the
+closing card with the logo, and the **watermark**, the reduced isotipo see-through.
+Between before and after it sits in the middle of the divider; in a single
+picture it sits in a corner (or at a spot the spec names) where it covers none
+of the action. [`tools/shorts/short-01.json`](../tools/shorts/short-01.json) is a
+filled-in example:
+
+```bash
+python3 tools/shorts/make_short.py tools/shorts/short-01.json short.mp4 --root CLIPS_FOLDER
+```
+
 ## Old names kept on purpose
 
 | Kept | Why |
