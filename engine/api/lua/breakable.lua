@@ -76,6 +76,14 @@ function breakable.flying(minSpeed) end
 ---@return table|nil result {hits, depth (0..1 through), through, cut, cracked, flew, spalled (of flew, thrown back out of the hit face), breakable}, nil when nothing breakable is in reach
 function breakable.hit(pos, dir, impulse, reach) end
 
+--- The index in the structure's parts list of the part a body came from. A body holding pieces of
+--- several parts (a whole wall) gives the part nearest pos. Rigid kind only.
+---@param id Handle A breakable.structure
+---@param body Handle One of its bodies (a ray hit, a grabbed piece)
+---@param pos? Vec Where on the body, for a body made of several parts
+---@return integer|nil part The part's index from 1, nil when the body isn't one of its
+function breakable.partOf(id, body, pos) end
+
 --- The number of pieces the breakable is in.
 ---@param id Handle From breakable.box or ball
 ---@return integer n Pieces
@@ -106,6 +114,15 @@ function breakable.pinned(pin) end
 ---@param opts {pos?: Vec, size?: Vec, material?: string, rotation?: Vec, color?: Vec} The plate
 ---@return integer body Its physics body
 function breakable.plate(opts) end
+
+--- Breaks every bond between the part's pieces and the other parts, keeps the part's own bonds, and
+--- makes it move (it stops being held by the world). push is a speed in m/s given to it. Use it when
+--- a fastener lets go (the FastenerLetGo hook) or a script decides a board comes off. Rigid kind only.
+---@param id Handle A breakable.structure
+---@param part integer The part's index in its parts list, from 1
+---@param push? Vec Speed given to the freed part, m/s (default Vec(0, 0, 0))
+---@return table bodies The freed part's bodies (one when it holds together); empty when there is no such part
+function breakable.release(id, part, push) end
 
 --- Takes the breakable, and every piece of it, out of the world.
 ---@param id Handle From breakable.box or ball

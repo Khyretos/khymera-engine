@@ -14,6 +14,7 @@
 #include <bit>
 #include <cstdint>
 #include <map>
+#include <limits>
 #include <utility>
 #include <vector>
 
@@ -310,15 +311,19 @@ namespace {
 // A part of a bending material (steel) is cut across its length into slices about `chunk` long, each one piece,
 // instead of into Voronoi pieces: a beam bends at a cross-section, and slivers of it joined round in loops by hinges
 // shook the beam apart (cloud test, task 27). Its neighbours bond to the slices the usual way, where faces touch.
-std::vector<StructurePart> sliceBending(const std::vector<StructurePart>& parts, const std::vector<RigidFracture::Material>& materials) {
+std::vector<StructurePart> sliceBending(const std::vector<StructurePart>& parts, const std::vector<RigidFracture::Material>& materials,
+                                        std::vector<uint32_t>& givenOf) {
     std::vector<StructurePart> out;
     out.reserve(parts.size());
+    givenOf.clear();
     for (const StructurePart& part : parts) {
+        const uint32_t given = uint32_t(&part - parts.data());
         const RigidFracture::Material& m = materials[std::min<size_t>(part.material, materials.size() - 1)];
         const int axis = part.size.x >= part.size.y && part.size.x >= part.size.z ? 0 : part.size.y >= part.size.z ? 1 : 2;
         const size_t n = part.chunk > 0.0f && m.bend > 0.0f ? size_t(std::clamp(std::lround(part.size[axis] / part.chunk), 1L, 64L)) : 1;
         if (n < 2) {
             out.push_back(part);
+            givenOf.push_back(given);
             if (m.bend > 0.0f) out.back().chunk = 0.0f;
             continue;
         }
@@ -329,6 +334,7 @@ std::vector<StructurePart> sliceBending(const std::vector<StructurePart>& parts,
             slice.size[axis] = length;
             slice.centre[axis] = part.centre[axis] - 0.5f * part.size[axis] + (float(i) + 0.5f) * length;
             out.push_back(slice);
+            givenOf.push_back(given);
         }
     }
     return out;
@@ -341,7 +347,8 @@ RigidFracture makeStructure(const std::vector<StructurePart>& given, std::vector
     if (materials.empty()) materials.emplace_back();
     if (!options.bend)
         for (RigidFracture::Material& m : materials) m.bend = 0.0f; // steel holds, as before task 27 (StructureOptions::bend)
-    const std::vector<StructurePart> parts = sliceBending(given, materials);
+    std::vector<uint32_t> givenOf; // per sliced part: the part it was given as
+    const std::vector<StructurePart> parts = sliceBending(given, materials, givenOf);
     std::vector<uint8_t> grainOf; // per piece: the way its part's grain runs
     std::vector<uint32_t> first(parts.size() + 1, 0);
     float cellOf = options.cell;
@@ -398,6 +405,9 @@ RigidFracture makeStructure(const std::vector<StructurePart>& given, std::vector
         }
     }
     first[parts.size()] = uint32_t(out.chunks.size());
+    out.partOfChunk.assign(out.chunks.size(), 0);
+    for (size_t pi = 0; pi < parts.size(); ++pi)
+        for (uint32_t c = first[pi]; c < first[pi + 1]; ++c) out.partOfChunk[c] = givenOf[pi];
 
     // Bonds between boxes: each outside triangle of a piece of one box,
     // lying on the shared face, is bonded to the piece of the other box
@@ -446,25 +456,56 @@ RigidFracture makeStructure(const std::vector<StructurePart>& given, std::vector
                                 at += polygonCentre(o) * area;
                             });
                     });
-            } else
+            } else {
+            // Their triangles in a grid over the shared face, so each of mine looks only at the few that can cover its
+            // middle (a wall's sheets on its studs: thousands of triangles a side, all against all took minutes). Each
+            // cell keeps them in the order given, so the first that covers it is the same one a scan of all finds.
+            glm::vec2 lo(std::numeric_limits<float>::max()), hi(-std::numeric_limits<float>::max());
+            for (const Tri& t : theirs)
+                for (const glm::vec2& q : t.p) {
+                    lo = glm::min(lo, q);
+                    hi = glm::max(hi, q);
+                }
+            const float pad = 1e-3f;
+            lo -= pad;
+            hi += pad;
+            const glm::vec2 span = glm::max(hi - lo, glm::vec2(1e-4f));
+            const float cellSide = std::max(std::sqrt(span.x * span.y / float(theirs.size())) * 2.0f, 1e-3f);
+            const int gx = std::clamp(int(std::ceil(span.x / cellSide)), 1, 512), gy = std::clamp(int(std::ceil(span.y / cellSide)), 1, 512);
+            const glm::vec2 toCell(float(gx) / span.x, float(gy) / span.y);
+            std::vector<std::vector<uint32_t>> grid(size_t(gx) * size_t(gy));
+            auto cellOfPoint = [&](const glm::vec2& q) {
+                return glm::ivec2(std::clamp(int((q.x - lo.x) * toCell.x), 0, gx - 1), std::clamp(int((q.y - lo.y) * toCell.y), 0, gy - 1));
+            };
+            for (uint32_t k = 0; k < theirs.size(); ++k) {
+                const Tri& t = theirs[k];
+                const glm::ivec2 a = cellOfPoint(glm::min(glm::min(t.p[0], t.p[1]), t.p[2]) - pad);
+                const glm::ivec2 b = cellOfPoint(glm::max(glm::max(t.p[0], t.p[1]), t.p[2]) + pad);
+                for (int y = a.y; y <= b.y; ++y)
+                    for (int x = a.x; x <= b.x; ++x) grid[size_t(y) * size_t(gx) + size_t(x)].push_back(k);
+            }
             for (uint32_t ca = first[i]; ca < first[i + 1]; ++ca)
                 onPlane(ca, 1.0f, [&](const glm::vec3& a, const glm::vec3& b, const glm::vec3& d) {
                     const glm::vec3 mid3 = (a + b + d) / 3.0f;
                     const glm::vec2 m(mid3[u], mid3[v]);
+                    if (m.x < lo.x || m.y < lo.y || m.x > hi.x || m.y > hi.y) return;
                     const float area = 0.5f * glm::length(glm::cross(b - a, d - a));
-                    for (const Tri& t : theirs) {
+                    const glm::ivec2 at = cellOfPoint(m);
+                    for (uint32_t k : grid[size_t(at.y) * size_t(gx) + size_t(at.x)]) {
+                        const Tri& t = theirs[k];
                         // Barycentric test, a little generous so shared edges count.
                         const glm::vec2 e0 = t.p[1] - t.p[0], e1 = t.p[2] - t.p[0], q = m - t.p[0];
                         const float det = e0.x * e1.y - e0.y * e1.x;
                         if (std::fabs(det) < 1e-12f) continue;
                         const float s = (q.x * e1.y - q.y * e1.x) / det, r = (e0.x * q.y - e0.y * q.x) / det;
                         if (s < -1e-4f || r < -1e-4f || s + r > 1.0001f) continue;
-                        auto& [sum, at] = joined[{ ca, t.chunk }];
+                        auto& [sum, centre] = joined[{ ca, t.chunk }];
                         sum += area;
-                        at += mid3 * area;
+                        centre += mid3 * area;
                         break;
                     }
                 });
+            }
             glm::vec3 normal(0.0f);
             normal[c.axis] = 1.0f;
             for (const auto& [pair, val] : joined) {

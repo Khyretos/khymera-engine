@@ -35,6 +35,13 @@
     - {name: materialA, type: integer, doc: "a's material id (audio.materials() names them)"}
     - {name: materialB, type: integer, doc: "b's material id"}
     - {name: pos, type: Vec, doc: "Where they touched"}
+- name: FastenerLetGo
+  side: both
+  tip: A nail, screw, bolt, strap or glue let go (pulled out, sheared, snapped or released).
+  doc: "fastener.*: f is as fastener.get gives it (kind, pos, axis, pull, load). A clink, a dropped nail, a score."
+  args:
+    - {name: id, type: Handle, doc: "The fastener"}
+    - {name: f, type: table, doc: "{kind, pos, axis, pull, load, strength, shear, holding, into_world}"}
 - name: Break
   side: both
   tip: A breakable object broke into pieces; gets its id.

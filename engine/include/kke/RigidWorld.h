@@ -417,6 +417,9 @@ public:
     // Hinge: its angle in degrees; Slider: metres moved along the axis;
     // Spring: its length now; Fixed/Ball: 0. Measured from where it started.
     float jointValue(JointId id) const;
+    // The force (N, world) the joint put on body `a` over the last step to hold it: what a fastener, a hinge pin or a
+    // rope carries (kke::Fasteners reads it to know when a nail pulls out). Zero for an unknown id or a slider.
+    glm::vec3 jointForce(JointId id) const;
     // True while the joint is in the world.
     bool hasJoint(JointId id) const;
     // How many joints addJoint made are in the world.

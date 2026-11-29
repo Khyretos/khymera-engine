@@ -138,6 +138,16 @@ RigidFracture makeRigidFracture(const TetMeshData& mesh, const std::vector<uint3
     return out;
 }
 
+uint32_t RigidFracture::partOf(uint32_t chunk) const {
+    // A piece cut out of another (later, where it was hit) is its parent's: walk up to one the structure came with.
+    for (size_t guard = 0; chunk < chunks.size() && guard < chunks.size(); ++guard) {
+        if (chunk < partOfChunk.size()) return partOfChunk[chunk];
+        if (chunks[chunk].parent >= chunk) break;
+        chunk = chunks[chunk].parent;
+    }
+    return UINT32_MAX;
+}
+
 size_t RigidFracture::brokenCount() const {
     return size_t(std::count_if(bonds.begin(), bonds.end(), [](const Bond& b) { return b.broken(); }));
 }

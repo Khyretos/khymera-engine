@@ -1,0 +1,73 @@
+table: fastener
+module: ScriptBreakables
+tip: Nails, screws, bolts, straps and glue that hold breakable pieces and give.
+doc: |
+  A fastener holds the breakable piece it sits on to the piece behind it, or to the world (kke/Fasteners.h). While
+  the object is whole its bonds hold it; once the piece breaks loose it hangs on its fasteners: one nail is a pivot it
+  swings on, a strap a short band, a bolt or glue holds it fixed. Each step the pull on it is measured: along its axis
+  a nail or screw creeps out bit by bit past its strength, across it shears; bolts, straps and glue give at once. The
+  FastenerLetGo(id, f) hook says when one lets go. Defaults from timber design tables: a nail 600 N out, 900 N across.
+page: docs/BREAKABLES.md
+functions:
+- name: add
+  tip: Drives a fastener in where it says; returns its id, or nil when no breakable piece is there.
+  doc: |
+    pos is on the held piece's face, axis the way it goes in (from that piece into what holds it). What it goes into
+    is the piece its shank reaches, of any breakable, or the world.
+  params:
+  - name: desc
+    type: table
+    doc: "The fastener"
+    fields:
+    - {name: kind, type: string, optional: true, default: "nail", doc: "nail, screw, bolt, strap or glue"}
+    - {name: pos, type: Vec, doc: "Where it goes in"}
+    - {name: axis, type: Vec, doc: "The way it goes in"}
+    - {name: strength, type: number, optional: true, doc: "N along its axis (default by kind)"}
+    - {name: shear, type: number, optional: true, doc: "N across it (default by kind)"}
+    - {name: length, type: number, optional: true, doc: "m into what holds it (default by kind)"}
+    - {name: pull, type: number, optional: true, default: "0", doc: "0 all the way in .. 1 out"}
+    - {name: reach, type: number, optional: true, default: "0.15", doc: "m: how far the held piece may be"}
+  returns:
+  - {name: id, type: "integer|nil", doc: "The fastener, or nil"}
+  example: local nail = fastener.add({ kind = "nail", pos = Vec(0, 1.2, 0.07), axis = Vec(0, 0, -1) })
+- name: near
+  tip: The fasteners still holding within radius of a point, nearest first.
+  doc: For a claw hammer, a crowbar or a pair of cutters looking for one to work on.
+  params:
+  - {name: pos, type: Vec, doc: "Where to look"}
+  - {name: radius, type: number, optional: true, default: "0.25", doc: "m"}
+  returns:
+  - {name: ids, type: table, doc: "{id, ...}"}
+  example: local ids = fastener.near(player.hand(1), 0.1)
+- name: get
+  tip: A fastener's kind, place, how far out and how loaded it is.
+  doc: load is this step's pull over what it holds (past 1 it gives); holding is false once it let go.
+  params:
+  - {name: id, type: integer, doc: "The fastener"}
+  returns:
+  - {name: f, type: "table|nil", doc: "{kind, pos, axis, pull, load, strength, shear, holding, into_world}"}
+  example: local f = fastener.get(nail)
+- name: pull
+  tip: Pulls a fastener out by an amount; true when that let it go.
+  doc: A claw hammer's tug pulls 0.2 to 0.3 of a nail; at 1 it is out and the FastenerLetGo hook runs.
+  params:
+  - {name: id, type: integer, doc: "The fastener"}
+  - {name: amount, type: number, doc: "0..1"}
+  returns:
+  - {name: out, type: boolean, doc: "true when it came out"}
+  example: if fastener.pull(nail, 0.25) then audio.play(clink) end
+- name: release
+  tip: Lets a fastener go now (a cut strap); true when it was holding.
+  doc: The FastenerLetGo hook runs.
+  params:
+  - {name: id, type: integer, doc: "The fastener"}
+  returns:
+  - {name: ok, type: boolean, doc: "true when it was holding"}
+  example: fastener.release(strap)
+- name: remove
+  tip: Takes a fastener away without the FastenerLetGo hook.
+  doc: For tidying up a level.
+  params:
+  - {name: id, type: integer, doc: "The fastener"}
+  returns: []
+  example: fastener.remove(nail)

@@ -42,6 +42,8 @@
 
 namespace kke {
 
+struct MaterialInfo;
+
 // How a material takes bullets. resistance: energy it soaks per metre the
 // bullet goes through (J/m): a 9 mm pistol bullet (~500 J) gets through
 // ~12 cm of soft wood, ~3 cm of brick, not through 1 cm of steel.
@@ -154,6 +156,8 @@ public:
     // How a shared material takes bullets (kke/MaterialLibrary.h: bullet_resistance, bullet_limit, ricochet,
     // shell as the sheet, density for the plug), so a game tunes them with materials.define. An unknown id: brick().
     static ProjectileMaterial fromMaterial(const std::string& id);
+    // The same from a material already found (an object's own, kke::MaterialTuning).
+    static ProjectileMaterial fromMaterial(const MaterialInfo& m);
     // Sheets by the Recht-Ipson rule (limitSpeed): a 2 mm steel container wall, 1 mm aluminium, 5 mm cardboard,
     // 6 mm plastic. Tunable per game: they are only numbers.
     static ProjectileMaterial steelSheet() { return { 120000.0f, 30.0f, 0.5f, 0.1f, 0.002f, 700.0f, 7850.0f, 2.0f }; }

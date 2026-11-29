@@ -183,6 +183,8 @@ public:
     virtual bool setJointMotor([[maybe_unused]] JointId id, [[maybe_unused]] JointMotor mode, [[maybe_unused]] float target, [[maybe_unused]] float maxForce) { return {}; }
     // RigidWorld::jointValue: what it does is written there (kke/RigidWorld.h).
     virtual float jointValue([[maybe_unused]] JointId id) const { return {}; }
+    // RigidWorld::jointForce: what it does is written there (kke/RigidWorld.h).
+    virtual glm::vec3 jointForce([[maybe_unused]] JointId id) const { return glm::vec3(0.0f); }
     // RigidWorld::hasJoint: what it does is written there (kke/RigidWorld.h).
     virtual bool hasJoint([[maybe_unused]] JointId id) const { return {}; }
     // RigidWorld::jointCount: what it does is written there (kke/RigidWorld.h).
@@ -438,6 +440,7 @@ inline auto RigidWorld::addJoint(const JointDesc& desc) -> JointId { return m->a
 inline auto RigidWorld::removeJoint(JointId id) -> void { return m->removeJoint(id); }
 inline auto RigidWorld::setJointMotor(JointId id, JointMotor mode, float target, float maxForce) -> bool { return m->setJointMotor(id, mode, target, maxForce); }
 inline auto RigidWorld::jointValue(JointId id) const -> float { return m->jointValue(id); }
+inline auto RigidWorld::jointForce(JointId id) const -> glm::vec3 { return m->jointForce(id); }
 inline auto RigidWorld::hasJoint(JointId id) const -> bool { return m->hasJoint(id); }
 inline auto RigidWorld::jointCount() const -> size_t { return m->jointCount(); }
 inline auto RigidWorld::addCharacter(const CharacterDesc& desc) -> CharacterId { return m->addCharacter(desc); }

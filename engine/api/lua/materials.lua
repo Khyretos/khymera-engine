@@ -46,3 +46,17 @@ function materials.names() end
 ---@return string|nil material A material id, or nil when the name doesn't say
 function materials.of(asset) end
 
+--- As materials.stylize takes them.
+---@return table styles {pattern = {strength, soften, levels, step_softness, saturation, tint, tint_amount}}
+function materials.styles() end
+
+--- Photo textures (CC0 scans) made to sit with low-poly art (kke/TextureStyle.h): an edge-keeping smooth, brightness
+--- in a few soft steps, more colour and a pull toward a palette tint, mixed with the original by strength. Done once
+--- as each picture loads, so it costs nothing per frame and works on models, breakables, terrain and the GL tier.
+--- pattern is a picture path with * for any run of characters ("*" every picture, "*/ground/*"), or a material id
+--- (that material's texture). The most specific pattern wins. Call it before the pictures load (the top of a
+--- script); nil as the style removes the rule. A game's texture_styles.json holds the same rules as data.
+---@param pattern string A path pattern, or a material id
+---@param style table|nil The look; nil removes the rule
+function materials.stylize(pattern, style) end
+

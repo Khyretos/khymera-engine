@@ -6,7 +6,7 @@ top of each file; edit the file, not this page. Libraries are in
 [DEPENDENCIES.md](DEPENDENCIES.md). We learn and write anew; where code was taken, the
 block names the licence.
 
-**235 files cited, 0 still to trace** (the list is in
+**236 files cited, 0 still to trace** (the list is in
 `tools/ci/credits_pending.json` and may only shrink; releases need it empty).
 
 ## `engine/include/kke/Accessibility.h`
@@ -2271,6 +2271,26 @@ docs/ASSETS.md): their mips are already made. Others load whole, as before.
   KKE_TEXTURE_STREAMING_LOG=N  logs stats() every N frames (resident against whole bytes)
 ```
 
+## `engine/include/kke/TextureStyle.h`
+
+```text
+pragma once
+Stylised textures (docs/RENDERING_PRINCIPLES.md "Stylised textures"): photo textures (CC0 scans) made flatter and
+more cartoony so they sit with low-poly art (Synty). Kees 2026-11-29: "a little bit cel-shaded or cartoony, a
+little bit flatter". Done once when a picture is loaded, so it costs nothing per frame and works for every shader
+(models, breakables, terrain, decals): an edge-keeping smooth (a Kuwahara filter, summed-area tables), the
+brightness in a few soft steps (posterise), colour pulled toward a palette tint, and a strength that mixes it all
+with the original.
+
+  kke::TextureStyle cartoon;
+  cartoon.strength = 1.0f; cartoon.levels = 5; cartoon.soften = 0.5f;
+  kke::TextureStyles::shared().set("textures/ground/*", cartoon); // before the level loads its textures
+
+Credit: Kuwahara filter, M. Kuwahara et al. 1976, https://en.wikipedia.org/wiki/Kuwahara_filter (learned from the
+description, our own code); posterise and tint are the usual image-editor operations.
+include <glm/glm.hpp>
+```
+
 ## `engine/include/kke/TiledMap.h`
 
 ```text
@@ -2995,6 +3015,12 @@ microfacet normals are concentrated around the halfway vector.
 Concentrated (small denominator growth) for low roughness -> a
 tight, bright highlight; spread out for high roughness -> a broad,
 dim one. Standard formulation, e.g. https://learnopengl.com/PBR/Theory
+Toon light (kke::Lighting::Toon): a light's share on a surface (its angle times its shadow, 0..1) in flat bands
+with soft edges, for the kinds of draw it is on for. A shader says its kind before including this file
+(KKE_TOON_KIND 1 terrain, 2 boxes and breakables; everything else 4).
+ifndef KKE_TOON_KIND
+define KKE_TOON_KIND 4
+endif
 ```
 
 ```text

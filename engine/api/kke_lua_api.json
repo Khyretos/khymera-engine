@@ -2,8 +2,8 @@
  "version": 1,
  "generator": "tools/api_index/lua_index.py",
  "counts": {
-  "functions": 1041,
-  "documented": 1041,
+  "functions": 1052,
+  "documented": 1052,
   "draft": 0,
   "missing": 0
  },
@@ -968,7 +968,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3426"
+      "engine/src/modules/ScriptBindings.cpp:3459"
      ],
      "stability": "stable",
      "example": "ai.actor(1000001, playerPos, \"farmer\", playerVel)",
@@ -1047,7 +1047,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3442"
+      "engine/src/modules/ScriptBindings.cpp:3475"
      ],
      "stability": "stable",
      "example": "ai.anims(sheep, {idle = \"Idle\", walk = \"Walk\", run = \"Run\"})",
@@ -4230,7 +4230,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:647"
+      "engine/src/ScriptBreakables.cpp:743"
      ],
      "stability": "stable",
      "example": "breakable.blast(pos, 3)\nfor _, b in ipairs(nearby) do physics.impulse(b, (physics.position(b) - pos):normalized() * 50) end\n",
@@ -4366,7 +4366,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:422",
+      "engine/src/ScriptBreakables.cpp:474",
       "engine/src/modules/ScriptBindings.cpp:1267"
      ],
      "stability": "stable",
@@ -4425,7 +4425,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:489",
+      "engine/src/ScriptBreakables.cpp:558",
       "engine/src/modules/ScriptBindings.cpp:1348"
      ],
      "stability": "stable",
@@ -4460,7 +4460,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:518",
+      "engine/src/ScriptBreakables.cpp:587",
       "engine/src/modules/ScriptBindings.cpp:1356"
      ],
      "stability": "stable",
@@ -4495,7 +4495,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:725"
+      "engine/src/ScriptBreakables.cpp:821"
      ],
      "stability": "stable",
      "example": "breakable.crack { hits = 5, width = 0.2 }\nfor key, s in pairs(breakable.crack()) do settings.add { key = \"crack.\" .. key, kind = \"slider\", min = s.min, max = s.max, default = s.value, label = s.label, hint = s.hint } end\n",
@@ -4533,7 +4533,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:514"
+      "engine/src/ScriptBreakables.cpp:583"
      ],
      "stability": "stable"
     },
@@ -4562,7 +4562,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:767"
+      "engine/src/ScriptBreakables.cpp:863"
      ],
      "stability": "experimental",
      "example": "for _, p in ipairs(breakable.flying(4)) do\n  if (p.pos - target):length() < 0.5 + p.radius then print(\"hit at\", p.speed, \"m/s\") end\nend\n"
@@ -4609,13 +4609,52 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:693"
+      "engine/src/ScriptBreakables.cpp:789"
      ],
      "stability": "stable",
      "example": "local r = breakable.hit(wall.pos, wall.normal * -1, 500000)\nif r and r.flew > 0 then camera.shake(0.4, 0.3) end\n",
      "errors": [
       "dir not a direction"
      ]
+    },
+    {
+     "id": "lua:breakable.partOf",
+     "name": "partOf",
+     "qualified": "breakable.partOf",
+     "signature": "breakable.partOf(id, body, pos?) -> part",
+     "tip": "Which part of a structure a body (a piece someone hit or holds) belongs to, from 1.",
+     "doc": "The index in the structure's parts list of the part a body came from. A body holding pieces of\nseveral parts (a whole wall) gives the part nearest pos. Rigid kind only.\n",
+     "params": [
+      {
+       "name": "id",
+       "type": "Handle",
+       "doc": "A breakable.structure"
+      },
+      {
+       "name": "body",
+       "type": "Handle",
+       "doc": "One of its bodies (a ray hit, a grabbed piece)"
+      },
+      {
+       "name": "pos",
+       "type": "Vec",
+       "optional": true,
+       "doc": "Where on the body, for a body made of several parts"
+      }
+     ],
+     "returns": [
+      {
+       "name": "part",
+       "type": "integer|nil",
+       "doc": "The part's index from 1, nil when the body isn't one of its"
+      }
+     ],
+     "side": "both",
+     "sources": [
+      "engine/src/ScriptBreakables.cpp:609"
+     ],
+     "stability": "stable",
+     "example": "local part = breakable.partOf(hut, hit.body, hit.pos)\n"
     },
     {
      "id": "lua:breakable.pieces",
@@ -4640,7 +4679,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:493",
+      "engine/src/ScriptBreakables.cpp:562",
       "engine/src/modules/ScriptBindings.cpp:1352"
      ],
      "stability": "stable",
@@ -4817,9 +4856,49 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:499"
+      "engine/src/ScriptBreakables.cpp:568"
      ],
      "stability": "stable"
+    },
+    {
+     "id": "lua:breakable.release",
+     "name": "release",
+     "qualified": "breakable.release",
+     "signature": "breakable.release(id, part, push?) -> bodies",
+     "tip": "Frees one part of a structure whole (a plank whose last nail let go); returns its bodies.",
+     "doc": "Breaks every bond between the part's pieces and the other parts, keeps the part's own bonds, and\nmakes it move (it stops being held by the world). push is a speed in m/s given to it. Use it when\na fastener lets go (the FastenerLetGo hook) or a script decides a board comes off. Rigid kind only.\n",
+     "params": [
+      {
+       "name": "id",
+       "type": "Handle",
+       "doc": "A breakable.structure"
+      },
+      {
+       "name": "part",
+       "type": "integer",
+       "doc": "The part's index in its parts list, from 1"
+      },
+      {
+       "name": "push",
+       "type": "Vec",
+       "optional": true,
+       "default": "Vec(0, 0, 0)",
+       "doc": "Speed given to the freed part, m/s"
+      }
+     ],
+     "returns": [
+      {
+       "name": "bodies",
+       "type": "table",
+       "doc": "The freed part's bodies (one when it holds together); empty when there is no such part"
+      }
+     ],
+     "side": "both",
+     "sources": [
+      "engine/src/ScriptBreakables.cpp:594"
+     ],
+     "stability": "stable",
+     "example": "hook.add(\"FastenerLetGo\", function(f) breakable.release(hut, 3, Vec(0, 0, 1)) end)\n"
     },
     {
      "id": "lua:breakable.remove",
@@ -4838,7 +4917,7 @@
      "returns": [],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:485",
+      "engine/src/ScriptBreakables.cpp:554",
       "engine/src/modules/ScriptBindings.cpp:1340"
      ],
      "stability": "stable",
@@ -4878,7 +4957,7 @@
      "returns": [],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:608"
+      "engine/src/ScriptBreakables.cpp:704"
      ],
      "stability": "experimental",
      "errors": [
@@ -4914,7 +4993,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:632"
+      "engine/src/ScriptBreakables.cpp:728"
      ],
      "stability": "experimental",
      "example": "local left, all = breakable.standing(base)\nhud.text(\"base\", string.format(\"%d%% standing\", math.floor(100 * left / all)))\n",
@@ -4959,7 +5038,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:625"
+      "engine/src/ScriptBreakables.cpp:721"
      ],
      "stability": "experimental",
      "errors": [
@@ -5077,7 +5156,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:524"
+      "engine/src/ScriptBreakables.cpp:620"
      ],
      "stability": "experimental",
      "example": "hall = breakable.structure{parts = {\n  {pos = Vec(-1.5, 1.5, 0), size = Vec(0.5, 3, 0.5), chunk = 0.3},\n  {pos = Vec(1.5, 1.5, 0), size = Vec(0.5, 3, 0.5), chunk = 0.3},\n  {pos = Vec(0, 3.15, 0), size = Vec(4, 0.3, 1.2), material = \"concrete\", chunk = 0.6}}}\n",
@@ -5132,7 +5211,7 @@
      "returns": [],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:617"
+      "engine/src/ScriptBreakables.cpp:713"
      ],
      "stability": "experimental",
      "errors": [
@@ -10553,7 +10632,7 @@
       {
        "name": "texture",
        "type": "string",
-       "doc": "scorch, splat, crack, hole, puddle, footprint, or assets/decals/<name>.png"
+       "doc": "scorch, splat, crack, hole, puddle, footprint, or a name for assets/decals/<name>.png in the game's folder (then the packs)"
       },
       {
        "name": "pos",
@@ -12977,6 +13056,241 @@
        "line": 25
       }
      ]
+    }
+   ]
+  },
+  {
+   "id": "lua-table:fastener",
+   "name": "fastener",
+   "module": "ScriptBreakables",
+   "tip": "Nails, screws, bolts, straps and glue that hold breakable pieces and give.",
+   "doc": "A fastener holds the breakable piece it sits on to the piece behind it, or to the world (kke/Fasteners.h). While\nthe object is whole its bonds hold it; once the piece breaks loose it hangs on its fasteners: one nail is a pivot it\nswings on, a strap a short band, a bolt or glue holds it fixed. Each step the pull on it is measured: along its axis\na nail or screw creeps out bit by bit past its strength, across it shears; bolts, straps and glue give at once. The\nFastenerLetGo(id, f) hook says when one lets go. Defaults from timber design tables: a nail 600 N out, 900 N across.\n",
+   "page": "docs/BREAKABLES.md",
+   "functions": [
+    {
+     "id": "lua:fastener.add",
+     "name": "add",
+     "qualified": "fastener.add",
+     "signature": "fastener.add(desc) -> id",
+     "tip": "Drives a fastener in where it says; returns its id, or nil when no breakable piece is there.",
+     "doc": "pos is on the held piece's face, axis the way it goes in (from that piece into what holds it). What it goes into\nis the piece its shank reaches, of any breakable, or the world.\n",
+     "params": [
+      {
+       "name": "desc",
+       "type": "table",
+       "doc": "The fastener",
+       "fields": [
+        {
+         "name": "kind",
+         "type": "string",
+         "optional": true,
+         "default": "nail",
+         "doc": "nail, screw, bolt, strap or glue"
+        },
+        {
+         "name": "pos",
+         "type": "Vec",
+         "doc": "Where it goes in"
+        },
+        {
+         "name": "axis",
+         "type": "Vec",
+         "doc": "The way it goes in"
+        },
+        {
+         "name": "strength",
+         "type": "number",
+         "optional": true,
+         "doc": "N along its axis (default by kind)"
+        },
+        {
+         "name": "shear",
+         "type": "number",
+         "optional": true,
+         "doc": "N across it (default by kind)"
+        },
+        {
+         "name": "length",
+         "type": "number",
+         "optional": true,
+         "doc": "m into what holds it (default by kind)"
+        },
+        {
+         "name": "pull",
+         "type": "number",
+         "optional": true,
+         "default": "0",
+         "doc": "0 all the way in .. 1 out"
+        },
+        {
+         "name": "reach",
+         "type": "number",
+         "optional": true,
+         "default": "0.15",
+         "doc": "m: how far the held piece may be"
+        }
+       ]
+      }
+     ],
+     "returns": [
+      {
+       "name": "id",
+       "type": "integer|nil",
+       "doc": "The fastener, or nil"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "engine/src/ScriptFasteners.cpp:45"
+     ],
+     "stability": "stable",
+     "example": "local nail = fastener.add({ kind = \"nail\", pos = Vec(0, 1.2, 0.07), axis = Vec(0, 0, -1) })"
+    },
+    {
+     "id": "lua:fastener.get",
+     "name": "get",
+     "qualified": "fastener.get",
+     "signature": "fastener.get(id) -> f",
+     "tip": "A fastener's kind, place, how far out and how loaded it is.",
+     "doc": "load is this step's pull over what it holds (past 1 it gives); holding is false once it let go.",
+     "params": [
+      {
+       "name": "id",
+       "type": "integer",
+       "doc": "The fastener"
+      }
+     ],
+     "returns": [
+      {
+       "name": "f",
+       "type": "table|nil",
+       "doc": "{kind, pos, axis, pull, load, strength, shear, holding, into_world}"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "engine/src/ScriptFasteners.cpp:75"
+     ],
+     "stability": "stable",
+     "example": "local f = fastener.get(nail)"
+    },
+    {
+     "id": "lua:fastener.near",
+     "name": "near",
+     "qualified": "fastener.near",
+     "signature": "fastener.near(pos, radius?) -> ids",
+     "tip": "The fasteners still holding within radius of a point, nearest first.",
+     "doc": "For a claw hammer, a crowbar or a pair of cutters looking for one to work on.",
+     "params": [
+      {
+       "name": "pos",
+       "type": "Vec",
+       "doc": "Where to look"
+      },
+      {
+       "name": "radius",
+       "type": "number",
+       "optional": true,
+       "default": "0.25",
+       "doc": "m"
+      }
+     ],
+     "returns": [
+      {
+       "name": "ids",
+       "type": "table",
+       "doc": "{id, ...}"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "engine/src/ScriptFasteners.cpp:63"
+     ],
+     "stability": "stable",
+     "example": "local ids = fastener.near(player.hand(1), 0.1)"
+    },
+    {
+     "id": "lua:fastener.pull",
+     "name": "pull",
+     "qualified": "fastener.pull",
+     "signature": "fastener.pull(id, amount) -> out",
+     "tip": "Pulls a fastener out by an amount; true when that let it go.",
+     "doc": "A claw hammer's tug pulls 0.2 to 0.3 of a nail; at 1 it is out and the FastenerLetGo hook runs.",
+     "params": [
+      {
+       "name": "id",
+       "type": "integer",
+       "doc": "The fastener"
+      },
+      {
+       "name": "amount",
+       "type": "number",
+       "doc": "0..1"
+      }
+     ],
+     "returns": [
+      {
+       "name": "out",
+       "type": "boolean",
+       "doc": "true when it came out"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "engine/src/ScriptFasteners.cpp:82"
+     ],
+     "stability": "stable",
+     "example": "if fastener.pull(nail, 0.25) then audio.play(clink) end"
+    },
+    {
+     "id": "lua:fastener.release",
+     "name": "release",
+     "qualified": "fastener.release",
+     "signature": "fastener.release(id) -> ok",
+     "tip": "Lets a fastener go now (a cut strap); true when it was holding.",
+     "doc": "The FastenerLetGo hook runs.",
+     "params": [
+      {
+       "name": "id",
+       "type": "integer",
+       "doc": "The fastener"
+      }
+     ],
+     "returns": [
+      {
+       "name": "ok",
+       "type": "boolean",
+       "doc": "true when it was holding"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "engine/src/ScriptFasteners.cpp:87"
+     ],
+     "stability": "stable",
+     "example": "fastener.release(strap)"
+    },
+    {
+     "id": "lua:fastener.remove",
+     "name": "remove",
+     "qualified": "fastener.remove",
+     "signature": "fastener.remove(id)",
+     "tip": "Takes a fastener away without the FastenerLetGo hook.",
+     "doc": "For tidying up a level.",
+     "params": [
+      {
+       "name": "id",
+       "type": "integer",
+       "doc": "The fastener"
+      }
+     ],
+     "returns": [],
+     "side": "client",
+     "sources": [
+      "engine/src/ScriptFasteners.cpp:92"
+     ],
+     "stability": "stable",
+     "example": "fastener.remove(nail)"
     }
    ]
   },
@@ -17193,7 +17507,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:410"
+      "engine/src/ScriptBreakables.cpp:462"
      ],
      "stability": "stable"
     },
@@ -17220,7 +17534,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:355"
+      "engine/src/ScriptBreakables.cpp:360"
      ],
      "stability": "stable"
     },
@@ -17288,7 +17602,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:374"
+      "engine/src/ScriptBreakables.cpp:426"
      ],
      "stability": "stable",
      "example": "local r = materials.impact(\"steel\", { mass = 0.16, radius = 0.036, speed = 30, thickness = 0.002 }) -- a dent 9 cm wide"
@@ -17310,7 +17624,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:399"
+      "engine/src/ScriptBreakables.cpp:451"
      ],
      "stability": "stable"
     },
@@ -17337,10 +17651,109 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:365"
+      "engine/src/ScriptBreakables.cpp:417"
      ],
      "stability": "stable",
      "example": "local made = materials.of(\"POLYGON_Construction/SM_Prop_Cone_01\") -- \"plastic\""
+    },
+    {
+     "id": "lua:materials.styles",
+     "name": "styles",
+     "qualified": "materials.styles",
+     "signature": "materials.styles() -> styles",
+     "tip": "The picture style rules set so far, by pattern.",
+     "doc": "As materials.stylize takes them.",
+     "params": [],
+     "returns": [
+      {
+       "name": "styles",
+       "type": "table",
+       "doc": "{pattern = {strength, soften, levels, step_softness, saturation, tint, tint_amount}}"
+      }
+     ],
+     "side": "both",
+     "sources": [
+      "engine/src/ScriptBreakables.cpp:392"
+     ],
+     "stability": "stable",
+     "example": "for pattern, s in pairs(materials.styles()) do print(pattern, s.levels) end"
+    },
+    {
+     "id": "lua:materials.stylize",
+     "name": "stylize",
+     "qualified": "materials.stylize",
+     "signature": "materials.stylize(pattern, style)",
+     "tip": "Makes matching colour pictures flatter and more cartoony when they load.",
+     "doc": "Photo textures (CC0 scans) made to sit with low-poly art (kke/TextureStyle.h): an edge-keeping smooth, brightness\nin a few soft steps, more colour and a pull toward a palette tint, mixed with the original by strength. Done once\nas each picture loads, so it costs nothing per frame and works on models, breakables, terrain and the GL tier.\npattern is a picture path with * for any run of characters (\"*\" every picture, \"*/ground/*\"), or a material id\n(that material's texture). The most specific pattern wins. Call it before the pictures load (the top of a\nscript); nil as the style removes the rule. A game's texture_styles.json holds the same rules as data.\n",
+     "params": [
+      {
+       "name": "pattern",
+       "type": "string",
+       "doc": "A path pattern, or a material id"
+      },
+      {
+       "name": "style",
+       "type": "table|nil",
+       "doc": "The look; nil removes the rule",
+       "fields": [
+        {
+         "name": "strength",
+         "type": "number",
+         "optional": true,
+         "default": "1",
+         "doc": "0 the original .. 1 fully stylised"
+        },
+        {
+         "name": "soften",
+         "type": "number",
+         "optional": true,
+         "default": "0.5",
+         "doc": "0..1: fine detail smoothed away, edges kept"
+        },
+        {
+         "name": "levels",
+         "type": "integer",
+         "optional": true,
+         "default": "5",
+         "doc": "brightness steps (2..32, 0 none)"
+        },
+        {
+         "name": "step_softness",
+         "type": "number",
+         "optional": true,
+         "default": "0.35",
+         "doc": "0 hard steps .. 1 blended"
+        },
+        {
+         "name": "saturation",
+         "type": "number",
+         "optional": true,
+         "default": "1.15",
+         "doc": "colour: 1 as it is"
+        },
+        {
+         "name": "tint",
+         "type": "Vec",
+         "optional": true,
+         "doc": "sRGB 0..1 palette colour to lean toward"
+        },
+        {
+         "name": "tint_amount",
+         "type": "number",
+         "optional": true,
+         "default": "0",
+         "doc": "0..1 how far toward the tint"
+        }
+       ]
+      }
+     ],
+     "returns": [],
+     "side": "both",
+     "sources": [
+      "engine/src/ScriptBreakables.cpp:373"
+     ],
+     "stability": "stable",
+     "example": "materials.stylize(\"*/ground/*\", { levels = 4, soften = 0.6, saturation = 1.25 })"
     }
    ]
   },
@@ -17488,7 +17901,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3163"
+      "engine/src/modules/ScriptBindings.cpp:3196"
      ],
      "stability": "stable",
      "example": "local hidden = mist.at(player.position()) > 0.5",
@@ -17517,7 +17930,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3172"
+      "engine/src/modules/ScriptBindings.cpp:3205"
      ],
      "stability": "stable",
      "example": "mist.focus(player.position())"
@@ -17539,7 +17952,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3124"
+      "engine/src/modules/ScriptBindings.cpp:3157"
      ],
      "stability": "stable",
      "example": "mist.ground(true)",
@@ -17591,7 +18004,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3144"
+      "engine/src/modules/ScriptBindings.cpp:3177"
      ],
      "stability": "stable",
      "example": "mist.gust(player.position() + Vec(0, 1, 0), player.facing(), 8, 4)",
@@ -17650,7 +18063,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3181"
+      "engine/src/modules/ScriptBindings.cpp:3214"
      ],
      "stability": "stable",
      "example": "print(mist.info().ms)",
@@ -17672,7 +18085,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3130"
+      "engine/src/modules/ScriptBindings.cpp:3163"
      ],
      "stability": "stable",
      "example": "mist.off()",
@@ -17717,7 +18130,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3136"
+      "engine/src/modules/ScriptBindings.cpp:3169"
      ],
      "stability": "stable",
      "example": "mist.push(player.position() + Vec(0, 0.9, 0), 0.6, velocity)",
@@ -17901,7 +18314,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3092"
+      "engine/src/modules/ScriptBindings.cpp:3125"
      ],
      "stability": "stable",
      "example": "mist.set{thickness = 1.4, coverage = 0.75}",
@@ -17965,7 +18378,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3152"
+      "engine/src/modules/ScriptBindings.cpp:3185"
      ],
      "stability": "stable",
      "example": "mist.wind(3, 0)",
@@ -27780,7 +28193,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3244"
+      "engine/src/modules/ScriptBindings.cpp:3277"
      ],
      "stability": "stable",
      "example": "portal.add{pos = Vec(0, 1.5, -4), normal = Vec(0, 0, 1), width = 1.2, height = 1.4,\n           room = {min = Vec(-4, 0, -4), max = Vec(4, 3, 4)}}\n",
@@ -27819,7 +28232,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3288"
+      "engine/src/modules/ScriptBindings.cpp:3321"
      ],
      "stability": "stable",
      "examples": [
@@ -27846,7 +28259,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3279"
+      "engine/src/modules/ScriptBindings.cpp:3312"
      ],
      "stability": "stable",
      "errors": [
@@ -28351,7 +28764,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2963"
+      "engine/src/modules/ScriptBindings.cpp:2996"
      ],
      "stability": "stable",
      "example": "probes.bake{spacing = 1.5, live = true}",
@@ -28393,7 +28806,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3205"
+      "engine/src/modules/ScriptBindings.cpp:3238"
      ],
      "stability": "stable",
      "examples": [
@@ -28427,7 +28840,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3200"
+      "engine/src/modules/ScriptBindings.cpp:3233"
      ],
      "stability": "stable"
     },
@@ -28448,7 +28861,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3032"
+      "engine/src/modules/ScriptBindings.cpp:3065"
      ],
      "stability": "stable",
      "examples": [
@@ -28537,7 +28950,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3005"
+      "engine/src/modules/ScriptBindings.cpp:3038"
      ],
      "stability": "stable"
     },
@@ -28569,7 +28982,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3225"
+      "engine/src/modules/ScriptBindings.cpp:3258"
      ],
      "stability": "stable"
     },
@@ -28590,7 +29003,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3026"
+      "engine/src/modules/ScriptBindings.cpp:3059"
      ],
      "stability": "stable"
     },
@@ -28622,7 +29035,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3210"
+      "engine/src/modules/ScriptBindings.cpp:3243"
      ],
      "stability": "stable"
     },
@@ -28650,7 +29063,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3068"
+      "engine/src/modules/ScriptBindings.cpp:3101"
      ],
      "stability": "stable",
      "examples": [
@@ -28684,7 +29097,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3076"
+      "engine/src/modules/ScriptBindings.cpp:3109"
      ],
      "stability": "stable",
      "examples": [
@@ -29945,7 +30358,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3322"
+      "engine/src/modules/ScriptBindings.cpp:3355"
      ],
      "stability": "stable",
      "example": "replay.claim(\"time\", string.format(\"%.3f\", lap))",
@@ -29973,7 +30386,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3338"
+      "engine/src/modules/ScriptBindings.cpp:3371"
      ],
      "stability": "stable",
      "examples": [
@@ -30000,7 +30413,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3312"
+      "engine/src/modules/ScriptBindings.cpp:3345"
      ],
      "stability": "stable"
     },
@@ -30021,7 +30434,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3308"
+      "engine/src/modules/ScriptBindings.cpp:3341"
      ],
      "stability": "stable",
      "examples": [
@@ -30048,7 +30461,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3351"
+      "engine/src/modules/ScriptBindings.cpp:3384"
      ],
      "stability": "stable",
      "examples": [
@@ -30086,7 +30499,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3295"
+      "engine/src/modules/ScriptBindings.cpp:3328"
      ],
      "stability": "stable",
      "errors": [
@@ -31927,7 +32340,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2857"
+      "engine/src/modules/ScriptBindings.cpp:2890"
      ],
      "stability": "stable",
      "example": "local r = shading.rate{mode = \"adaptive\", strength = 0.5, stats = true}\nif r.available and r.shaded then print(\"shading work left:\", r.shaded) end\n",
@@ -31940,6 +32353,79 @@
        "line": 27
       }
      ]
+    },
+    {
+     "id": "lua:shading.toon",
+     "name": "toon",
+     "qualified": "shading.toon",
+     "signature": "shading.toon(opts?) -> toon",
+     "tip": "Cel shading - each light's direct light in a few flat bands - for terrain, boxes and models.",
+     "doc": "kke::Lighting::Toon: a light's share on a surface (its angle times its shadow) drawn as `bands` flat steps\nwith soft edges instead of a smooth ramp, on the kinds of draw it is on for (terrain; boxes and breakables;\nmodels and the rest). The sky's light stays soft. false turns it off. Pairs with materials.stylize for a\ncartoony look.\n",
+     "params": [
+      {
+       "name": "opts",
+       "type": "table|boolean",
+       "optional": true,
+       "doc": "The bands, or false for off; nothing just reads it",
+       "fields": [
+        {
+         "name": "bands",
+         "type": "integer",
+         "optional": true,
+         "default": "3",
+         "doc": "2..16 steps"
+        },
+        {
+         "name": "softness",
+         "type": "number",
+         "optional": true,
+         "default": "0.15",
+         "doc": "0 hard edges .. 1 blended"
+        },
+        {
+         "name": "strength",
+         "type": "number",
+         "optional": true,
+         "default": "1",
+         "doc": "0 smooth .. 1 fully banded"
+        },
+        {
+         "name": "terrain",
+         "type": "boolean",
+         "optional": true,
+         "default": "true",
+         "doc": "On terrain"
+        },
+        {
+         "name": "boxes",
+         "type": "boolean",
+         "optional": true,
+         "default": "true",
+         "doc": "On boxes and breakables"
+        },
+        {
+         "name": "models",
+         "type": "boolean",
+         "optional": true,
+         "default": "true",
+         "doc": "On models and everything else"
+        }
+       ]
+      }
+     ],
+     "returns": [
+      {
+       "name": "toon",
+       "type": "table",
+       "doc": "{bands, softness, strength, terrain, boxes, models} as set now"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "engine/src/modules/ScriptBindings.cpp:2855"
+     ],
+     "stability": "stable",
+     "example": "shading.toon({ bands = 3, softness = 0.2, models = false })"
     }
    ]
   },
@@ -42322,7 +42808,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2947"
+      "engine/src/modules/ScriptBindings.cpp:2980"
      ],
      "stability": "stable",
      "errors": [
@@ -42352,7 +42838,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2924"
+      "engine/src/modules/ScriptBindings.cpp:2957"
      ],
      "stability": "stable",
      "example": "for i, d in ipairs(window.displays()) do\n  print(i, d.name, d.width .. \"x\" .. d.height, d.refresh .. \" Hz\", d.primary and \"(primary)\" or \"\")\nend\n",
@@ -42387,7 +42873,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3355"
+      "engine/src/modules/ScriptBindings.cpp:3388"
      ],
      "stability": "stable",
      "examples": [
@@ -43764,6 +44250,25 @@
      "name": "pos",
      "type": "Vec",
      "doc": "Where they touched"
+    }
+   ]
+  },
+  {
+   "id": "lua-hook:FastenerLetGo",
+   "name": "FastenerLetGo",
+   "side": "both",
+   "tip": "A nail, screw, bolt, strap or glue let go (pulled out, sheared, snapped or released).",
+   "doc": "fastener.*: f is as fastener.get gives it (kind, pos, axis, pull, load). A clink, a dropped nail, a score.",
+   "args": [
+    {
+     "name": "id",
+     "type": "Handle",
+     "doc": "The fastener"
+    },
+    {
+     "name": "f",
+     "type": "table",
+     "doc": "{kind, pos, axis, pull, load, strength, shear, holding, into_world}"
     }
    ]
   },

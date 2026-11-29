@@ -4,6 +4,8 @@
 // that (prop_materials.json; the editor's Inspector sets them).
 //
 //   const std::string made = kke::PropMaterials::shared().of("POLYGON_Construction/SM_Prop_Cone_01"); // "plastic"
+#include "kke/MaterialTuning.h"
+
 #include <nlohmann/json_fwd.hpp>
 
 #include <cstdint>
@@ -34,9 +36,14 @@ public:
     nlohmann::json toJson() const;
     // Forgets every choice.
     void clear();
+    // How every copy of `asset` differs from its material (tougher, hollow, ...): default when it doesn't.
+    MaterialTuning tuning(const std::string& asset) const;
+    // Sets it; a default tuning removes it. Saved with the choices ({ "Pack/Asset": { "material": "wood", "pierce": 2 } }).
+    void setTuning(const std::string& asset, const MaterialTuning& tuning);
 
 private:
     std::map<std::string, std::string> m_chosen;
+    std::map<std::string, MaterialTuning> m_tuning;
 };
 
 } // namespace kke

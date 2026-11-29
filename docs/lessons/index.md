@@ -225,7 +225,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [A press and a hold on one button clash](controls/press-and-hold-clash.md) | technique | 131 | The crane cab toggled before every rebuild: Y was both 'interact' (press) and 'start again' (hold), and the press fires the moment the hold starts. |
 | [A second local player is a second copy of the same player](controls/second-player-is-a-second-module.md) | technique | 179 | The dungeon demo had one player (the starter game's PlayerModule); a friend on a second controller could not play. |
 
-### destruction (29)
+### destruction (30)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -252,6 +252,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Breakable walls keep a picture - set per material in the editor](destruction/textures-on-breakable-pieces.md) | fix | 220 | A breakable wall could only be a flat colour, so a project's brick walls could not look like brick. |
 | [Destruction tools are obvious and physical: real guns, bullets, prompts](destruction/tools-are-obvious-and-physical.md) | fix | 132 | Kees did not know how to set off the grenade or the C4, the guns were not the Synty models, there were no physical bullets, some decals were missing and some stones never broke. |
 | [A prop breaks as what it is made of, and a box is hollow](destruction/a-prop-breaks-as-what-it-is-made-of.md) | technique | 220 | Every breakable model broke as one of five looks and was solid inside, so a cardboard box shattered like stone. |
+| [A part marked anchor is only held in a structural breakable](destruction/anchors-need-structural.md) | technique | 224 | StructurePart::anchor does nothing unless RigidBreakables::Options::structural is on; the post falls over. |
 | [Breakable objects as pieces held by bonds](destruction/bonds-on-a-rigid-engine.md) | technique | F34 | Breakables built as pre-fractured pieces held together by bonds on the rigid physics engine. |
 | [Cut a convex piece with planes, not voxels](destruction/cut-convex-pieces-with-planes.md) | technique | earlier | Voxel cutting cost about 25 ms a piece and made crumbs 30% too big. |
 | [A hammer cracks the real pieces, deeper on the same spot, and breaks out once through](destruction/hammer-cracks-for-real.md) | technique | 218, 224, 225 | The sledgehammer's cracks were a decal (a crack picture) on a wall that did not change until the 5th hit burst it. |
@@ -259,13 +260,14 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Make things fall when what holds them goes (stress solver)](destruction/stress-solver-makes-things-fall.md) | technique | earlier | A flood fill lets a slab hang off one thin sliver forever. |
 | [A scene where the whole ground is one concrete block to break](destruction/whole-ground-breaks.md) | technique | 218, 218f | The destruction demo had a flat sky and nothing big to break: one grenade spot ran out of things to destroy, so the crash was never reached. |
 
-### effects (17)
+### effects (18)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
 | ["Reactive" means motion you can see, caused by actions and wind](effects/reactive-means-visible-motion.md) | direction | 96, 96b | A reactive effect shows visible motion caused by what happens: an axe swing throws a gust, a run leaves a wake, the wind drifts it. A static cleared circle round the player is not reactive. |
 | [A carried flame rides with its torch; a lying piece is held by its long side](effects/carried-flames-follow-their-torch.md) | fix | 133j | In the dungeon the held torch's flame left a trail of 3-4 soft puffs while he ran, TorchStick_01 showed nothing in the hand, and close-ups needed the free camera by hand. |
 | [The crack decal has pale chipped edges, so it shows on a dark wall](effects/crack-decal-shows-on-dark-walls.md) | fix | 218, 225 | PC batch 34 (CB, zz_hammer): sledgehammer hits 1-4 showed dust but no crack growing. The game places the built-in 'crack' decal each hit, but it drew only thin near-black lines: on a dark red panel in shade they vanished. |
+| [A game's own decal textures are looked for in its folder, then the packs](effects/decals-found-like-textures.md) | fix | 224 | decal.place("mud") only found assets/decals/mud.png under the run folder, never under games/<game>/assets/decals. |
 | [Fire is a few soft tongues with a hot core, not many dots](effects/fire-is-tongues-not-dots.md) | fix | 203 | Kees: the fire looks like dots. The built-in fire, campfire and torch were 30 to 40 small round glows a second, each fading yellow to red on its own, so up close every one read as a separate dot. |
 | [A held flame burns in the basket, moves after the hand, and the bracket stays on the wall](effects/held-flames-burn-in-the-basket.md) | fix | 133k | From 133j's soucouyant run: on the Ornate_01/_02 torches the held flame floated a head's width above or beside the basket (the wall torches looked fine), TorchStick_01 was reported 0.83 m in front of the body, the props close shot was fully black and a grey block filled the hand camera on Ornate_02. |
 | [Ground mist from 1.02 ms to 0.26 ms of GPU](effects/mist-costs-a-quarter-ms.md) | fix | 96c | The ground mist cost 1.02 ms of GPU every frame, on every lit draw. |
@@ -281,7 +283,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Volumetric clouds as a second mode; probes dim under cloud shadows](effects/volumetric-clouds-as-a-second-mode.md) | technique | earlier | Volumetric clouds added next to the flat ones, with light probes dimming under cloud shadows. |
 | [When simulated water looks like slime, measure before tuning](effects/water-that-looks-like-slime.md) | method | F30 | MLS-MPM water looked like gelatine and rendered as lumps. |
 
-### lighting (9)
+### lighting (10)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -293,6 +295,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Lit shops should cast shadows; some shop lights are wrong](lighting/shop-lights-cast-shadows.md) | fix | 133i | The lit shops cast no shadows, and some shop lighting is wrong. Kees left it to us to decide whether point-light shadows for the shop lights are affordable, using the town as a stress test. |
 | [Window glass is a thin pane, clear from both sides with the sky reflected, not a body](lighting/window-glass-is-a-thin-pane.md) | fix | 156k | PC run 2026-11-15 21:20 (156j): the town's glass looked frosted and milky from outside up close, clear from inside (showcase/3d-gameplay/task156j/inside-walk.mp4, first seconds). |
 | [Make GI instant by caching what the rays hit](lighting/instant-gi-cache-the-hits.md) | technique | earlier | In a static level probe rays hit the same surfaces every sweep; only the light changes. |
+| [Smooth a texture before its brightness is cut into steps](lighting/posterise-after-smoothing.md) | technique | 224 | Steps laid on a grainy area whose brightness sits near a step's edge turn its grain into flecks. |
 | [Shadow rays without ray-tracing hardware](lighting/shadow-rays-without-rt-hardware.md) | technique | F86 | Software ray-traced sun shadows on a GPU with no ray query. |
 
 ### sound (7)

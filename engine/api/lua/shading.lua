@@ -14,3 +14,11 @@ shading = {}
 ---@return table now {available, mode, strength, gaze = {x, y}, tiles}; with stats on also shaded (share of pixel-shader work left, 1 = all), full, half and quarter (share of tiles at 1x1, up to 2x2, coarser)
 function shading.rate(request) end
 
+--- kke::Lighting::Toon: a light's share on a surface (its angle times its shadow) drawn as `bands` flat steps
+--- with soft edges instead of a smooth ramp, on the kinds of draw it is on for (terrain; boxes and breakables;
+--- models and the rest). The sky's light stays soft. false turns it off. Pairs with materials.stylize for a
+--- cartoony look.
+---@param opts? table|boolean The bands, or false for off; nothing just reads it
+---@return table toon {bands, softness, strength, terrain, boxes, models} as set now
+function shading.toon(opts) end
+

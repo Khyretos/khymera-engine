@@ -1304,6 +1304,29 @@ float JoltWorld::jointValue(JointId id) const {
     }
 }
 
+glm::vec3 JoltWorld::jointForce(JointId id) const {
+    auto it = m->joints.find(id);
+    if (it == m->joints.end()) return glm::vec3(0.0f);
+    const Impl::Joint& j = it->second;
+    // Jolt keeps each constraint's impulse over the last step (its lambda, applied to body 2: a); over that step's
+    // time it is the force.
+    const float perSecond = 1.0f / std::max(m->lastDt, 1e-4f);
+    switch (j.type) {
+    case JointType::Fixed: return toG(static_cast<const JPH::FixedConstraint*>(j.c.GetPtr())->GetTotalLambdaPosition()) * perSecond;
+    case JointType::Ball: return toG(static_cast<const JPH::PointConstraint*>(j.c.GetPtr())->GetTotalLambdaPosition()) * perSecond;
+    case JointType::Hinge: return toG(static_cast<const JPH::HingeConstraint*>(j.c.GetPtr())->GetTotalLambdaPosition()) * perSecond;
+    case JointType::Spring: {
+        auto world = [&](BodyId body, const glm::vec3& p) { return body == kNoBody ? p : glm::vec3(transform(body) * glm::vec4(p, 1.0f)); };
+        const glm::vec3 d = world(j.a, j.localA) - world(j.b, j.localB);
+        const float len = glm::length(d);
+        const float lambda = static_cast<const JPH::DistanceConstraint*>(j.c.GetPtr())->GetTotalLambdaPosition();
+        return len > 1e-6f ? d / len * (lambda * perSecond) : glm::vec3(0.0f);
+    }
+    case JointType::Slider: break;
+    }
+    return glm::vec3(0.0f);
+}
+
 bool JoltWorld::hasJoint(JointId id) const { return m->joints.count(id) != 0; }
 size_t JoltWorld::jointCount() const { return m->joints.size(); }
 

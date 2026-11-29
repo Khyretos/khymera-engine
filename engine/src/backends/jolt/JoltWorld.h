@@ -72,6 +72,7 @@ public:
     void removeJoint(JointId id) override;
     bool setJointMotor(JointId id, JointMotor mode, float target, float maxForce) override;
     float jointValue(JointId id) const override;
+    glm::vec3 jointForce(JointId id) const override;
     bool hasJoint(JointId id) const override;
     size_t jointCount() const override;
     CharacterId addCharacter(const CharacterDesc& desc) override;
