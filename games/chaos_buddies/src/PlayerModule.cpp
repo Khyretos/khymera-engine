@@ -313,7 +313,7 @@ void PlayerModule::carry(float size, const glm::vec3& color, bool draw) {
 // the hands could not reach and the crate hung between the knees).
 namespace {
 constexpr float kCarryHeight = 1.15f; // the crate's middle above the feet
-constexpr float kCarryGap = 0.12f;    // from the body to the crate's back face
+constexpr float kCarryGap = 0.14f;    // from the body to the crate's back face
 }
 
 glm::vec3 PlayerModule::carryCentre() const {

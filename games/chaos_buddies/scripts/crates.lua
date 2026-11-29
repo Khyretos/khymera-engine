@@ -225,7 +225,8 @@ end)
 
 -- ---------------------------------------------------------------- the pad stack
 local LAYER = 4
-local MAX_LAYERS = 4
+-- how many crates a pad holds (Kees 2026-11-29: "I thought you could put 12 on the pad"); the sign shows n / PAD_MAX
+local PAD_MAX = math.max(1, math.floor(data.pad_max or 12))
 local HP = 6 -- a build crate's strength: a tap slap does 2, a charged one 8, a hammer 15
 local stacks = {} -- team -> list of crate records in slot order
 for team in pairs(bases) do stacks[team] = {} end
@@ -251,7 +252,7 @@ end
 
 stack = function(team, c)
   local list = stacks[team]
-  if #list >= LAYER * MAX_LAYERS then return false end
+  if #list >= PAD_MAX then return false end -- full: it stays where it lies
   c.state, c.team, c.zone = "stack", team, nil
   list[#list + 1] = c
   settle(team)
@@ -502,13 +503,13 @@ end)
 -- ---------------------------------------------------------------- the count over each pad
 local padSigns = {}
 for team, b in pairs(bases) do
-  if sign then padSigns[team] = sign.add { pos = b.pad.centre + Vec(0, 4.2, 0), title = "Build pad", text = "0 crates", reach = 30 } end
+  if sign then padSigns[team] = sign.add { pos = b.pad.centre + Vec(0, 4.2, 0), title = "Build pad", text = "0 / " .. PAD_MAX .. " crates", reach = 30 } end
 end
 local lastText = {}
 timer.Create("cb.crates.padsign", 0.25, 0, function()
   for team in pairs(bases) do
     local n = #shared.cb.padCrates(team)
-    local text = n == 1 and "1 crate" or (n .. " crates")
+    local text = string.format("%d / %d crates", n, PAD_MAX) .. (n >= PAD_MAX and ", full" or "")
     if builds[team] then text = text .. string.format(", break %d yellow", builds[team].left) end
     if text ~= lastText[team] and padSigns[team] then
       lastText[team] = text
