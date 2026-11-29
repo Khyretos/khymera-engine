@@ -37,19 +37,6 @@ constexpr float kSegment = 0.18f;      // m between joints
 constexpr float kArena = 6.0f;         // m: the mannequin stays this close to the middle
 const glm::vec3 kCopyAt[2] = { { 0.4f, 0.0f, 2.8f }, { -1.2f, 0.0f, 2.8f } }; // without, with rest matching (left, right as the camera starts)
 
-// A box as 24 vertices (flat normals) into v / idx.
-void box(std::vector<khy::Vertex>& v, std::vector<uint32_t>& idx, const glm::vec3& mn, const glm::vec3& mx, const glm::vec3& color) {
-    const glm::vec3 c[8] = { { mn.x, mn.y, mn.z }, { mx.x, mn.y, mn.z }, { mx.x, mx.y, mn.z }, { mn.x, mx.y, mn.z },
-                             { mn.x, mn.y, mx.z }, { mx.x, mn.y, mx.z }, { mx.x, mx.y, mx.z }, { mn.x, mx.y, mx.z } };
-    const int faces[6][4] = { { 4, 5, 6, 7 }, { 1, 0, 3, 2 }, { 5, 1, 2, 6 }, { 0, 4, 7, 3 }, { 7, 6, 2, 3 }, { 0, 1, 5, 4 } };
-    const glm::vec3 normals[6] = { { 0, 0, 1 }, { 0, 0, -1 }, { 1, 0, 0 }, { -1, 0, 0 }, { 0, 1, 0 }, { 0, -1, 0 } };
-    for (int f = 0; f < 6; ++f) {
-        const uint32_t base = static_cast<uint32_t>(v.size());
-        for (int k = 0; k < 4; ++k) v.push_back(khy::Vertex{ c[faces[f][k]], color, normals[f], { 0, 0 } });
-        for (uint32_t k : { 0u, 1u, 2u, 0u, 2u, 3u }) idx.push_back(base + k);
-    }
-}
-
 // A four-sided limb from a to b, `ra` thick at a and `rb` at b.
 void limb(std::vector<khy::Vertex>& v, std::vector<uint32_t>& idx, const glm::vec3& a, const glm::vec3& b, float ra, float rb,
           const glm::vec3& color) {
@@ -355,14 +342,14 @@ void AnimDemoModule::reach(Tentacle& t, const glm::vec3& target) {
 void AnimDemoModule::buildScenery() {
     std::vector<khy::Vertex> v;
     std::vector<uint32_t> idx;
-    box(v, idx, glm::vec3(-9.0f, -0.2f, -9.0f), glm::vec3(9.0f, 0.0f, 9.0f), glm::vec3(0.32f, 0.34f, 0.36f));
+    khy::appendBoxBetween(v, idx, glm::vec3(-9.0f, -0.2f, -9.0f), glm::vec3(9.0f, 0.0f, 9.0f), glm::vec3(0.32f, 0.34f, 0.36f));
     // Plinths under the A-pose copies and the tentacles' roots.
-    for (const glm::vec3& c : kCopyAt) box(v, idx, c - glm::vec3(0.4f, 0.0f, 0.4f), c + glm::vec3(0.4f, 0.05f, 0.4f), glm::vec3(0.45f, 0.4f, 0.35f));
+    for (const glm::vec3& c : kCopyAt) khy::appendBoxBetween(v, idx, c - glm::vec3(0.4f, 0.0f, 0.4f), c + glm::vec3(0.4f, 0.05f, 0.4f), glm::vec3(0.45f, 0.4f, 0.35f));
     m_tentacles[0].base = glm::vec3(2.4f, 0.0f, -1.6f);
     m_tentacles[1].base = glm::vec3(2.4f, 0.0f, 1.6f);
     m_tentacles[1].ccd = true;
     for (Tentacle& t : m_tentacles) {
-        box(v, idx, t.base - glm::vec3(0.3f, 0.0f, 0.3f), t.base + glm::vec3(0.3f, 0.12f, 0.3f), glm::vec3(0.3f, 0.25f, 0.3f));
+        khy::appendBoxBetween(v, idx, t.base - glm::vec3(0.3f, 0.0f, 0.3f), t.base + glm::vec3(0.3f, 0.12f, 0.3f), glm::vec3(0.3f, 0.25f, 0.3f));
         t.base.y = 0.12f;
         t.points.clear();
         for (int i = 0; i < kJoints; ++i) t.points.push_back(t.base + glm::vec3(0.0f, kSegment * static_cast<float>(i), 0.0f));
@@ -371,7 +358,7 @@ void AnimDemoModule::buildScenery() {
     // A clear glass block in front of the tentacles (drawTranslucent: uv.x = density, uv.y = milkiness).
     std::vector<khy::Vertex> g;
     std::vector<uint32_t> gi;
-    box(g, gi, glm::vec3(1.2f, 0.0f, -1.2f), glm::vec3(1.8f, 1.6f, 1.2f), glm::vec3(0.85f, 0.95f, 1.0f));
+    khy::appendBoxBetween(g, gi, glm::vec3(1.2f, 0.0f, -1.2f), glm::vec3(1.8f, 1.6f, 1.2f), glm::vec3(0.85f, 0.95f, 1.0f));
     for (khy::Vertex& x : g) x.uv = glm::vec2(0.15f, 0.0f);
     m_glass->upload(g, gi);
 }

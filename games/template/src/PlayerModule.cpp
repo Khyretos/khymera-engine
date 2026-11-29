@@ -1,4 +1,5 @@
 #include "PlayerModule.h"
+#include "khy/Mesh.h"
 #include "khy/CameraCutout.h"
 
 #include "PlayerBody.h"
@@ -52,21 +53,6 @@ bool gripFromInteractions(khy::Application* app, khy::ModelModule::ModelId model
     if (g->halfSize.x > 0.0f) radius = g->halfSize.x;
     if (frame) *frame = g->local();
     return true;
-}
-
-// One box as 24 vertices (flat-shaded faces), for the player's body.
-void appendBox(const glm::vec3& center, const glm::vec3& half, const glm::vec3& color, std::vector<khy::Vertex>& v, std::vector<uint32_t>& idx) {
-    const glm::vec3 normals[6] = { { 1, 0, 0 }, { -1, 0, 0 }, { 0, 1, 0 }, { 0, -1, 0 }, { 0, 0, 1 }, { 0, 0, -1 } };
-    for (const glm::vec3& n : normals) {
-        const glm::vec3 u = std::abs(n.y) > 0.5f ? glm::vec3(1, 0, 0) : glm::vec3(0, 1, 0);
-        const glm::vec3 w = glm::cross(n, u);
-        const uint32_t base = static_cast<uint32_t>(v.size());
-        for (glm::vec2 k : { glm::vec2(-1, -1), glm::vec2(1, -1), glm::vec2(1, 1), glm::vec2(-1, 1) })
-            v.push_back({ center + (n + u * k.x + w * k.y) * half, color, n, glm::vec2(0.0f) });
-        // Counter-clockwise seen from outside.
-        if (glm::dot(glm::cross(u, w), n) >= 0.0f) idx.insert(idx.end(), { base, base + 1, base + 2, base, base + 2, base + 3 });
-        else idx.insert(idx.end(), { base, base + 2, base + 1, base, base + 3, base + 2 });
-    }
 }
 
 } // namespace
@@ -167,8 +153,8 @@ void PlayerModule::start(const glm::vec3& at, float yaw) {
         m_mannequin.reset();
         std::vector<khy::Vertex> v;
         std::vector<uint32_t> idx;
-        appendBox({ 0.0f, 0.9f, 0.0f }, { 0.28f, 0.9f, 0.2f }, { 0.2f, 0.45f, 0.9f }, v, idx);
-        appendBox({ 0.0f, 1.55f, -0.2f }, { 0.2f, 0.08f, 0.03f }, { 0.1f, 0.1f, 0.15f }, v, idx);
+        khy::appendBox(v, idx, { 0.0f, 0.9f, 0.0f }, { 0.28f, 0.9f, 0.2f }, { 0.2f, 0.45f, 0.9f });
+        khy::appendBox(v, idx, { 0.0f, 1.55f, -0.2f }, { 0.2f, 0.08f, 0.03f }, { 0.1f, 0.1f, 0.15f });
         m_body = std::make_unique<khy::DynamicMeshRenderer>(app);
         m_body->upload(v, idx);
     }

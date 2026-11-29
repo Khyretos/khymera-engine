@@ -1,4 +1,5 @@
 #include "ProceduralDemoModule.h"
+#include "khy/Mesh.h"
 #include "khy/Parse.h"
 
 #include "khy/Application.h"
@@ -110,26 +111,6 @@ void appendCapsule(std::vector<khy::Vertex>& v, std::vector<uint32_t>& idx, cons
     for (const glm::vec3& c : { a, b }) appendEllipsoid(v, idx, glm::scale(glm::translate(glm::mat4(1.0f), c), glm::vec3(r)), color);
 }
 
-void appendBox(std::vector<khy::Vertex>& v, std::vector<uint32_t>& idx, const glm::vec3& center, const glm::vec3& half, const glm::vec3& color) {
-    for (int axis = 0; axis < 3; ++axis)
-        for (int sign : { -1, 1 }) {
-            glm::vec3 n(0.0f);
-            n[axis] = float(sign);
-            const glm::vec3 u = axis == 1 ? glm::vec3(1, 0, 0) : kUp;
-            const glm::vec3 w = glm::cross(n, u);
-            const uint32_t base = static_cast<uint32_t>(v.size());
-            for (int k = 0; k < 4; ++k) {
-                const float su = (k == 1 || k == 2) ? 1.0f : -1.0f, sw = k >= 2 ? 1.0f : -1.0f;
-                khy::Vertex vert{};
-                vert.position = center + (n + u * su + w * sw) * half;
-                vert.normal = n;
-                vert.color = color;
-                v.push_back(vert);
-            }
-            idx.insert(idx.end(), { base, base + 1, base + 2, base, base + 2, base + 3 });
-        }
-}
-
 struct Step { glm::vec3 center, half; };
 // A flight of steps up to a platform: something for feet to find.
 const std::vector<Step>& steps() {
@@ -225,7 +206,7 @@ void ProceduralDemoModule::buildGround() {
     terrain.friction = 0.9f;
     w.add(terrain);
     for (const Step& s : steps()) {
-        appendBox(v, idx, s.center, s.half, glm::vec3(0.62f, 0.58f, 0.52f));
+        khy::appendBox(v, idx, s.center, s.half, glm::vec3(0.62f, 0.58f, 0.52f));
         khy::RigidWorld::BodyDesc box;
         box.motion = khy::RigidWorld::Motion::Static;
         box.halfExtents = s.half;

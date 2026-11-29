@@ -51,23 +51,6 @@ namespace {
 constexpr float kChipLife = 6.0f;   // s a chip lies before it goes
 constexpr size_t kMaxChips = 250;
 
-// A box as triangles (for chips, crates, posts), appended in world space.
-void appendBox(std::vector<khy::Vertex>& v, std::vector<uint32_t>& idx, const glm::mat4& m, const glm::vec3& half, const glm::vec3& color) {
-    static const glm::vec3 n[6] = { { 1, 0, 0 }, { -1, 0, 0 }, { 0, 1, 0 }, { 0, -1, 0 }, { 0, 0, 1 }, { 0, 0, -1 } };
-    for (const glm::vec3& f : n) {
-        const glm::vec3 a = glm::abs(f.x) > 0.5f ? glm::vec3(0, 1, 0) : glm::vec3(1, 0, 0);
-        const glm::vec3 b = glm::cross(f, a);
-        const uint32_t base = uint32_t(v.size());
-        const glm::vec3 nw = glm::normalize(glm::mat3(m) * f);
-        for (int k = 0; k < 4; ++k) {
-            const float s = (k == 1 || k == 2) ? 1.0f : -1.0f, t = (k >= 2) ? 1.0f : -1.0f;
-            const glm::vec3 p = (f + a * s + b * t) * half;
-            v.push_back(khy::Vertex{ glm::vec3(m * glm::vec4(p, 1.0f)), color, nw, glm::vec2(0.0f) });
-        }
-        idx.insert(idx.end(), { base, base + 2, base + 1, base, base + 3, base + 2 });
-    }
-}
-
 void appendSphere(std::vector<khy::Vertex>& v, std::vector<uint32_t>& idx, float r, const glm::vec3& color) {
     const int seg = 16, rings = 10;
     const uint32_t base = uint32_t(v.size());
@@ -1637,26 +1620,24 @@ void DestructionDemoModule::rebuildMeshes() {
     m_uploadMs = uploadSw.ms();
     v.clear();
     idx.clear();
-    for (const Chip& c : m_chips) appendBox(v, idx, w.transform(c.body), c.size * 0.5f, c.color);
+    for (const Chip& c : m_chips) khy::appendBox(v, idx, w.transform(c.body), c.size * 0.5f, c.color);
     m_chipMesh->upload(v, idx);
     v.clear();
     idx.clear();
-    for (auto b : m_crates) appendBox(v, idx, w.transform(b), glm::vec3(0.25f), glm::vec3(0.62f, 0.45f, 0.28f));
-    for (const Post& p : m_statics) appendBox(v, idx, w.transform(p.body), p.half, glm::vec3(0.3f, 0.3f, 0.32f));
+    for (auto b : m_crates) khy::appendBox(v, idx, w.transform(b), glm::vec3(0.25f), glm::vec3(0.62f, 0.45f, 0.28f));
+    for (const Post& p : m_statics) khy::appendBox(v, idx, w.transform(p.body), p.half, glm::vec3(0.3f, 0.3f, 0.32f));
     if (m_crane.trolley != khy::RigidWorld::kNoBody && !m_craneLook.have) {
         // Mast, boom (and its counter-jib), trolley and rope, in crane yellow (Synty's crane when the pack is in).
         const glm::vec3 yellow(0.85f, 0.65f, 0.1f);
         const float yaw = glm::radians(m_crane.yaw);
         const glm::vec3 along(std::cos(yaw), 0.0f, std::sin(yaw));
         const glm::mat4 turn = glm::rotate(glm::mat4(1.0f), -yaw, glm::vec3(0, 1, 0));
-        appendBox(v, idx, glm::translate(glm::mat4(1.0f), m_crane.mast + glm::vec3(0.0f, m_crane.height * 0.5f, 0.0f)), glm::vec3(0.6f, m_crane.height * 0.5f, 0.6f), yellow);
+        khy::appendBox(v, idx, glm::translate(glm::mat4(1.0f), m_crane.mast + glm::vec3(0.0f, m_crane.height * 0.5f, 0.0f)), glm::vec3(0.6f, m_crane.height * 0.5f, 0.6f), yellow);
         const float jib = 20.0f, counter = 6.0f;
-        appendBox(v, idx, glm::translate(glm::mat4(1.0f), m_crane.mast + glm::vec3(0.0f, m_crane.height + 0.5f, 0.0f) + along * ((jib - counter) * 0.5f)) * turn,
-                  glm::vec3((jib + counter) * 0.5f, 0.4f, 0.4f), yellow);
-        appendBox(v, idx, glm::translate(glm::mat4(1.0f), m_crane.mast + glm::vec3(0.0f, m_crane.height + 0.2f, 0.0f) - along * (counter - 1.0f)) * turn,
-                  glm::vec3(1.0f, 0.8f, 0.8f), glm::vec3(0.4f)); // the counterweight
+        khy::appendBox(v, idx, glm::translate(glm::mat4(1.0f), m_crane.mast + glm::vec3(0.0f, m_crane.height + 0.5f, 0.0f) + along * ((jib - counter) * 0.5f)) * turn, glm::vec3((jib + counter) * 0.5f, 0.4f, 0.4f), yellow);
+        khy::appendBox(v, idx, glm::translate(glm::mat4(1.0f), m_crane.mast + glm::vec3(0.0f, m_crane.height + 0.2f, 0.0f) - along * (counter - 1.0f)) * turn, glm::vec3(1.0f, 0.8f, 0.8f), glm::vec3(0.4f)); // the counterweight
         const glm::vec3 tip = glm::vec3(w.transform(m_crane.trolley)[3]);
-        appendBox(v, idx, glm::translate(glm::mat4(1.0f), tip + glm::vec3(0.0f, 0.1f, 0.0f)) * turn, glm::vec3(0.5f, 0.2f, 0.5f), glm::vec3(0.3f));
+        khy::appendBox(v, idx, glm::translate(glm::mat4(1.0f), tip + glm::vec3(0.0f, 0.1f, 0.0f)) * turn, glm::vec3(0.5f, 0.2f, 0.5f), glm::vec3(0.3f));
         const glm::vec3 top = glm::vec3(w.transform(m_crane.ball) * glm::vec4(0.0f, m_craneBallRadius, 0.0f, 1.0f));
         const glm::vec3 d = tip - top;
         const float len = glm::length(d);
@@ -1664,7 +1645,7 @@ void DestructionDemoModule::rebuildMeshes() {
             const glm::vec3 y = d / len;
             const glm::vec3 x = glm::normalize(glm::cross(y, std::fabs(y.z) < 0.9f ? glm::vec3(0, 0, 1) : glm::vec3(1, 0, 0)));
             glm::mat4 m(glm::vec4(x, 0.0f), glm::vec4(y, 0.0f), glm::vec4(glm::cross(x, y), 0.0f), glm::vec4((tip + top) * 0.5f, 1.0f));
-            appendBox(v, idx, m, glm::vec3(0.025f, len * 0.5f, 0.025f), glm::vec3(0.15f));
+            khy::appendBox(v, idx, m, glm::vec3(0.025f, len * 0.5f, 0.025f), glm::vec3(0.15f));
         }
     }
     if (m_car.body != khy::RigidWorld::kNoBody) {
@@ -1672,14 +1653,14 @@ void DestructionDemoModule::rebuildMeshes() {
         const glm::mat4 cm = w.transform(m_car.body);
         for (int k = 0; k < 4; ++k) {
             const glm::vec3 at((k & 1) ? 1.35f : -1.35f, -m_car.size.y * 0.5f + 0.05f, (k & 2) ? 0.8f : -0.8f);
-            appendBox(v, idx, cm * glm::translate(glm::mat4(1.0f), at), glm::vec3(0.33f, 0.33f, 0.12f), glm::vec3(0.08f));
+            khy::appendBox(v, idx, cm * glm::translate(glm::mat4(1.0f), at), glm::vec3(0.33f, 0.33f, 0.12f), glm::vec3(0.08f));
         }
     }
     m_crateMesh->upload(v, idx);
     // Spent cases, in brass.
     v.clear();
     idx.clear();
-    for (const Case& c : m_cases) appendBox(v, idx, w.transform(c.body), c.half, glm::vec3(0.78f, 0.58f, 0.25f));
+    for (const Case& c : m_cases) khy::appendBox(v, idx, w.transform(c.body), c.half, glm::vec3(0.78f, 0.58f, 0.25f));
     m_caseMesh->upload(v, idx);
     if (m_car.body != khy::RigidWorld::kNoBody && m_car.uploaded != m_car.shell.version() + 1) {
         std::vector<khy::Vertex> cv(m_car.shell.positions().size());

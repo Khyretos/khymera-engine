@@ -64,18 +64,6 @@ std::string shortClip(const std::string& name) {
     return bar == std::string::npos ? name : name.substr(bar + 1);
 }
 
-void box(std::vector<khy::Vertex>& v, std::vector<uint32_t>& idx, const glm::vec3& mn, const glm::vec3& mx, const glm::vec3& color) {
-    const glm::vec3 c[8] = { { mn.x, mn.y, mn.z }, { mx.x, mn.y, mn.z }, { mx.x, mx.y, mn.z }, { mn.x, mx.y, mn.z },
-                             { mn.x, mn.y, mx.z }, { mx.x, mn.y, mx.z }, { mx.x, mx.y, mx.z }, { mn.x, mx.y, mx.z } };
-    const int faces[6][4] = { { 4, 5, 6, 7 }, { 1, 0, 3, 2 }, { 5, 1, 2, 6 }, { 0, 4, 7, 3 }, { 7, 6, 2, 3 }, { 0, 1, 5, 4 } };
-    const glm::vec3 normals[6] = { { 0, 0, 1 }, { 0, 0, -1 }, { 1, 0, 0 }, { -1, 0, 0 }, { 0, 1, 0 }, { 0, -1, 0 } };
-    for (int f = 0; f < 6; ++f) {
-        const uint32_t base = static_cast<uint32_t>(v.size());
-        for (int k = 0; k < 4; ++k) v.push_back(khy::Vertex{ c[faces[f][k]], color, normals[f], { 0, 0 } });
-        for (uint32_t k : { 0u, 1u, 2u, 0u, 2u, 3u }) idx.push_back(base + k);
-    }
-}
-
 // A four-sided stick from a to b (the bones of a file with no mesh).
 void stick(std::vector<khy::Vertex>& v, std::vector<uint32_t>& idx, const glm::vec3& a, const glm::vec3& b, float r, const glm::vec3& color) {
     const glm::vec3 d = b - a;
@@ -417,16 +405,15 @@ void UnityImportDemoModule::shutdown() {
 void UnityImportDemoModule::buildGround() {
     std::vector<khy::Vertex> v;
     std::vector<uint32_t> idx;
-    box(v, idx, glm::vec3(-90.0f, -0.3f, -40.0f), glm::vec3(90.0f, 0.0f, 130.0f), glm::vec3(0.36f, 0.38f, 0.34f));
+    khy::appendBoxBetween(v, idx, glm::vec3(-90.0f, -0.3f, -40.0f), glm::vec3(90.0f, 0.0f, 130.0f), glm::vec3(0.36f, 0.38f, 0.34f));
     // A stage for the clips, a pedestal for the models, a stone for the effects.
-    box(v, idx, kPlace[0] + glm::vec3(-3.5f, 0.0f, -2.5f), kPlace[0] + glm::vec3(3.5f, 0.06f, 2.5f), glm::vec3(0.55f, 0.5f, 0.45f));
-    box(v, idx, kPlace[0] + kSourceAt + glm::vec3(-0.9f, 0.06f, -0.9f), kPlace[0] + kSourceAt + glm::vec3(0.9f, 0.08f, 0.9f), glm::vec3(0.62f, 0.42f, 0.3f));
-    box(v, idx, kPlace[0] + kMannequinAt + glm::vec3(-0.9f, 0.06f, -0.9f), kPlace[0] + kMannequinAt + glm::vec3(0.9f, 0.08f, 0.9f), glm::vec3(0.3f, 0.45f, 0.6f));
-    box(v, idx, kPlace[1] + glm::vec3(-12.0f, 0.0f, -26.0f), kPlace[1] + glm::vec3(12.0f, 0.02f, 3.0f), glm::vec3(0.5f, 0.5f, 0.52f));
-    box(v, idx, kPlace[2] + glm::vec3(-kMeadow - 6.0f, 0.0f, -kMeadow - 6.0f), kPlace[2] + glm::vec3(kMeadow + 6.0f, 0.02f, kMeadow + 6.0f),
-        glm::vec3(0.33f, 0.5f, 0.24f));
-    box(v, idx, kPlace[3] + glm::vec3(-9.0f, 0.0f, -9.0f), kPlace[3] + glm::vec3(9.0f, 0.02f, 9.0f), glm::vec3(0.2f, 0.21f, 0.22f));
-    box(v, idx, kPlace[3] + glm::vec3(-0.4f, 0.0f, -0.4f), kPlace[3] + glm::vec3(0.4f, 0.4f, 0.4f), glm::vec3(0.35f, 0.33f, 0.3f));
+    khy::appendBoxBetween(v, idx, kPlace[0] + glm::vec3(-3.5f, 0.0f, -2.5f), kPlace[0] + glm::vec3(3.5f, 0.06f, 2.5f), glm::vec3(0.55f, 0.5f, 0.45f));
+    khy::appendBoxBetween(v, idx, kPlace[0] + kSourceAt + glm::vec3(-0.9f, 0.06f, -0.9f), kPlace[0] + kSourceAt + glm::vec3(0.9f, 0.08f, 0.9f), glm::vec3(0.62f, 0.42f, 0.3f));
+    khy::appendBoxBetween(v, idx, kPlace[0] + kMannequinAt + glm::vec3(-0.9f, 0.06f, -0.9f), kPlace[0] + kMannequinAt + glm::vec3(0.9f, 0.08f, 0.9f), glm::vec3(0.3f, 0.45f, 0.6f));
+    khy::appendBoxBetween(v, idx, kPlace[1] + glm::vec3(-12.0f, 0.0f, -26.0f), kPlace[1] + glm::vec3(12.0f, 0.02f, 3.0f), glm::vec3(0.5f, 0.5f, 0.52f));
+    khy::appendBoxBetween(v, idx, kPlace[2] + glm::vec3(-kMeadow - 6.0f, 0.0f, -kMeadow - 6.0f), kPlace[2] + glm::vec3(kMeadow + 6.0f, 0.02f, kMeadow + 6.0f), glm::vec3(0.33f, 0.5f, 0.24f));
+    khy::appendBoxBetween(v, idx, kPlace[3] + glm::vec3(-9.0f, 0.0f, -9.0f), kPlace[3] + glm::vec3(9.0f, 0.02f, 9.0f), glm::vec3(0.2f, 0.21f, 0.22f));
+    khy::appendBoxBetween(v, idx, kPlace[3] + glm::vec3(-0.4f, 0.0f, -0.4f), kPlace[3] + glm::vec3(0.4f, 0.4f, 0.4f), glm::vec3(0.35f, 0.33f, 0.3f));
     m_ground->upload(v, idx);
 }
 

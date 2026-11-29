@@ -42,25 +42,6 @@ float rand01(uint32_t& s) {
     return static_cast<float>(s >> 8) * (1.0f / 16777216.0f);
 }
 
-void appendBox(std::vector<khy::Vertex>& v, std::vector<uint32_t>& idx, const glm::vec3& lo, const glm::vec3& hi, const glm::vec3& color) {
-    // Six faces, four corners each, wound counter-clockwise from outside.
-    const glm::vec3 n[6] = { { 1, 0, 0 }, { -1, 0, 0 }, { 0, 1, 0 }, { 0, -1, 0 }, { 0, 0, 1 }, { 0, 0, -1 } };
-    for (const glm::vec3& f : n) {
-        // Two axes across the face; u x w = f, so the corners below go
-        // counter-clockwise seen from outside (the front face).
-        const glm::vec3 u = std::fabs(f.y) > 0.5f ? glm::vec3(1, 0, 0) : glm::vec3(0, 1, 0);
-        const glm::vec3 w = glm::cross(f, u);
-        const glm::vec3 c = (lo + hi) * 0.5f, h = (hi - lo) * 0.5f;
-        const uint32_t base = static_cast<uint32_t>(v.size());
-        const glm::vec2 corner[4] = { { -1, -1 }, { 1, -1 }, { 1, 1 }, { -1, 1 } };
-        for (const glm::vec2& k : corner) {
-            const glm::vec3 p = c + h * (f + u * k.x + w * k.y);
-            v.push_back(khy::Vertex{ p, color, f, glm::vec2(0.0f) });
-        }
-        idx.insert(idx.end(), { base, base + 1, base + 2, base, base + 2, base + 3 });
-    }
-}
-
 } // namespace
 
 std::vector<khy::ModuleDependency> WaterDemoModule::dependencies() const {
@@ -134,7 +115,7 @@ void WaterDemoModule::init(khy::Application& app) {
     khy::editor::watch::name(m_cube.get(), "Floating boxes");
     std::vector<khy::Vertex> v;
     std::vector<uint32_t> idx;
-    appendBox(v, idx, glm::vec3(-0.5f), glm::vec3(0.5f), glm::vec3(1.0f));
+    khy::appendBoxBetween(v, idx, glm::vec3(-0.5f), glm::vec3(0.5f), glm::vec3(1.0f));
     m_cube->upload(v, idx);
     buildTank();
     m_ice ? resetIce() : reset();
@@ -149,7 +130,7 @@ void WaterDemoModule::buildTank() {
     std::vector<uint32_t> idx;
     const glm::vec3 tile(0.8f, 0.84f, 0.86f), stone(0.42f, 0.4f, 0.37f), ground(0.3f, 0.36f, 0.24f);
     auto wall = [&](const glm::vec3& lo, const glm::vec3& hi, const glm::vec3& color, bool drawn) {
-        if (drawn) appendBox(v, idx, lo, hi, color);
+        if (drawn) khy::appendBoxBetween(v, idx, lo, hi, color);
         khy::RigidWorld::BodyDesc d;
         d.shape = khy::RigidWorld::Shape::Box;
         d.motion = khy::RigidWorld::Motion::Static;
@@ -167,7 +148,7 @@ void WaterDemoModule::buildTank() {
     wall(glm::vec3(lo.x - kWall, hi.y, lo.z - kWall), glm::vec3(hi.x + kWall, kWaterTop, lo.z), stone, false);                   // over the back,
     wall(glm::vec3(lo.x - kWall, hi.y, lo.z), glm::vec3(lo.x, kWaterTop, hi.z), stone, false);                                   // and the sides:
     wall(glm::vec3(hi.x, hi.y, lo.z), glm::vec3(hi.x + kWall, kWaterTop, hi.z), stone, false);                                   // the water's lid
-    appendBox(v, idx, glm::vec3(-8.0f, -0.3f, -8.0f), glm::vec3(8.0f, -kWall, 8.0f), ground);
+    khy::appendBoxBetween(v, idx, glm::vec3(-8.0f, -0.3f, -8.0f), glm::vec3(8.0f, -kWall, 8.0f), ground);
     m_tank->upload(v, idx);
 }
 

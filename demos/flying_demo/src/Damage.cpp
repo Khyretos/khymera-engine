@@ -12,6 +12,7 @@
 // the dents and who shot whom come back to everyone.
 
 #include "FlyingModule.h"
+#include "khy/Mesh.h"
 
 #include "khy/Application.h"
 #include "khy/ImpactSynth.h"
@@ -45,20 +46,6 @@ constexpr size_t kMaxChunks = 200;
 constexpr glm::vec3 kDebrisDark(0.16f, 0.15f, 0.14f);
 constexpr float kOweEvery = 0.12f;     // s: damage to another screen's plane is sent this often
 constexpr float kKillCredit = 10.0f;   // s: hurt that long ago still counts as the kill
-
-// A box as 24 vertices (flat faces).
-void appendBox(const glm::vec3& center, const glm::vec3& half, const glm::vec3& color, std::vector<khy::Vertex>& v, std::vector<uint32_t>& idx) {
-    const glm::vec3 normals[6] = { { 1, 0, 0 }, { -1, 0, 0 }, { 0, 1, 0 }, { 0, -1, 0 }, { 0, 0, 1 }, { 0, 0, -1 } };
-    for (const glm::vec3& n : normals) {
-        const glm::vec3 u = std::abs(n.y) > 0.5f ? glm::vec3(1, 0, 0) : glm::vec3(0, 1, 0);
-        const glm::vec3 w = glm::cross(n, u);
-        const uint32_t base = static_cast<uint32_t>(v.size());
-        for (glm::vec2 k : { glm::vec2(-1, -1), glm::vec2(1, -1), glm::vec2(1, 1), glm::vec2(-1, 1) })
-            v.push_back({ center + (n + u * k.x + w * k.y) * half, color, n, glm::vec2(0.0f) });
-        if (glm::dot(glm::cross(u, w), n) >= 0.0f) idx.insert(idx.end(), { base, base + 1, base + 2, base, base + 2, base + 3 });
-        else idx.insert(idx.end(), { base, base + 2, base + 1, base, base + 3, base + 2 });
-    }
-}
 
 // Vertex normals again after a dent: each triangle's normal added to its
 // corners (area-weighted by the cross product's length).
@@ -315,7 +302,7 @@ int FlyingModule::chunkMesh(const glm::vec3& colour) {
         if (glm::length(m_chunkColours[i] - colour) < 0.02f) return static_cast<int>(i);
     std::vector<khy::Vertex> v;
     std::vector<uint32_t> idx;
-    appendBox(glm::vec3(0.0f), glm::vec3(0.5f, 0.2f, 0.7f), colour, v, idx);
+    khy::appendBox(v, idx, glm::vec3(0.0f), glm::vec3(0.5f, 0.2f, 0.7f), colour);
     auto mesh = std::make_unique<khy::DynamicMeshRenderer>(*m_app);
     mesh->upload(v, idx);
     m_chunkMeshes.push_back(std::move(mesh));
