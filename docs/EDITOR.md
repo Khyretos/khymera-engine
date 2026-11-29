@@ -1168,6 +1168,12 @@ every material, every value, a preview ball, and nothing written until Save.
   **This copy only** gives the picked copy its own colour (`models.setMaterialColor`, live only). The reset arrow on
   each row goes back to the model file's value; **Revert** goes back to what is saved, **Use the file's** drops the
   whole change.
+- **From a graph** (over a model's material): pick a material graph from the game's `materials/` folder (made in the
+  Graph view: noise, bricks, cells, colour ramps..., or by `matgraph.bake` from a script) and a size (256 to 2048
+  pixels), then **Bake onto it**: the graph is baked to its five maps in `materials/<graph>/` and they go on this
+  material, with base colour, metallic and roughness set to 1 so the maps show as baked (emission only when the graph
+  glows somewhere). One undo step; Save keeps it in `model_materials.json`. Change the graph and bake again for a new
+  look (as Substance's bake onto a mesh's material, or Blender's Bake on a material's image nodes).
 - **A library material**: its label and sign line, colour, metallic, roughness, its picture on broken pieces, and
   every physics number: density, crush, pull, shear and hit strength, per-cell strength, how it breaks, piece size,
   grain, dent, tear, bend and fold, stiffness, crush energy, hollow wall, crack strength and run, contact time,
