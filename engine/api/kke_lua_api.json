@@ -2,8 +2,8 @@
  "version": 1,
  "generator": "tools/api_index/lua_index.py",
  "counts": {
-  "functions": 1068,
-  "documented": 1068,
+  "functions": 1070,
+  "documented": 1070,
   "draft": 0,
   "missing": 0
  },
@@ -3944,7 +3944,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptLevel.cpp:171"
+      "engine/src/ScriptLevel.cpp:209"
      ],
      "stability": "stable",
      "example": "local file = blockout.bake(\"arena\")\nmodels.spawn(models.load(file))\n",
@@ -3977,7 +3977,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptLevel.cpp:126"
+      "engine/src/ScriptLevel.cpp:164"
      ],
      "stability": "stable",
      "example": "for _, b in ipairs(blockout.boxes(\"arena\")) do\n  if b.points then physics.hull{pos = b.pos, points = b.points, yaw = b.yaw, static = true, layers = b.layers, collidesWith = b.collidesWith}\n  else physics.box{pos = b.pos, size = b.size, yaw = b.yaw, static = true, layers = b.layers, collidesWith = b.collidesWith} end\nend\n",
@@ -3989,6 +3989,37 @@
        "path": "docs/cookbook/recipes/level_play.lua",
        "line": 11
       }
+     ]
+    },
+    {
+     "id": "lua:blockout.define",
+     "name": "define",
+     "qualified": "blockout.define",
+     "signature": "blockout.define(name, level?)",
+     "tip": "Keeps a level made by a script (a generated map) in memory under a name.",
+     "doc": "The level is a table as a .level.json holds it: {grid, brushes = {{name, shape, pos = Vec, size = Vec, yaw, material, cut}}, entities = {{class, pos = Vec, yaw, props}}} (cut = true makes a brush a cut). blockout.read, boxes, problems, bake and func_instance entities then find it by that name before any file, so a generator can place the game's level pieces (instances) and the game reads the result like any level. Nothing is written to disk. blockout.define(name) with no level forgets it.",
+     "params": [
+      {
+       "name": "name",
+       "type": "string",
+       "doc": "The name read, boxes and instances use"
+      },
+      {
+       "name": "level",
+       "type": "table",
+       "optional": true,
+       "doc": "The level; nil forgets the name"
+      }
+     ],
+     "returns": [],
+     "side": "client",
+     "sources": [
+      "engine/src/ScriptLevel.cpp:72"
+     ],
+     "stability": "stable",
+     "example": "blockout.define(\"generated\", {brushes = {{name = \"field\", pos = Vec(0, -0.2, 0), size = Vec(120, 0.5, 120)}},\n  entities = {{class = \"func_instance\", pos = Vec(-38, 0, 0), props = {file = \"base\", [\"$team\"] = \"red\"}}}})\nlocal lv = blockout.read(\"generated\")\n",
+     "errors": [
+      "the level is not a table, or not a valid level (a brush without pos and size, an entity without class)"
      ]
     },
     {
@@ -4036,7 +4067,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptLevel.cpp:189"
+      "engine/src/ScriptLevel.cpp:227"
      ],
      "stability": "stable",
      "errors": [
@@ -4066,7 +4097,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptLevel.cpp:103"
+      "engine/src/ScriptLevel.cpp:141"
      ],
      "stability": "stable",
      "errors": [
@@ -4102,7 +4133,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptLevel.cpp:55"
+      "engine/src/ScriptLevel.cpp:93"
      ],
      "stability": "stable",
      "example": "local lv = blockout.read(\"arena\")\nfor _, b in ipairs(lv.brushes) do physics.box{pos = b.pos, size = b.size, static = true} end\n",
@@ -7261,13 +7292,41 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/hud.lua",
-       "line": 248
+       "line": 247
       },
       {
        "path": "games/chaos_buddies/scripts/zz_proof.lua",
        "line": 1192
       }
      ]
+    },
+    {
+     "id": "lua:cb.setup",
+     "name": "setup",
+     "qualified": "cb.setup",
+     "signature": "cb.setup(setup?) -> setup",
+     "tip": "Keeps the match setup (map seed, teams) across cb.restart, or reads it back.",
+     "doc": "cb.setup{seed = 42, teams = 4} keeps the table in the game (plain values only); cb.setup() returns it, an empty table before any.\nThe lobby's board sets it on a re-roll and restarts; arena.lua builds the generated map from it (scripts/_mapgen.lua).\n",
+     "params": [
+      {
+       "name": "setup",
+       "type": "table",
+       "optional": true,
+       "doc": "The setup to keep; none reads it"
+      }
+     ],
+     "returns": [
+      {
+       "name": "setup",
+       "type": "table|nil",
+       "doc": "The kept setup, when called with none"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "games/chaos_buddies/src/ChaosData.cpp:102"
+     ],
+     "stability": "experimental"
     }
    ]
   },
@@ -19351,7 +19410,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/hud.lua",
-       "line": 142
+       "line": 141
       },
       {
        "path": "games/kreative_destruction/scripts/tools_bar.lua",
@@ -39962,7 +40021,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/hud.lua",
-       "line": 248
+       "line": 247
       },
       {
        "path": "games/chaos_buddies/scripts/items.lua",
@@ -40215,7 +40274,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/hud.lua",
-       "line": 221
+       "line": 220
       },
       {
        "path": "games/chaos_buddies/scripts/items.lua",

@@ -9,7 +9,10 @@
 
 #include <lua.h>
 
+#include <nlohmann/json.hpp>
+
 #include <filesystem>
+#include <map>
 #include <fstream>
 #include <sstream>
 #include <utility>
@@ -25,6 +28,12 @@ std::string levelFile(const std::string& gameFolder, const std::string& n) {
 
 namespace {
 
+// Levels a script made in memory (blockout.define): read, boxes, problems, bake and instances find them by name first.
+std::map<std::string, Level>& definedLevels() {
+    static std::map<std::string, Level> levels;
+    return levels;
+}
+
 void pushVec(lua_State* L, const glm::vec3& v, const char* key) {
     lua_getglobal(L, "Vec");
     lua_pushnumber(L, double(v.x));
@@ -39,18 +48,47 @@ void pushVec(lua_State* L, const glm::vec3& v, const char* key) {
 void bindLevelLua(ScriptVM& vm, const std::function<std::string()>& gameFolder, const std::function<void(const std::string&)>& read) {
     // The file a script asks for, told to `read` (the Scripts module watches it).
     auto fileOf = [read](const std::string& folder, const std::string& name) {
+        if (definedLevels().count(name)) return name; // made in memory (blockout.define)
         std::string file = levelFile(folder, name);
         if (read) read(file);
         return file;
     };
     // A level with its instances (func_instance) expanded; each placed file is watched too.
     auto loadLevel = [gameFolder, fileOf](const std::string& file, Level& level, std::string* why) {
-        if (!level.load(file, why)) return false;
+        const auto made = definedLevels().find(file);
+        if (made != definedLevels().end()) level = made->second;
+        else if (!level.load(file, why)) return false;
         const std::string folder = gameFolder();
         return expandLevelInstances(level, [&](const std::string& name, Level& inner, std::string* e) {
+            const auto m = definedLevels().find(name);
+            if (m != definedLevels().end()) {
+                inner = m->second;
+                return true;
+            }
             return inner.load(fileOf(folder, name), e);
         }, why);
     };
+    // blockout.define(name, level): a level made by a script (a generated map), kept in memory under `name`; nil forgets it.
+    vm.registerFunction("blockout", "define", [](lua_State* L) {
+        const std::string name = luaL_checkstring(L, 1);
+        if (lua_isnoneornil(L, 2)) {
+            definedLevels().erase(name);
+            return 0;
+        }
+        luaL_checktype(L, 2, LUA_TTABLE);
+        nlohmann::json j = ScriptVM::toJson(L, 2);
+        if (!j.is_object()) kke::luaError(L, "blockout.define: the level must be a table");
+        for (const char* list : { "brushes", "entities" })
+            if (j.contains(list) && j[list].is_object() && j[list].empty()) j[list] = nlohmann::json::array(); // {} from Lua
+        if (j.contains("brushes") && j["brushes"].is_array())
+            for (auto& b : j["brushes"])
+                if (b.is_object() && b.value("cut", false)) b["op"] = "subtract";
+        Level level;
+        std::string why;
+        if (!level.fromJson(j.dump(), &why)) kke::luaError(L, "blockout.define: %s", why.c_str());
+        definedLevels()[name] = std::move(level);
+        return 0;
+    });
     // blockout.read(name) -> { grid, brushes = { {name, shape, pos, size, yaw, material} }, entities = { {class, pos, yaw, props} } }
     vm.registerFunction("blockout", "read", [gameFolder, fileOf, loadLevel](lua_State* L) {
         const std::string file = fileOf(gameFolder(), luaL_checkstring(L, 1));

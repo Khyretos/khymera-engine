@@ -97,6 +97,16 @@ void ChaosDataModule::init(kke::Application& app) {
         m_restart = true;
         return 0;
     });
+    // cb.setup(table) keeps the match setup (the lobby's map seed, team count) across cb.restart; cb.setup() reads it
+    // back (an empty table before any). Plain values only: numbers, text, true/false and tables of them.
+    scripts->vm().registerFunction("cb", "setup", [this](lua_State* L) {
+        if (lua_istable(L, 1)) {
+            m_setup = kke::ScriptVM::toJson(L, 1);
+            return 0;
+        }
+        pushJson(L, m_setup.is_object() ? m_setup : nlohmann::json::object());
+        return 1;
+    });
 }
 
 void ChaosDataModule::update(const kke::UpdateContext&) {

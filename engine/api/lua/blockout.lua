@@ -20,6 +20,11 @@ function blockout.bake(name) end
 ---@return table boxes A list of {pos, size, yaw, brush, material, shape, points, layers, collidesWith}
 function blockout.boxes(name) end
 
+--- The level is a table as a .level.json holds it: {grid, brushes = {{name, shape, pos = Vec, size = Vec, yaw, material, cut}}, entities = {{class, pos = Vec, yaw, props}}} (cut = true makes a brush a cut). blockout.read, boxes, problems, bake and func_instance entities then find it by that name before any file, so a generator can place the game's level pieces (instances) and the game reads the result like any level. Nothing is written to disk. blockout.define(name) with no level forgets it.
+---@param name string The name read, boxes and instances use
+---@param level? table The level; nil forgets the name
+function blockout.define(name, level) end
+
 --- Each brush becomes the box that holds it (a slope is kept as its bounding box and the notes say so); Quake units are scaled (1/32 m by default) and turned from Z up to Y up. Writes the level file and returns how many brushes and entities it made.
 ---@param map string The .map file, from the game's folder
 ---@param name string The level to write

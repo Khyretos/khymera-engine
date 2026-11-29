@@ -15,3 +15,9 @@ function cb.data(name) end
 --- Everything the scripts made (walls, crates, HUD) is made again. Never call it from inside the script that must survive; it takes effect after the frame.
 function cb.restart() end
 
+--- cb.setup{seed = 42, teams = 4} keeps the table in the game (plain values only); cb.setup() returns it, an empty table before any.
+--- The lobby's board sets it on a re-roll and restarts; arena.lua builds the generated map from it (scripts/_mapgen.lua).
+---@param setup? table The setup to keep; none reads it
+---@return table|nil setup The kept setup, when called with none
+function cb.setup(setup) end
+

@@ -114,8 +114,7 @@ hook.Add("Think", "cb.hud", function()
   if sec ~= shownSec then
     shownSec = sec
     ui.text(hud, "clock", left and string.format("%d:%02d left, %d%% wins", math.floor(left / 60), math.floor(left % 60), WIN)
-      or (#TEAMS > 2 and string.format("No time limit: a base %d%% demolished is out, the last one standing wins", WIN)
-          or string.format("No time limit: first base to %d%% demolished loses", WIN)))
+      or string.format("No time limit: a base %d%% demolished is out, the last one standing wins", WIN))
   end
 end)
 
