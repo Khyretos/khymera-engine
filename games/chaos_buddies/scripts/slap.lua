@@ -2,9 +2,9 @@
 -- slap.lua: the slap (docs/SPEC.md section 3 row 10, design/05 "Slaps and ragdolls"),
 -- for every player (scripts/_people.lua).
 -- Tap F (pad X) for a shove, hold for a harder slap and let go: the engine's
--- charged strike (khy/ChargedStrike.h, charge.update; items.json slap.charge).
--- While held the hand goes back and the chest turns with it (player.windup);
--- the push, the reach and the damage grow with the charge (Kees 2026-11-28). Whatever is in front of you within reach_m is pushed: a loose
+-- charged strike (khy/ChargedStrike.h, charge.update; items.json slap.charge)
+-- decides how far the charge is, the push, the reach and the damage (they grow with
+-- the charge, Kees 2026-11-28); the hand's path is the open-hand arc below. Whatever is in front of you within reach_m is pushed: a loose
 -- crate flies, a crate someone carries drops, a rival body is thrown
 -- (hook "CbSlap" (from, dir, push, damage, reach, who): the rival and the
 -- other player react). After a
@@ -13,9 +13,9 @@
 --
 -- Kees's slap rules (voice notes 2026-11-24, TASKS 1.33, design/05):
 --   - the sweet spot: let go while the charge is in charge.sweet (a band near
---     the top, shown on the charge bar): sweet_bonus times the damage, and the
---     target is knocked out (knockout.lua) and drops what it holds. Held on
---     past it, the slap is only strong.
+--     the top, shown on the charge ring): sweet_bonus times the damage, and the
+--     target is knocked out (knockout.lua) and drops what it holds. Held on past it, the slap is
+--     only strong.
 --   - an air slap (you are off the ground) does double damage and knocks out.
 --   - a miss (nobody and no crate in reach) throws you off balance: slowed
 --     for miss_slow_s and a stumble to the side.
@@ -35,14 +35,21 @@ shared.cb = shared.cb or {}
 
 input.define("cb_slap", "Slap (hold to charge)", "F", "x")
 
-local state = {} -- person id -> {charging, ready}
-local CH = S.charge or {}                      -- the charge block (khy/LuaCharge.h reads it)
-local SWEET = CH.sweet or { 0.78, 1.0 }        -- share of the charge
-local TWIST = CH.twist_deg or 0                -- the chest's turn at a full wind-up
--- the clips: a wind-up holds a hook (it starts well back); a tap is a quick jab
-local WIND = { "Melee_Hook", "Punch_Cross", "Punch_Jab" }
-local TAP = { "Punch_Jab", "Melee_Hook", "Punch_Cross" }
+local state = {} -- person id -> {charging, start, ready}
+local CH = S.charge or {}                     -- the charge block (khy/LuaCharge.h reads it)
+local SWEET = CH.sweet or { 0.78, 1.0 }       -- share of the charge
+local OVER = CH.sweet_over_s or 0.25          -- held this long at full: past the sweet spot
+local MAX_S = CH.max_s or 1.2
 local function key(pid) return pid .. ":slap" end
+
+-- The charge's release as if the button was held `held_s` (for proofs): charge.update's state
+-- {charge, sweet, tap, force, radius, damage}.
+local function releasedAfter(pid, held_s)
+  local k = "proof:" .. pid
+  charge.cancel(k)
+  charge.update(k, held_s, true, CH)
+  return charge.update(k, 0, false, CH)
+end
 shared.cb.slapSweet = function() return SWEET[1], SWEET[2] end
 
 local function airborne(person)
@@ -55,9 +62,10 @@ end
 local function anyoneThere(person, from, dir, reach)
   local found = false
   local function check(p)
+    if found then return end
     local off = p - from
     local flat = Vec(off.x, 0, off.z)
-    if flat:length() < reach + 0.5 and flat:length() > 0.01 and flat:normalized():dot(dir) > 0.3 then found = true end
+    if flat:length() < reach + 0.5 and flat:length() > 0.01 and flat:normalized():dot(dir) > 0.3 then found = p end
   end
   shared.cb.each(function(other) if other.id ~= person.id then check(other.pos() + Vec(0, 1.1, 0)) end end)
   local r = shared.cb.rival and shared.cb.rival()
@@ -67,7 +75,8 @@ local function anyoneThere(person, from, dir, reach)
 end
 
 -- at the crosshair (Kees 2026-11-24, TASKS 1.39): the camera's look, flat; the body turns to it for the slap
-local function aimOf(person)
+local function aimDir(person)
+  if shared.cb.proofAim then return shared.cb.proofAim end -- filmed proofs: the camera is placed for the picture, not aimed
   local dir = person.facing()
   if person.eye then
     local _, look = person.eye()
@@ -77,29 +86,73 @@ local function aimOf(person)
   return dir
 end
 
--- cs: the charge's release (charge.update's state: charge, sweet, tap, force, radius, damage)
-local function slap(person, cs)
+-- The slap's sound: a whoosh as the hand goes, a smack when it lands (the game's
+-- own punch recordings, pitched up so they read as an open hand), else the engine's.
+local PUNCH_DIR = "assets/sounds/Shapeforms Audio Free Sound Effects/Shapeforms Audio Free Sound Effects/Hit and Punch Preview/AUDIO/"
+local smacks = {}
+if audio and audio.sound then
+  for _, f in ipairs({ "PUNCH_CLEAN_HEAVY_10.wav", "PUNCH_DESIGNED_HEAVY_23.wav" }) do
+    local s = audio.sound(PUNCH_DIR .. f)
+    if s then smacks[#smacks + 1] = s end
+  end
+end
+local function smackSound(at, k)
+  if not audio then return end
+  if #smacks > 0 then
+    audio.play(smacks[math.random(#smacks)], { pos = at, volume = 0.8 + 0.8 * k, pitch = 1.45 - 0.3 * k + math.random() * 0.1, range = 35 })
+  else
+    audio.impact(at, "Rubber", 0.6 + 0.4 * k)
+  end
+end
+local function whoosh(at, k)
+  if audio and audio.event then pcall(audio.event, "weapon.swing", { pos = at, volume = 0.45 + 0.5 * k }) end
+end
+
+-- A crate in front within reach (crates have no hurt boxes: they keep the cone).
+local function crateThere(from, dir, reach)
+  for _, c in ipairs(shared.cb.cratesNear(from, reach + 0.8)) do
+    local off = c.pos - from
+    local flat = Vec(off.x, 0, off.z)
+    if flat:length() > 0.01 and flat:normalized():dot(dir) > 0.3 then return c.pos end
+  end
+end
+
+-- contact: what the hand touched ({who, zone, at}, hurtboxes.lua), or nil for a miss.
+-- Without hurt boxes (hurtboxes.lua missing) the old cone decides, as before.
+-- cs: the charge's release (charge.update's state)
+local function slap(person, cs, aimed, contact)
   local k, sweet = cs.charge, cs.sweet
   local push = S.push_max * cs.force
+  -- damage grows with the charge; the engine's damage share over its force share is the sweet-spot bonus
   local damage = (S.person[1] + (S.person[2] - S.person[1]) * k) * (cs.force > 0 and cs.damage / cs.force or 1)
   local from = person.pos() + Vec(0, 1.1, 0)
-  local dir = aimOf(person)
+  local dir = aimed or aimDir(person)
   local slide = slideOf(person)
   local air = airborne(person) or slide == "slidejump"
   if air then damage = damage * 2 end
-  local reach = S.reach_m * cs.radius
+  local reach = S.reach_m * cs.radius -- a harder slap reaches further
   if slide then
     -- the push follows the slide (the way the body travels), and the slide carries the hand further
     dir = person.facing()
     reach = reach + (S.slide_reach_m or 0.6)
     push = push * (slide == "slide" and (S.slide_push or 1.5) or (S.slidejump_push or 2.0))
   end
-  local hitSomeone = anyoneThere(person, from, dir, reach)
+  local hitSomeone
+  if shared.cb.touch then
+    hitSomeone = contact and contact.at or crateThere(from, dir, reach)
+  else
+    hitSomeone = anyoneThere(person, from, dir, reach)
+  end
   print(string.format("slap: %s, charge %.2f (push %.1f, reach %.2f, damage %.1f)%s%s%s%s", person.id, k, push, reach, damage, sweet and ", sweet spot" or "", air and ", in the air" or "",
     slide == "slide" and ", a slide slap" or slide == "slidejump" and ", a slide-jump slap" or "", hitSomeone and "" or ", a miss"))
-  -- a wound-up hand plays on from where it is; a tap is a quick jab
-  person.strike(state[person.id].wound and WIND or TAP, { rate = 1.4 + 0.8 * k, face = dir })
-  state[person.id].wound = false
+  -- the hand lands: a smack, a puff of stars on the cheek, a jolt (the swing itself started at release)
+  if hitSomeone then
+    smackSound(hitSomeone, k)
+    if fx then fx.play("sparks", contact and contact.at or hitSomeone + Vec(0, 0.35, 0), { normal = contact and contact.normal or dir * -1 }) end
+    if fx and k > 0.5 then fx.play("dust", hitSomeone) end
+    if person.id == "p1" and camera.shake then camera.shake(0.12 + 0.3 * k, 0.18) end
+    if shared.cb.hitStop and k > 0.5 then shared.cb.hitStop(sweet and 5 or 3) end
+  end
   -- loose crates in front fly (build crates take the hit instead, crates.lua)
   for _, c in ipairs(shared.cb.cratesNear(from, reach + 0.8)) do
     local off = c.pos - from
@@ -108,7 +161,10 @@ local function slap(person, cs)
       shared.cb.push(c, (dir + Vec(0, 0.45, 0)):normalized() * push)
     end
   end
-  hook.Run("CbSlap", from, dir, push, damage, reach, person.id, { sweet = sweet, air = air, slide = slide })
+  -- hits: who the hand touched (only them are hurt; nil = the listeners' old cone); at: where
+  hook.Run("CbSlap", from, dir, push, damage, reach, person.id, { sweet = sweet, air = air, slide = slide,
+    hits = shared.cb.touch and { [contact and contact.who or "-"] = contact and true or nil } or nil,
+    at = contact and contact.at, zone = contact and contact.zone })
   if shared.cb.attack then shared.cb.attack(person.id) end -- a slap ends your spawn protection too
   if not hitSomeone and not slide then -- (a slide carries on: no stumble)
     -- a miss: off balance, slowed and a stumble to the side the swing went
@@ -120,37 +176,325 @@ local function slap(person, cs)
   state[person.id].ready = khy.time() + S.recover_s
 end
 
+-- The wind-up you can see (2026-11-27, "I have never seen the wind-up"): while F is held
+-- the slapping hand goes up and back behind the shoulder, higher the longer you charge.
+-- Player 1's body reaches there (player.reach); player 2's body has no reach in the
+-- engine, so it plays the raised-hands clip once instead.
+-- (2026-11-27 rework, "the head moves and it does weird things": now the open-hand path below.)
+--
+-- The open-hand slap's path: the right hand moves along an arc round the right
+-- shoulder, at shoulder height.
+--   wind-up        out to the side and back (while F is held, wider as it charges)
+--   sweep          sideways across the target's face; the hit lands when it gets there
+--   follow-through on past the face, across the body, then the arm drops back
+-- Each frame the hand is sent to the next point on the arc (person.reach). Only the
+-- right arm takes the clip (mask clavicle_r), and the head keeps the walk's look
+-- (person.headStill), so the head stays still.
+-- A tap is a short quick slap, a full charge a big wide one: every number below goes
+-- from its tap value to its full value with the charge k.
+local SHOULDER_UP, SHOULDER_SIDE = 1.42, 0.18 -- m: the right shoulder from the feet
+local ARC = {                     -- { tap, full }
+  windDeg   = { 65, 125 },        -- wind-up: degrees round from straight ahead to the right (90 = out to the side)
+  windR     = { 0.45, 0.62 },     -- m from the shoulder (elbow a little bent for a tap, arm long for a full one)
+  windUp    = { -0.03, -0.06 },   -- m above the shoulder (a little below: at shoulder height, not by the ear)
+  hitR      = 0.62,               -- at the face: the arm long
+  followDeg = { 30, 50 },         -- follow-through: degrees on past the face, out to the left
+  followR   = { 0.52, 0.56 },     -- the arm stays long (bent in, the forearm stood up by the chest)
+  followUp  = { -0.08, -0.2 },    -- and drops as it slows
+  pull      = { 0.07, 0.04 },     -- s: from where the hand is to the wind-up (a tap barely wound up)
+  sweep     = { 0.09, 0.17 },     -- s: wind-up to the face (the hit)
+  follow    = { 0.10, 0.22 },     -- s: the face to the end
+}
+-- The clip the right arm takes for its hand shape (the path places the arm): the T-pose's
+-- hand is flat, every finger straight. The first one the body has plays.
+local OPEN_HAND = { "A_TPose", "Push_Loop" }
+local function mix(v, k) return type(v) == "table" and v[1] + (v[2] - v[1]) * k or v end
+
+-- The right shoulder and the body's way (forward f, right r) for a slap that way.
+local function frame(person, dir)
+  local f = Vec(dir.x, 0, dir.z):normalized()
+  local r = Vec(-f.z, 0, f.x)
+  return person.pos() + Vec(0, SHOULDER_UP, 0) + r * SHOULDER_SIDE, f, r
+end
+-- A point on the arc: deg round from forward toward the right, radius out, up above the shoulder.
+local function arcPoint(sh, f, r, deg, radius, up)
+  local a = math.rad(deg)
+  return sh + (r * math.sin(a) + f * math.cos(a)) * radius + Vec(0, up, 0)
+end
+local function handTo(person, at, hold)
+  if person.reach then person.reach(at, { hand = "right", hold = hold or 0.05 }) end
+end
+
+-- The face the slap goes for: the nearest person or rival in front, else nil.
+local function faceInFront(person, dir, reach)
+  local best, bestD, bestWho
+  local function check(feet, who)
+    local off = feet - person.pos()
+    local flat = Vec(off.x, 0, off.z)
+    local d = flat:length()
+    if d < reach + 0.6 and d > 0.05 and flat:normalized():dot(dir) > 0.3 and (not bestD or d < bestD) then
+      best, bestD, bestWho = feet + Vec(0, 1.58, 0), d, who
+    end
+  end
+  shared.cb.each(function(other) if other.id ~= person.id then check(other.pos(), other.id) end end)
+  local rv = shared.cb.rival and shared.cb.rival()
+  if rv then check(rv.pos, "rival") end
+  return best, bestWho
+end
+
+-- The body and the arm move together (2026-11-28, "the body should move with the arm"):
+-- the arc is always placed round the body's own shoulder, as the body faces NOW. Letting go
+-- turns the body to the aim (the engine's turn, TURN_DPS) and the hand only sweeps once the
+-- body faces there, so a slap behind you is slower by the turn and the arm never swings
+-- through your own body.
+local TURN_DPS = 720  -- deg/s: the engine's turn to `face` (measured 2026-11-28: 180 deg in 0.25 s)
+local ARM = 0.66      -- m: shoulder to wrist, the arm straight
+local HAND_R = 0.05   -- m: the palm, for the touch (hurtboxes.lua)
+local function flatDir(v)
+  local f = Vec(v.x, 0, v.z)
+  return f:length() > 1e-3 and f:normalized() or nil
+end
+local function turnDeg(a, b)
+  local fa, fb = flatDir(a), flatDir(b)
+  if not (fa and fb) then return 0 end
+  return math.deg(math.acos(math.max(-1, math.min(1, fa:dot(fb)))))
+end
+local function bodyFrame(person) return frame(person, flatDir(person.facing()) or Vec(0, 0, 1)) end
+
+-- Player 1 steps in when the face is past the arm's reach (player 2 has no steer in the engine).
+local function lunge(person, on, dir)
+  if person.id ~= "p1" or not player.steer then return end
+  if on then player.steer(dir, { fast = true }) else player.steer(nil) end
+end
+
+-- The face the slap goes for: the nearest body in front, its head's middle (hurt boxes) or
+-- 1.58 m above its feet; and who it is.
+local function targetFace(person, dir, reach)
+  local face, who = faceInFront(person, dir, reach)
+  if who and shared.cb.hurtboxes then
+    for _, box in ipairs(shared.cb.hurtboxes(who) or {}) do
+      if box.zone == "head" then return (box.a + box.b) * 0.5, who end
+    end
+  end
+  return face, who
+end
+
+-- While F is held: the hand goes out to the side and back at shoulder height, wider the longer.
+-- It winds up round the body as it stands (the turn to the aim comes on letting go).
+local function windUp(person, st, k)
+  if not st.still then st.still = true; person.headStill(true) end
+  if not st.wound then
+    -- the right arm only takes the cast's open hand (the path below places it)
+    person.strike(OPEN_HAND, { rate = 1, mask = { "clavicle_r" } })
+  end
+  local sh, f, r = bodyFrame(person)
+  handTo(person, arcPoint(sh, f, r, mix(ARC.windDeg, k), mix(ARC.windR, k), mix(ARC.windUp, k)), 0.25)
+  st.wound = k
+end
+
+-- Letting go: the swing plays at once (a big open-hand sweep for a charged slap, a quick
+-- cross for a tap) and the hit lands when the hand gets there, `hitAt` seconds later,
+-- so you see the hand travel before the other one reacts.
+local function release(person, cs)
+  local st = state[person.id]
+  local k = cs.charge
+  local dir = aimDir(person)
+  if not st.still then st.still = true; person.headStill(true) end
+  local wound = st.wound ~= nil
+  -- someone in front of the aim: the body turns to their face, not only the camera's way
+  local face, who = targetFace(person, dir, S.reach_m * cs.radius)
+  if face and not slideOf(person) then dir = flatDir(face - person.pos()) or dir end
+  local turn = turnDeg(person.facing(), dir)
+  local sw = {
+    t = 0, k = k, dir = dir, cs = cs, hit = false, turn = turn, target = who, waited = 0,
+    windDeg = mix(ARC.windDeg, k), windR = mix(ARC.windR, k), windUp = mix(ARC.windUp, k),
+    pull = wound and mix(ARC.pull, k) or ARC.pull[1] + 0.05, -- not wound up at all: a little longer to get there
+    sweep = mix(ARC.sweep, k), follow = mix(ARC.follow, k),
+  }
+  -- the turn first: the hand keeps its wind-up beside the turning body until it faces the aim
+  sw.pull = math.max(sw.pull, turn / TURN_DPS + 0.03)
+  sw.hitAt = sw.pull + sw.sweep
+  st.swing, st.wound, st.raised = sw, nil, nil
+  -- only the right arm takes the clip (the cast's open palm); the path places the hand
+  person.strike(OPEN_HAND, { rate = 1, hitAt = sw.hitAt, mask = { "clavicle_r" }, face = dir })
+  -- out of arm's reach: step in from the start, while turning
+  if face then
+    local off = face - person.pos()
+    if Vec(off.x, 0, off.z):length() > ARM + 0.15 then sw.lunging = true; lunge(person, true, dir) end
+  end
+  whoosh(person.pos() + Vec(0, 1.4, 0), k)
+  st.ready = khy.time() + sw.hitAt + S.recover_s
+end
+
+-- Where the sweep goes, worked out when it starts (the body faces the aim by then):
+-- the arc passes through the target's head, so the palm meets the cheek on its way.
+-- Called every frame of the sweep: the target moves and the body steps, so the arc is
+-- aimed again at the face each frame. Returns how far the face is past the arm (m).
+local function aimSweep(person, sw)
+  local sh, f, r = bodyFrame(person)
+  local face = sw.target and select(1, targetFace(person, sw.dir, S.reach_m + 0.6)) or nil
+  if not sw.aimed then
+    sw.hitDeg, sw.hitUp, sw.hitR = -15, 0.18, ARC.hitR
+    sw.followR, sw.followUp = mix(ARC.followR, sw.k), mix(ARC.followUp, sw.k)
+  end
+  local past = 0
+  if face then
+    local off = face - sh
+    local d = Vec(off.x, 0, off.z):length()
+    sw.hitDeg = math.max(-32, math.min(5, math.deg(math.atan(off:dot(r), off:dot(f)))))
+    sw.hitUp = math.max(-0.08, math.min(0.24, off.y))
+    sw.hitR = math.max(0.3, math.min(ARM, d))
+    past = d - ARM
+  end
+  if not sw.aimed then sw.followDeg = sw.hitDeg - mix(ARC.followDeg, sw.k) end
+  sw.aimed = true
+  return past
+end
+
+-- Each frame of a swing: the hand's next point on the arc; the hit when the palm touches a body.
+local function ease(u, out) u = math.max(0, math.min(1, u)); return out and 1 - (1 - u) * (1 - u) or u * u end
+local function swingStep(person, st, dt)
+  local sw = st.swing
+  local stopAt = shared.cb.slapProofStop and shared.cb.slapProofStop(sw) -- filmed proofs: hold the hand at one moment
+  if stopAt and sw.t + dt > stopAt then dt = math.max(0, stopAt - sw.t) end
+  sw.t = sw.t + dt
+  local sh, f, r = bodyFrame(person) -- round the body as it faces now: the arm turns with it
+  local deg, rad, up
+  if sw.t >= sw.pull then
+    -- the arc aimed at the face again (it moves, the body steps); the follow-through keeps its line
+    local past = (sw.t < sw.hitAt or not sw.aimed) and aimSweep(person, sw) or 0
+    if not sw.started and past > 0.1 and sw.waited < 0.3 and sw.lunging then
+      -- still stepping in: the hand waits, wound up, until the face is in reach (at most 0.3 s)
+      sw.waited = sw.waited + dt
+      sw.pull, sw.hitAt = sw.pull + dt, sw.hitAt + dt
+      sw.t = math.min(sw.t, sw.pull - 1e-4)
+    else
+      sw.started = true
+    end
+  end
+  if sw.t < sw.pull then          -- out to the wind-up, beside the body while it turns (or steps in)
+    local u = ease(sw.t / sw.pull, true)
+    deg, rad, up = sw.windDeg, sw.windR, sw.windUp * u
+  else
+    if sw.t < sw.hitAt then       -- the sweep: speeding up into the face
+      local u = ease((sw.t - sw.pull) / sw.sweep, false)
+      deg = sw.windDeg + (sw.hitDeg - sw.windDeg) * u
+      rad = sw.windR + (sw.hitR - sw.windR) * u
+      -- up to face height early, so the palm comes in level with the cheek, over the shoulder
+      up = sw.windUp + (sw.hitUp - sw.windUp) * ease((sw.t - sw.pull) / sw.sweep * 1.6, true)
+    else                          -- the follow-through: slowing down past the face
+      local u = ease((sw.t - sw.hitAt) / sw.follow, true)
+      deg = sw.hitDeg + (sw.followDeg - sw.hitDeg) * u
+      rad = sw.hitR + (sw.followR - sw.hitR) * u
+      up = sw.hitUp + (sw.followUp - sw.hitUp) * u
+    end
+  end
+  local at = arcPoint(sh, f, r, deg, rad, up)
+  local live = not (shared.cb.over or not person.playing() or (shared.cb.isDown and shared.cb.isDown(person.id)))
+  if sw.aimed and shared.cb.touch then
+    -- the touch: the palm (the drawn hand where the engine tells it, else where it is sent)
+    local wrist = person.hand and person.hand() or at
+    local out = wrist - sh
+    local palm = out:length() > 0.01 and wrist + out:normalized() * 0.06 or wrist
+    if not sw.hit then
+      local c = shared.cb.touch(palm, HAND_R, person.id)
+      local missed = not c and sw.t >= sw.hitAt + sw.follow * 0.5 -- swept past, touched nobody
+      if c or missed then
+        sw.hit, sw.contact = true, c
+        if sw.lunging then sw.lunging = false; lunge(person, false) end
+        if live then slap(person, sw.cs, sw.dir, c) end
+      end
+    end
+    -- the hand stops on the skin: never into anyone's head or body
+    local others = {}
+    shared.cb.each(function(o) if o.id ~= person.id then others[#others + 1] = o.id end end)
+    if shared.cb.rival and shared.cb.rival() then others[#others + 1] = "rival" end
+    at = shared.cb.pushOut(at, HAND_R + 0.02, others)
+  elseif sw.t >= sw.hitAt and not sw.hit then -- no hurt boxes (hurtboxes.lua missing): the old timed hit
+    sw.hit = true
+    if live then slap(person, sw.cs, sw.dir) end
+  end
+  handTo(person, at, 0.05)
+  if sw.t >= sw.hitAt + sw.follow then
+    if sw.lunging then sw.lunging = false; lunge(person, false) end
+    st.swing = nil
+    st.stillUntil = 0.45 -- s: the arm eases back down, then the head may look about again
+  end
+end
+
+local headReset = true -- saved mid-slap: the head was held still by the old copy of this file; free it once
+hook.Add("Think", "cb.slap.swing", function(dt)
+  dt = dt or khy.dt()
+  if headReset then
+    headReset = false
+    shared.cb.each(function(person) if person.headStill then person.headStill(false) end end)
+  end
+  shared.cb.each(function(person)
+    local st = state[person.id]
+    if not st then return end
+    if st.swing then
+      if shared.cb.isDown and shared.cb.isDown(person.id) then st.swing = nil; st.stillUntil = 0 else swingStep(person, st, dt) end
+    elseif st.still and not st.charging then
+      st.stillUntil = (st.stillUntil or 0) - dt
+      if st.stillUntil <= 0 then st.still = nil; st.wound = nil; person.headStill(false) end
+    end
+  end)
+end)
+
+-- For proofs: how far a swing is (seconds since letting go, the hit's time, the end's), or nil.
+shared.cb.slapSwing = function(pid)
+  local sw = state[pid] and state[pid].swing
+  if sw then return sw.t, sw.hitAt, sw.hitAt + sw.follow end
+end
+
 -- For filmed proofs (zz_proof.lua): a slap as if the button was held `held_s`.
 shared.cb.slapAs = function(pid, held_s)
   local person = shared.cb.people[pid]
-  state[pid] = state[pid] or { charging = false, ready = 0 }
-  if not person then return end
-  charge.cancel("proof:" .. pid)
-  charge.update("proof:" .. pid, held_s, true, CH)
-  slap(person, charge.update("proof:" .. pid, 0, false))
+  state[pid] = state[pid] or { charging = false, start = 0, ready = 0 }
+  if person then release(person, releasedAfter(pid, held_s)) end
 end
--- For proof pictures: the wind-up held as at `held_s` (no slap); nil lets go of it.
+-- For proofs: the wind-up pose as if F had been held `held_s` (it holds a quarter second).
+shared.cb.windUpAs = function(pid, held_s)
+  local person = shared.cb.people[pid]
+  state[pid] = state[pid] or { charging = false, start = 0, ready = 0 }
+  if person then state[pid].nextReach = 0; windUp(person, state[pid], math.min(1, held_s / MAX_S)) end
+end
+-- For proof pictures (zz_proof.lua windup): the wind-up held as at `held_s`; nil lets it go. Returns the charge state.
 shared.cb.slapPose = function(pid, held_s)
   local person = shared.cb.people[pid]
   if not person then return end
-  if not held_s then if person.id == "p1" and player.endStrike then player.endStrike() end return end
+  local st = state[pid] or { charging = false, start = 0, ready = 0 }
+  state[pid] = st
+  if not held_s then st.wound, st.stillUntil = nil, 0; return end
   charge.cancel("pose:" .. pid)
   local cs = charge.update("pose:" .. pid, held_s, true, CH)
-  person.windup(WIND, cs.windBack, { twist = TWIST })
-  state[pid] = state[pid] or { charging = false, ready = 0 }
-  state[pid].wound = true -- a slapAs now plays on from this wind-up
+  windUp(person, st, cs.charge)
   return cs
+end
+
+-- For proofs: F held down for `seconds` from now, as if pressed (the wind-up and the ring show; it slaps on letting go)
+shared.cb.holdSlapAs = function(pid, seconds)
+  state[pid] = state[pid] or { charging = false, start = 0, ready = 0 }
+  local st = state[pid]
+  st.charging, st.start, st.heldUntil = true, khy.time(), khy.time() + seconds
 end
 
 shared.cb.slapCharge = function(pid)
   local cs = charge.state(key(pid))
   return cs and cs.charging and cs.charge or 0
 end
+-- Seconds F has been held, or nil when not charging (slap_ring.lua: held past the sweet spot)
+shared.cb.slapHeld = function(pid)
+  local st = state[pid]
+  return st and st.charging and (khy.time() - st.start) or nil
+end
+shared.cb.slapOver = function() return MAX_S + OVER end
 
 hook.Add("Think", "cb.slap", function(dt)
+  dt = math.min(dt or khy.dt(), 0.1)
   if shared.cb.over then return end
   shared.cb.each(function(person)
-    local st = state[person.id] or { charging = false, ready = 0 }
+    local st = state[person.id] or { charging = false, start = 0, ready = 0 }
     state[person.id] = st
     if st.missUntil then
       if khy.time() >= st.missUntil then
@@ -162,21 +506,36 @@ hook.Add("Think", "cb.slap", function(dt)
       end
     end
     if shared.cb.isDown and shared.cb.isDown(person.id) then -- knocked out: the charge is lost
-      if st.charging then charge.cancel(key(person.id)); st.charging, st.wound = false, false end
+      if st.charging then charge.cancel(key(person.id)); st.charging = false end
       return
     end
-    if person.pressed("cb_slap") and khy.time() >= st.ready and not shared.cb.carriedBy(person.id) then
-      st.charging = true
+    -- the slapping hand must be empty: with a gun (or any item) out, F does nothing. Put it
+    -- away first (G / pad LB: on the hip or back, holster.lua), then slap.
+    local inHand = shared.cb.held and shared.cb.held(person.id)
+    local armed = inHand ~= nil and not inHand.stowed
+    if person.pressed("cb_slap") and armed then
+      if shared.cb.feed and khy.time() >= (st.toldAt or 0) + 2 then
+        st.toldAt = khy.time()
+        shared.cb.feed(person.id == "p1" and "Put your item away (G) to slap" or "Player 2: put your item away (LB) to slap")
+      end
+    elseif person.pressed("cb_slap") and khy.time() >= st.ready and not shared.cb.carriedBy(person.id) then
+      st.charging, st.start = true, khy.time()
+      charge.cancel(key(person.id))
     end
-    if not st.charging then return end
-    local cs = charge.update(key(person.id), math.min(dt or 0, 0.1), person.held("cb_slap"), CH)
-    if cs.released then
-      st.charging = false
-      slap(person, cs)
-    elseif cs.windBack > 0 then
-      -- the hand goes back (and the chest with it) as the charge builds, facing the crosshair
-      person.windup(WIND, cs.windBack, { twist = TWIST, face = aimOf(person) })
-      st.wound = true
+    if st.charging and armed then st.charging = false; charge.cancel(key(person.id)) end -- took an item out while winding up
+    if st.autoStowed and not st.charging and not st.swing then
+      st.autoStowed = nil
+      if not shared.cb.carriedBy(person.id) then shared.cb.stow(person.id, false) end
+    end
+    if st.charging and shared.cb.carriedBy(person.id) then st.charging = false; charge.cancel(key(person.id)) end -- picked up a crate meanwhile
+    if st.charging then
+      local cs = charge.update(key(person.id), dt, person.held("cb_slap") or khy.time() < (st.heldUntil or 0), CH)
+      if cs.released then
+        st.charging = false
+        release(person, cs)
+      else
+        windUp(person, st, cs.charge)
+      end
     end
   end)
 end)
@@ -215,7 +574,10 @@ hook.Add("CbSlap", "cb.slap.people", function(from, dir, push, damage, reach, wh
     if person.id == who then return end
     local off = person.pos() + Vec(0, 1.1, 0) - from
     local flat = Vec(off.x, 0, off.z)
-    if flat:length() < reach + 0.5 and flat:length() > 0.01 and flat:normalized():dot(dir) > 0.3 then
+    local struck
+    if how and how.hits then struck = how.hits[person.id] -- the hand touched them (hurtboxes.lua)
+    else struck = flat:length() < reach + 0.5 and flat:length() > 0.01 and flat:normalized():dot(dir) > 0.3 end
+    if struck then
       hurt(person, from, push, damage, "a slap")
       -- the body takes it (CB 2026-11-26): a stagger, its own steps catching it (knockout.lua)
       if not out and shared.cb.stagger then shared.cb.stagger(person.id, from, push, "a slap") end
@@ -232,7 +594,7 @@ local matchData = cb.data("match") or {}
 local friendlyFire = matchData.friendly_fire ~= false
 if khy.option and khy.option("friendly_fire") then friendlyFire = khy.option("friendly_fire") ~= "0" end
 print("slap: friendly fire for shots " .. (friendlyFire and "on" or "off") .. " (data/match.json friendly_fire)")
-hook.Add("CbShot", "cb.slap.people", function(at, dir, damage, who, from)
+hook.Add("CbShot", "cb.slap.people", function(at, dir, damage, who, from, knock)
   if not from or not damage or damage <= 0 then return end
   local theirs = teamOf(who)
   local len = (at - from):length()
@@ -247,12 +609,15 @@ hook.Add("CbShot", "cb.slap.people", function(at, dir, damage, who, from)
     end
     if hitBody then
       print(string.format("slap: %s shot by %s (%d)", person.id, tostring(who), damage))
-      hurt(person, from, 1.5, damage, "a shot")
+      -- each gun's knock (items.json): a shotgun's pellets stagger the body, a handgun only jolts it
+      hurt(person, from, knock or 1.5, damage, "a shot")
+      if (knock or 0) >= 4 and shared.cb.stagger then shared.cb.stagger(person.id, from, knock, "a shot") end
     end
   end)
 end)
-hook.Add("CbBlast", "cb.slap.people", function(at, radius, push, damage)
+hook.Add("CbBlast", "cb.slap.people", function(at, radius, push, damage, _, spare)
   shared.cb.each(function(person)
+    if spare and person.id == spare then return end -- a hammer blow never hurts the one swinging it
     local d = (person.pos() + Vec(0, 1, 0) - at):length()
     local amount = (damage or 0) * (1 - 0.5 * d / radius) -- everyone, the blaster too (D48)
     if d < radius then

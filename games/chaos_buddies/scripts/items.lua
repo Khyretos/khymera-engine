@@ -27,9 +27,14 @@ if not bases then
   return
 end
 
-local AIMED = { pistol = true, grenade = true, c4 = true, bazooka = true } -- aim zooms over the shoulder
-local ORDER = { "sledgehammer", "pistol", "grenade", "c4", "bazooka", "meteor_hammer", "morning_star", "drone", "motorbike" } -- menu order, keys 1 to 9
--- Keyboard: 1 to 9 order an item. Pad: up and down pick a card, right orders it. Mouse: the
+local AIMED = { pistol = true, smg = true, shotgun = true, grenade = true, c4 = true, bazooka = true } -- aim zooms over the shoulder
+-- menu order, keys 1 to 9 and 0 (the guns together, 2026-11-27)
+local ORDER = { "sledgehammer", "pistol", "smg", "shotgun", "bazooka", "grenade", "c4", "meteor_hammer", "morning_star", "drone", "motorbike" }
+-- helpers that come by parachute instead of lying on the pad (ally.lua, items.json "summon"); after the
+-- 10 numbered cards: picked with up/down or a click, ordered with Enter
+if items.ally then ORDER[#ORDER + 1] = "ally" end
+local function orderKey(i) return i == 10 and "0" or i > 10 and "" or tostring(i) end
+-- Keyboard: 1 to 9 and 0 order an item. Pad: up and down pick a card, right orders it. Mouse: the
 -- pointer shows while the menu is open; hover lights a card, a click orders it (Kees 2026-11-25).
 
 -- The Synty model for an item (data/items.json "model"); said once in the
@@ -48,8 +53,12 @@ local function model(name)
 end
 
 -- What each person has (the slots, D38, below) and the pickups on the ground.
-local bag = {}  -- person id -> {weapon = rec, tool = rec, active = "weapon" | "tool", stowed}
-local held = {} -- person id -> the record in hand: {key, left, next, slot}
+-- Kept in shared, so saving this script while the game runs (it reloads) does not empty everyone's
+-- slots while the body still holds the item (Kees 2026-11-27: the hammer on the back, not in the bar).
+shared.cb.itemBag = shared.cb.itemBag or {}
+shared.cb.itemHeld = shared.cb.itemHeld or {}
+local bag = shared.cb.itemBag   -- person id -> {weapon = rec, tool = rec, active = "weapon" | "tool", stowed}
+local held = shared.cb.itemHeld -- person id -> the record in hand: {key, left, next, slot}
 local placePickupAt -- an item lying on the ground (pickups, below)
 
 -- ---------------------------------------------------------------- spots
@@ -63,6 +72,11 @@ local function addSpot(spot)
     -- engine button never saw the pad's Y, PC MVP26 "menu by pad" FAIL)
     spot.button = button.add { pos = spot.pos, label = spot.label, reach = spot.reach,
       press = function() if not spot.computer then spot.use(shared.cb.people.p1) end end }
+    -- its shape for the white outline while its prompt shows (outline.lua): spot.shape() -> centre, half, yaw
+    if spot.shape then
+      shared.cb.outlineShapes = shared.cb.outlineShapes or {}
+      shared.cb.outlineShapes[spot.button] = spot.shape
+    end
   end
   return spot
 end
@@ -70,7 +84,10 @@ local function removeSpot(spot)
   for i, s in ipairs(spots) do
     if s == spot then table.remove(spots, i) break end
   end
-  if spot.button then button.remove(spot.button) end
+  if spot.button then
+    if shared.cb.outlineShapes then shared.cb.outlineShapes[spot.button] = nil end
+    button.remove(spot.button)
+  end
 end
 local function spotNear(person)
   local here = person.pos()
@@ -87,14 +104,18 @@ local menu = ui.open([[
 <head><style>
   body { width: 100%; height: 100%; font-family: Noto Sans; color: #f2f4f8; }
   div { display: block; }
-  .panel { display: none; position: absolute; top: 6%; right: 40dp; width: 62%; padding: 14dp 20dp;
+  .panel { display: none; position: absolute; top: 128dp; right: 40dp; /* below the team badges (hud.lua) */ width: 62%; padding: 14dp 20dp;
            background-color: #10141ee8; border-radius: 14dp; }
   .title { font-size: 24dp; font-weight: bold; }
   .pad { font-size: 17dp; color: #ffd36b; margin: 4dp 0 2dp 0; }
   .how { font-size: 14dp; color: #c9d0de; margin-bottom: 8dp; }
   .cards { display: block; overflow: hidden; }
-  .card { float: left; box-sizing: border-box; width: 48.5%; height: 70dp; padding: 6dp 10dp; margin: 0 1.5% 6dp 0; border-radius: 9dp;
-          background-color: #232b3d; font-size: 17dp; border-width: 2dp; border-color: #232b3d; }
+  .card { float: left; box-sizing: border-box; width: 48.5%; height: 84dp; padding: 6dp 10dp 6dp 6dp; margin: 0 1.5% 6dp 0; border-radius: 9dp;
+          background-color: #232b3d; font-size: 17dp; border-width: 2dp; border-color: #232b3d; position: relative; }
+  .ipic { position: absolute; left: 6dp; top: 6dp; width: 68dp; height: 68dp; border-radius: 8dp; background-color: #9aa3b4; }
+  .ipic img { width: 68dp; height: 68dp; }
+  .card.off .ipic { opacity: 0.45; }
+  .itext { margin-left: 80dp; }
   .card.off { color: #7d8496; background-color: #1a1f2b; border-color: #1a1f2b; }
   .card.sel, .card.off.sel { border-color: #ffd36b; background-color: #3a3a24; }
   .card:hover, .card.off:hover { border-color: #9fb4ff; background-color: #2c3650; }
@@ -109,14 +130,14 @@ local menu = ui.open([[
 </style></head>
 <body>
 <div class="panel" id="panel1"><div class="title">Red computer</div><div class="pad" id="pad1"></div><div class="how" id="how1"></div><div class="cards" id="cards1"></div>
-<div class="hint" id="hint1">Click an item, or Up/Down then Enter, or press 1 to 9. E closes.</div></div>
+<div class="hint" id="hint1">Click an item to buy it (or press its number; 0 is 10). E closes.</div></div>
 <div class="panel" id="panel2"><div class="title">Blue computer</div><div class="pad" id="pad2"></div><div class="how" id="how2"></div><div class="cards" id="cards2"></div>
 <div class="hint">D-pad up/down picks, D-pad right orders. Y closes.</div></div>
 </body>
 </rml>]])
 
 -- Player 1's hint follows the device in hand (hook InputStyle): a pad gets the D-pad words.
-local KEYS_HINT = "Click an item, or Up/Down then Enter, or press 1 to 9. E closes."
+local KEYS_HINT = "Click an item to buy it (or press its number; 0 is 10). E closes."
 local PAD_HINT = "D-pad up/down picks, D-pad right orders. Y closes."
 hook.Add("InputStyle", "cb.items.hint", function(style)
   ui.text(menu, "hint1", (style == "keyboard" or style == "touch") and KEYS_HINT or PAD_HINT)
@@ -125,23 +146,30 @@ local open = {} -- person id -> true while their menu is open
 local openedAt = {} -- person id -> when it opened (the opening E is not also a closing one)
 local computerSpot = {} -- team -> its computer's spot
 
-local picked = {} -- person id -> the card picked with the pad (up/down)
+local picked = {} -- person id -> the card picked (pad up/down, or a click)
+local drawn = {}  -- panel -> the cards' text last written (rewritten only when it changes: a rewrite
+                  -- between mouse down and up lost the click)
 local function drawCards(n, have, sel)
   local rows = {}
+  local picOf = shared.cb.picOf
   for i, key in ipairs(ORDER) do
     local it = items[key]
     local short = it.cost - have
-    rows[#rows + 1] = string.format('<div class="card%s%s" id="card%d_%d"><span class="key">%d</span> %s'
-      .. '<span class="cls">%s</span><div class="about">%s</div><div class="cost">costs %d crate%s%s</div></div>',
-      short > 0 and " off" or "", i == sel and " sel" or "", n, i, i, it.label, it.slot == "tool" and "tool" or "weapon", it.about or "",
+    -- the item's own picture (hud.lua's models.icon cache); nothing while it is drawn
+    local file = picOf and picOf(it)
+    local pic = file and string.format('<img src="%s"/>', (file:gsub("&", "&amp;"):gsub('"', "&quot;"))) or ""
+    rows[#rows + 1] = string.format('<div class="card%s%s" id="card%d_%d"><div class="ipic">%s</div><div class="itext"><span class="key">%s</span> %s'
+      .. '<span class="cls">%s</span><div class="about">%s</div><div class="cost">costs %d crate%s%s</div></div></div>',
+      short > 0 and " off" or "", i == sel and " sel" or "", n, i, pic, orderKey(i), it.label, it.card_kind or (it.slot == "tool" and "tool" or "weapon"), it.about or "",
       it.cost, it.cost == 1 and "" or "s",
       short > 0 and string.format(', you need %d more', short) or ", you can buy it")
   end
-  ui.rml(menu, "cards" .. n, table.concat(rows))
+  local text = table.concat(rows)
+  if drawn[n] ~= text then drawn[n] = text; ui.rml(menu, "cards" .. n, text) end
 end
 local function drawMenu(person)
   local n = person.n
-  local have = #shared.cb.padCrates(person.team)
+  local have = shared.cb.padValue and shared.cb.padValue(person.team) or #shared.cb.padCrates(person.team) -- worth, with the tiers
   ui.text(menu, "pad" .. n, string.format("You have %d crate%s on your pad", have, have == 1 and "" or "s"))
   ui.text(menu, "how" .. n, "Crates are money. An item costs 1 to 3 crates: order it and that many crates on your pad turn "
     .. "yellow. Break them (slap, hit or shoot) and the item is inside.")
@@ -176,7 +204,7 @@ local function setOpen(person, on)
   if on then drawMenu(person) end
 end
 
-for i = 1, #ORDER do input.define("cb_order" .. i, "Computer: order item " .. i, tostring(i)) end
+for i = 1, math.min(10, #ORDER) do input.define("cb_order" .. i, "Computer: order item " .. i, orderKey(i)) end
 input.define("cb_menu_up", "Computer: pick the item above", "Up", "dpad_up")
 input.define("cb_menu_down", "Computer: pick the item below", "Down", "dpad_down")
 input.define("cb_menu_order", "Computer: order the picked item", "Return", "dpad_right")
@@ -203,10 +231,28 @@ end
 
 local function takeAway(p)
   if p.body then physics.remove(p.body) end
+  -- models.glow changes every copy of the model, the hammer in your hands too: a pickup taken while it
+  -- pulsed left that glow on, and the held item stayed yellow (Kees 2026-11-27). Off before it goes.
+  if p.inst and p.glowing and models.glow then models.glow(p.inst, nil, Vec(0, 0, 0)) end
   if p.inst then models.remove(p.inst) end
+  if p.light then light.remove(p.light); p.light = nil end
   removeSpot(p.spot)
   local list = pickups[p.team]
   for i, x in ipairs(list) do if x == p then table.remove(list, i) break end end
+end
+
+-- An item's box as it stands and turns now (for its outline): centre, half size, yaw.
+local function itemBox(p)
+  local it = items[p.key]
+  local m = model(it.model)
+  local scale = it.show_scale or 1
+  if not m then return p.at + Vec(0, 0.13, 0), Vec(0.25, 0.13, 0.25), 0 end
+  local lo, hi = models.bounds(m)
+  local c = (lo + hi) * (0.5 * scale)
+  local r = math.rad(p.spin)
+  local cs, sn = math.cos(r), math.sin(r)
+  local centre = p.at + Vec(c.x * cs + c.z * sn, c.y, -c.x * sn + c.z * cs)
+  return centre, (hi - lo) * (0.5 * scale), p.spin
 end
 
 local function placePickup(team, key, where, left)
@@ -220,7 +266,8 @@ local function placePickup(team, key, where, left)
   else
     p.body = physics.box { pos = Vec(at.x, floor + 0.13, at.z), size = Vec(0.5, 0.25, 0.5), color = Vec(0.95, 0.8, 0.2), static = true }
   end
-  p.spot = addSpot { pos = at + Vec(0, 0.2, 0), label = "Take " .. it.label, reach = 1.8, use = function(person)
+  p.spot = addSpot { pos = at + Vec(0, 0.2, 0), label = "Take " .. it.label, reach = 1.8,
+    shape = function() return itemBox(p) end, use = function(person)
     takeAway(p)
     shared.cb.equip(person, key, p.left)
   end }
@@ -237,25 +284,14 @@ placePickupAt = function(key, pos, left)
   placePickup("loose", key, pos, left)
 end
 
-local GLOW = 1.8 -- how bright an item you can take pulses
+-- (the item you can take gets its white outline from its button's shape, placePickup / outline.lua)
 hook.Add("Think", "cb.items.spin", function(dt)
-  local now = khy.time()
   for _, list in pairs(pickups) do
     for _, p in ipairs(list) do
       if p.inst then
         p.spin = (p.spin + 60 * dt) % 360
         models.move(p.inst, p.at, p.spin)
-        local close = false
-        shared.cb.each(function(person) if (person.pos() - p.at):length() < 1.8 then close = true end end)
-        local k = close and (1 + (GLOW - 1) * (0.5 + 0.5 * math.sin(now * 6))) or 1
-        models.tint(p.inst, Vec(k, k, k * 0.85 + 0.15 * (close and 1 or 0)))
-        -- and a warm glow from inside (models.glow, the emissive), pulsing, so
-        -- it reads as "take me" in the shade too (TASKS 1.29: no outline yet)
-        if models.glow and (close or p.glowing) then
-          local g = close and (0.25 + 0.25 * math.sin(now * 6)) or 0
-          models.glow(p.inst, nil, Vec(g, g * 0.8, g * 0.2))
-          p.glowing = close
-        end
+        if p.glowing and models.glow then models.glow(p.inst, nil, Vec(0, 0, 0)); p.glowing = nil end -- (the old pulse)
       end
     end
   end
@@ -272,35 +308,53 @@ end
 -- An order: the top crates of your stack turn yellow; break them (slap,
 -- hammer, shoot) and the item is inside, on the pad (D28). One order at a
 -- time per pad.
+-- what breaking the yellow crates gives: an item on the pad, or (items.json "summon") a drop from the sky (ally.lua)
+local function deliver(team, key, at)
+  local it = items[key]
+  if it.summon and shared.cb.summon then return shared.cb.summon(team, it.summon, at) end
+  -- a vehicle is not held: it comes down by parachute (vehicles.lua)
+  if it.class == "VEHICLE" and shared.cb.dropVehicle then return shared.cb.dropVehicle(team, key, at) end
+  placePickup(team, key, at)
+end
 local function order(person, i)
   local key = ORDER[i]
   local it = key and items[key]
   if not it then return end
+  if it.summon and shared.cb.canSummon and not shared.cb.canSummon(person.team, it.summon) then
+    if shared.cb.feed then shared.cb.feed(it.label .. ": your team already has one") end
+    return drawMenu(person)
+  end
   if not shared.cb.startBuild(person.team, it.cost, function(at)
-    -- a vehicle is not held: it comes down by parachute (vehicles.lua)
-    if it.class == "VEHICLE" and shared.cb.dropVehicle then return shared.cb.dropVehicle(person.team, key, at) end
-    placePickup(person.team, key, at)
+    deliver(person.team, key, at)
     if fx then fx.play("confetti", at + Vec(0, 0.6, 0)) end
   end) then return drawMenu(person) end
   print(string.format("%s ordered %s: break %d crate%s", person.id, it.label, it.cost, it.cost == 1 and "" or "s"))
+  -- say what comes next (2026-12: "I bought it but was not able to place it")
+  if shared.cb.feed and person.id == "p1" then
+    shared.cb.feed(string.format("%s ordered: break the %d yellow crate%s on your pad, then pick it up with E",
+      it.label, it.cost, it.cost == 1 and "" or "s"))
+  end
   setOpen(person, false)
 end
 shared.cb.order = function(team, key)
   local it = items[key]
-  return shared.cb.startBuild(team, it.cost, function(at)
-    if it.class == "VEHICLE" and shared.cb.dropVehicle then return shared.cb.dropVehicle(team, key, at) end
-    placePickup(team, key, at)
-  end)
+  if it.summon and shared.cb.canSummon and not shared.cb.canSummon(team, it.summon) then return false end
+  return shared.cb.startBuild(team, it.cost, function(at) deliver(team, key, at) end)
 end
 
--- A click on a card picks and orders it (the cards are drawn again every
--- half second, with the same ids; a click finds its handler by the id).
+-- A click on a card picks it; a second click on the same card within 0.45 s (a double click)
+-- orders it (Enter orders the picked one too). The cards keep their ids when drawn again;
+-- a click finds its handler by the id.
+local lastClick = {} -- person id -> {i, t}
 for n = 1, 2 do
   drawCards(n, 0, 1) -- the cards exist before their handlers are set
   for i = 1, #ORDER do
     ui.onClick(menu, string.format("card%d_%d", n, i), function()
       shared.cb.each(function(person)
-        if person.n == n and open[person.id] then picked[person.id] = i; order(person, i) end
+        if person.n ~= n or not open[person.id] then return end
+        -- one click buys (2026-12: the double click did not work, each click redrew the cards)
+        picked[person.id] = i
+        order(person, i)
       end)
     end)
   end
@@ -308,7 +362,10 @@ end
 
 -- Each team's computer opens that team's menu.
 for team, base in pairs(bases) do
+  -- its outline: the desk (0.9 m) and the computer on it, about 1.8 m tall
+  local deskBox = function() return base.computer + Vec(0, 0.9, 0), Vec(0.55, 0.9, 0.35), 0 end
   computerSpot[team] = addSpot { team = team, computer = true, pos = base.computer + Vec(0, 0.9, 0), label = "Use computer", reach = 2.2,
+    shape = deskBox,
     use = function(person) setOpen(person, not open[person.id]) end }
 end
 
@@ -326,7 +383,7 @@ hook.Add("Think", "cb.items.menu", function()
     if person.pressed("interact") and khy.time() - (openedAt[person.id] or 0) > 0.25 then
       return setOpen(person, false)
     end
-    for i = 1, #ORDER do
+    for i = 1, math.min(10, #ORDER) do
       if person.pressed("cb_order" .. i) then order(person, i) end
     end
     local was = picked[person.id] or 1
@@ -475,7 +532,9 @@ local function boom(pos, it, who, dir)
   local reach = it.radius_m or it.blast_radius * 2
   -- a blast ends the blaster's spawn protection first (rules), so it throws them too when they stand too near
   if shared.cb.attack then shared.cb.attack(who) end
-  hook.Run("CbBlast", pos, reach, it.body_push or it.blast_push, it.person, who)
+  -- the 6th argument: who the blast spares. A hammer blow (it.melee) never hurts the one swinging it;
+  -- explosives still hurt everyone, the blaster too (D48)
+  hook.Run("CbBlast", pos, reach, it.body_push or it.blast_push, it.person, who, it.melee and who or nil)
 end
 shared.cb.boom = boom -- the rival sets off its C4 with it
 -- What a boom looks and sounds like (it.fx, it.blast_impulse), with no damage: online.lua plays
@@ -497,6 +556,22 @@ shared.cb.boomFx = function(pos, it)
     if audio then audio.impact(pos, "Stone", math.min(1, it.blast_impulse / 1e6)) end
   end
   if camera.shake then camera.shake(math.min(1, it.blast_impulse / 2e6), 0.5) end
+end
+
+-- A sledgehammer blow on the ground or a crate (Kees 2026-11-27: the down slam hurt the wielder and sent
+-- out a shockwave). A blow, not an explosion: it breaks what it lands on, chips and dust fly from the spot
+-- along the swing, people and crates right round the head are hit, and the one swinging it never is.
+local function hammerGround(at, it, who, dir)
+  local normal = at.normal or Vec(0, 1, 0)
+  blast(at.pos, it.blast_radius, it.blast_impulse, it.blast_push, dir)
+  if fx then
+    fx.play("stone_chips", at.pos, { normal = normal, scale = 0.8 })
+    fx.play("dust", at.pos, { normal = normal, scale = 0.8 })
+  end
+  if audio then audio.impact(at.pos, "Stone", 0.6) end
+  if camera.shake then camera.shake(0.2, 0.25) end
+  if shared.cb.attack then shared.cb.attack(who) end
+  hook.Run("CbBlast", at.pos, it.radius_m or it.blast_radius * 2, it.body_push or it.blast_push, it.person, who, who)
 end
 
 local charges = {} -- placed C4: {pos, at, mark, inst, it, who}
@@ -534,8 +609,11 @@ local function hammerWall(at, normal, it, who, swing)
   if engineHit then
     -- hits_to_break counts the breaking hit too: the crack is through one hit before it
     -- a sledgehammer breach is about 1.2 m across (engine default 0.6 m, too small to walk through)
+    -- spall: the share of the break-out that flies back at the hitter. 0 (Kees 2026-11-27: "it should
+    -- go in the direction of where the force is going, not inwards"): every piece goes along the swing.
     breakable.crack { hits = math.max(1, need - 1), burst = it.burst_push or 7,
-      width = it.crack_width or 0.3, widen = it.crack_widen or 0.35, spot = SPOT_M }
+      width = it.crack_width or 0.3, widen = it.crack_widen or 0.35, spot = SPOT_M,
+      spall = it.crack_spall or 0 }
     local r = engineHit(at, swing or normal * -1, it.blast_impulse or 500000, 0.4)
     if r then
       h.hits = r.hits or (h.hits + 1)
@@ -550,7 +628,7 @@ local function hammerWall(at, normal, it, who, swing)
       if burst then
         for i, e in ipairs(hammered) do if e == h then table.remove(hammered, i) break end end
         hook.Run("CbWallBurst", at, who)
-        hook.Run("CbBlast", at, it.reach_m or 2, it.burst_push or 7, it.person, who) -- crates and bodies round it
+        hook.Run("CbBlast", at, it.reach_m or 2, it.burst_push or 7, it.person, who, who) -- crates and bodies round it, not the wielder
       end
       return
     end
@@ -587,7 +665,7 @@ local function hammerWall(at, normal, it, who, swing)
   -- and round the hammer; dust and stone, no fireball
   if fx and not fx.play("wall_crack", at, { normal = swing or normal * -1, scale = 2 }) then fx.play("stone_chips", at, { normal = normal * -1, scale = 2.2 }) end
   boom(at - normal * 0.08, { blast_impulse = it.burst_impulse or 2e6, blast_radius = it.burst_radius or 1.0,
-    blast_push = it.burst_push or 7, radius_m = it.reach_m, person = it.person, fx = "dust" }, who, swing or normal * -1)
+    blast_push = it.burst_push or 7, radius_m = it.reach_m, person = it.person, fx = "dust", melee = true }, who, swing or normal * -1)
 end
 -- What a swing hits (Kees 2026-11-24, TASKS 1.39): the first thing along
 -- the crosshair's ray, if it is within the tool's reach of the chest; nil =
@@ -616,7 +694,7 @@ local function sledgeLands(person, it, at, wall, dir)
     -- now): still that spot's next hit (PC MVP24: it was a fresh hit, so no burst)
     hammerWall(at.pos, at.normal or dir * -1, it, person.id, dir)
   elseif at then
-    boom(at.pos, it, person.id)
+    hammerGround(at, it, person.id, dir)
   end
 end
 local landing = {} -- person id -> {it, at, wall, dir, waited}: a shared two-handed swing on its way
@@ -658,26 +736,67 @@ hook.Add("Think", "cb.items.landing", function(dt)
     end
   end
 end)
-use.pistol = function(person, it)
-  local from, dir = person.eye()
-  local start = from + dir * 1.0
-  local hit = physics.raycast(start, dir, it.range_m)
-  if fx then fx.play("muzzle_flash", person.pos() + person.facing() * 0.6 + Vec(0, 1.3, 0), { normal = dir }) end
-  if hit then
-    blast(hit.pos, it.blast_radius, it.blast_impulse, it.blast_push)
-    if fx then fx.play("sparks", hit.pos, { normal = hit.normal }) end
+-- The guns (2026-11-27: handgun, SMG, shotgun, each with its own feel), all from
+-- data/items.json: pellets (shots a pull), spread_deg (how far each strays from the
+-- crosshair), every_s (fire rate), auto (holding fire keeps shooting), knock (how hard a
+-- hit person or the rival is shoved), recoil (camera kick), sound / pitch / volume.
+-- The sounds are the game's own gun recordings (Shapeforms' Sci Fi Weapons preview):
+-- there are no Synty sound files in the library.
+local GUN_SOUNDS = "assets/sounds/Shapeforms Audio Free Sound Effects/Shapeforms Audio Free Sound Effects/Sci Fi Weapons Cyberpunk Arsenal Preview/AUDIO/"
+local gunSounds = {}
+local function gunSound(file, at, pitch, volume)
+  if not audio then return end
+  if file and audio.sound then
+    if gunSounds[file] == nil then gunSounds[file] = audio.sound(GUN_SOUNDS .. file) or false end
+    if gunSounds[file] then
+      audio.play(gunSounds[file], { pos = at, volume = volume or 1, pitch = (pitch or 1) * (0.95 + math.random() * 0.1), range = 70 })
+      return
+    end
   end
-  -- CbShot(at, dir, damage, who, from): the shot's line from `from` to `at`
-  -- (where it hit, or its range's end on a miss); people, the rival and the
-  -- drone on that line are hit (slap.lua, rival.lua, drone.lua)
-  hook.Run("CbShot", hit and hit.pos or start + dir * it.range_m, dir, it.person, person.id, start)
+  if not (audio.event and audio.event("gun.pistol", { pos = at })) then audio.impact(at, "Metal", 0.7) end
+end
+shared.cb.gunSound = gunSound
+-- a direction up to `deg` degrees off `dir`, evenly over the cone
+local function spread(dir, deg)
+  if not deg or deg <= 0 then return dir end
+  local side = dir:cross(Vec(0, 1, 0))
+  side = side:length() > 0.01 and side:normalized() or Vec(1, 0, 0)
+  local up = side:cross(dir):normalized()
+  local r = math.tan(math.rad(deg)) * math.sqrt(math.random())
+  local a = math.random() * 2 * math.pi
+  return (dir + side * (math.cos(a) * r) + up * (math.sin(a) * r)):normalized()
+end
+local function gun(person, it)
+  local from, aim = person.eye()
+  local start = from + aim * 1.0
+  local muzzle = person.pos() + person.facing() * 0.6 + Vec(0, 1.3, 0)
+  if fx then fx.play("muzzle_flash", muzzle, { normal = aim, scale = it.flash or 1 }) end
+  gunSound(it.sound, muzzle, it.pitch, it.volume)
+  if person.id == "p1" and camera.shake and (it.recoil or 0) > 0 then camera.shake(it.recoil, 0.12) end
+  for _ = 1, it.pellets or 1 do
+    local dir = spread(aim, it.spread_deg)
+    local hit = physics.raycast(start, dir, it.range_m)
+    if hit then
+      blast(hit.pos, it.blast_radius, it.blast_impulse, it.blast_push)
+      if fx then fx.play("sparks", hit.pos, { normal = hit.normal }) end
+    end
+    -- CbShot(at, dir, damage, who, from, knock): the shot's line from `from` to `at`
+    -- (where it hit, or its range's end on a miss); people, the rival and the
+    -- drone on that line are hit (slap.lua, rival.lua, drone.lua), shoved by knock
+    hook.Run("CbShot", hit and hit.pos or start + dir * it.range_m, dir, it.person, person.id, start, it.knock)
+  end
   if shared.cb.attack then shared.cb.attack(person.id) end
 end
+use.pistol = gun
+use.smg = gun
+use.shotgun = gun
 -- The impact grenade (Kees 2026-11-23, D41): it goes off where it first
 -- hits, half as strong as a C4 on walls and half as strong on people.
 use.grenade = function(person, it)
   local _, dir = person.eye()
   local at = person.pos() + Vec(0, 1.5, 0) + person.facing() * 0.6
+  person.strike({ "OverhandThrow", "Punch_Cross" }, { rate = 1.4, face = Vec(dir.x, 0, dir.z) })
+  if audio and audio.event then pcall(audio.event, "weapon.swing", { pos = at, volume = 0.6 }) end -- the throw's whoosh
   shared.cb.throwC4(at, (dir + Vec(0, 0.25, 0)):normalized() * it.throw_speed, it, person.id, true)
 end
 -- C4 as in the destruction demo (task 132, Kees 2026-11-23, D39): aimed at
@@ -729,7 +848,9 @@ use.bazooka = function(person, it)
   print(string.format("bazooka: %s fires from %.1f %.1f %.1f toward %.1f %.1f %.1f", person.id, from.x, from.y, from.z, target.x, target.y, target.z))
   if fx then fx.play("muzzle_flash", from, { normal = aim, scale = 2 }) end
   if fx then fx.play("dust", from - aim * 1.2, { normal = aim * -1, scale = 1 }) end -- the back blast
-  if audio then audio.impact(from, "Metal", 0.6) end
+  -- the launch: a deep thump and the rocket's whoosh (2026-11-27)
+  gunSound(it.launch_sound, from, it.launch_pitch or 0.5, 1.4)
+  if audio and audio.event then pcall(audio.event, "weapon.swing", { pos = from, volume = 0.9 }) end
   if camera.shake then camera.shake(0.25, 0.2) end
   shared.cb.throwC4(from, aim * (it.rocket_speed or 28), it, person.id, true,
     { model = it.rocket_model, gravity = it.rocket_gravity or 1.5, rocket = true })
@@ -1335,7 +1456,10 @@ hook.Add("Think", "cb.items.use", function()
     if h and person.pressed("cb_stow") and not shared.cb.carriedBy(person.id) then shared.cb.stow(person.id, not stowed) end
     if b and not stowed and person.pressed("cb_swap") and not open[person.id] then swap(person) end
     -- a slap beats a gun: just slapped, you can't fire (slap.lua)
-    if not stowed and person.pressed("fire") and not (shared.cb.gunBlocked and shared.cb.gunBlocked(person.id)) then shared.cb.useHeld(person.id) end
+    -- an automatic gun (items.json auto: the SMG) keeps firing while the button is held
+    local auto = h and items[h.key] and items[h.key].auto
+    local pull = person.pressed("fire") or (auto and person.held("fire"))
+    if not stowed and pull and not (shared.cb.gunBlocked and shared.cb.gunBlocked(person.id)) then shared.cb.useHeld(person.id) end
     if not stowed and person.pressed("aim") then shared.cb.altFire(person.id) end
     -- Aiming over the shoulder (SPEC 3 #12) with what you shoot or throw: held right mouse / left trigger.
     -- The sledgehammer and the chain weapons use that button for their alt fire, so they don't zoom.

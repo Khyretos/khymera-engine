@@ -1,0 +1,55 @@
+-- protect_look.lua: spawn protection shown on the character, not as a countdown (Kees).
+-- While someone is protected (rules.lua's shared.cb.protectedFor > 0) their body is slightly
+-- see-through and pulses between more and less see-through; the moment it ends it is fully
+-- solid again, in its own colours (opacity only: the tint is never touched).
+-- Every player (shared.cb.people) and the rival (shared.cb.rivalBody, rival.lua).
+-- The rules themselves (how long, attacking ends it) stay in rules.lua.
+
+local LOW, HIGH = 0.5, 0.85  -- opacity at the pulse's most and least see-through (0.3 left the body almost gone)
+local PULSE_HZ = 2.5         -- pulses a second
+
+local faded = {}             -- who -> the instance we made see-through (so we make that one solid again)
+shared.cb = shared.cb or {}
+shared.cb.protectLook = {}   -- who -> the opacity set last (1 = solid), to check the effect from the editor
+local seen = shared.cb.protectLook
+
+local function solid(who)
+  local inst = faded[who]
+  if inst then pcall(models.opacity, inst, 1) end
+  faded[who] = nil
+  seen[who] = 1
+end
+
+local function look(who, inst, now)
+  local left = shared.cb.protectedFor and shared.cb.protectedFor(who) or 0
+  if left > 0 and inst then
+    if faded[who] and faded[who] ~= inst then solid(who) end -- a new body (skin change): the old one solid
+    local wave = 0.5 + 0.5 * math.sin(now * PULSE_HZ * 2 * math.pi)
+    local a = LOW + (HIGH - LOW) * wave
+    if pcall(models.opacity, inst, a) then faded[who] = inst; seen[who] = a end
+  elseif faded[who] then
+    solid(who)
+  end
+end
+
+hook.Add("Think", "cb.protect_look", function()
+  local cbs = shared.cb
+  if not cbs then return end
+  local now = khy.time()
+  for id, person in pairs(cbs.people or {}) do
+    if person.playing() then
+      look(id, person.body and person.body(), now)
+    elseif faded[id] then
+      solid(id)
+    end
+  end
+  look("rival", cbs.rivalBody, now)
+end)
+
+-- when this script is saved again or the game stops, nobody stays see-through
+hook.Add("Shutdown", "cb.protect_look", function()
+  for who in pairs(faded) do solid(who) end
+end)
+
+print(string.format("protect_look: protected bodies pulse between %.0f%% and %.0f%% solid, %.1f times a second",
+  LOW * 100, HIGH * 100, PULSE_HZ))

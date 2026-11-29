@@ -1,0 +1,6 @@
+# concrete blocks (Synty POLYGON_Shops PolygonShops_Building_Concrete_Blocks_01); wall_skin.lua swaps it per wall
+newmtl skin
+Kd 1 1 1
+Ks 0.04 0.04 0.04
+Ns 8
+map_Kd ../assets/synty/POLYGON_Shops/Shops/Textures/PolygonShops_Building_Concrete_Blocks_01.png

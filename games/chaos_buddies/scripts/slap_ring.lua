@@ -1,0 +1,103 @@
+-- slap_ring.lua: the slap's charge, shown only while F (pad X) is held, as a ring
+-- of dots round the crosshair that fills clockwise from the top (2026-11-27).
+-- The sweet spot (data/items.json slap.charge.sweet, slap.lua) is the white stretch
+-- near the end: let go while the fill is in it. Inside it the whole ring flashes;
+-- held on past it (sweet_over_s) the fill turns a dull red: only a strong slap now.
+-- No bar anywhere else. Player 2 gets their own ring in their half of the screen.
+
+shared.cb = shared.cb or {}
+local N = 40          -- dots on the ring
+local R = 34          -- its radius, dp
+local DOT = 7         -- a dot's size, dp
+
+local parts = {}
+for n = 1, 2 do
+  parts[#parts + 1] = string.format('<div class="ring" id="ring%d">', n)
+  for i = 0, N - 1 do
+    local a = (i + 0.5) / N * 2 * math.pi -- clockwise from the top
+    local x, y = math.sin(a) * R - DOT / 2, -math.cos(a) * R - DOT / 2
+    parts[#parts + 1] = string.format('<div class="dot" id="d%d_%d" style="left: %.1fdp; top: %.1fdp;"></div>', n, i, x, y)
+  end
+  parts[#parts + 1] = "</div>"
+end
+
+local doc = ui.open([[
+<rml>
+<head><style>
+  body { width: 100%; height: 100%; }
+  div { display: block; }
+  .ring { display: none; position: absolute; left: 50%; top: 50%; width: 0; height: 0; }
+  .dot { position: absolute; width: ]] .. DOT .. [[dp; height: ]] .. DOT .. [[dp; border-radius: ]] .. (DOT / 2) .. [[dp;
+         background-color: #00000055; }
+</style></head>
+<body>]] .. table.concat(parts) .. [[</body>
+</rml>]])
+
+-- colours: empty, empty in the sweet spot (the white mark), filled, filled sweet, over-held
+local EMPTY, MARK = "#1a1a2a70", "#ffffffc8"
+local function fillColor(k) -- warm yellow to orange as it charges
+  local g = math.floor(0xd8 - 0x60 * k)
+  return string.format("#ff%02x30ff", g)
+end
+local FLASH_A, FLASH_B, OVER = "#ffffff", "#fff3a0", "#b8493cd0"
+
+local shown = { {}, {} }      -- per ring: the colour each dot has now
+local visible = { false, false }
+local where = { "", "" }
+local function set(n, i, color)
+  if shown[n][i] ~= color then
+    shown[n][i] = color
+    ui.property(doc, string.format("d%d_%d", n, i), "background-color", color)
+  end
+end
+
+-- For proofs and pictures: show player 1's ring at charge k (0..1, or past = true) without holding F; nil stops
+local preview = nil
+shared.cb.slapRingPreview = function(k, past) preview = k and { k = k, past = past } or nil end
+
+hook.Add("Think", "cb.slapring", function()
+  local cbs = shared.cb
+  if not (cbs.each and cbs.slapHeld and cbs.slapSweet) then return end
+  local lo = cbs.slapSweet()
+  local over = cbs.slapOver and cbs.slapOver() or 1.45
+  local two = cbs.count and cbs.count() > 1
+  local seen = {}
+  cbs.each(function(person)
+    local n = person.n
+    if n ~= 1 and n ~= 2 then return end
+    local held = cbs.slapHeld(person.id)
+    local k = held and cbs.slapCharge(person.id) or 0
+    if preview and n == 1 then
+      k = preview.k
+      held = preview.past and over + 1 or (cbs.slapOver and (k * (over - 0.25)) or k)
+    end
+    seen[n] = held ~= nil
+    if not held then return end
+    if not visible[n] then visible[n] = true; ui.property(doc, "ring" .. n, "display", "block") end
+    -- split screen side by side (hud.lua): each player's crosshair is in the middle of their half
+    local left = two and (n == 1 and "25%" or "75%") or "50%"
+    if where[n] ~= left then where[n] = left; ui.property(doc, "ring" .. n, "left", left) end
+    local inSweet = k >= lo and held <= over
+    local past = held > over
+    local flash = inSweet and (math.floor(khy.time() * 12) % 2 == 0) and FLASH_A or FLASH_B
+    for i = 0, N - 1 do
+      local at = (i + 0.5) / N
+      local filled = at <= k
+      local sweetDot = at >= lo
+      local c
+      if past then c = filled and OVER or EMPTY
+      elseif inSweet then c = filled and (sweetDot and flash or "#ffc830ff") or (sweetDot and MARK or EMPTY)
+      elseif filled then c = sweetDot and FLASH_A or fillColor(at)
+      else c = sweetDot and MARK or EMPTY end
+      set(n, i, c)
+    end
+  end)
+  for n = 1, 2 do
+    if visible[n] and not seen[n] then
+      visible[n] = false
+      ui.property(doc, "ring" .. n, "display", "none")
+    end
+  end
+end)
+
+print(string.format("slap_ring: a %d-dot charge ring round the crosshair, shown only while charging", N))

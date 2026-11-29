@@ -22,6 +22,11 @@ if khy.option and khy.option("rival") == "0" then
   print("rival.lua: off (KHY_OPTION_RIVAL=0)")
   return
 end
+-- The match setup screen (setup.lua) can leave the CPU out (two players, or practice alone).
+if shared.cb and shared.cb.setup and shared.cb.setup.cpus == 0 then
+  print("rival.lua: off (match setup: no CPU)")
+  return
+end
 
 local items = assert(cb.data("items"))
 shared.cb = shared.cb or {}
@@ -58,7 +63,11 @@ local home, enemy = bases[ME], bases[FOE]
 -- house corners, so it rounds them instead of scraping along (Kees
 -- 2026-11-24: it hung at its own house corner for the first seconds). The
 -- person door (1.56 m) still leaves a lane.
-local NAV_RADIUS = 0.55
+-- 2026-12: 0.45. At 0.55 the 1.56 m person door was too narrow for the mesh (the wall's standing parts are
+-- static bodies, so the door frame is baked in): no path ran through any door, and the rival and the allies
+-- stood pressed against the inside of their own wall. The 0.45 m margins round the wall obstacles still
+-- keep it clear of corners.
+local NAV_RADIUS = 0.45
 local NAV_MARGIN = 0.45 -- metres kept clear of each wall part (the body is about 0.3 wide each side)
 local DOOR_PULL = 0.2   -- metres the leaves' obstacles stop short of a person door, so the eroded mesh keeps a lane
 -- cell 0.15 (was the engine's 0.25): the mesh is cut back from every obstacle by the radius in whole cells, 4 x 0.15 =
@@ -86,7 +95,11 @@ local wallsInAt = nil
 local function block(base, parts)
   for _, part in ipairs(parts) do
     local tall = part.kind == "panel" or part.kind == "column" or (part.kind == "gate" and part.size.y > 1.5)
-    if tall then
+    -- only parts that start near the ground block the way (2026-12): the panel over each gate (2026-11-30, the
+    -- slot under the beam, 3 m up) and the wall over the house doors were obstacles from the floor up, so the
+    -- gate and its door were shut in the navmesh and the rival never left its yard after that change
+    local bottom = base.centre.y + part.pos.y - part.size.y / 2
+    if tall and bottom < 1.8 then
       -- at least 0.6 m thick: a thinner box (a 0.12 m gate leaf) falls between the mesh cells
       -- and down to the ground: a column starts on its 0.3 m footing, and a
       -- box that doesn't reach the floor doesn't cut the mesh (a gap per column)
@@ -97,7 +110,10 @@ local function block(base, parts)
       -- ran 5 cm off the house wall and it scraped round the door jamb for
       -- 5 s at the start (Kees 2026-11-24: "up the margin so they can have a
       -- clean turn around the edge of the wall")
-      local hx, hz = math.max(sz.x, 0.6) / 2 + NAV_MARGIN, math.max(sz.z, 0.6) / 2 + NAV_MARGIN
+      -- (the gate leaves either side of the 1.56 m person door get a thin margin: with the full one the lane
+      -- between them was 0.66 m, too narrow for its 0.55 m radius, and the door was shut in the navmesh, 2026-12)
+      local margin = part.kind == "gate" and 0.08 or NAV_MARGIN
+      local hx, hz = math.max(sz.x, 0.6) / 2 + margin, math.max(sz.z, 0.6) / 2 + margin
       local lo, hi = { x = at.x - hx, z = at.z - hz }, { x = at.x + hx, z = at.z + hz } -- plain tables: indexed by axis below
       -- ...but never into a person door's opening, and the leaves beside it end a little short of it: the
       -- mesh is also cut back from every obstacle by the body's radius (NAV_CELL), and with the margins in
@@ -201,6 +217,42 @@ if inst and models.color then
   local okMain = pcall(models.color, inst, "M_Main", Vec(0.12, 0.34, 0.92))
   if okMain then pcall(models.color, inst, "M_Joints", Vec(0.22, 0.22, 0.24)) else pcall(models.color, inst, nil, Vec(0.12, 0.34, 0.92)) end
 end
+shared.cb = shared.cb or {}
+shared.cb.rivalBody = inst -- protect_look.lua fades it while the rival is protected
+
+-- Its solid body (bug: players walked straight through it): a character
+-- capsule (character.spawn, the controller the players use) that players
+-- bump into. The navmesh walk below still decides where it goes; the capsule
+-- is steered there each frame and `pos` is read back from it, so someone in
+-- the way stops it. It goes while the body is a ragdoll (down or staggered)
+-- and comes back when it stands, once nobody stands on that spot.
+-- Rays (shots, slaps, ground checks) pass through it, so hits work as before.
+local BODY = { radius = 0.3, height = 1.8, maxStep = 1.0, maxSpeed = 12, lead = 0.2 }
+local capsule = nil
+local stuckFor = 0
+local parkTo = nil -- rivalPark (another script) put it here: the capsule jumps there next frame
+local solidAt = nil -- where the capsule's feet are this frame, nil while it has none (shared.cb.rival().body)
+local function someoneOn(p, r)
+  local found = false
+  if shared.cb.each then
+    shared.cb.each(function(person)
+      local o = person.pos() - p
+      if Vec(o.x, 0, o.z):length() < r then found = true end
+    end)
+  end
+  return found
+end
+local function bodyOn()
+  if capsule or not character then return end
+  if someoneOn(pos, BODY.radius * 2 + 0.1) then return end -- wait: don't stand up inside a player
+  capsule = character.spawn { pos = pos, radius = BODY.radius, height = BODY.height, solid = true }
+  stuckFor = 0
+end
+local function bodyOff()
+  if capsule and character.valid(capsule) then character.remove(capsule) end
+  capsule = nil
+end
+bodyOn()
 local playing
 local function play(name, speed)
   if not inst or playing == name then return end
@@ -247,8 +299,10 @@ local hint = nil       -- a sign over its head saying what it is doing
 
 -- For filmed proofs only (zz_proof.lua): stand here, facing `face`, for `seconds`.
 local parkedUntil = 0
+local reactUntil = 0 -- a hit clip plays (a flinch): the walk leaves the body alone till then
 shared.cb.rivalPark = function(p, face, seconds)
   pos = nav.nearest(p) or p
+  parkTo = pos -- the solid body goes too, in this script's own frame hook (only it may move its character)
   if face then yaw = math.deg(math.atan(face.x, face.z)) end
   parkedUntil = khy.time() + (seconds or 10)
 end
@@ -259,6 +313,7 @@ local function walk(dt)
     pos = nav.move(pos, pos + knock * dt) or pos
     knock = knock * math.max(0, 1 - 4 * dt)
   end
+  if khy.time() < reactUntil then return end
   if state == "stunned" then return play("Idle_Loop") end
   if khy.time() < parkedUntil then return play("Idle_Loop") end -- a proof put it somewhere (rivalPark)
   -- a new path to a goal now and then (it moves, doors open); standing at the end of one, only when the goal
@@ -368,8 +423,30 @@ hook.Add("Think", "cb.rival.hold", function()
 end)
 
 -- ---------------------------------------------------------------- the plan
+-- Attitude (2026-12): what it says is picked from a few lines for each thing it does, so it trash-talks
+-- instead of reading out its plan. A text with no lines here is said as it is.
+local TALK = {
+  ["Fetching crates"] = { "Fetching crates", "Crates, come to papa.", "Mine, mine, all mine.", "Don't mind me, just getting rich.", "Shopping time!" },
+  ["Bringing a crate home"] = { "Bringing a crate home", "Another one for my collection!", "Thanks for the crate, sucker.", "Heavy... but worth it." },
+  ["Breaking open my crates"] = { "Breaking open my crates", "Ooh, what did I get?", "Unboxing time!" },
+  ["Going to blow up your base!"] = { "Going to blow up your base!", "Hope your house is insured!", "Knock knock. It's C4.", "Special delivery for Red!" },
+  ["Blowing a hole in your wall!"] = { "Blowing a hole in your wall!", "Nice wall. Shame if something happened to it.", "I'm making a door." },
+  ["C4 thrown, run!"] = { "C4 thrown, run!", "Fire in the hole!", "3... 2... bye!", "Cover your ears!" },
+  ["Ow!"] = { "Ow!", "Hey! That's my face!", "Cheap shot!", "You'll pay for that!", "My lawyer will hear about this." },
+  ["Mine now!"] = { "Mine now!", "Gimme that!", "Yoink!", "Butterfingers!" },
+  ["Get off my lawn!"] = { "Get off my lawn!", "Wrong base, buddy!", "Hands off my crates!", "Intruder alert!" },
+  ["Revenge!"] = { "Revenge!", "Oh, it's ON now.", "You slapped the wrong rival.", "Come here, you!" },
+  ["Ordering backup"] = { "Ordering backup", "I'm calling my cousin.", "Time to even the odds." },
+  edge = { "Ha! The edge got you!", "Where you going? The fun's here!", "Lost? Your base is THAT way.", "Running away already?" },
+  boom = { "BOOM! Did you see that?", "Ka-BOOM! Ten out of ten.", "That's what I call renovation." },
+}
+local function flavour(text)
+  local l = TALK[text]
+  return l and l[math.random(#l)] or text
+end
 local function say(text)
   if not sign then return end
+  text = flavour(text)
   if not hint then
     hint = sign.add { pos = pos + Vec(0, 2.3, 0), title = "Blue rival", text = text, reach = 25 }
   else
@@ -379,7 +456,7 @@ end
 
 -- What it says over its head in each state.
 local HINT = { fetch = "Fetching crates", carry = "Bringing a crate home", buy = "Ordering " .. items[RIVAL.buy].label,
-  ["break"] = "Breaking open my crates", plant = "Going to blow up your base!", wait = "C4 thrown, run!", stunned = "Ow!" }
+  ["break"] = "Breaking open my crates", defend = "Get off my lawn!", plant = "Going to blow up your base!", wait = "C4 thrown, run!", stunned = "Ow!" }
 -- The plan's state now ("Fetch" -> "fetch"), also after the editor moved it.
 local function sync()
   local path = fsm.state(PLAN) or ""
@@ -437,6 +514,50 @@ local function columnToBlow()
   return best, nav.nearest(best + out * 1.0) or (best + out * 1.0), out, bestPart
 end
 
+-- Smarter (2026-12): it guards its pad, goes after whoever slapped or shot it (a grudge), and now and then
+-- saves for an ally (ally.lua) instead of the next C4, more often when it is losing.
+local DEFEND_PAD_M, DEFEND_CARRY_M, GRUDGE_M, GRUDGE_S, CHASE_S = 12, 15, 12, 8, 10
+local foeTarget = nil              -- {id, pos, kind = "person" | "ally"} it is chasing
+local grudge, grudgeUntil = nil, 0 -- who hit it last
+local calmUntil, chaseSince, foeSeenAt = 0, 0, -10
+local saveForAlly = math.random() < 0.25
+local buying = RIVAL.buy
+local function flatLen(v) return Vec(v.x, 0, v.z):length() end
+local function threatNear()
+  local now = khy.time()
+  if now < calmUntil then return nil end
+  local best, bestScore
+  local function consider(id, p, carryingIt, kind)
+    if not p then return end
+    if kind == "person" and shared.cb.protectedFor and shared.cb.protectedFor(id) > 0 then return end
+    if shared.cb.outOfBounds and shared.cb.outOfBounds(p) then return end
+    local dPad, dMe = flatLen(p - home.pad.centre), flatLen(p - pos)
+    local score
+    if dPad < DEFEND_PAD_M then score = dPad end
+    if carryingIt and dMe < DEFEND_CARRY_M then score = math.min(score or 99, dMe * 0.5) end
+    if grudge == id and now < grudgeUntil and dMe < GRUDGE_M then score = math.min(score or 99, dMe * 0.3) end
+    if score and (not bestScore or score < bestScore) then best, bestScore = { id = id, pos = p, kind = kind, grudge = grudge == id }, score end
+  end
+  if shared.cb.each then
+    shared.cb.each(function(person)
+      if person.team == FOE then consider(person.id, person.pos(), shared.cb.carriedBy and shared.cb.carriedBy(person.id), "person") end
+    end)
+  end
+  for _, a in ipairs(shared.cb.allies and shared.cb.allies() or {}) do
+    if a.team == FOE then consider(a.id, a.pos, a.carrying, "ally") end
+  end
+  return best
+end
+-- (other scripts call this; it is said in this script's own hook, which owns the sign)
+local tauntQueued = nil
+shared.cb.rivalTaunt = function(kind, person)
+  if pos.y < -50 then return end -- stepped aside for player 2
+  if kind == "edge" and person and person.team == FOE then tauntQueued = "edge" end
+end
+hook.Add("Think", "cb.rival.taunt", function()
+  if tauntQueued then say(tauntQueued); tauntQueued = nil end
+end)
+
 local function decide()
   local now = khy.time()
   if shared.cb.over then return stop() end
@@ -446,12 +567,45 @@ local function decide()
     happen("recovered")
   end
 
+  -- defend: not while it carries a crate or is busy with an order or a C4
+  if state == "fetch" or state == "defend" then
+    local foe = threatNear()
+    if foe then
+      if state ~= "defend" then
+        chaseSince = now
+        target = nil
+        happen("threat", foe.grudge and "Revenge!" or "Get off my lawn!")
+      end
+      foeTarget = foe
+      foeSeenAt = now
+      if now - chaseSince > CHASE_S then
+        calmUntil, grudge = now + 6, nil -- it can't catch them: back to work for a while
+      elseif not goal or (goal - foe.pos):length() > 1 then
+        goTo(nav.nearest(foe.pos) or foe.pos)
+      end
+      return
+    elseif state == "defend" and now - foeSeenAt < 2.5 then
+      return stop() -- they are protected a moment after a slap: it waits for them, arms crossed
+    elseif state == "defend" then
+      foeTarget = nil
+      stop()
+      happen("calm")
+    end
+  end
+
   if state == "fetch" then
     if shared.cb.pickupOn(ME) or shared.cb.building(ME) then
       happen("crates_waiting")
       return goTo(nav.nearest(home.pad.stand) or home.pad.centre)
     end
-    if #shared.cb.padCrates(ME) >= items[RIVAL.buy].cost then
+    local value = shared.cb.padValue and shared.cb.padValue(ME) or #shared.cb.padCrates(ME)
+    local wantAlly = saveForAlly and items.ally and shared.cb.canSummon and shared.cb.canSummon(ME, "ally")
+    if wantAlly and value >= items.ally.cost then
+      buying = "ally"
+      happen("can_buy", "Ordering backup")
+      return goTo(nav.nearest(home.computer) or home.computer)
+    elseif not wantAlly and value >= items[RIVAL.buy].cost then
+      buying = RIVAL.buy
       happen("can_buy")
       return goTo(nav.nearest(home.computer) or home.computer)
     end
@@ -494,7 +648,8 @@ local function decide()
 
   elseif state == "buy" then
     if near(home.computer, 2.0) then
-      if shared.cb.order(ME, RIVAL.buy) then
+      if shared.cb.order(ME, buying) then
+        if buying == "ally" then saveForAlly = false end
         happen("ordered")
         return goTo(nav.nearest(home.pad.stand) or home.pad.centre)
       end
@@ -563,6 +718,11 @@ local function decide()
       shared.cb.detonate("rival")
       target = nil
       happen("detonated")
+      say("boom")
+      -- next: another C4, or (now and then, more often when it is behind) an ally first
+      local d = shared.cb.demolished or {}
+      local losing = (d[ME] or 0) > (d[FOE] or 0) + 0.05
+      saveForAlly = math.random() < (losing and 0.7 or 0.3)
     end
   end
 end
@@ -572,7 +732,7 @@ say("Fetching crates")
 -- ---------------------------------------------------------------- hits
 local function protected() return shared.cb.protectedFor and shared.cb.protectedFor("rival") > 0 end
 
-local function hit(push, from, big)
+local function hit(push, from, big, at) -- at: where it was touched (a slap's palm), else nil
   if protected() then return end
   local dir = Vec(pos.x - from.x, 0, pos.z - from.z)
   dir = dir:length() > 0.01 and dir:normalized() or facing() * -1
@@ -595,7 +755,7 @@ local function hit(push, from, big)
       if ragdolled then
         knock = Vec(0, 0, 0) -- the ragdoll carries it now
         local K = (cb.data("match") or {}).knockout or {}
-        ragdoll.hit(inst, pos + Vec(0, K.hit_height or 1.55, 0), dir * math.max(push * (K.launch_share or 0.75), 4) + Vec(0, K.slap_lift or 2.2, 0),
+        ragdoll.hit(inst, at or pos + Vec(0, K.hit_height or 1.55, 0), dir * math.max(push * (K.launch_share or 0.75), 4) + Vec(0, K.slap_lift or 2.2, 0),
           { fall = true, from = from })
         downAt = khy.time()
         if shared.cb.hitStop then shared.cb.hitStop((K.hitstop_frames or {})[2] or 6) end
@@ -614,7 +774,7 @@ local function hit(push, from, big)
     if ragdolled then
       local K = (cb.data("match") or {}).knockout or {}
       local k = math.min(push * (K.stagger_share or 0.45), K.stagger_max or 4.2)
-      local r = ragdoll.hit(inst, pos + Vec(0, 1.35, 0), dir * k + Vec(0, 0.2, 0), { from = from })
+      local r = ragdoll.hit(inst, at or pos + Vec(0, 1.35, 0), dir * k + Vec(0, 0.2, 0), { from = from })
       if r and r.reaction ~= "braced" then
         knock = Vec(0, 0, 0)
         downAt = khy.time()
@@ -623,7 +783,20 @@ local function hit(push, from, big)
         happen("hit", "Hey!")
         print(string.format("rival: %s (%.1f m/s)", r.reaction, k))
         if shared.cb.hitStop then shared.cb.hitStop((K.hitstop_frames or {})[1] or 3) end
+        return
       end
+    end
+    -- the body braced (or has no ragdoll): still a hit you can see (2026-11-27, "I never saw a hit
+    -- land"): the head snaps back with the hit clip, a shove back and a moment of daze
+    if inst and not downAt then
+      local c = clips.Hit_Head or clips.Hit_Chest
+      if c then models.play(inst, c, false, 1.3); playing = "flinch" end
+      reactUntil = khy.time() + 0.5
+      knock = dir * math.max(knock:length(), math.min(push, 8) * 0.7)
+      state, until_ = "stunned", khy.time() + 0.5
+      stop()
+      say("Ow!")
+      print(string.format("rival: flinches (push %.1f)", push))
     end
   end
 end
@@ -657,9 +830,14 @@ hook.Add("CbSlap", "cb.rival", function(from, dir, push, _, reach, who, how)
   if who == "rival" then return end
   local off = pos + Vec(0, 1.1, 0) - from
   local flat = Vec(off.x, 0, off.z)
-  if flat:length() < reach + 0.5 and flat:length() > 0.01 and flat:normalized():dot(dir) > 0.4 then
-    -- a sweet-spot, air or slide slap stuns it like a knock-out (Kees's slap rules)
-    hit(push, from, push >= 7 or (how and (how.sweet or how.air or how.slide)))
+  local struck
+  if how and how.hits then struck = how.hits.rival -- the hand touched it (hurtboxes.lua)
+  else struck = flat:length() < reach + 0.5 and flat:length() > 0.01 and flat:normalized():dot(dir) > 0.4 end
+  if struck then
+    if who and who ~= "rival" and not protected() then grudge, grudgeUntil = who, khy.time() + GRUDGE_S end -- it remembers
+    -- a sweet-spot, air or slide slap stuns it like a knock-out (Kees's slap rules);
+    -- the body takes it where the hand touched (how.at)
+    hit(push, from, push >= 7 or (how and (how.sweet or how.air or how.slide)), how and how.at)
   end
 end)
 hook.Add("CbMelee", "cb.rival", function(from, dir, reach, _, push)
@@ -669,11 +847,12 @@ hook.Add("CbMelee", "cb.rival", function(from, dir, reach, _, push)
     hit(push + 3, from, true)
   end
 end)
-hook.Add("CbBlast", "cb.rival", function(at, radius, push)
+hook.Add("CbBlast", "cb.rival", function(at, radius, push, _, _, spare)
+  if spare == "rival" then return end -- its own hammer blow
   local d = (pos + Vec(0, 1, 0) - at):length()
   if d < radius then hit(push * (1 - d / radius), at, true) end
 end)
-hook.Add("CbShot", "cb.rival", function(at, dir, _, who, from)
+hook.Add("CbShot", "cb.rival", function(at, dir, _, who, from, knock)
   -- the shot's ray ended at `at`; the rival is hit if it stood on the ray before that
   -- (and after where it started: not behind the shooter)
   if who == "rival" then return end
@@ -681,13 +860,41 @@ hook.Add("CbShot", "cb.rival", function(at, dir, _, who, from)
   local t = (chest - at):dot(dir)
   if t > 0 or (from and t < (from - at):dot(dir)) then return end
   local closest = at + dir * t
-  if (chest - closest):length() < 0.45 then hit(3, at - dir * 2, false) end
+  -- knock (items.json, per gun): a handgun shoves, a shotgun pellet throws it (8 or more stuns)
+  if (chest - closest):length() < 0.45 then
+    if who and not protected() then grudge, grudgeUntil = who, khy.time() + GRUDGE_S end
+    hit(knock or 3, at - dir * 2, (knock or 0) >= 8)
+  end
 end)
 
 -- ---------------------------------------------------------------- it slaps you
 local retired = false
 hook.Add("Think", "cb.rival.slap", function()
   if retired or shared.cb.over or state == "stunned" or khy.time() < nextSlap then return end
+  -- defending: the one it chases gets slapped, crate or not (2026-12)
+  if state == "defend" and foeTarget then
+    local at = foeTarget.pos
+    if foeTarget.kind == "person" then
+      local person = shared.cb.people and shared.cb.people[foeTarget.id]
+      at = person and person.pos() or at
+    else
+      for _, a in ipairs(shared.cb.allies and shared.cb.allies() or {}) do if a.id == foeTarget.id then at = a.pos end end
+    end
+    if at and flatLen(at - pos) <= RIVAL.slap_reach then
+      nextSlap = khy.time() + 1.6
+      local dir = Vec(at.x - pos.x, 0, at.z - pos.z)
+      dir = dir:length() > 0.01 and dir:normalized() or facing()
+      yaw = math.deg(math.atan(dir.x, dir.z))
+      local c = clips.Punch_Jab or clips.Punch_Cross
+      if inst and c then models.play(inst, c, false, 1.4); playing = "slap"; reactUntil = khy.time() + 0.45 end
+      -- (through the hook, naming its target: a person or an ally reacts in its own script)
+      hook.Run("CbSlap", pos + Vec(0, 1.1, 0), dir, 6, 4, RIVAL.slap_reach, "rival", { hits = { [foeTarget.id] = true } })
+      if shared.cb.attack then shared.cb.attack("rival") end
+      if foeTarget.grudge then grudge = nil end -- even now
+      say(foeTarget.grudge and "Revenge!" or "Get off my lawn!")
+      return
+    end
+  end
   shared.cb.each(function(person)
     if khy.time() < nextSlap or not shared.cb.carriedBy(person.id) then return end
     local me = person.pos()
@@ -710,6 +917,7 @@ local function retire(why)
   stop()
   timer.Remove("cb.rival.think")
   if inst then models.remove(inst); inst = nil end
+  bodyOff()
   if hint then sign.remove(hint); hint = nil end
   pos = Vec(0, -100, 0) -- out of every hit test
   print("rival: " .. why .. ", the rival steps aside")
@@ -774,7 +982,28 @@ hook.Add("Think", "cb.rival.walk", function(dt)
       openedOwn = false
     end
   end
+  -- where the solid body really got to last frame (a player in the way stopped it)
+  if parkTo then
+    pos = parkTo
+    parkTo = nil
+    if capsule and character.valid(capsule) then character.teleport(capsule, pos) end
+  elseif capsule then
+    if character.valid(capsule) then
+      -- the walk may be at most BODY.lead ahead of the body: blocked by a player, it waits for the body;
+      -- shoved by a player, it stays put and the body steps back to it (it holds its ground)
+      local c = character.position(capsule)
+      local off = Vec(pos.x - c.x, 0, pos.z - c.z)
+      if off:length() > BODY.lead then
+        off = off:normalized() * BODY.lead
+        local back = Vec(c.x + off.x, pos.y, c.z + off.z)
+        pos = nav.move(pos, back) or back -- along the navmesh, so the walk never ends up off it
+      end
+    else
+      capsule = nil
+    end
+  end
   if downAt then
+    bodyOff() -- a ragdoll has no capsule: you can walk over it lying there
     -- down: it lies where the ragdoll lies and gets up there; its plan waits
     local info = inst and ragdoll.info(inst)
     if info and info.physical then
@@ -788,13 +1017,56 @@ hook.Add("Think", "cb.rival.walk", function(dt)
       playing = nil
     end
   else
+    local was = pos
     walk(dt)
+    if not capsule then bodyOn() end -- up again: solid again
+    if capsule then
+      -- steer the capsule to where the walk wants to be this frame
+      local c = character.position(capsule)
+      local d = Vec(pos.x - c.x, 0, pos.z - c.z)
+      if d:length() > BODY.maxStep then
+        character.teleport(capsule, pos) -- a jump (a proof parked it): no walk
+        character.move(capsule, Vec(0, 0, 0))
+        stuckFor = 0
+      else
+        local v = dt > 0 and d * (1 / dt) or Vec(0, 0, 0)
+        if v:length() > BODY.maxSpeed then v = v:normalized() * BODY.maxSpeed end
+        -- stuck on rubble the navmesh doesn't know (not a player): hop, then free it after 3 s
+        local wants = Vec(pos.x - was.x, 0, pos.z - was.z):length() > 0.001
+        local moving = Vec(character.velocity(capsule).x, 0, character.velocity(capsule).z):length() > 0.3
+        if wants and not moving and not someoneOn(c, 1.2) then stuckFor = stuckFor + dt else stuckFor = 0 end
+        if stuckFor > 3 then
+          character.teleport(capsule, pos)
+          stuckFor = 0
+          v = Vec(0, 0, 0)
+        end
+        character.move(capsule, v, stuckFor > 0.6 and character.grounded(capsule))
+      end
+    end
   end
-  if inst then models.move(inst, pos, yaw + FRONT) end
+  -- drawn where the solid body is (never inside a player), else where the walk or the ragdoll put it
+  local drawAt = pos
+  solidAt = nil
+  if capsule and not downAt and character.valid(capsule) then
+    local c = character.position(capsule)
+    drawAt = Vec(c.x, pos.y, c.z)
+    solidAt = c
+  end
+  if inst then models.move(inst, drawAt, yaw + FRONT) end
   if hint and (not signAt or (pos - signAt):length() > 0.02) then signAt = pos; sign.move(hint, pos + Vec(0, 2.3, 0)) end
 end)
 
-shared.cb.rival = function() return { pos = pos, facing = facing(), state = state, carrying = carrying } end
+-- what its walk is doing, for checks from the console
+shared.cb.rivalDebug = function()
+  local now = khy.time()
+  return { path = path and #path or 0, corner = corner, goal = goal, parked = parkedUntil - now, react = reactUntil - now,
+           down = downAt and now - downAt or nil, stuck = stuckFor, started = started, wallsIn = wallsInAt ~= nil }
+end
+shared.cb.rival = function()
+  -- solid: whether its capsule is in the world now (not while it lies as a ragdoll)
+  return { pos = pos, facing = facing(), state = state, carrying = carrying,
+           solid = solidAt ~= nil, body = solidAt }
+end
 
 print(string.format("rival: navmesh %d polygons in %.0f ms, body %s, saving for %s",
   navInfo.polygons or 0, navInfo.ms or 0, inst and "mannequin" or "none (no model)", RIVAL.buy))

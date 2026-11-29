@@ -1,0 +1,88 @@
+-- daynight.lua: day and night, and real light from the lamp posts (2026-11-30).
+--   * the clock: a whole day takes DAY_SECONDS real seconds, starting in the morning; the sun, sky and
+--     shadows move with it, by night the moon lights the field (docs/MOODS.md "Time of day")
+--   * the floodlights in each base's yard corners (props.lua puts their models there) get a real lamp
+--   * a floodlight at the edge of the centre drop zone, where the crates fall, with its own lamp
+--   * the lamps come on at dusk and go off at dawn (a little before and after, so they're on in the twilight)
+-- Laid out for red; blue is red turned 180 degrees about the middle (as the level mirrors).
+
+local DAY_SECONDS = 900   -- one whole day in real seconds (15 minutes)
+local START_HOUR = 9      -- the match starts at nine in the morning
+local LAMP_ON_FROM = 18.3 -- lamps on from this hour ...
+local LAMP_OFF_AT = 5.8   -- ... until this one
+local LAMP = { color = Vec(1, 0.88, 0.68), intensity = 7, range = 24 }
+
+local BR = "POLYGON_BattleRoyale/"
+local function at(team, x, z) if team == "red" then return x, z end return -x, -z end
+
+-- the clock: the host's is everyone's, so a client leaves it alone
+local client = net and net.role and net.role() == "client"
+if clock and clock.start and not client then
+  clock.start { hour = START_HOUR, dayLength = DAY_SECONDS, moon = 0.5 }
+  -- a dim moon, so night reads as night and the lamps' pools of light show (1 = the engine's, too day-like here)
+  if clock.moonLight then clock.moonLight(0.45) end
+  if clock.moonSky then clock.moonSky(0.6) end
+end
+
+-- the lamps: {pos} where the light sits (just in front of the lamp head)
+local spots = {}
+local spot = models.load(BR .. "SM_Prop_Spotlight_01")
+local headY = 6.0
+if spot then
+  local _, hi = models.bounds(spot)
+  headY = hi.y - 0.45
+end
+-- the yard floodlights (props.lua: red's at -39.2,-12.3 and -21.0,-12.3), the light moved 0.8 m in, toward the yard
+local YARD = { -30, 0 }
+for _, team in ipairs({ "red", "blue" }) do
+  for _, p in ipairs({ { -39.2, -12.3 }, { -21.0, -12.3 } }) do
+    local X, Z = at(team, p[1], p[2])
+    local CX, CZ = at(team, YARD[1], YARD[2])
+    local d = Vec(CX - X, 0, CZ - Z):normalized()
+    spots[#spots + 1] = { pos = Vec(X, headY, Z) + d * 0.8, name = team .. " yard" }
+  end
+end
+
+-- the centre floodlight: on the middle of the drop square's +z edge, just outside its kerb, the same
+-- distance from both bases; it looks in over the square
+local function centreDrop()
+  for _, d in ipairs((shared.cb and shared.cb.drops) or {}) do
+    if d.kind == "centre" then return d.pos, d.radius end
+  end
+  return Vec(0, 0, 0), 7
+end
+local mid, half = centreDrop()
+if spot then
+  local lo = models.bounds(spot)
+  local post = Vec(mid.x, -lo.y, mid.z + half + 0.9)
+  models.spawn(spot, { pos = post, yaw = 180, group = "Centre/Lamp post" })
+  -- thin pole: something to bump into, not a wall
+  physics.box { pos = Vec(post.x, 3, post.z), size = Vec(0.25, 6, 0.25), static = true, visible = false }
+  spots[#spots + 1] = { pos = Vec(post.x, headY, post.z - 0.8), name = "centre" }
+end
+
+local lamps = {}
+local failed = 0
+for _, s in ipairs(spots) do
+  local id, why = light.point { pos = s.pos, color = LAMP.color, intensity = LAMP.intensity, range = LAMP.range, shadows = true }
+  if id then lamps[#lamps + 1] = id else failed = failed + 1; print("daynight: no light for " .. s.name .. ": " .. tostring(why)) end
+end
+
+local function lampsShouldBeOn()
+  if not (clock and clock.hour) then return false end
+  local h = clock.hour()
+  return h >= LAMP_ON_FROM or h < LAMP_OFF_AT
+end
+local on = nil
+local function update()
+  local want = lampsShouldBeOn()
+  if want == on then return end
+  on = want
+  for _, id in ipairs(lamps) do light.set(id, { on = want }) end
+  print(string.format("daynight: %s, lamps %s", clock and clock.time and clock.time() or "?", want and "on" or "off"))
+end
+update()
+timer.Create("daynight.lamps", 1, 0, update)
+
+print(string.format("daynight: clock from %02d:00, a day is %d s; %d lamps (%d yard, 1 centre)%s", START_HOUR, DAY_SECONDS,
+  #lamps, #spots - 1, failed > 0 and (", " .. failed .. " without a free light slot") or ""))

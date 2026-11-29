@@ -30,7 +30,8 @@
 
 local data = assert(cb.data("crates"))
 local match = assert(cb.data("match"))
-local preset = data.presets[match.crate_preset or "normal"] or data.presets.normal
+local setup = (shared.cb and shared.cb.setup) or {} -- the match setup screen's choices (setup.lua), over match.json
+local preset = data.presets[setup.crate_preset or match.crate_preset or "normal"] or data.presets.normal
 local SIZE = data.size_m or 0.7
 local FALL = data.fall_speed or 2.5
 local GRAVITY = 9.81
@@ -74,6 +75,34 @@ local CHUTE_SCALE = parachute and shared.cb.fitScale and shared.cb.fitScale(para
 local crates = {}
 shared.cb.crates = crates
 
+-- ---------------------------------------------------------------- tiers (2026-11-30)
+-- regular, rare, epic, legendary (data/crates.json "tiers"): each drop rolls one by its chance. A crate
+-- of a higher tier is worth more (value) when you pay at the computer, has its own colour, and the
+-- higher ones carry a light; a legendary is announced to everyone.
+-- KHY_OPTION_CRATE_TIER=legendary makes every drop that tier (to test).
+local TIERS = data.tiers or {}
+local TIER_ORDER = data.tier_order or { "regular" }
+if not TIERS.regular then TIERS.regular = { label = "Regular", chance = 100, value = 1 } end
+local function vecOf(t, d) return t and Vec(t[1] or 1, t[2] or 1, t[3] or 1) or d end
+local function pickTier()
+  local forced = (khy.option and khy.option("crate_tier")) or shared.cb.forceCrateTier -- (the console can set it too)
+  if forced and TIERS[forced] then return forced end
+  local sum = 0
+  for _, name in ipairs(TIER_ORDER) do sum = sum + ((TIERS[name] or {}).chance or 0) end
+  if sum <= 0 then return "regular" end
+  local roll = math.random() * sum
+  for _, name in ipairs(TIER_ORDER) do
+    roll = roll - ((TIERS[name] or {}).chance or 0)
+    if roll <= 0 then return name end
+  end
+  return "regular"
+end
+local function tierOf(c) return TIERS[c.tier or "regular"] or TIERS.regular end
+local function valueOf(c) return math.max(1, math.floor(tierOf(c).value or 1)) end
+shared.cb.crateTiers = TIERS
+shared.cb.crateTier = function(c) return c.tier or "regular", tierOf(c) end
+shared.cb.crateValue = valueOf
+
 -- The static box (it blocks bodies and is what raycasts and blasts find),
 -- and the model on it. Made again when the crate moves.
 local function place(c)
@@ -82,14 +111,16 @@ local function place(c)
     if c.inst then models.visible(c.inst, false) end
     return
   end
+  local tint = vecOf(tierOf(c).tint, Vec(1, 1, 1))
   c.body = physics.box { pos = c.pos, size = Vec(SIZE, HEIGHT, SIZE), static = true, yaw = c.yaw,
-    color = c.build and BUILD_COLOR or COLOR, visible = crateModel == nil }
+    color = c.build and BUILD_COLOR or Vec(COLOR.x * tint.x, COLOR.y * tint.y, COLOR.z * tint.z), visible = crateModel == nil }
   if crateModel then
     if not c.inst then c.inst = models.spawn(crateModel, { pos = c.pos, scale = SCALE }) end
     models.visible(c.inst, true)
     models.move(c.inst, c.pos - Vec(0, HALF - LIFT, 0), c.yaw, SCALE)
-    models.tint(c.inst, c.build and BUILD_TINT or Vec(1, 1, 1))
+    models.tint(c.inst, c.build and BUILD_TINT or tint)
   end
+  if c.light then light.move(c.light, c.pos + Vec(0, HEIGHT * 0.5 + 0.3, 0)) end
   if c.chute then models.move(c.chute, c.pos + Vec(0, HALF, 0), c.yaw, CHUTE_SCALE) end
 end
 
@@ -98,13 +129,15 @@ local function showAt(c, centre, yaw)
   if not c.inst then return end
   models.visible(c.inst, true)
   models.move(c.inst, centre - Vec(0, HALF - LIFT, 0), yaw, SCALE)
+  if c.light then light.move(c.light, centre + Vec(0, HALF + 0.3, 0)) end
 end
 shared.cb.showCarried = showAt
 
 local function remove(c)
   if c.body then physics.remove(c.body) end
-  if c.inst then models.remove(c.inst) end
+  if c.inst then models.remove(c.inst); c.inst = nil end -- (nil: the highlight must not tint a removed model)
   if c.chute then models.remove(c.chute) end
+  if c.light then light.remove(c.light); c.light = nil end
   crates[c] = nil
 end
 
@@ -142,6 +175,18 @@ local function drop(zone)
   local a, r = math.random() * math.pi * 2, math.sqrt(math.random()) * zone.radius
   local c = newCrate(zone.pos + Vec(math.cos(a) * r, 22, math.sin(a) * r), "fall")
   c.zone = zone.name
+  -- its tier: colour, worth, a light for the higher ones, a banner for a legendary
+  c.tier = pickTier()
+  local t = tierOf(c)
+  if (t.glow or 0) > 0 and light and light.point then
+    c.light = light.point { pos = c.pos, color = vecOf(t.tint, Vec(1, 1, 1)) * 0.5, intensity = t.glow, range = 3 }
+  end
+  place(c)
+  if c.tier ~= "regular" then print(string.format("crates: a %s crate (worth %d) is dropping in %s", t.label or c.tier, valueOf(c), zone.name)) end
+  if t.announce and shared.cb.announce then
+    shared.cb.announce(string.upper(t.label or c.tier) .. " CRATE INCOMING!",
+      string.format("Worth %d crates. It lands %s.", valueOf(c), zone.centre and "in the middle" or "by a gate"), vecOf(t.tint, Vec(1, 0.8, 0.2)))
+  end
   -- the parachute's middle on the crate's top (no straps to the corners)
   if parachute then c.chute = models.spawn(parachute, { pos = c.pos + Vec(0, HALF, 0), scale = CHUTE_SCALE }) end
 end
@@ -269,6 +314,22 @@ local function unstack(c)
   if team then settle(team) end -- the ones above drop into the gap
 end
 
+-- For the HUD's crate counter: free to spend, on order (yellow), the most the pad holds.
+shared.cb.padInfo = function(team)
+  local free, ordered = 0, 0
+  for _, c in ipairs(stacks[team] or {}) do
+    if c.build then ordered = ordered + 1 else free = free + valueOf(c) end -- free: what they are worth (tiers)
+  end
+  return free, ordered, PAD_MAX
+end
+
+-- What a pad's free crates are worth: a rare counts 2, an epic 3, a legendary 5 (data/crates.json tiers).
+shared.cb.padValue = function(team)
+  local v = 0
+  for _, c in ipairs(stacks[team] or {}) do if not c.build then v = v + valueOf(c) end end
+  return v
+end
+
 shared.cb.isTop = function(c) return c.state ~= "stack" or c.slot == #stacks[c.team] end
 
 -- n new crates straight into a team's stack (for proof runs and tests).
@@ -394,18 +455,87 @@ end
 
 -- Player 1's E also presses world buttons (the computer, an item on the
 -- pad): next to one, E is the button's. Player 2's spots are in items.lua.
+-- The door is not one of these: a crate in reach goes first there, and with a
+-- crate in your arms E works the door and you keep the crate (door.lua).
+-- The crate's own prompt for player 1 (Kees 2026-11-27: "the boxes have no text to pick them up").
+-- The engine shows "E label" only for a button, so one button rides at player 1's feet and is on only
+-- while E would pick a crate up (or, carrying, put it down). Its press does nothing: the Think below
+-- picks up and lets go as before. Off whenever another button (the computer, an item, the door) is in
+-- reach, so that one's prompt shows and E stays theirs.
+local crateButton = button and button.add { pos = Vec(0, -500, 0), label = "Pick up crate", reach = 1.5, press = function() end }
+-- (reach 1.5: the engine may measure from the camera's target, not the feet; the button is only on while a
+-- crate really is in reach, so a wide reach shows nothing extra)
+if crateButton then button.enabled(crateButton, false) end
+local crateButtonOn, crateButtonLabel = false, "Pick up crate"
+
 local function nearButton(person)
-  if person.id == "p1" then return button and button.near() end
-  if shared.cb.door and (person.pos() - shared.cb.door.pos(person.team)):length() < 2.6 then return true end
+  if person.id == "p1" then
+    local b = button and button.near()
+    if b and b == crateButton then return false end
+    if b and shared.cb.door and shared.cb.door.isButton and shared.cb.door.isButton(b) then return false end
+    return b
+  end
   return shared.cb.nearSpot and shared.cb.nearSpot(person)
+end
+-- door.lua asks this: empty hands and a crate to take = E picks it up, not the door
+shared.cb.crateInReach = function(person)
+  local st = carry[person.id]
+  if st and st.c then return false end
+  return nearestCrate(person) ~= nil
+end
+
+-- The crate E would pick up gets the white outline while the crate's prompt shows (outline.lua; Kees
+-- 2026-11-27: "just a white outline of the shape"). Carrying one, nothing is outlined: E puts it down.
+local outlined = nil -- the crate the prompt is for now
+if crateButton then
+  shared.cb.outlineShapes = shared.cb.outlineShapes or {}
+  shared.cb.outlineShapes[crateButton] = function()
+    local c = outlined
+    if not c or c.state == "carried" then return nil end
+    return c.pos, Vec(SIZE / 2, HALF, SIZE / 2), c.yaw or 0
+  end
+end
+local function updateHighlight()
+  local person = shared.cb.people.p1
+  local st = carry[person.id]
+  outlined = nil
+  if person.playing() and not shared.cb.over and not (st and st.c) and not (shared.cb.isDown and shared.cb.isDown(person.id)) then
+    outlined = nearestCrate(person)
+  end
+end
+
+local function updateCratePrompt()
+  updateHighlight()
+  if not crateButton then return end
+  local p1 = shared.cb.people.p1
+  local st = p1 and carry.p1
+  local label
+  if p1 and p1.playing() and not shared.cb.over and not (shared.cb.isDown and shared.cb.isDown("p1")) then
+    if st and st.c then label = "Put down crate (hold to throw)"
+    elseif nearestCrate(p1) then label = "Pick up crate" end
+  end
+  if label then
+    -- another button in reach goes first (button.near is last frame's answer: ours does not count)
+    local other = button.near()
+    if other and other ~= crateButton then label = nil end
+  end
+  if label then
+    button.move(crateButton, p1.pos())
+    if label ~= crateButtonLabel then button.label(crateButton, label); crateButtonLabel = label end
+  end
+  local want = label ~= nil
+  if want ~= crateButtonOn then button.enabled(crateButton, want); crateButtonOn = want end
+
 end
 
 hook.Add("Think", "cb.crates.carry", function()
+  updateCratePrompt()
   if shared.cb.over then return end
   shared.cb.each(function(person)
     local st = stateOf(person)
     if shared.cb.isDown and shared.cb.isDown(person.id) then return end -- knocked out (knockout.lua)
-    if person.pressed("interact") then
+    local atDoor = st.c and shared.cb.door and shared.cb.door.inReach and shared.cb.door.inReach(person)
+    if person.pressed("interact") and not atDoor then -- at your door this press is the door's: the crate stays in your arms
       st.held, st.start = true, khy.time()
       if not st.c and not nearButton(person) then
         local c = nearestCrate(person)
@@ -423,7 +553,8 @@ hook.Add("Think", "cb.crates.carry", function()
     end
   end)
 end)
-shared.cb.each(function(person) person.speed(speeds[1]) end)
+-- (also after a reload of this script: the crates start again, so nobody is left holding an empty carry)
+shared.cb.each(function(person) person.speed(speeds[1]); if person.carry() then person.carry(nil) end end)
 
 -- ---------------------------------------------------------------- orders
 local builds = {} -- team -> {left, done}
@@ -431,15 +562,26 @@ shared.cb.building = function(team) return builds[team] ~= nil end
 shared.cb.startBuild = function(team, n, done)
   if builds[team] then return false end
   local list = stacks[team]
-  local free = {}
+  -- n is the price: crates from the top until what they are worth covers it (a rare pays 2, ...)
+  local free, paid = {}, 0
   for i = #list, 1, -1 do
-    if not list[i].build then free[#free + 1] = list[i] end
-    if #free == n then break end
+    if not list[i].build then free[#free + 1] = list[i]; paid = paid + valueOf(list[i]) end
+    if paid >= n then break end
   end
-  if #free < n then return false end
-  builds[team] = { left = n, done = done }
+  if paid < n then return false end
+  builds[team] = { left = #free, done = done }
   for _, c in ipairs(free) do
     c.build, c.hp, c.dirty = team, HP, true -- yellow
+    if c.light then light.remove(c.light); c.light = nil end
+  end
+  -- change: a higher crate that paid more than the price leaves the rest as regular crates on the pad
+  local change = paid - n
+  for _ = 1, change do
+    local c = newCrate(bases[team].pad.centre + Vec(0, 1, 0), "rest")
+    if not stack(team, c) then
+      c.state, c.vel = "fly", Vec(math.random() - 0.5, 2, math.random() - 0.5) -- the stack is full: beside it
+      c.pos = bases[team].pad.centre + Vec(SIZE * 1.6, 1.5, 0)
+    end
   end
   settle(team)
   return true
@@ -507,8 +649,9 @@ end
 local lastText = {}
 timer.Create("cb.crates.padsign", 0.25, 0, function()
   for team in pairs(bases) do
-    local n = #shared.cb.padCrates(team)
-    local text = string.format("%d / %d crates", n, PAD_MAX) .. (n >= PAD_MAX and ", full" or "")
+    local n, worth = #shared.cb.padCrates(team), shared.cb.padValue(team) -- crates on it; worth with the tiers (a rare counts 2)
+    local text = string.format("%d / %d crates", n, PAD_MAX) .. (worth ~= n and string.format(" (worth %d)", worth) or "")
+      .. (n >= PAD_MAX and ", full" or "")
     if builds[team] then text = text .. string.format(", break %d yellow", builds[team].left) end
     if text ~= lastText[team] and padSigns[team] then
       lastText[team] = text

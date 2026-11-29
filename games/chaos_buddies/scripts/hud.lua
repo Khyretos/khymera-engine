@@ -1,71 +1,295 @@
 -- luacheck: read globals cb (the game's own table, src/ChaosData.cpp)
--- hud.lua: the HUD and the win screen (docs/SPEC.md section 3, rows 4 and 14).
--- Top: both bases' demolition gauges and the match time.
--- Bottom left: what you carry (a crate, or the item and its rounds left),
--- your health, the slap charge and the spawn protection countdown (MVP 1.8 and 1.10).
+-- hud.lua: the HUD and the win screen (docs/SPEC.md section 3, rows 4 and 14), after the
+-- HUD mock-up of 2026-11-28 (A: calm, B: a hit).
+-- Top: per team a little house in the team colour with a brick tower inside that loses bricks
+--   as that base is demolished (the last brick goes at the win %), the % demolished under it.
+--   Between them a wrecking ball on a chain swings gently; when a base takes damage it swings
+--   into that side's badge: the badge shakes, bricks fly out, a comic word on a spiky burst
+--   (BONK! POW! BAM! KA-BOOM!!, by how much that hit took) pops in, and the new % lands with the ball.
+--   Under the ball, in the middle: the match timer (a big infinity sign with no time limit).
+-- Top right: the feed, the last three funny events (slaps, big hits, weapons), fading out.
+-- Bottom centre: the toolbar, hand (slap) / tool / weapon, the one in use outlined, with counts.
+-- Bottom left: your health as a big green plus and the number. The slap's charge ring round the
+--   crosshair is slap_ring.lua.
+-- RCSS transform (rotate, scale) IS drawn by this UI. Each house is ONE container turned as a whole
+-- and its pieces inside are never rotated (the roof is a border triangle), so its edges stay clean
+-- while it sways (Kees 2026-11-28: pieces turned on their own looked like their pixels turned).
 -- The win screen opens on the MatchOver hook (rules.lua); "Play again" or
 -- Enter / A starts a new match (cb.restart).
 
+shared.cb = shared.cb or {}
 local match = assert(cb.data("match"))
 local WIN = match.win_demolish_pct or 90
+local items = cb.data("items") or {}
 
-local hud = ui.open([[
+local TEAMS = { "red", "blue" }
+local SIDE = { red = -1, blue = 1 }           -- red on the left, blue on the right
+local COLOR = { red = "#e8423a", blue = "#3d7cf0" }
+local DARK = "#1c1424"
+-- Every size and place of the top part below is in dp at full size; dp() multiplies it by K, so
+-- the houses, %, ball, chain, flying bricks and KA-BOOM! all shrink together.
+local TOP = 2 / 3 * 0.75                      -- the top part's size (1: the first mock-up's; 2/3, then 75% of that)
+-- The player's "HUD size" (Settings > Game, saved in settings.json): scales the whole HUD, top,
+-- feed, toolbar and health, on top of the engine's own "Menu and HUD size" (graphics.uiScale,
+-- which scales every dp already). The HUD is built again when it changes (refit, below).
+local HUD_KEY = "cb.hudSize"
+if settings and settings.add then
+  settings.add {
+    key = HUD_KEY, kind = "slider", min = 0.5, max = 1.5, step = 0.05, default = 1, format = "%.2fx",
+    label = "HUD size", hint = "How big the game's HUD is: the houses and timer on top, the feed, the toolbar and health.",
+  }
+end
+local function hudSize()
+  local v = settings and settings.get and tonumber(settings.get(HUD_KEY)) or 1
+  return math.max(0.5, math.min(1.5, v or 1))
+end
+local S = hudSize()                           -- the HUD size now
+local K = TOP * S                             -- the top part's size now
+local BX, BY, BR = 200, 124, 120              -- a badge's centre (dp from the top middle), half its box
+-- The house: a dark room (IW x IH) the tower stands in, team-colour walls WALL thick round it,
+-- the walls' top (the eaves) at WT in the badge box, a roof wider than the walls, a chimney.
+local IW, IH, WALL, WT = 140, 122, 10, 55
+local HW = IW / 2 + WALL                      -- half the walls' width
+local ROOF, ROOF_FLAT = HW + 14, 0.5          -- the roof's half width (14 dp of eaves), how flat it is
+local RIM = 6                                 -- the dark outline round the house
+local PCT_Y = 200                             -- the % under the house (top of its line, from the top middle)
+local L, PIVOT_Y, BALL = 125, 10, 56          -- chain length, where it hangs from, the ball's size
+local LINKS, FLY, RAYS = 5, 8, 8
+local IMPACT, STICK = 0.16, 0.12              -- s: the ball reaches the badge, and rests there
+
+-- the tower's bricks in the core: top row first, left to right (the order they fall)
+local BW, BH = 24, 12
+local bricks = {}
+for r = 5, 0, -1 do
+  local even = r % 2 == 0
+  for c = 0, (even and 4 or 3) - 1 do
+    bricks[#bricks + 1] = { x = (even and 16 or 30) + c * 28, y = 102 - BH - r * 16 }
+  end
+end
+local NB = #bricks
+-- the fallen bricks pile up at the tower's foot, lower right (x, y in the core; never rotated)
+local RUBBLE = { { 76, 112 }, { 93, 112 }, { 110, 112 }, { 84, 103 }, { 101, 103 }, { 92, 94 } }
+
+-- The hit word: by how much % the base lost in that hit, the biggest tier it reaches.
+-- min = % from, word, font (dp at full size), burst = the burst's size, fill = its colour, ink = the
+-- word's colour, shake = degrees it shakes at first.
+local TIERS = {
+  { min = 0,  word = "BONK!",     font = 34, burst = 0.62, fill = "#fff2a6", ink = "#ff8a1e", shake = 5 },
+  { min = 5,  word = "POW!",      font = 42, burst = 0.76, fill = "#ffd23a", ink = "#e8423a", shake = 8 },
+  { min = 10, word = "BAM!",      font = 50, burst = 0.9,  fill = "#ff9a1e", ink = "#ffffff", shake = 11 },
+  { min = 20, word = "KA-BOOM!!", font = 60, burst = 1.08, fill = "#e8423a", ink = "#ffe14a", shake = 15 },
+}
+local function tierOf(gain)
+  local t = 1
+  for i, tier in ipairs(TIERS) do if gain >= tier.min then t = i end end
+  return t
+end
+-- The burst behind it (the old spiky badge): a disc with spikes. Each spike pair is a thin diamond
+-- (a square turned 45 degrees, squeezed sideways, turned to its angle): tip radius, degrees, how wide.
+local SPIKES = {
+  { 124, 0, 0.42 }, { 106, 18, 0.5 }, { 120, 36, 0.42 }, { 102, 54, 0.52 }, { 126, 72, 0.4 },
+  { 108, 90, 0.5 }, { 118, 108, 0.44 }, { 100, 126, 0.52 }, { 122, 144, 0.42 }, { 105, 162, 0.5 },
+}
+local DISC, BURST_W = 92, 1.45 -- the disc's radius; the burst is stretched this much sideways for the word
+local BURST_X, BURST_Y = 485, 140 -- the burst's centre (dp from the top middle, on the side that was hit)
+local CLOCK_Y = 170             -- the timer's top, under the ball (dp from the top middle)
+
+local function dp(v) return string.format("%.1fdp", v * K) end
+
+local function badgeRml(team)
+  local s, out = SIDE[team], {}
+  out[#out + 1] = string.format('<div class="badge" id="%sbadge" style="left: %s; top: %s;">', team, dp(s * BX - BR), dp(BY - BR))
+  local function box(x, y, w, h, col, extra)
+    out[#out + 1] = string.format('<div class="sq" style="left: %s; top: %s; width: %s; height: %s; background-color: %s;%s"></div>',
+      dp(x), dp(y), dp(w), dp(h), col, extra or "")
+  end
+  for pass = 1, 2 do -- a dark outline, then the team colour over it
+    local col, g = pass == 1 and DARK or COLOR[team], pass == 1 and RIM or 0
+    -- the chimney on the right slope (its foot hides under the roof)
+    box(BR + 28 - g, 12 - g, 20 + 2 * g, 40 + g, col, " border-radius: " .. dp(2) .. ";")
+    -- the roof: a flat triangle (a box with no inside and only its bottom border coloured),
+    -- never rotated; the outline one is bigger and reaches under the eaves
+    local rw, rh = ROOF + 2.2 * g, ROOF * ROOF_FLAT + 2.2 * g
+    out[#out + 1] = string.format('<div class="sq" style="left: %s; top: %s; width: 0; height: 0; border-width: 0 %s %s %s; border-color: transparent transparent %s transparent;"></div>',
+      dp(BR - rw), dp(WT + g - rh), dp(rw), dp(rh), dp(rw), col)
+    -- the walls
+    box(BR - HW - g, WT - g, 2 * (HW + g), IH + 2 * WALL + 2 * g, col, " border-radius: " .. dp(4 + g / 2) .. ";")
+  end
+  -- the dark room inside, where the tower crumbles
+  out[#out + 1] = string.format('<div class="core" style="left: %s; top: %s;">', dp(BR - IW / 2), dp(WT + WALL))
+  for i, b in ipairs(bricks) do
+    out[#out + 1] = string.format('<div class="brick" id="%s_b%d" style="left: %s; top: %s; background-color: %s;"></div>', team, i, dp(b.x), dp(b.y), COLOR[team])
+  end
+  for i, r in ipairs(RUBBLE) do
+    out[#out + 1] = string.format('<div class="rub" id="%s_r%d" style="left: %s; top: %s; background-color: %s;"></div>', team, i, dp(r[1]), dp(r[2]), COLOR[team])
+  end
+  out[#out + 1] = "</div></div>"
+  out[#out + 1] = string.format('<div class="pct" id="%spct" style="left: %s;">0%%</div>', team, dp(s * BX - 100))
+  return table.concat(out)
+end
+
+local function ballRml()
+  local out = { '<div id="mount"></div>' }
+  for k = 1, LINKS do
+    out[#out + 1] = k % 2 == 1 and string.format('<div class="link" id="link%d"><div class="hole"></div></div>', k)
+      or string.format('<div class="link side" id="link%d"></div>', k)
+  end
+  out[#out + 1] = '<div id="ball"><div id="shine"></div></div>'
+  for i = 1, RAYS do out[#out + 1] = string.format('<div class="ray" id="ray%d"></div>', i) end
+  for i = 1, FLY do out[#out + 1] = string.format('<div class="fly" id="fly%d"></div>', i) end
+  -- the hit word on its burst: #boom pops and shakes as a whole; #burst inside is stretched sideways
+  out[#out + 1] = '<div id="boom"><div id="burst">'
+  for pass = 1, 2 do -- a dark rim, then the tier's colour over it
+    local grow = pass == 1 and 8 or 0
+    for i, q in ipairs(SPIKES) do
+      local size = (q[1] + grow) * math.sqrt(2)
+      out[#out + 1] = string.format('<div class="sq"%s style="left: %s; top: %s; width: %s; height: %s; background-color: %s; transform: rotate(%ddeg) scale(%.2f, 1) rotate(45deg);"></div>',
+        pass == 2 and string.format(' id="spike%d"', i) or "", dp(BR - size / 2), dp(BR - size / 2), dp(size), dp(size), DARK, q[2], q[3] + (pass == 1 and 0.08 or 0))
+    end
+    local r = DISC + grow
+    out[#out + 1] = string.format('<div class="sq"%s style="left: %s; top: %s; width: %s; height: %s; border-radius: %s; background-color: %s;"></div>',
+      pass == 2 and ' id="disc"' or "", dp(BR - r), dp(BR - r), dp(2 * r), dp(2 * r), dp(r), DARK)
+  end
+  out[#out + 1] = '</div><div id="boomword">BAM!</div></div>'
+  out[#out + 1] = '<div id="clock"></div>'
+  return table.concat(out)
+end
+
+-- bottom left: health
+local function meRml(n)
+  -- the crate counter sits above the health (2026-12): just the crate picture and "free/on pad", no box
+  return string.format([[<div class="me" id="me%d"><div class="crates" id="crates%d"><div class="cpic" id="cratepic%d"></div><div class="cnum" id="cratenum%d">0</div><div class="cline" id="crateline%d"></div></div><div class="hp"><div class="plus"><div class="pv rim"></div><div class="ph rim"></div><div class="pv"></div><div class="ph"></div></div><div class="hpnum" id="health%d">100</div></div></div>]], n, n, n, n, n, n)
+end
+-- An open hand (the slap), drawn from rounded boxes, none rotated: palm, four fingers, thumb.
+local HAND = table.concat({
+  '<div class="hd" style="left: 15dp; top: 26dp; width: 34dp; height: 28dp; border-radius: 9dp;"></div>',  -- palm
+  '<div class="hd" style="left: 15dp; top: 12dp; width: 7dp; height: 24dp;"></div>',
+  '<div class="hd" style="left: 24dp; top: 7dp; width: 7dp; height: 28dp;"></div>',
+  '<div class="hd" style="left: 33dp; top: 8dp; width: 7dp; height: 28dp;"></div>',
+  '<div class="hd" style="left: 42dp; top: 13dp; width: 7dp; height: 24dp;"></div>',
+  '<div class="hd" style="left: 6dp; top: 30dp; width: 18dp; height: 8dp;"></div>',                       -- thumb
+  '<div class="hd" style="left: 3dp; top: 25dp; width: 8dp; height: 13dp;"></div>',
+})
+-- bottom centre: the toolbar, hand / tool / weapon
+local function barRml(n)
+  return string.format([[<div class="bar" id="bar%d"><div class="barin"><div class="slot" id="hand%d"><div class="pic handpic" id="handpic%d">]] .. HAND .. [[</div><div class="key" id="handkey%d">F</div><div class="count" id="handcount%d"></div></div><div class="slot" id="tool%d"><div class="pic" id="toolpic%d"></div><div class="count" id="toolcount%d"></div></div><div class="slot" id="weap%d"><div class="pic" id="weappic%d"></div><div class="count" id="weapcount%d"></div></div></div></div>]],
+    n, n, n, n, n, n, n, n, n, n, n)
+end
+
+-- The feed, health and toolbar are written in dp at HUD size 1: sdp() multiplies every "N dp" in
+-- that text by the HUD size S (the top part does it through dp(); the win screen and the red hurt
+-- edge keep their size, the engine's "Menu and HUD size" scales them).
+local function sdp(text)
+  return (text:gsub("(%-?%d+%.?%d*)dp", function(n) return string.format("%.1fdp", tonumber(n) * S) end))
+end
+local function hudRml() return [[
 <rml>
 <head><style>
   body { width: 100%; height: 100%; font-family: Noto Sans; color: #f4f2ee; }
   div { display: block; }
-  #top { position: absolute; top: 14dp; left: 50%; margin-left: -260dp; width: 520dp; }
-  .team { width: 240dp; float: left; margin: 0 10dp; font-size: 18dp; }
+  #top { position: absolute; top: 0; left: 50%; width: 0; height: 0; }
+  .badge { position: absolute; width: ]] .. dp(2 * BR) .. [[; height: ]] .. dp(2 * BR) .. [[; }
+  .sq { position: absolute; }
+  .core { position: absolute; width: ]] .. dp(IW) .. [[; height: ]] .. dp(IH) .. [[; border-radius: ]] .. dp(6) .. [[; background-color: ]] .. DARK .. [[; }
+  .brick { position: absolute; width: ]] .. dp(BW) .. [[; height: ]] .. dp(BH) .. [[; border-radius: ]] .. dp(2) .. [[; }
+  .rub { display: none; position: absolute; width: ]] .. dp(16) .. [[; height: ]] .. dp(8) .. [[; border-radius: ]] .. dp(2) .. [[; }
+  .pct { position: absolute; top: ]] .. dp(PCT_Y) .. [[; width: ]] .. dp(200) .. [[; text-align: center; font-size: ]] .. dp(50) .. [[; font-weight: bold; color: #ffffff;
+         font-effect: outline(]] .. dp(4) .. [[ #1c1424); }
+  #clock { position: absolute; top: ]] .. dp(CLOCK_Y) .. [[; left: ]] .. dp(-120) .. [[; width: ]] .. dp(240) .. [[; text-align: center; font-size: ]] .. dp(48) .. [[;
+           font-weight: bold; color: #ffffff; font-effect: outline(]] .. dp(4) .. [[ #1c1424); }
+  #mount { position: absolute; left: ]] .. dp(-40) .. [[; top: ]] .. dp(2) .. [[; width: ]] .. dp(80) .. [[; height: ]] .. dp(14) .. [[; border-radius: ]] .. dp(7) .. [[; background-color: ]] .. DARK .. [[; }
+  .link { position: absolute; width: ]] .. dp(14) .. [[; height: ]] .. dp(20) .. [[; border-width: ]] .. dp(3) .. [[; border-color: ]] .. DARK .. [[; border-radius: ]] .. dp(7) .. [[;
+          background-color: #e2dde9; }
+  .link.side { width: ]] .. dp(6) .. [[; border-radius: ]] .. dp(4) .. [[; }
+  .hole { position: absolute; left: ]] .. dp(4) .. [[; top: ]] .. dp(4) .. [[; width: ]] .. dp(6) .. [[; height: ]] .. dp(12) .. [[; border-radius: ]] .. dp(3) .. [[; background-color: ]] .. DARK .. [[; }
+  #ball { position: absolute; width: ]] .. dp(BALL) .. [[; height: ]] .. dp(BALL) .. [[; border-radius: ]] .. dp(BALL / 2) .. [[;
+          background-color: #4a4754; border-width: ]] .. dp(4) .. [[; border-color: #15111b; }
+  #shine { position: absolute; left: ]] .. dp(10) .. [[; top: ]] .. dp(8) .. [[; width: ]] .. dp(12) .. [[; height: ]] .. dp(12) .. [[; border-radius: ]] .. dp(6) .. [[; background-color: #d7d3df; }
+  .ray { display: none; position: absolute; width: ]] .. dp(22) .. [[; height: ]] .. dp(5) .. [[; border-radius: ]] .. dp(2) .. [[; background-color: #ffd23a; }
+  .fly { display: none; position: absolute; width: ]] .. dp(16) .. [[; height: ]] .. dp(8) .. [[; border-radius: ]] .. dp(2) .. [[; border-width: 1dp; border-color: ]] .. DARK .. [[; }
+  #boom { display: none; position: absolute; top: ]] .. dp(BURST_Y - BR) .. [[; width: ]] .. dp(2 * BR) .. [[; height: ]] .. dp(2 * BR) .. [[; }
+  #burst { position: absolute; left: 0; top: 0; width: ]] .. dp(2 * BR) .. [[; height: ]] .. dp(2 * BR) .. [[; }
+  #boomword { position: absolute; left: ]] .. dp(-60) .. [[; width: ]] .. dp(2 * BR + 120) .. [[; text-align: center; white-space: nowrap; font-weight: bold;
+              font-effect: outline(]] .. dp(5) .. [[ #1c1424); }
+]] .. sdp([[
+  #extra { position: absolute; top: 150dp; left: 50%; margin-left: -260dp; width: 520dp; }
+  .team { width: 240dp; float: left; margin: 0 10dp; font-size: 18dp; color: #ffffff; font-effect: outline(2dp #1c1424); }
   .bar { height: 14dp; background-color: #00000080; border-radius: 7dp; margin-top: 4dp; }
   .fill { height: 14dp; border-radius: 7dp; width: 0%; }
-  #redfill { background-color: #e0463c; }
-  #bluefill { background-color: #3f6fe0; }
   #greenfill { background-color: #3fb04c; }
   #yellowfill { background-color: #e6cc33; }
-  #clock { clear: both; text-align: center; font-size: 16dp; color: #d8d4cc; padding-top: 6dp; }
+  #feed { position: absolute; left: 50%; margin-left: -300dp; bottom: 188dp; width: 600dp; }
+  .row { display: none; text-align: center; margin-top: 5dp; }
+  .pill { display: inline-block; padding: 2dp 10dp 4dp 10dp; background-color: #1c1424d0; border-radius: 8dp;
+          font-size: 16dp; font-weight: bold; color: #ffffff; }
+]]) .. [[
   #win { display: none; position: absolute; top: 30%; left: 50%; margin-left: -260dp; width: 520dp; padding: 26dp;
          background-color: #141a24ee; border-radius: 16dp; text-align: center; }
   #wintitle { font-size: 40dp; font-weight: bold; }
   #winline { font-size: 20dp; color: #c9cbd2; margin: 10dp 0 20dp 0; }
   #again { display: inline-block; padding: 10dp 26dp; background-color: #ffcc44; color: #1a1a1a; border-radius: 10dp; font-size: 22dp; }
   #again:hover { background-color: #ffe08a; }
-  .me { position: absolute; bottom: 28dp; width: 320dp; font-size: 18dp; }
+  #setupbtn { display: inline-block; margin-left: 12dp; padding: 10dp 26dp; background-color: #3a4560; color: #f2f4f8; border-radius: 10dp; font-size: 22dp; }
+  #setupbtn:hover { background-color: #56648a; }
+]] .. sdp([[
+  .me { position: absolute; bottom: 22dp; width: 320dp; font-size: 18dp; }
   #me1 { left: 28dp; }
   #me2 { left: 51%; display: none; }
-  .hand { padding: 8dp 12dp; background-color: #10141ec0; border-radius: 9dp; }
-  .health { margin-top: 6dp; font-size: 16dp; color: #e8e4dc; }
-  .protect { display: none; margin-top: 8dp; padding: 6dp 12dp; background-color: #2d6a3cd0; border-radius: 9dp; }
-  .slapbar { height: 8dp; margin-top: 8dp; background-color: #00000080; border-radius: 4dp; }
-  .slapbar { position: relative; }
-  .slapfill { height: 8dp; width: 0%; background-color: #ffcc44; border-radius: 4dp; }
-  .sweet { position: absolute; top: -2dp; height: 12dp; border-width: 2dp; border-color: #7cf08a; border-radius: 4dp; }
-  .slots { margin-bottom: 8dp; }
-  .slot { display: inline-block; position: relative; width: 76dp; height: 76dp; margin-right: 8dp; background-color: #10141ec0;
-          border-radius: 9dp; border-width: 2dp; border-color: #00000000; font-size: 13dp; }
-  .slotname { position: absolute; left: 6dp; top: 3dp; font-size: 10dp; color: #9aa3b8; }
-  .pic { position: absolute; left: 4dp; top: 4dp; width: 68dp; height: 68dp; text-align: center; background-color: #ffffff1c; border-radius: 34dp; }
+  .hp { position: relative; margin-top: 6dp; height: 72dp; }
+  .plus { position: absolute; left: 6dp; top: 16dp; width: 44dp; height: 44dp; }
+  .pv { position: absolute; left: 15dp; top: 0; width: 14dp; height: 44dp; background-color: #4fd34a; border-radius: 2dp; }
+  .ph { position: absolute; left: 0; top: 15dp; width: 44dp; height: 14dp; background-color: #4fd34a; border-radius: 2dp; }
+  .pv.rim { left: 12dp; top: -3dp; width: 20dp; height: 50dp; background-color: #102a12; border-radius: 4dp; }
+  .ph.rim { left: -3dp; top: 12dp; width: 50dp; height: 20dp; background-color: #102a12; border-radius: 4dp; }
+  .hpnum { position: absolute; left: 70dp; top: -4dp; font-size: 62dp; font-weight: bold; color: #ffffff;
+           font-effect: outline(4dp #1c1424); }
+  .bar { position: absolute; bottom: 22dp; left: 50%; width: 0; height: 84dp; }
+  #bar2 { left: 75%; display: none; }
+  .barin { position: absolute; left: -137dp; top: 0; width: 274dp; height: 84dp; }
+  .slot { position: absolute; top: 0; width: 76dp; height: 76dp; background-color: #6e6e72e0;
+          border-radius: 14dp; border-width: 5dp; border-color: #ffffff; font-size: 13dp; }
+  #hand1, #hand2 { left: 0; }
+  #tool1, #tool2 { left: 95dp; }
+  #weap1, #weap2 { left: 190dp; }
+  .pic { position: absolute; left: 4dp; top: 4dp; width: 68dp; height: 68dp; text-align: center; font-size: 13dp; }
   .pic img { width: 68dp; height: 68dp; }
-  .pic .word { display: block; padding-top: 26dp; }
-  .pic .none { display: block; padding-top: 28dp; color: #6c7488; font-size: 11dp; }
-  .count { position: absolute; right: 6dp; bottom: 2dp; font-size: 14dp; font-weight: bold; }
+  .pic .word { display: block; padding-top: 24dp; font-weight: bold; }
+  .pic .none { display: block; padding-top: 26dp; color: #d8d8dc; font-size: 12dp; }
+  .hd { position: absolute; background-color: #ffffff; border-radius: 4dp; }
+  .handpic { opacity: 1; }
+  .key { position: absolute; left: 6dp; top: 2dp; font-size: 15dp; font-weight: bold; color: #ffcc44;
+         font-effect: outline(2dp #1c1424); }
+  .count { position: absolute; right: 5dp; bottom: 0; font-size: 22dp; font-weight: bold; color: #ffffff;
+           font-effect: outline(3dp #1c1424); }
+  .crates { position: relative; height: 52dp; }
+  .cpic { position: absolute; left: 4dp; top: 2dp; width: 48dp; height: 48dp; }
+  .cpic img { width: 48dp; height: 48dp; }
+  .cnum { position: absolute; left: 70dp; top: 0; font-size: 36dp; font-weight: bold; color: #ffffff;
+          font-effect: outline(3dp #1c1424); }
+  .cline { display: none; }
+]]) .. [[
   .hurt { display: none; position: absolute; top: 0; height: 100%; box-sizing: border-box; border-width: 26dp; border-color: #ff2a2a00; }
   #hurt1 { left: 0; width: 100%; }
   #hurt2 { left: 50%; width: 50%; }
 </style></head>
 <body>
   <div class="hurt" id="hurt1"></div><div class="hurt" id="hurt2"></div>
-  <div id="top">
-    <div class="team"><div id="redtext">Red base 0%</div><div class="bar"><div class="fill" id="redfill"></div></div></div>
-    <div class="team"><div id="bluetext">Blue base 0%</div><div class="bar"><div class="fill" id="bluefill"></div></div></div>
+  <div id="top">]] .. badgeRml("red") .. badgeRml("blue") .. ballRml() .. [[</div>
+  <div id="extra">
     <div class="team" id="greenteam" style="display: none;"><div id="greentext">Green base 0%</div><div class="bar"><div class="fill" id="greenfill"></div></div></div>
     <div class="team" id="yellowteam" style="display: none;"><div id="yellowtext">Yellow base 0%</div><div class="bar"><div class="fill" id="yellowfill"></div></div></div>
-    <div id="clock"></div>
   </div>
-  <div class="me" id="me1"><div class="slots"><div class="slot" id="weap1"><div class="pic" id="weappic1"></div><div class="slotname">WEAPON</div><div class="count" id="weapcount1"></div></div><div class="slot" id="tool1"><div class="pic" id="toolpic1"></div><div class="slotname">TOOL</div><div class="count" id="toolcount1"></div></div></div><div class="hand" id="hand1">Hands free</div><div class="health" id="health1">Health 100</div><div class="slapbar"><div class="sweet" id="sweet1"></div><div class="slapfill" id="slapfill1"></div></div><div class="protect" id="protect1"></div></div>
-  <div class="me" id="me2"><div class="slots"><div class="slot" id="weap2"><div class="pic" id="weappic2"></div><div class="slotname">WEAPON</div><div class="count" id="weapcount2"></div></div><div class="slot" id="tool2"><div class="pic" id="toolpic2"></div><div class="slotname">TOOL</div><div class="count" id="toolcount2"></div></div></div><div class="hand" id="hand2">Hands free</div><div class="health" id="health2">Health 100</div><div class="slapbar"><div class="sweet" id="sweet2"></div><div class="slapfill" id="slapfill2"></div></div><div class="protect" id="protect2"></div></div>
-  <div id="win"><div id="wintitle"></div><div id="winline"></div><div id="again">Play again</div></div>
+  <div id="feed">
+    <div class="row" id="feedrow3"><div class="pill" id="feed3"></div></div>
+    <div class="row" id="feedrow2"><div class="pill" id="feed2"></div></div>
+    <div class="row" id="feedrow1"><div class="pill" id="feed1"></div></div>
+  </div>
+  ]] .. sdp(meRml(1) .. meRml(2) .. barRml(1) .. barRml(2)) .. [[
+  <div id="win"><div id="wintitle"></div><div id="winline"></div><div id="again">]] .. (cblobby and "Back to the lobby" or "Back to match options") .. [[</div> <div id="setupbtn" style="display: none;"></div></div>
 </body>
-</rml>]])
+</rml>]] end
+local hud = ui.open(hudRml())
+local refit = function() end -- builds the HUD again at a new HUD size (set at the end of this file)
 
 -- The engine's crosshair: its look (cross or dot, pixels wide, thickness) is the player's, in
 -- Settings > Controls > CROSSHAIR (Kees 2026-11-24). Shared with Kreative Destruction.
@@ -84,41 +308,18 @@ local function showHud()
 end
 hook.Add("Menu", "cb.hud", function(open) menuOpen = open and true or false; showHud() end)
 hook.Add("CbLobbyOpen", "cb.hud", function() lobbyOpen = true; showHud() end)
-hook.Add("CbLobbyWalkedOut", "cb.hud", function() lobbyOpen = false; showHud() end)
+-- the match's rule, said once in the feed as the players walk out (the clock only shows the time, or the infinity sign)
+local function sayRule()
+  if not shared.cb.feed then return end
+  local left = shared.cb.timeLeft and shared.cb.timeLeft()
+  shared.cb.feed(left and string.format("%d%% demolished is out. Time up: the most demolished base is out", WIN)
+    or string.format("No time limit: a base %d%% demolished is out, the last one standing wins", WIN))
+end
+hook.Add("CbLobbyWalkedOut", "cb.hud", function() lobbyOpen = false; showHud(); sayRule() end)
 
 local function pct(v) return math.floor(v * 100 + 0.5) end
 
--- One meter per base the level has (G154: up to four teams, red, blue, green, yellow).
-local function title(team) return team:sub(1, 1):upper() .. team:sub(2) end
-local TEAMS = (shared.cb and shared.cb.teams) or { "red", "blue" }
-for _, team in ipairs({ "green", "yellow" }) do
-  local here = false
-  for _, t in ipairs(TEAMS) do here = here or t == team end
-  ui.property(hud, team .. "team", "display", here and "block" or "none")
-end
-local shown, shownSec = {}, nil
-hook.Add("Think", "cb.hud", function()
-  local d = shared.cb and shared.cb.demolished
-  if not d then return end
-  for _, team in ipairs(TEAMS) do
-    local p = pct(d[team] or 0)
-    if p ~= shown[team] then
-      shown[team] = p
-      ui.text(hud, team .. "text", string.format("%s base %d%% demolished", title(team), p))
-      ui.property(hud, team .. "fill", "width", string.format("%d%%", math.min(100, math.floor(p * 100 / WIN))))
-    end
-  end
-  -- the clock: only when the second it shows changes (it was a string and a UI update every frame)
-  local left = shared.cb.timeLeft and shared.cb.timeLeft()
-  local sec = left and math.floor(left) or -1
-  if sec ~= shownSec then
-    shownSec = sec
-    ui.text(hud, "clock", left and string.format("%d:%02d left, %d%% wins", math.floor(left / 60), math.floor(left % 60), WIN)
-      or string.format("No time limit: a base %d%% demolished is out, the last one standing wins", WIN))
-  end
-end)
-
--- Bottom left, only redrawn when its text changes.
+-- Only what changed is sent to the UI.
 local last = {}
 local function set(id, text)
   if last[id] ~= text then last[id] = text; ui.text(hud, id, text) end
@@ -127,7 +328,390 @@ local function prop(id, name, value)
   local k = id .. "." .. name
   if last[k] ~= value then last[k] = value; ui.property(hud, id, name, value) end
 end
-local items = cb.data("items") or {}
+
+-- ------------------------------------------------------------------ the feed (top right)
+local FEED_LIFE, FEED_FADE = 5, 1.5 -- s fully there, then s fading out
+local feed = {}                     -- newest first: { text, at }
+local proof = nil                   -- pictures: shared.cb.hudProof (below)
+local function say(text)
+  if not text then feed = {}; return end -- shared.cb.feed(nil) empties it
+  table.insert(feed, 1, { text = text, at = khy.time() })
+  while #feed > 3 do table.remove(feed) end
+end
+shared.cb.feed = say
+local function drawFeed(now)
+  for i = #feed, 1, -1 do
+    if not (proof and proof.feedHold) and now - feed[i].at > FEED_LIFE + FEED_FADE then table.remove(feed, i) end
+  end
+  for i = 1, 3 do
+    local e = feed[i]
+    prop("feedrow" .. i, "display", e and "block" or "none")
+    if e then
+      set("feed" .. i, e.text)
+      -- the newest in yellow, the oldest of several lavender, the one between white
+      prop("feed" .. i, "color", i == 1 and "#ffcf3a" or (i == #feed and "#c9b6e4") or "#ffffff")
+      local age = (proof and proof.feedHold) and 0 or now - e.at
+      local a = age < FEED_LIFE and 1 or math.max(0, 1 - (age - FEED_LIFE) / FEED_FADE)
+      prop("feedrow" .. i, "opacity", string.format("%.2f", a))
+    end
+  end
+end
+
+-- ------------------------------------------------------------------ the badges and the ball
+local target = { red = -1, blue = -1 } -- the % demolished now
+local shown = { red = -1, blue = -1 }  -- the % the badge shows (it waits for the ball to land)
+local fallen = { red = -1, blue = -1 }
+local hit = nil                        -- the ball's smash: { team, at, size, hold, flies }
+local queued = nil                     -- a smash asked for by shared.cb.hudHit, started by the Think hook
+
+local function setTower(team, p)
+  local m = math.floor(NB * math.max(0, math.min(1, p / WIN)) + 0.5)
+  if fallen[team] == m then return end
+  fallen[team] = m
+  for i = 1, NB do
+    local id = team .. "_b" .. i
+    prop(id, "display", i > m and "block" or "none")
+    -- the next brick to go sits loose, slid out a little (not tilted: nothing inside a house turns)
+    local loose = i == m + 1 and p > 0
+    prop(id, "left", dp(bricks[i].x + (loose and 5 or 0)))
+    prop(id, "top", dp(bricks[i].y + (loose and 3 or 0)))
+  end
+  local r = math.min(#RUBBLE, math.ceil(m / 3))
+  for i = 1, #RUBBLE do prop(team .. "_r" .. i, "display", i <= r and "block" or "none") end
+end
+local function showPct(team, p)
+  shown[team] = p
+  set(team .. "pct", string.format("%d%%", p))
+  setTower(team, p)
+end
+
+-- the word, its colours and the burst's size for a tier
+local function setWord(t)
+  local tier = TIERS[t]
+  hit.tier = t
+  set("boomword", tier.word)
+  prop("boomword", "font-size", dp(tier.font))
+  prop("boomword", "top", dp(BR - tier.font * 0.68))
+  prop("boomword", "color", tier.ink)
+  prop("disc", "background-color", tier.fill)
+  for i = 1, #SPIKES do prop("spike" .. i, "background-color", tier.fill) end
+  prop("burst", "transform", string.format("scale(%.2f, %.2f)", BURST_W * tier.burst, tier.burst))
+end
+
+local function startHit(team, gain, hold)
+  local s = SIDE[team]
+  local h = { team = team, at = khy.time(), size = math.min(1, 0.55 + gain * 0.09), hold = hold, flies = {} }
+  local n = math.min(FLY, 3 + gain)
+  for i = 1, FLY do
+    -- bricks knocked out through the far side of the badge, tumbling as they fall
+    h.flies[i] = i <= n and {
+      x = s * (BX + 10 + math.random() * 60), y = BY - 35 + math.random() * 60,
+      vx = s * (90 + math.random() * 220), vy = -(120 + math.random() * 240),
+      a = math.random() * 90, spin = (math.random() - 0.5) * 900,
+    } or false
+    prop("fly" .. i, "background-color", COLOR[team])
+  end
+  -- the hit word on its burst, beside the outer side of the badge that was hit
+  prop("boom", "left", dp(s * BURST_X - BR))
+  h.total, h.pop = gain, 0
+  hit = h
+  setWord(tierOf(gain))
+end
+-- more damage to the same side while the ball is still there: the same hit, maybe a bigger word
+local function addToHit(gain)
+  hit.total = hit.total + gain
+  local t = tierOf(hit.total)
+  if t > hit.tier then
+    hit.pop = math.max(0, (hit.hold or (khy.time() - hit.at)) - IMPACT)
+    setWord(t)
+  end
+end
+
+local function drawTop(now)
+  local tHit = hit and (hit.hold or (now - hit.at)) or 99
+  if hit and tHit > 3 then hit, tHit = nil, 99 end
+  local rt = tHit - IMPACT -- time since the ball landed (negative: on its way)
+  -- the swing: a gentle sway; a hit swings into the badge, rests a moment, then sways back
+  local theta = math.rad(7) * math.sin(now * 1.7)
+  if hit then
+    local A = SIDE[hit.team] * math.rad(48 + 14 * hit.size)
+    if rt < 0 then
+      local e = tHit / IMPACT
+      theta = theta + (A - theta) * (1 - (1 - e) * (1 - e))
+    else
+      local u = math.max(0, rt - STICK)
+      theta = theta + (A - theta) * math.exp(-u * 2.4) * math.cos(u * 6.5)
+    end
+  end
+  local sx, cx = math.sin(theta), math.cos(theta)
+  local turn = string.format("rotate(%.1fdeg)", -math.deg(theta))
+  for k = 1, LINKS do
+    local d = 12 + (k - 1) * 19
+    local w = k % 2 == 1 and 20 or 12 -- the box with its border
+    prop("link" .. k, "left", dp(sx * d - w / 2))
+    prop("link" .. k, "top", dp(PIVOT_Y + cx * d - 13))
+    prop("link" .. k, "transform", turn)
+  end
+  local bx, by = sx * L, PIVOT_Y + cx * L
+  shared.cb.hudBall = { x = bx, y = by } -- (for proofs: where the ball is, dp from the top middle)
+  prop("ball", "left", dp(bx - BALL / 2 - 4))
+  prop("ball", "top", dp(by - BALL / 2 - 4))
+
+  -- impact rays round the ball
+  local rays = hit and rt >= 0 and rt < 0.4
+  for i = 1, RAYS do
+    prop("ray" .. i, "display", rays and "block" or "none")
+    if rays then
+      local a = math.rad((i - 0.5) * 360 / RAYS)
+      local r = 38 + 50 * rt
+      prop("ray" .. i, "left", dp(bx + math.cos(a) * r - 11))
+      prop("ray" .. i, "top", dp(by + math.sin(a) * r - 2.5))
+      prop("ray" .. i, "transform", string.format("rotate(%.0fdeg)", math.deg(a)))
+      prop("ray" .. i, "opacity", string.format("%.2f", 1 - rt / 0.4))
+    end
+  end
+  -- flying bricks
+  for i = 1, FLY do
+    local f = hit and hit.flies[i]
+    local on = f and rt >= 0 and rt < 1
+    prop("fly" .. i, "display", on and "block" or "none")
+    if on then
+      prop("fly" .. i, "left", dp(f.x + f.vx * rt - 8))
+      prop("fly" .. i, "top", dp(f.y + f.vy * rt + 450 * rt * rt - 4))
+      prop("fly" .. i, "transform", string.format("rotate(%.0fdeg)", f.a + f.spin * rt))
+      prop("fly" .. i, "opacity", string.format("%.2f", rt < 0.7 and 1 or 1 - (rt - 0.7) / 0.3))
+    end
+  end
+  -- the hit word on its burst: pops in from nothing past full size, shakes, settles, fades
+  local wt = hit and rt - hit.pop or -1 -- time since the word (last) popped
+  local boom = hit and rt >= 0 and wt < 1.2
+  prop("boom", "display", boom and "block" or "none")
+  if boom then
+    local tier = TIERS[hit.tier]
+    local scale = wt < 0.08 and wt / 0.08 * 1.3 or wt < 0.18 and 1.3 - (wt - 0.08) * 3 or 1
+    local e = math.exp(-wt * 6)
+    local tilt = (SIDE[hit.team] > 0 and -6 or 6) + tier.shake * e * math.sin(wt * 55)
+    prop("boom", "transform", string.format("rotate(%.1fdeg) scale(%.2f)", tilt, math.max(0.01, scale)))
+    prop("boom", "top", dp(BURST_Y - BR + tier.shake * 0.5 * e * math.sin(wt * 47 + 1)))
+    prop("boom", "opacity", string.format("%.2f", wt < 0.9 and 1 or math.max(0, 1 - (wt - 0.9) / 0.3)))
+  end
+
+  for _, team in ipairs(TEAMS) do
+    -- the new % lands with the ball (at once when no ball is on its way to this side)
+    if shown[team] ~= target[team] and not (hit and hit.team == team and rt < 0) then showPct(team, target[team]) end
+    -- the badge: a slow sway; the side that was hit shakes and swells, its % pops
+    local rot, scale, pop = 1.5 * math.sin(now * 1.3 + (team == "red" and 0 or 2)), 1, 1
+    if hit and hit.team == team and rt >= 0 and rt < 0.9 then
+      local e = math.exp(-rt * 5)
+      rot = rot + SIDE[team] * 10 * e * math.sin(rt * 32)
+      scale = 1 + 0.07 * e
+      pop = 1 + 0.3 * math.exp(-rt * 6)
+    end
+    prop(team .. "badge", "transform", string.format("rotate(%.2fdeg) scale(%.3f)", rot, scale))
+    prop(team .. "pct", "font-size", dp(50 * pop))
+  end
+end
+
+-- What damaged a base: the last weapon anyone used (items.lua's hooks), for the feed.
+local lastUse = nil
+local function itemKey(who, damage)
+  local h = who and who ~= "rival" and shared.cb.held and shared.cb.held(who)
+  if h and h.key and items[h.key] then return h.key end
+  if damage then
+    for key, it in pairs(items) do
+      if type(it) == "table" and it.person == damage and (it.radius_m or it.blast_radius) then return key end
+    end
+  end
+  return nil
+end
+local function used(who, damage)
+  local key = itemKey(who, damage)
+  if key then lastUse = { key = key, who = who, at = khy.time() } end
+  return key
+end
+
+-- damage summed while it keeps coming, said in the feed once it stops (a rocket's rubble falls for a while)
+local dmg = { red = { sum = 0, at = 0 }, blue = { sum = 0, at = 0 } }
+local TEAM_NAME = { red = "Red", blue = "Blue" }
+
+local shownSec = nil
+
+-- The third and fourth team (G154: a level with up to four bases, red, blue, green, yellow): the badges
+-- are red and blue; green and yellow get a meter under them, only when the level has those bases.
+local function title(team) return team:sub(1, 1):upper() .. team:sub(2) end
+local LEVEL_TEAMS = (shared.cb and shared.cb.teams) or TEAMS
+local EXTRA = {}
+for _, team in ipairs(LEVEL_TEAMS) do
+  if not SIDE[team] then EXTRA[#EXTRA + 1] = team end
+end
+local extraShown = {}
+local function showExtras()
+  for _, team in ipairs({ "green", "yellow" }) do
+    local here = false
+    for _, t in ipairs(EXTRA) do here = here or t == team end
+    prop(team .. "team", "display", here and "block" or "none")
+  end
+end
+showExtras()
+hook.Add("Think", "cb.hud", function()
+  refit()
+  local d = (proof and proof.demolished) or shared.cb.demolished
+  if not d then return end
+  local now = khy.time()
+  local best, bestGain = nil, 0
+  for _, team in ipairs(TEAMS) do
+    local p = pct(d[team] or 0)
+    if target[team] < 0 or p < target[team] then -- the start, or a new match
+      target[team] = p
+      showPct(team, p)
+    elseif p > target[team] then
+      local gain = p - target[team]
+      target[team] = p
+      if gain > bestGain then best, bestGain = team, gain end
+      if not proof then dmg[team].sum, dmg[team].at = dmg[team].sum + gain, now end
+    end
+  end
+  -- the ball goes for the side that took the most (not again while it is still smashing)
+  if best then
+    local t = hit and (now - hit.at) or 99
+    if not hit or hit.hold or t > 0.9 or hit.team ~= best then startHit(best, bestGain, proof and proof.hold)
+    else addToHit(bestGain) end
+  end
+  if queued then startHit(queued[1], queued[2], queued[3]); queued = nil end
+  for _, team in ipairs(TEAMS) do
+    local s = dmg[team]
+    if s.sum > 0 and now - s.at > 1 then
+      if s.sum >= 3 then
+        local it = lastUse and now - lastUse.at < 4 and items[lastUse.key]
+        say(it and string.format("%s! %s base -%d%%", it.label or lastUse.key, TEAM_NAME[team], s.sum)
+          or string.format("%s base -%d%%!", TEAM_NAME[team], s.sum))
+      end
+      s.sum = 0
+    end
+  end
+  for _, team in ipairs(EXTRA) do
+    local p = pct(d[team] or 0)
+    if p ~= extraShown[team] then
+      extraShown[team] = p
+      prop(team .. "text", "display", "block")
+      set(team .. "text", string.format("%s base %d%%", title(team), p))
+      prop(team .. "fill", "width", string.format("%d%%", math.min(100, math.floor(p * 100 / WIN))))
+    end
+  end
+  drawTop(now)
+  drawFeed(now)
+  -- the clock: only when the second it shows changes
+  local left
+  if proof and proof.timeLeft then left = proof.timeLeft >= 0 and proof.timeLeft or nil
+  else left = shared.cb.timeLeft and shared.cb.timeLeft() end
+  local sec = left and math.floor(left) or -1
+  if sec ~= shownSec then
+    shownSec = sec
+    -- the match timer under the ball; no time limit: a big infinity sign
+    ui.text(hud, "clock", left and string.format("%d:%02d", math.floor(left / 60), math.floor(left % 60)) or "\226\136\158") -- (the infinity sign, UTF-8)
+    prop("clock", "font-size", dp(left and 48 or 96))
+    prop("clock", "margin-top", dp(left and 0 or -30))
+    prop("clock", "color", (left and left < 10) and "#ff5a4a" or (left and left < 30) and "#ffcf3a" or "#ffffff")
+  end
+end)
+
+-- For pictures and proofs (the live console):
+--   shared.cb.hudProof{ red = 35, blue = 40, hp = 74, hold = 0.3, feedHold = true }  shows these instead
+--     of the game's own (hold: a hit holds still that many s in; feedHold: the feed never fades), nil: the game's
+--   shared.cb.hudHit("blue", 22, 0.3)   the ball smashes that side as if it took 22% (hold: as above)
+--   shared.cb.feed("text")              a line in the feed (nil empties it)
+shared.cb.hudProof = function(o)
+  if not o then proof = nil; return end
+  proof = { demolished = { red = (o.red or 0) / 100, blue = (o.blue or 0) / 100 }, hp = o.hp, hold = o.hold, feedHold = o.feedHold,
+    timeLeft = o.time, slots = o.slots }
+end
+--     (also: time = 205 shows that many s left on the timer, -1 no time limit; slots = { tool = { key = "grenade",
+--     left = 3 }, weapon = { key = "bazooka", left = 2 }, active = "tool" } fills the toolbar, active "hand": hands free)
+-- (queued: the UI only takes changes from this script's own hooks, not from the console's call)
+shared.cb.hudHit = function(team, gain, hold) queued = { team, gain or 10, hold } end
+shared.cb.badgeKick = function(team, size) queued = { team, math.floor((size or 1) * 10) } end -- (older proofs)
+
+-- ------------------------------------------------------------------ feed events
+local function nameOf(who)
+  if who == "rival" then return "Rival" end
+  if type(who) == "string" and who:sub(1, 5) == "ally_" then return (TEAM_NAME[who:sub(6)] or "An") .. "'s ally" end
+  local p = shared.cb.people and shared.cb.people[who]
+  return TEAM_NAME[p and p.team or (who == "p2" and "blue" or "red")] or tostring(who)
+end
+local function rivalPos()
+  local r = shared.cb.rival and shared.cb.rival()
+  return r and r.pos and r.pos.y > -50 and r.pos or nil -- (y -100: it stepped aside for player 2)
+end
+local function inFront(from, dir, at, reach, cone)
+  local off = at + Vec(0, 1.1, 0) - from
+  local flat = Vec(off.x, 0, off.z)
+  return flat:length() < reach + 0.5 and flat:length() > 0.01 and flat:normalized():dot(dir) > cone
+end
+-- slaps that land, with the same reach and cone slap.lua and rival.lua use
+hook.Add("CbSlap", "cb.hud.feed", function(from, dir, push, _, reach, who, how)
+  if not (from and dir and reach) then return end
+  local victims = {}
+  local hits = how and how.hits -- who the hand touched (hurtboxes.lua); nil: the cone
+  local rp = who ~= "rival" and rivalPos()
+  if rp and (hits and hits.rival or not hits and inFront(from, dir, rp, reach, 0.4)) then victims[#victims + 1] = "Rival" end
+  if shared.cb.each then
+    shared.cb.each(function(person)
+      if person.id ~= who and (hits and hits[person.id] or not hits and inFront(from, dir, person.pos(), reach, 0.3)) then
+        victims[#victims + 1] = nameOf(person.id)
+      end
+    end)
+  end
+  if #victims == 0 then return end
+  local them = table.concat(victims, " and ")
+  if how and how.air then say(string.format("%s air-slapped %s into orbit!", nameOf(who), them))
+  elseif how and how.slide then say(string.format("%s slide-slapped %s off their feet!", nameOf(who), them))
+  elseif (push or 0) >= 7 or (how and how.sweet) then say(string.format("%s slapped %s into orbit!", nameOf(who), them))
+  else say(string.format("%s gave %s a slap", nameOf(who), them)) end
+end)
+-- explosions: who ate it
+local ATE = { grenade = "a grenade", bazooka = "a rocket", c4 = "some C4" }
+hook.Add("CbBlast", "cb.hud.feed", function(at, reach, _, damage, who)
+  local key = used(who, damage)
+  if not (at and reach) then return end
+  local victims = {}
+  local rp = rivalPos()
+  if rp and (rp + Vec(0, 1, 0) - at):length() < reach then victims[#victims + 1] = "rival" end
+  if shared.cb.each then
+    shared.cb.each(function(person)
+      if (person.pos() + Vec(0, 1, 0) - at):length() < reach then victims[#victims + 1] = person.id end
+    end)
+  end
+  local what = ATE[key] or (key and items[key] and ("a " .. string.lower(items[key].label or key))) or "a blast"
+  for _, v in ipairs(victims) do
+    if v == who then say(string.format("%s blew themselves up!", nameOf(v)))
+    else say(string.format("%s ate %s", nameOf(v), what)) end
+  end
+end)
+hook.Add("CbWallBurst", "cb.hud.feed", function(_, who) used(who) end)
+hook.Add("CbMelee", "cb.hud.feed", function(_, _, _, _, _, who) used(who) end)
+hook.Add("CbShot", "cb.hud.feed", function(_, _, _, who) used(who) end)
+hook.Add("CbDroneDown", "cb.hud.feed", function(team)
+  say(string.format("%s's crate drone got swatted!", TEAM_NAME[team] or "A"))
+end)
+-- crates picked up (at most one line per person every 8 s)
+local carrying, fetchedAt = {}, {}
+timer.Create("cb.hud.fetch", 0.2, 0, function()
+  local now = khy.time()
+  local function check(who, has)
+    if has and not carrying[who] and now - (fetchedAt[who] or -10) > 8 then
+      fetchedAt[who] = now
+      say(nameOf(who) .. " fetched a crate")
+    end
+    carrying[who] = has
+  end
+  if shared.cb.each and shared.cb.carriedBy then
+    shared.cb.each(function(person) check(person.id, shared.cb.carriedBy(person.id) and true or false) end)
+  end
+  local r = shared.cb.rival and shared.cb.rival()
+  if r and r.pos and r.pos.y > -50 then check("rival", r.carrying and true or false) end
+end)
+
+-- ------------------------------------------------------------------ bottom left: slots, hands, health
 -- Each item's picture (Kees 2026-11-25 22:36: icons, not text; "a snapshot of the item itself with a
 -- transparent background"): the engine draws the model once into the picture cache (models.icon); until
 -- it is there, or without the pack, the slot shows the item's name.
@@ -143,24 +727,25 @@ local function picOf(it)
   if file then pics[name] = file else picTried[name] = khy.time() + 0.3 end
   return file
 end
-if shared.cb then shared.cb.picOf = picOf end -- the computer menu and the wheel use the same pictures
+shared.cb.picOf = picOf -- the computer menu and the wheel use the same pictures
+local GLOVE = { model = "POLYGON_Prototype/SM_Prop_BoxingGlove_01" } -- the slap slot's picture
+local CRATE = { model = (cb.data("crates") or {}).model or "POLYGON_Construction/SM_Prop_Crate_01" } -- the crate counter's
 local function rmlText(t) return (tostring(t):gsub("&", "&amp;"):gsub("<", "&lt;"):gsub(">", "&gt;")) end
 local function rmlAttr(t) return (rmlText(t):gsub('"', "&quot;")) end
-local KEYBOARD = { put = "E puts it down, hold E throws", use = "left mouse uses it, R swaps, G puts it away", slap = "F slaps", stow = "G" }
-local PAD = { put = "Y puts it down, hold Y throws", use = "right trigger uses it, d-pad right swaps, LB puts it away", slap = "X slaps", stow = "LB" }
+local KEYBOARD = { slapKey = "F" } -- the slap's key, in the corner of the toolbar's hand slot
+local PAD = { slapKey = "X" }
 local KEYS = { p1 = KEYBOARD, p2 = PAD } -- player 2 always plays on a pad
 -- Player 1's words follow the device in hand (hook InputStyle): a pad gets the pad's buttons.
 hook.Add("InputStyle", "cb.hud.keys", function(style)
   KEYS.p1 = (style == "keyboard" or style == "touch") and KEYBOARD or PAD
 end)
-local hurtAt = {} -- when each person was last hurt: the health line flashes red
+local hurtAt = {} -- when each person was last hurt: the edge and the health number flash red
 hook.Add("CbHurt", "cb.hud.hurt", function(who) hurtAt[who] = khy.time() end)
--- What changes at a person's pace (the hand line, the slots, health, protection) is
--- redrawn 10 times a second; the slap bar and the hurt edge every frame (they move).
--- (All of it every frame was about 0.11 ms of Lua a frame: the rubble thread's profile, 2026-11-26.)
+-- What changes at a person's pace (the hand line, the slots, health) is redrawn 10 times a
+-- second; the hurt flash every frame (it fades).
 local nextSlow = 0
-local sweetSet = {}
 hook.Add("Think", "cb.hud.me", function()
+  refit()
   local cbs = shared.cb
   if not (cbs and cbs.each) then return end
   local now = khy.time()
@@ -169,14 +754,8 @@ hook.Add("Think", "cb.hud.me", function()
   if slow then prop("me2", "display", cbs.count() > 1 and "block" or "none") end
   cbs.each(function(person)
     local n, keys = person.n, KEYS[person.id] or KEYS.p1
-    -- every frame: the slap charge and the hurt edge
-    local charge = cbs.slapCharge and cbs.slapCharge(person.id) or 0
-    if charge > 0 or last["slapfill" .. n .. ".width"] ~= "0%" then
-      prop("slapfill" .. n, "width", string.format("%d%%", math.floor(charge * 100)))
-      if cbs.slapSweet then prop("slapfill" .. n, "background-color", charge >= cbs.slapSweet() and "#7cf08a" or "#ffcc44") end
-    end
-    local hurt = hurtAt[person.id] or -10
-    local since = now - hurt
+    -- every frame: the hurt edge, and the number flashes red
+    local since = now - (hurtAt[person.id] or -10)
     if since < 0.7 or last["hurt" .. n .. ".display"] ~= "none" then
       -- a red edge round your view that fades in 0.6 s (PC MVP12: the red health text alone was easy to miss)
       local a = since < 0.6 and math.floor(170 * (1 - since / 0.6)) or 0
@@ -185,32 +764,42 @@ hook.Add("Think", "cb.hud.me", function()
         prop("hurt" .. n, "border-color", string.format("#ff2a2a%02x", a))
         prop("hurt" .. n, "width", cbs.count() > 1 and "50%" or "100%")
       end
-      prop("health" .. n, "color", since < 0.6 and "#ff5544" or "#e8e4dc")
     end
-    -- the sweet spot (slap.lua): a green band on the bar, set once
-    if cbs.slapSweet and not sweetSet[n] then
-      sweetSet[n] = true
-      local lo, hi = cbs.slapSweet()
-      prop("sweet" .. n, "left", string.format("%d%%", math.floor(lo * 100)))
-      prop("sweet" .. n, "width", string.format("%d%%", math.floor((hi - lo) * 100)))
-    end
+    local hp = last["hp" .. n] or 100
+    prop("health" .. n, "color", since < 0.6 and "#ff5a4a" or hp <= 30 and "#ffa090" or "#ffffff")
     if not slow then return end
-    local held = cbs.held and cbs.held(person.id)
-    if cbs.carriedBy and cbs.carriedBy(person.id) then -- (none when crates.lua stopped: no arena)
-      set("hand" .. n, "Carrying a crate (" .. keys.put .. ")" .. (held and ", " .. ((items[held.key] or {}).label or held.key) .. " put away" or ""))
-    elseif held and held.stowed then
-      set("hand" .. n, string.format("%s put away (%s takes it out)", (items[held.key] or {}).label or held.key, keys.stow))
-    elseif held then
-      local it = items[held.key] or {}
-      local left = held.left and string.format(", %d left", held.left) or ""
-      set("hand" .. n, string.format("%s%s (%s)", it.label or held.key, left, keys.use))
-    else
-      set("hand" .. n, "Hands free (" .. keys.slap .. ")")
+    -- the toolbar (bottom centre of your half): hand / tool / weapon, the one in use outlined
+    if n == 1 then prop("bar1", "left", cbs.count() > 1 and "25%" or "50%") end
+    if n == 2 then prop("bar2", "display", "block") end
+    local slots = (proof and proof.slots) or (cbs.slots and cbs.slots(person.id)) or {}
+    local crate = cbs.carriedBy and cbs.carriedBy(person.id) -- (none when crates.lua stopped: no arena)
+    local using = nil -- the slot in your hand, if any
+    if not crate and not slots.stowed and slots.active and slots[slots.active] then using = slots.active end
+    set("handkey" .. n, keys.slapKey)
+    set("handcount" .. n, crate and "crate" or "")
+    prop("hand" .. n, "border-color", (crate or not using) and "#ffcc44" or "#ffffff")
+    -- the slap's picture: a red boxing glove (drawn hand until the picture is ready)
+    local glove = picOf(GLOVE)
+    if glove then
+      local inner = string.format('<img src="%s"/>', rmlAttr(glove))
+      local k = "handpic" .. n
+      if last[k] ~= inner then last[k] = inner; ui.rml(hud, k, inner) end
     end
-    -- the two slots (D38): what is in each, the one in your hand outlined
-    local slots = cbs.slots and cbs.slots(person.id) or {}
+    -- the crate counter: crates free to spend on your pad; ordered ones (yellow) and the pad's room
+    if cbs.padInfo and person.team then
+      local free, ordered = cbs.padInfo(person.team)
+      -- [crate] free / on the pad (ordered yellow crates are on the pad but not free to spend)
+      set("cratenum" .. n, string.format("%d/%d", free, free + ordered))
+      local cpic = picOf(CRATE)
+      if cpic then
+        local inner = string.format('<img src="%s"/>', rmlAttr(cpic))
+        local k = "cratepic" .. n
+        if last[k] ~= inner then last[k] = inner; ui.rml(hud, k, inner) end
+      end
+    end
     for _, slot in ipairs({ "weap", "tool" }) do
-      local rec = slots[slot == "weap" and "weapon" or "tool"]
+      local name = slot == "weap" and "weapon" or "tool"
+      local rec = slots[name]
       local it = rec and items[rec.key] or nil
       local file = picOf(it)
       local inner = not it and '<span class="none">empty</span>'
@@ -218,33 +807,94 @@ hook.Add("Think", "cb.hud.me", function()
         or '<span class="word">' .. rmlText(it.label) .. '</span>'
       local k = slot .. "pic" .. n
       if last[k] ~= inner then last[k] = inner; ui.rml(hud, k, inner) end
-      set(slot .. "count" .. n, rec and rec.left and rec.left > 1 and string.format("x%d", rec.left) or "")
-      local active = rec and slots.active == rec.slot and not slots.stowed
-      prop(slot .. n, "border-color", active and "#ffcc44" or "#00000000")
+      set(slot .. "count" .. n, rec and rec.left and string.format("%d", rec.left) or "")
+      prop(slot .. n, "border-color", using == name and "#ffcc44" or "#ffffff")
     end
+    -- health: the big number beside the green plus
     if cbs.health then
-      local h = math.ceil(cbs.health(person.id))
-      if last["hp" .. n] ~= h then last["hp" .. n] = h; set("health" .. n, string.format("Health %d", h)) end
+      local h = (proof and proof.hp) or math.ceil(cbs.health(person.id))
+      last["hp" .. n] = h
+      set("health" .. n, string.format("%d", h))
     end
-    local p = cbs.protectedFor and cbs.protectedFor(person.id) or 0
-    if p > 0 then
-      prop("protect" .. n, "display", "block")
-      set("protect" .. n, string.format("Spawn protection %d s (attacking ends it)", math.ceil(p)))
-    else
-      prop("protect" .. n, "display", "none")
-    end
+    -- spawn protection has no countdown: protect_look.lua shows it on the character
   end)
 end)
 
 input.define("cb_again", "Play again (win screen)", "Return", "a")
-local over = false
-hook.Add("MatchOver", "cb.hud.win", function(winner, loser)
-  over = true
-  ui.text(hud, "wintitle", title(winner) .. " wins!")
-  ui.text(hud, "winline", string.format("The %s base is %d%% demolished.", loser, pct(shared.cb.demolished[loser])))
+local over = false -- false, or the win screen's two lines
+local function showWin()
+  ui.text(hud, "wintitle", over[1])
+  ui.text(hud, "winline", over[2])
   ui.property(hud, "win", "display", "block")
+end
+hook.Add("MatchOver", "cb.hud.win", function(winner, loser)
+  over = { title(winner) .. " wins!",
+    string.format("The %s base is %d%% demolished.", loser, pct(shared.cb.demolished[loser])) }
+  showWin()
 end)
-ui.onClick(hud, "again", function() cb.restart() end)
+-- When the match is over you go back to the match options (setup.lua): by yourself after
+-- BACK_S seconds, or at once with Enter / A or either button (2026-12: "when the game is
+-- done it sends you back to the game options screen").
+local BACK_S = 5
+local overAt = nil
+local function toSetup()
+  if not over then return end
+  over, overAt = false, nil
+  ui.property(hud, "win", "display", "none")
+  if shared.cb.openSetup then shared.cb.openSetup() else cb.restart() end
+end
+hook.Add("MatchOver", "cb.hud.back", function() overAt = khy.time() end)
+ui.onClick(hud, "again", toSetup)
+ui.onClick(hud, "setupbtn", toSetup)
 hook.Add("Think", "cb.hud.again", function()
-  if over and input.pressed("cb_again") then cb.restart() end
+  if not over then return end
+  if input.pressed("cb_again") or (overAt and khy.time() - overAt > BACK_S) then toSetup() end
 end)
+
+-- The HUD size: when the player changes it (Settings > Game > HUD size), the HUD is built again at
+-- the new size on the next frame and everything on it is drawn again from the game's state.
+-- (The engine's "Menu and HUD size" needs nothing here: it changes what one dp is.)
+local wantSize = nil
+hook.Add("Settings", "cb.hud.size", function(key)
+  if key == "" or key == HUD_KEY then wantSize = hudSize() end
+end)
+local nextLook = 0
+refit = function()
+  -- (the Settings hook comes from the menu only: a settings.set from a script or the console is
+  -- seen here, twice a second)
+  if not wantSize and khy.time() >= nextLook then nextLook = khy.time() + 0.5; wantSize = hudSize() end
+  if not wantSize or math.abs(wantSize - S) < 0.001 then wantSize = nil; return end
+  S, K, wantSize = wantSize, TOP * wantSize, nil
+  ui.close(hud)
+  hud = ui.open(hudRml())
+  for k in pairs(last) do if k:sub(1, 2) ~= "hp" then last[k] = nil end end -- (keeps "hpN", the health shown)
+  for _, team in ipairs(TEAMS) do shown[team], fallen[team] = -1, -1 end
+  extraShown = {}
+  showExtras()
+  showHud() -- hidden again while the menu or the lobby is up
+  shownSec = nil
+  if hit then -- what startHit set once, for the smash going on
+    setWord(hit.tier)
+    prop("boom", "left", dp(SIDE[hit.team] * BURST_X - BR))
+    for i = 1, FLY do prop("fly" .. i, "background-color", COLOR[hit.team]) end
+  end
+  ui.onClick(hud, "again", toSetup)
+  ui.onClick(hud, "setupbtn", toSetup)
+  if over then showWin() end
+end
+
+-- Proof switch for pictures: KHY_OPTION_HUDPROOF=1 fills the HUD at 2 s (35% / 40%, 74 health, a grenade
+-- and a bazooka, the tool in hand, no time limit: the infinity sign) and then shows every hit word.
+-- KHY_OPTION_HUDTIME=205 shows 3:25 left instead.
+local function hudProofRun()
+  timer.Simple(0.5, function()
+    shared.cb.hudProof{ red = 35, blue = 40, hp = 74, time = tonumber(khy.option("hudtime") or "") or -1, feedHold = true,
+      slots = { tool = { key = "grenade", left = 3, slot = "tool" }, weapon = { key = "bazooka", left = 2, slot = "weapon" }, active = "tool" } }
+    say("Red slapped Rival into orbit!")
+  end)
+  -- one hit of each tier in turn, 1.5 s apart (BONK!, POW!, BAM!, KA-BOOM!!), blue and red by turns
+  for i, g in ipairs({ 3, 7, 12, 22 }) do
+    timer.Simple(1.5 * i, function() queued = { i % 2 == 0 and "red" or "blue", g, 0.3 } end)
+  end
+end
+if khy.option("hudproof") then timer.Simple(1.5, hudProofRun) end

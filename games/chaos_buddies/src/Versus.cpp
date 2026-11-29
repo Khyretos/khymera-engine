@@ -69,6 +69,13 @@ void VersusModule::init(khy::Application& app) {
     l.addLookField({ "trim", "Second colour", colourNames(), colourSwatches() });
     l.addOption({ "room", "Lobby room", { "Site office", "Garage clubhouse", "Treehouse" }, 0, true, {}, {} });
     l.addOption({ "mode", "Game", { "Quick game" }, 0, true, {}, {} });
+    // the match setup (Kees's setup screen, scripts/setup.lua, 2026-11-27): the choices live here in the lobby now, and
+    // setup.lua hands them to the match scripts (shared.cb.setup) and reloads them when one changes
+    l.addOption({ "map", "Map", { "Arena", "Map 1" }, 0, true, {}, {} });
+    l.addOption({ "rival", "CPU rival", { "Off", "On" }, 1, true, {}, {} }); // (not "cpus": the engine's own CPU row, kept off)
+    l.addOption({ "crates", "Crate drops", { "Few", "Normal", "Lots" }, 1, true, {}, {} });
+    l.addOption({ "win", "Win when a base is", { "50% down", "75% down", "90% down", "100% down" }, 2, true, {}, {} });
+    l.addOption({ "time", "Time limit", { "None", "5 min", "10 min", "15 min" }, 0, true, {}, {} });
     m_lobby->load();
     m_lobby->setTitle("CHAOS BUDDIES", "Another controller? Press {a} on it to join.");
     l.onJoin = [this](int) {
@@ -266,6 +273,35 @@ void VersusModule::registerLua() {
             lua_rawseti(L, -2, static_cast<lua_Integer>(i) + 1);
         }
         return 1;
+    });
+    // cblobby.options() -> {room = 0, map = 0, rival = 1, ...}: each lobby row's choice (from 0), for setup.lua
+    vm.registerFunction("cblobby", "options", [this](lua_State* L) {
+        khy::Lobby& l = m_lobby->lobby();
+        lua_createtable(L, 0, 7);
+        for (const char* id : { "room", "mode", "map", "rival", "crates", "win", "time" }) {
+            if (const khy::Lobby::Option* o = l.option(id)) {
+                lua_pushinteger(L, o->value);
+                lua_setfield(L, -2, id);
+            }
+        }
+        return 1;
+    });
+    // cblobby.isOpen() -> true while the lobby card is up (a script loaded again then shows the room at once)
+    vm.registerFunction("cblobby", "isOpen", [this](lua_State* L) {
+        lua_pushboolean(L, m_lobby->isOpen());
+        return 1;
+    });
+    // cblobby.room() -> the lobby room picked ("Site office", ...)
+    vm.registerFunction("cblobby", "room", [this](lua_State* L) {
+        const khy::Lobby::Option* room = m_lobby->lobby().option("room");
+        const std::string name = room && !room->choices.empty() ? room->choices[static_cast<size_t>(room->value)] : std::string();
+        lua_pushstring(L, name.c_str());
+        return 1;
+    });
+    // cblobby.open(): the lobby again (the win screen's "Back to the lobby")
+    vm.registerFunction("cblobby", "open", [this](lua_State*) {
+        openLobby();
+        return 0;
     });
     // cblobby.done(): the walk out of the lobby room is over: the match's own view (and split screen) from now
     vm.registerFunction("cblobby", "done", [this](lua_State*) {

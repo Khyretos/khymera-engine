@@ -45,7 +45,7 @@
 local match = assert(cb.data("match"))
 local frameMat = match.base_material.frame
 
-local LEVEL = khy.option("level") or "arena"
+local LEVEL = khy.option("level") or (shared.cb and shared.cb.setup and shared.cb.setup.map) or "arena" -- the lobby's Map row (setup.lua)
 local ok, lv = pcall(blockout.read, LEVEL)
 if not ok then
   print("arena.lua: no level '" .. LEVEL .. "' (" .. tostring(lv) .. "); make it in the editor's Level panel")
@@ -66,11 +66,11 @@ end
 -- camera and you (Kees 2026-11-26: walls on their own layer, the camera masks only that layer). nil: no such layer.
 local okWalls, WALLS = pcall(physics.layer, "Walls")
 if not okWalls or WALLS == 0 then WALLS = nil end
-local function block(pos, size, yaw, material, color)
+local function block(pos, size, yaw, material, color, hidden)
   -- a block taller than a person can see over is a wall (cover, an outer wall); low ones (the field, pads, desks) are not
   local wall = WALLS and size.y > 1.2
   return physics.box { pos = pos, size = size, yaw = yaw or 0, color = color or COLOUR[material] or Vec(0.5, 0.5, 0.5),
-    material = soundOf(material), static = true, layers = wall and WALLS or nil }
+    material = soundOf(material), static = true, layers = wall and WALLS or nil, visible = not hidden }
 end
 
 -- Sizes of the frame a wall box is cut into (metres).
@@ -136,11 +136,36 @@ for _, e in ipairs(lv.entities) do
   if e.class == "info_player_start" then starts[#starts + 1] = e end
 end
 
-for _, b in ipairs(plain) do block(b.pos, b.size, b.yaw, b.material) end
+-- scenery.lua lays a textured ground (grass, brick pavement, gravel) 1 cm under the field's top: the
+-- field and the drop patches still collide here but are not drawn, so that ground shows through.
+local TEXTURED_GROUND = terrain ~= nil and terrain.create ~= nil
+for _, b in ipairs(plain) do
+  local n = (b.name or ""):lower()
+  block(b.pos, b.size, b.yaw, b.material, nil, TEXTURED_GROUND and (n == "field" or n:find("^drop") ~= nil))
+end
+
+-- A house the level gives no roof gets a flat concrete one on its beams (strips, roofParts below):
+-- part of the house, so it comes down with the walls under it.
+for _, id in ipairs(order) do
+  local t = teams[id]
+  if #t.roof == 0 and #t.house > 0 then
+    local lo, hi
+    for _, b in ipairs(t.house) do
+      local a, c = bounds(b)
+      lo = lo and Vec(math.min(lo.x, a.x), math.min(lo.y, a.y), math.min(lo.z, a.z)) or a
+      hi = hi and Vec(math.max(hi.x, c.x), math.max(hi.y, c.y), math.max(hi.z, c.z)) or c
+    end
+    local T = 0.2
+    t.roof[1] = { name = id .. " house roof", yaw = 0, material = "concrete",
+      pos = Vec((lo.x + hi.x) / 2, hi.y + T / 2, (lo.z + hi.z) / 2), size = Vec(hi.x - lo.x + 0.3, T, hi.z - lo.z + 0.3) }
+  end
+end
 
 -- One wall box as frame parts. cols: the team's columns so far (corners are
 -- shared: a column within a thickness of one already there is not doubled).
-local function wallParts(b, parts, cols, wire)
+-- keepAround (the house): a door or window keeps wall under and over it (the two-floor warehouse,
+-- 2026-11-28); without it a cut is a gap the wall's whole height, a beam over it (the outer walls' gates).
+local function wallParts(b, parts, cols, wire, keepAround)
   local sz = worldSize(b)
   local alongX = sz.x >= sz.z
   local len, thick = alongX and sz.x or sz.z, alongX and sz.z or sz.x
@@ -161,12 +186,12 @@ local function wallParts(b, parts, cols, wire)
   for _, c in ipairs(cuts) do
     local clo, chi = bounds(c)
     if overlaps(clo, chi, lo3, hi3) then
-      gaps[#gaps + 1] = { alongX and clo.x or clo.z, alongX and chi.x or chi.z }
+      gaps[#gaps + 1] = { alongX and clo.x or clo.z, alongX and chi.x or chi.z, lo = clo.y, hi = chi.y }
     end
   end
   local function inGap(a)
-    for _, g in ipairs(gaps) do if a > g[1] - 0.01 and a < g[2] + 0.01 then return true end end
-    return false
+    for _, g in ipairs(gaps) do if a > g[1] - 0.01 and a < g[2] + 0.01 then return g end end
+    return nil
   end
   -- columns: the two ends, both sides of each gap, then every SPACING m
   local list = { a0 + thick / 2, a1 - thick / 2 }
@@ -205,8 +230,18 @@ local function wallParts(b, parts, cols, wire)
   for i = 1, #columns - 1 do
     local a, c = columns[i], columns[i + 1]
     local mid = (a + c) / 2
-    if not inGap(mid) and c - a > thick * 1.5 then
-      add("panel", at(mid, y0 + H / 2), size(c - a - thick, H), b.material ~= "" and b.material or "brick")
+    local g = inGap(mid)
+    if c - a > thick * 1.5 then
+      local mat = b.material ~= "" and b.material or "brick"
+      if not g then
+        add("panel", at(mid, y0 + H / 2), size(c - a - thick, H), mat)
+      else
+        local roof = y0 + H
+        if keepAround and g.lo > y0 + 0.1 then add("panel", at(mid, (y0 + g.lo) / 2), size(c - a - thick, g.lo - y0), mat) end
+        -- wall over the gap up to the beam: the outer walls' gates too (2026-11-30: the 1.25 m slot
+        -- between the gate's top and the beam was an open gap you could see and climb through)
+        if g.hi < roof - 0.1 then add("panel", at(mid, (g.hi + roof) / 2), size(c - a - thick, roof - g.hi), mat) end
+      end
     end
   end
   -- the beam along the whole top (over the gaps too: a lintel)
@@ -271,9 +306,12 @@ local function roofParts(r, parts)
   end
 end
 
--- Panels break into ~0.45 m pieces, columns into 3 lengths, beams into 2 m
+-- Panels break into ~0.3 m pieces, columns into 3 lengths, beams into 2 m
 -- lengths, roof strips into 1 m pieces.
-local CHUNK = { panel = 0.45, column = 0.9, beam = 2.0, roof = 1.0, gate = 1.0, footing = 0, wire = 1.0 }
+-- Panel pieces stay under the walk's step height (0.4 m, khy::Locomotion stepHeight):
+-- at 0.45 m a piece on its side was taller than that, so walking into it was a vault
+-- (it looked like a jump). At 0.3 m you step over a piece instead (2026-11-28).
+local CHUNK = { panel = 0.3, column = 0.9, beam = 2.0, roof = 1.0, gate = 1.0, footing = 0, wire = 1.0 }
 local function build(centre, parts)
   local list = {}
   for _, p in ipairs(parts) do
@@ -283,7 +321,10 @@ local function build(centre, parts)
   -- ground = false: only the footings are held by the world. The panels hang
   -- in the steel frame (as in the collapse recipe), so a wall can come down
   -- all the way; with the whole bottom row held, 15% would always stand.
-  return assert(breakable.structure { pos = centre, parts = list, ground = false, layers = WALLS })
+  -- sturdiness: x the materials' WEIGHT limits only (hits and blasts break it as before). At 1 the blue
+  -- house's frame was over its limit (stress 19) and fell in by itself a few seconds into every match;
+  -- the red one sat at 0.98. At 4 both stand with room to spare (2026-12: "bases can't just be destroyed").
+  return assert(breakable.structure { pos = centre, parts = list, ground = false, layers = WALLS, sturdiness = 4 })
 end
 
 local function middleOf(list)
@@ -331,8 +372,49 @@ for _, id in ipairs(order) do
     for _, b in ipairs(t.walls) do wallParts(b, wall, cols, not (b.name or ""):lower():find("no wire")) end
     if t.gate then gateParts(t.gate, t.door, wall) end
     local house = {}
-    for _, b in ipairs(t.house) do wallParts(b, house, cols) end
+    for _, b in ipairs(t.house) do wallParts(b, house, cols, false, true) end
+    -- the house's wall panels in the team's colour (_materials.lua: house_red, house_blue; brick's strength)
+    local teamMat = "house_" .. id
+    if materials and materials.get and materials.get(teamMat) then
+      for _, p in ipairs(house) do if p.kind == "panel" then p.material = teamMat end end
+    end
     for _, r in ipairs(t.roof) do roofParts(r, house) end
+    -- 2026-11-30: a panel end with nothing beside it is a see-through slot. A column was left out there
+    -- (it fell in another door or window's stretch at another height); put a steel post as tall as
+    -- the panel in its place.
+    local function occupied(pt)
+      for _, list in ipairs({ wall, house }) do
+        for _, q in ipairs(list) do
+          if q.kind ~= "wire" and q.kind ~= "footing" then
+            local h = q.size * 0.5
+            if math.abs(pt.x - q.pos.x) <= h.x + 0.01 and math.abs(pt.y - q.pos.y) <= h.y + 0.01
+              and math.abs(pt.z - q.pos.z) <= h.z + 0.01 then return true end
+          end
+        end
+      end
+      return false
+    end
+    local slots = 0
+    for _, list in ipairs({ wall, house }) do
+      local n = #list
+      for i = 1, n do
+        local p = list[i]
+        if p.kind == "panel" then
+          local alongX = p.size.x >= p.size.z
+          local a = alongX and Vec(1, 0, 0) or Vec(0, 0, 1)
+          local L = alongX and p.size.x or p.size.z
+          local thick = alongX and p.size.z or p.size.x
+          for _, s in ipairs({ -1, 1 }) do
+            if not occupied(p.pos + a * (s * (L / 2 + 0.05))) then
+              local postSize = alongX and Vec(thick, p.size.y, thick) or Vec(thick, p.size.y, thick)
+              list[#list + 1] = { kind = "column", pos = p.pos + a * (s * (L / 2 + thick / 2)), size = postSize, material = frameMat }
+              slots = slots + 1
+            end
+          end
+        end
+      end
+    end
+    if slots > 0 then print(string.format("arena: %s: %d open slots beside the wall panels closed with a steel post", id, slots)) end
     local wallId = #wall > 0 and build(centre, wall) or nil
     local houseId = #house > 0 and build(centre, house) or nil
 
@@ -359,7 +441,8 @@ for _, id in ipairs(order) do
       print(string.format("arena: pad model %.1f x %.1f x %.1f m (from y %.2f) on a %.1f x %.1f m slab: %s",
         hi.x - lo.x, hi.y - lo.y, hi.z - lo.z, lo.y, s.x, s.z, fits and "placed" or "left out (does not fit)"))
       if fits then
-        models.spawn(padModel, { pos = padCentre })
+        -- the model's origin is a corner (x 0..5, z -5..0): put its middle on the pad's middle
+        models.spawn(padModel, { pos = padCentre - Vec((lo.x + hi.x) / 2, 0, (lo.z + hi.z) / 2) })
         padHalf = math.max(padHalf, math.min(3.0, math.max(hi.x - lo.x, hi.z - lo.z) * 0.5))
       end
     end

@@ -1,0 +1,6 @@
+# brick pavement (Synty POLYGON_Horror_Carnival Brick_Brown_01)
+newmtl paving
+Kd 1 1 1
+Ks 0.05 0.05 0.05
+Ns 8
+map_Kd ../assets/synty/POLYGON_Horror_Carnival/Textures/Buildings/Brick_Brown_01.png
