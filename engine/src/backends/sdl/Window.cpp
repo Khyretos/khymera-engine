@@ -376,6 +376,8 @@ bool Window::pollEvents(const EventCallback& onEvent) {
                 break;
             case SDL_EVENT_WINDOW_RESIZED:
             case SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED:
+            case SDL_EVENT_WINDOW_MAXIMIZED:
+            case SDL_EVENT_WINDOW_RESTORED:
                 m_resized = true;
                 break;
             case SDL_EVENT_KEY_DOWN:
@@ -414,6 +416,15 @@ bool Window::pollEvents(const EventCallback& onEvent) {
         ++m_pumpTimes.events;
     }
     m_pumpTimes.handlingMs = ms(t2, before);
+    // The size itself, every pump: a maximize whose resize event never arrives (Kees 2026-11-29: the window frame went
+    // to the whole screen, the picture stayed 1920 x 1080; full screen worked) still gets a swapchain of the new size.
+    if (m_window) {
+        int w = 0, h = 0;
+        SDL_GetWindowSizeInPixels(m_window, &w, &h);
+        if ((w != m_seenWidth || h != m_seenHeight) && m_seenWidth > 0) m_resized = true;
+        m_seenWidth = w;
+        m_seenHeight = h;
+    }
     return !m_shouldClose;
 }
 

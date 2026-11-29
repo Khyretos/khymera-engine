@@ -327,6 +327,7 @@ private:
     bool m_shouldClose = false;
     bool m_quitOnEscape = true;
     bool m_resized = false;
+    int m_seenWidth = 0, m_seenHeight = 0; // the size in pixels the last pump saw (a resize its event never said)
     MouseState m_mouseState;
     PumpTimes m_pumpTimes;
 };

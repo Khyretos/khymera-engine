@@ -204,6 +204,13 @@ bool EditorModule::claimEvent(const InputEvent& e) {
         }
         float x = 0.0f, y = 0.0f;
         m_app->window().mousePosition(x, y);
+        // The tool keys work wherever the mouse is, as F does (Kees 2026-11-29: a bone picked in the Bones list, W did
+        // nothing with the mouse still over the list), unless a canvas under the mouse uses its own letter keys.
+        const bool toolKey = e.key == khy::Key::Q || e.key == khy::Key::W || e.key == khy::Key::E || e.key == khy::Key::R;
+        if (toolKey && m_frameKeyClaimed < gui::frameCount() - 1) {
+            setTool(e.key == khy::Key::Q ? Tool::Select : e.key == khy::Key::W ? Tool::Move : e.key == khy::Key::E ? Tool::Rotate : Tool::Scale);
+            return true;
+        }
         if (!inScene(x, y) || overUi) return false;
         switch (e.key) {
         case khy::Key::Q: setTool(Tool::Select); return true;
@@ -666,7 +673,11 @@ void EditorModule::sceneToolbar() {
     gui::sameLine();
     ui::toggle(tb::Shield, "##hitboxes", &m_showHitboxes, "Hitboxes",
                "Draws every fighter's hurt boxes (coloured by body zone) and strike volumes (grey at rest, orange while an attack is active) over the scene, "
-               "so you can see what a swing can touch (docs/HITBOXES.md). Only in the editor.");
+               "so you can see what a swing can touch (docs/HITBOXES.md), and the posed character's body parts. Only in the editor.");
+    gui::sameLine();
+    ui::toggle(tb::AlertTriangle, "##clipmarks", &studioShowClipping(), "Clipping marks",
+               "The red rings on a posed or played character: where a limb goes into the body (the Animation Studio's clipping check). "
+               "Off: none, to pose without them.");
     ui::popIconTint();
     gui::endDisabled();
     gui::sameLine();

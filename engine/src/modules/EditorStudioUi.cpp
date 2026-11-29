@@ -157,6 +157,7 @@ struct StudioState {
     VehicleRiderPoints points;
     std::string poseKey;                  // the thing's interactions.json key
     bool boneAim = false;                 // the picked bone rotation's gizmo moves the bone's tip (else turns it)
+    bool boneTip = false;                 // the bone was picked by its tip (else by its joint: the list, its middle)
     bool boneListScroll = false;          // the Bones list brings the picked bone's row into view once
 };
 
@@ -852,6 +853,7 @@ bool EditorModule::studioPoseBone(const std::string& bone, bool aim) {
         studioPut(key, had ? *had : interact::Entry{}, next, "add " + name);
     }
     s.boneAim = aim;
+    s.boneTip = aim;
     if (!m_hasSelection || m_selected.kind != Item::Kind::Model || m_selected.id != s.poseOn) pickAgain(modelItem(s.poseOn));
     pickInteractShape(name);
     m_tool = aim ? Tool::Move : Tool::Rotate;
@@ -892,6 +894,59 @@ bool EditorModule::studioBoneGizmo(uint32_t instance, GizmoTarget& out) {
     // The tool says how (Kees 2026-11-29: "I press the E, I do not see the gizmo to rotate"): Move (W) drags the tip,
     // every other tool turns the bone about its own joint with the rings (E), as a picked node's gizmo follows W and E.
     s.boneAim = m_tool == Tool::Move;
+    // Move keeps the point you picked (Kees 2026-11-29: picked hand_l at the wrist, W sent the handle to the fingertips,
+    // "why can I not just move that point that I selected?"). Picked at its joint: a hand's or a foot's joint is its
+    // grip or rest point, which the limb's solve follows (hands lead, the body follows), so Move picks that point; any
+    // other joint moves by turning the bone above it, as Blender's and Unity's pose modes drag a joint with its parent.
+    if (s.boneAim && !s.boneTip) {
+        for (const PosePoint& p : kPosePoints)
+            if (shape.bone == p.name && p.kind != interact::ShapeKind::Sit && (shape.bone.rfind("hand", 0) == 0 || shape.bone.rfind("foot", 0) == 0)) {
+                const std::string point = p.name;
+                studioPosePoint(point); // picks it: the caller goes on with that shape's own gizmo
+                s.note = "Move picked the " + point + " point: drag it and the " + (point[0] == 'h' ? "arm" : "leg") + " follows. To turn the " + (point[0] == 'h' ? "hand" : "foot") + ", pick its bone and press E.";
+                return false;
+            }
+        const int parent = bone >= 0 ? s.rig->bones[size_t(bone)].parent : -1;
+        editor::BoneLine above;
+        if (parent >= 0 && editor::boneLineOf(*s.rig, worldBones(s.bones, models->transform(s.instance)), parent, above)) {
+            const std::string upName = interact::kBoneRotationPrefix + rotationName(*s.rig, parent);
+            out.matrix = glm::translate(glm::mat4(1.0f), line.joint);
+            out.allowed = gui::gizmo::Translate | gui::gizmo::Rotate;
+            out.fallback = gui::gizmo::Translate;
+            out.label = key + ": move joint " + shape.bone;
+            out.set = [this, instance, key, parent, upName](const glm::mat4& m) {
+                StudioState& st = studio();
+                auto* mm = m_app->getModule<ModelModule>();
+                auto* sc = m_app->getModule<ScriptModule>();
+                if (!mm || !sc || !st.rig) return;
+                const interact::Entry* cur = sc->interactions().get(key);
+                if (!cur) return;
+                interact::Entry next = *cur;
+                int k = next.find(upName);
+                if (k < 0) { // the bone above has no turn of its own yet: one, at its joint
+                    interact::Shape up;
+                    up.name = upName;
+                    up.kind = interact::ShapeKind::Use;
+                    up.bone = upName.substr(std::char_traits<char>::length(interact::kBoneRotationPrefix));
+                    up.halfSize = glm::vec3(0.03f);
+                    next.shapes.push_back(up);
+                    k = int(next.shapes.size()) - 1;
+                }
+                editor::BoneLine now;
+                if (!editor::boneLineOf(*st.rig, worldBones(st.bones, mm->transform(st.instance)), parent, now)) return;
+                const glm::mat4 thing = mm->transform(instance);
+                interact::Shape& sh = next.shapes[size_t(k)];
+                const glm::quat delta = editor::shortestTurn(now.tip - now.joint, glm::vec3(m[3]) - now.joint);
+                const glm::mat3 turned = glm::mat3_cast(delta) * unitFrame(thing) * unitFrame(sh.local());
+                sh.rotationDegrees = interact::turnOfFrame(glm::mat4(glm::transpose(unitFrame(thing)) * turned));
+                sh.position = glm::vec3(glm::inverse(thing) * glm::vec4(now.joint, 1.0f));
+                sc->interactions().put(key, next);
+                m_interactDirty = true;
+                studioPoseTick(false);
+            };
+            return true;
+        }
+    }
     if (s.boneAim) {
         // The tip on the gizmo: the bone turns about its joint to point at it.
         out.matrix = glm::translate(glm::mat4(1.0f), line.tip);
@@ -975,10 +1030,15 @@ void EditorModule::studioHandles(gui::DrawList dl, const glm::mat4& viewProj, co
         dl.addCircle(b, fs * (near(b) ? 0.26f : 0.18f), picked ? hot : lineCol, 0, 1.5f);
         if (near(mids[i]) || near(b) || picked) {
             const std::string& n = s.rig->bones[size_t(lines[i].bone)].name;
-            dl.addText(mids[i] + glm::vec2(fs * 0.4f, -fs * 1.1f), picked ? hot : lineCol, n.c_str());
+            // A bone's ends and the pose points apart: a hand's bone and its grip point shared a name and a place
+            // (Kees 2026-11-29: "they're both hand L").
+            // Each end by number (Kees 2026-11-29): .0 its joint (the square turns it there), .1 its tip.
+            const bool atTip = picked ? s.boneTip : (near(b) && !near(mids[i]));
+            dl.addText(mids[i] + glm::vec2(fs * 0.4f, -fs * 1.1f), picked ? hot : lineCol, (n + (atTip ? ".1" : ".0")).c_str());
             if (picked) // which key does what, beside the gizmo (Kees 2026-11-29 could not find the rings)
                 dl.addText(mids[i] + glm::vec2(fs * 0.4f, fs * 0.2f), ui::colour(ui::Colour::Mist),
-                           m_tool == Tool::Rotate ? "E: turn it with the rings  ·  W: drag its tip" : "W: drag its tip  ·  E: turn it with the rings");
+                           !s.boneTip ? "E: turn it with the rings  ·  W: move this joint"
+                           : m_tool == Tool::Rotate ? "E: turn it with the rings  ·  W: drag its tip" : "W: drag its tip  ·  E: turn it with the rings");
         }
     }
     // The pose points: a filled dot when the thing has the shape, a ring when the solve works it out.
@@ -1006,7 +1066,7 @@ void EditorModule::studioHandles(gui::DrawList dl, const glm::mat4& viewProj, co
         const float r = fs * (near(c) || picked ? 0.36f : 0.28f);
         if (i >= 0) dl.addCircleFilled(c, r, col);
         else dl.addCircle(c, r, col, 0, 2.0f);
-        if (near(c) || picked) dl.addText(c + glm::vec2(fs * 0.45f, -fs * 0.5f), col, p.name);
+        if (near(c) || picked) dl.addText(c + glm::vec2(fs * 0.45f, -fs * 0.5f), col, (name + " point").c_str());
         dots.push_back({ c, name });
     }
     if (!click) return;
@@ -1384,6 +1444,21 @@ void EditorModule::studioPoseBody() {
         gui::pushStyleColor(gui::StyleColor::Text, mine ? ui::colour(ui::Colour::Good) : gui::colorU32(gui::StyleColor::TextDisabled));
         if (gui::selectable(state, onGizmo)) studioPosePoint(p.name);
         gui::popStyleColor();
+        // Back to the default (Kees 2026-11-29: "see the default position and then adjust it from the default"): the
+        // thing's own point goes, so the first guess (or the solve) holds it again, shown as a ring. Undo brings it back.
+        if (mine) {
+            gui::sameLine();
+            if (ui::iconButton(tb::ArrowBackUp, "reset", "Back to the default: forget this thing's own point (Ctrl+Z brings it back).")) {
+                std::string key;
+                if (const interact::Entry* had = m_app->getModule<ScriptModule>()->interactionsOf(s.poseOn, &key); had && !key.empty()) {
+                    interact::Entry next = *had;
+                    next.shapes.erase(next.shapes.begin() + next.find(p.name));
+                    const interact::Entry before = *had;
+                    if (m_interShape == p.name) pickInteractShape(std::string());
+                    studioPut(key, before, next, std::string("reset ") + p.name);
+                }
+            }
+        }
         gui::popId();
     }
     gui::pushStyleColor(gui::StyleColor::Text, gui::colorU32(gui::StyleColor::TextDisabled));
@@ -1450,7 +1525,7 @@ void EditorModule::studioBoneList() {
         gui::popId();
     }
     gui::endChild();
-    gui::textDisabled("Click a bone (here or its square or joint ring in the scene): E turns it, W drags its tip.");
+    gui::textDisabled("Click a bone (here or its square or joint ring in the scene): E turns it at its joint (.0); W moves that joint (a hand or foot: its point), or the tip (.1) when you picked the tip.");
 }
 
 // The free camera close on one bone of the posed copy.
@@ -1821,13 +1896,17 @@ void EditorModule::studioPanel() {
     gui::end();
 }
 
+bool& EditorModule::studioShowClipping() { return studio().showClipping; }
+
 void EditorModule::studioOverlay(const std::function<void(const glm::vec3&, const glm::vec3&, uint32_t, float)>& line) const {
     const StudioState& s = studio();
     auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
     if (!models || !s.instance || s.bones.empty() || s.handedOff || !m_showStudio) return;
     const glm::mat4 place = models->transform(s.instance);
-    if (s.showBody)
-        for (const BodyCapsule& c : s.body.capsules) drawCapsule(line, place, c, s.bones, ui::colour(ui::Colour::Info, 0.2f));
+    // Hitboxes on: the copy's body parts too (Kees 2026-11-29: the toggle showed nothing on the character; a fighter's
+    // hurt boxes are the only hitboxes a mannequin would otherwise have).
+    if (s.showBody || m_showHitboxes)
+        for (const BodyCapsule& c : s.body.capsules) drawCapsule(line, place, c, s.bones, ui::colour(ui::Colour::Info, m_showHitboxes ? 0.6f : 0.2f));
     if (!s.showClipping) return;
     for (const BodyClip& c : s.now)
         for (const BodyCapsule& cap : s.body.capsules)

@@ -409,7 +409,11 @@ void applyTheme() {
     // The panel you are in has the orange edge (panelEdges), and its open tab keeps the same lit look as in the other
     // panels with a thin orange line on top (Kees 2026-11-29: "keep the aesthetic of which is the active tab ... one
     // line of pixels right above that tab could be orange"; the 3 pixel line of before stuck out above the edge).
-    c[ImGuiCol_TabSelectedOverline] = rgba(orange);
+    // Kees 2026-11-29 (later): orange on top, the lilac line under it. Where the panel's edge is orange round the panel you
+    // are in, the tab's own line stays lilac below it, so the two never read as swapped (an orange tab line under a
+    // purple edge when the edge and ImGui disagreed on the focus, the Scene view). A look whose edges are all one colour
+    // (Khymera Light) keeps the focus colour on the tab line, the only place it shows.
+    c[ImGuiCol_TabSelectedOverline] = l.edge ? rgba(orange) : rgba(lilac);
     c[ImGuiCol_TabDimmed] = rgba(tabRow);
     c[ImGuiCol_TabDimmedSelected] = mixed(panel, violet, 0.3f);
     c[ImGuiCol_TabDimmedSelectedOverline] = rgba(lilac);

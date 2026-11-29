@@ -1337,6 +1337,8 @@ private:
     void studioTick();
     // Its lines in the scene view (the parts that clip, the body's capsules).
     void studioOverlay(const std::function<void(const glm::vec3&, const glm::vec3&, uint32_t, float)>& line) const;
+    // The Studio's red clipping marks on the posed copy, on or off (the scene view's toolbar, beside Hitboxes).
+    bool& studioShowClipping();
     // Takes the copy off the stage (and shows what Isolate hid).
     void studioClear();
     // Takes the copy away when the game is played (studioCopyStays false); called when the editor closes or game input starts.
