@@ -1,0 +1,213 @@
+-- nails.lua: the hut's nails and the claw hammer's pull (Kees 2026-11-29: "with the claw hammer, you can do the alt
+-- fire to try to get the nail out ... a bar ... sweet spot is like immediate pull").
+--
+-- hut.lua lists every nail (shared.hut.nails: where, the plank it holds, the way its head faces). Here each one gets a
+-- small head drawn on the plank, pinned to the piece under it (breakable.pin), so it rides that piece when the wall
+-- breaks. With the claw hammer in hand, alt fire (right mouse, LT) on a nail puts the claw on it: the hand goes to the
+-- nail, the hammer tips back while you hold, and the bar under the crosshair fills. Let go in the sweet spot (the green
+-- band) and the nail comes out at once; elsewhere it comes out by the force, full force half of it, and a second pull
+-- finishes it. Strong enough (B.nails.oneClickStrength) and a click pulls it. A pulled nail pops out with a ping and pays
+-- a little; when a plank's last nail is out, the plank comes away.
+--
+-- What you can edit, and where: B.nails in scripts/00_balance.lua (the model, how far the claw finds a nail, the pull's
+-- bar and force, the strength for one click, the pay, the pop). Hooks: "NailPulled" (nail, plankFree) when one is out.
+-- Tests: shared.nails.list, shared.nails.at(pos), shared.nails.pullNow(nail, charge).
+
+local B, S = shared.balance, shared.state
+local N = B.nails
+local hut = shared.hut
+if not N or not hut or not hut.nails or not breakable or not breakable.pin then
+  print("nails.lua: no hut nails (or no breakable.pin) in this build")
+  return
+end
+
+local model = models.load(N.model)
+local list = {}
+local byPlank = {}
+for i, n in ipairs(hut.nails) do
+  local nail = { id = i, pos = n.pos, out = n.out, plank = n.plank, pulled = 0 }
+  -- pinned a little inside the plank, so the piece under it is the plank (not the stud behind it)
+  nail.pin = breakable.pin(n.pos - n.out * 0.01, n.out, 0.08)
+  if model then
+    nail.inst = models.spawn(model, { pos = n.pos, tint = N.tint, group = "hut/nails" })
+    models.aim(nail.inst, n.pos, n.out * -1)
+  end
+  list[#list + 1] = nail
+  byPlank[n.plank] = byPlank[n.plank] or {}
+  table.insert(byPlank[n.plank], nail)
+end
+print(("nails.lua: %d nails on the hut%s"):format(#list, model and "" or " (no nail model: not drawn)"))
+
+-- Where a nail's head is now: on its piece, pulled out `pulled` of its length.
+local function place(nail)
+  if not nail.inst then return end
+  models.aim(nail.inst, nail.pos + nail.out * (nail.pulled * N.length), nail.out * -1)
+end
+
+-- Each frame some nails look where their piece went (round robin), and the ones on a moving piece every frame.
+local nextUp, moving = 1, {}
+local function follow(nail)
+  if nail.gone or not nail.pin then return end
+  local pos, normal, loose, gone = breakable.pinned(nail.pin)
+  if gone or not pos then
+    nail.gone = true
+    if nail.inst then models.remove(nail.inst); nail.inst = nil end
+    breakable.unpin(nail.pin)
+    return
+  end
+  local now = pos + normal * 0.01
+  if (now - nail.pos):length() > 0.002 then -- only a head that moved is placed again
+    nail.pos, nail.out = now, normal
+    moving[nail] = 30 -- followed every frame until still for 30 frames
+    place(nail)
+  end
+end
+
+-- The nail nearest a point, within the claw's snap, not pulled yet.
+local function at(pos, snap)
+  local best, bestD
+  for _, nail in ipairs(list) do
+    if not nail.gone and nail.pulled < 1 then
+      local d = (nail.pos - pos):length()
+      if d <= (snap or N.snap) and (not bestD or d < bestD) then best, bestD = nail, d end
+    end
+  end
+  return best
+end
+
+-- The pulled nail flies off, spinning, and is gone.
+local flying = {}
+local function pop(nail)
+  nail.gone = true
+  if nail.pin then breakable.unpin(nail.pin) end
+  local side = Vec(math.random() - 0.5, 0, math.random() - 0.5)
+  if nail.inst then
+    flying[#flying + 1] = { inst = nail.inst, pos = nail.pos + nail.out * N.length, vel = nail.out * N.pop.out + Vec(0, N.pop.up, 0) + side,
+                            dir = nail.out * -1, t = 0 }
+    nail.inst = nil
+  end
+  audio.event("impact.metal", { pos = nail.pos, intensity = 0.35 })
+  S.money = (S.money or 0) + (N.pay or 0)
+  -- the plank comes away when its last nail is out
+  local free = true
+  for _, other in ipairs(byPlank[nail.plank] or {}) do
+    if not other.gone and other.pulled < 1 then free = false end
+  end
+  if free then
+    local broken = 0
+    if breakable.release then -- the engine frees the plank whole (its bonds to every other part let go)
+      local bodies = breakable.release(hut.id, nail.plank, nail.out * N.freeSpeed)
+      broken = bodies and #bodies or 0
+    else
+      -- Until then: a small break where each nail was. It frees no plank yet (measured: 9-14 bonds, the plank stays;
+      -- a bigger radius brings the wall down round it), so the plank comes away once the engine has release.
+      for _, other in ipairs(byPlank[nail.plank]) do
+        broken = broken + breakable.blast(other.pos - other.out * (N.free.depth or 0.04), N.free.radius, N.free.impulse, N.freeSpeed, other.out)
+      end
+    end
+    nail.freedBonds = broken
+  end
+  print(("nails.lua: nail %d pulled%s"):format(nail.id, free and (", its plank is free (%d bonds let go)"):format(nail.freedBonds) or ""))
+  hook.Run("NailPulled", nail, free)
+end
+
+-- One pull at `charge` (0..1) of the bar: the sweet band pulls it out at once, elsewhere by the force.
+local function pullNow(nail, charge)
+  local sw = N.pull.sweet
+  local sweet = charge >= sw[1] and charge <= sw[2]
+  local strong = (S.strength or 0) >= (N.oneClickStrength or math.huge)
+  local amount = (sweet or strong) and 1 or (N.pull.offSweet * charge)
+  nail.pulled = math.min(1, nail.pulled + amount)
+  if nail.pulled >= 1 then pop(nail) else
+    place(nail)
+    audio.event("impact.wood", { pos = nail.pos, intensity = 0.25 })
+  end
+  return sweet, amount
+end
+
+-- The claw on a nail: alt fire with the claw hammer (tools.lua calls start). While held, the hand stays on the nail,
+-- the hammer tips back with the charge and the bar fills; on release the pull.
+local pulling
+local function start(t, aimHit)
+  if pulling or not aimHit then return false end
+  local chest = player.position() + Vec(0, 1.2, 0)
+  if (aimHit.pos - chest):length() > N.reach then return false end
+  local nail = at(aimHit.pos)
+  if not nail then return false end
+  pulling = { nail = nail, t = 0, tool = t }
+  if (S.strength or 0) >= (N.oneClickStrength or math.huge) then -- a click does it
+    pullNow(nail, 1)
+    pulling = nil
+    return true
+  end
+  if player.reach then player.reach(nail.pos + nail.out * 0.03, { hand = "right", hold = N.pull.max_s + 0.4, weight = 1 }) end
+  return true
+end
+
+-- The hammer tipped back `deg` about its handle's side: a turn about x in the item's own space.
+local function tilt(deg)
+  if not player.holdAdjust then return end
+  if not deg or deg == 0 then player.holdAdjust(nil) return end
+  local a = math.rad(deg)
+  local c, s = math.cos(a), math.sin(a)
+  player.holdAdjust({ 1, 0, 0, 0, 0, c, s, 0, 0, -s, c, 0, 0, 0, 0, 1 })
+end
+
+local think
+hook.Add("Think", "nails", function(dt)
+  if profile and profile.push then profile.push("nails") end -- its time shows as "lua: nails" (profile.modules)
+  think(dt)
+  if profile and profile.pop then profile.pop() end
+end)
+think = function(dt)
+  -- the heads on moving pieces, then the round robin
+  for nail, k in pairs(moving) do
+    follow(nail)
+    if moving[nail] == k then moving[nail] = k > 1 and k - 1 or nil end
+  end
+  for _ = 1, math.min(N.updatePerFrame or 40, #list) do
+    if nextUp > #list then nextUp = 1 end
+    follow(list[nextUp])
+    nextUp = nextUp + 1
+  end
+  -- the flying nails
+  for i = #flying, 1, -1 do
+    local f = flying[i]
+    f.t = f.t + dt
+    f.vel = f.vel + Vec(0, -9.81 * dt, 0)
+    f.pos = f.pos + f.vel * dt
+    local spin = math.rad(N.pop.spin) * f.t
+    local d = Vec(f.dir.x * math.cos(spin), math.sin(spin), f.dir.z * math.cos(spin))
+    models.aim(f.inst, f.pos, d)
+    if f.t > N.pop.life or f.pos.y < 0 then
+      models.remove(f.inst)
+      table.remove(flying, i)
+    end
+  end
+  -- the pull
+  local p = pulling
+  if not p then return end
+  local tools = shared.tools or {}
+  local held = tools.held and tools.held("aim") or input.held("aim")
+  local charge = math.min(1, p.t / N.pull.max_s)
+  local sw = N.pull.sweet
+  if held and not p.nail.gone then
+    p.t = p.t + dt
+    charge = math.min(1, p.t / N.pull.max_s)
+    tilt(N.pull.tilt * charge)
+    tools.pullMeter = { st = { charging = true, windBack = 1, charge = charge, sweet = charge >= sw[1] and charge <= sw[2] },
+                        t = { charge = { sweet = sw } } }
+    if player.reach then player.reach(p.nail.pos + p.nail.out * 0.03, { hand = "right", hold = 0.3, weight = 1 }) end
+    return
+  end
+  pulling = nil
+  tilt(nil)
+  tools.pullMeter = nil
+  if not p.nail.gone then
+    local sweet = pullNow(p.nail, charge)
+    print(("nails.lua: pull at %.2f%s: %.0f%% out"):format(charge, sweet and " (SWEET SPOT)" or "", 100 * math.min(1, p.nail.pulled)))
+    if sweet then audio.event("ui.toggle_on", { intensity = 0.8 }) end
+  end
+end
+
+shared.nails = { list = list, at = at, pullNow = pullNow, start = start, pulling = function() return pulling end }

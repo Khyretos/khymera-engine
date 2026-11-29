@@ -4565,7 +4565,13 @@
       "engine/src/ScriptBreakables.cpp:767"
      ],
      "stability": "experimental",
-     "example": "for _, p in ipairs(breakable.flying(4)) do\n  if (p.pos - target):length() < 0.5 + p.radius then print(\"hit at\", p.speed, \"m/s\") end\nend\n"
+     "example": "for _, p in ipairs(breakable.flying(4)) do\n  if (p.pos - target):length() < 0.5 + p.radius then print(\"hit at\", p.speed, \"m/s\") end\nend\n",
+     "examples": [
+      {
+       "path": "games/kreative_destruction/tests/nail_pull.lua",
+       "line": 45
+      }
+     ]
     },
     {
      "id": "lua:breakable.hit",
@@ -4658,7 +4664,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/hut.lua",
-       "line": 300
+       "line": 302
       }
      ]
     },
@@ -4707,6 +4713,10 @@
       {
        "path": "games/chaos_buddies/scripts/items.lua",
        "line": 1156
+      },
+      {
+       "path": "games/kreative_destruction/scripts/nails.lua",
+       "line": 30
       }
      ]
     },
@@ -4756,6 +4766,10 @@
       {
        "path": "games/chaos_buddies/scripts/items.lua",
        "line": 1167
+      },
+      {
+       "path": "games/kreative_destruction/scripts/nails.lua",
+       "line": 51
       }
      ]
     },
@@ -5171,6 +5185,10 @@
       {
        "path": "games/chaos_buddies/scripts/items.lua",
        "line": 1169
+      },
+      {
+       "path": "games/kreative_destruction/scripts/nails.lua",
+       "line": 55
       }
      ]
     }
@@ -18042,6 +18060,10 @@
       {
        "path": "games/chaos_buddies/scripts/items.lua",
        "line": 801
+      },
+      {
+       "path": "games/kreative_destruction/scripts/nails.lua",
+       "line": 33
       }
      ]
     },
@@ -26006,7 +26028,7 @@
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/tools.lua",
-       "line": 324
+       "line": 328
       }
      ]
     },
@@ -26556,6 +26578,10 @@
       {
        "path": "games/chaos_buddies/scripts/_people.lua",
        "line": 34
+      },
+      {
+       "path": "games/kreative_destruction/scripts/nails.lua",
+       "line": 150
       }
      ]
     },
@@ -26953,6 +26979,10 @@
       {
        "path": "demos/walk_demo/scripts/walk.lua",
        "line": 483
+      },
+      {
+       "path": "games/kreative_destruction/scripts/nails.lua",
+       "line": 143
       }
      ]
     },
@@ -27514,7 +27544,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/tools.lua",
-       "line": 352
+       "line": 356
       }
      ]
     },
@@ -29381,6 +29411,10 @@
       {
        "path": "games/biomes/scripts/biomes.lua",
        "line": 369
+      },
+      {
+       "path": "games/kreative_destruction/tests/nail_pull.lua",
+       "line": 59
       }
      ]
     },
@@ -29409,6 +29443,10 @@
       {
        "path": "demos/worlds_demo/scripts/worlds.lua",
        "line": 110
+      },
+      {
+       "path": "games/kreative_destruction/scripts/nails.lua",
+       "line": 160
       }
      ]
     },
@@ -29444,6 +29482,10 @@
       {
        "path": "demos/worlds_demo/scripts/worlds.lua",
        "line": 90
+      },
+      {
+       "path": "games/kreative_destruction/scripts/nails.lua",
+       "line": 158
       }
      ]
     },

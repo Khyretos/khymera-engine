@@ -218,8 +218,10 @@ if HUT.planks then
   local pt = HUT.plankThick
   plankWall("x", hz, -hx - pt, hx + pt, { door }, 1)                              -- front, door
   plankWall("x", -hz, -hx - pt, hx + pt, {}, -1)                                  -- back
-  plankWall("z", -hx, -hz, hz, win("left") and { win("left") } or {}, -1)         -- left, window
-  plankWall("z", hx, -hz, hz, win("right") and { win("right") } or {}, 1)         -- right, window
+  -- the side walls stop a gap short of the front and back planks: only nails hold a plank, not its neighbour
+  local g = HUT.plankGap
+  plankWall("z", -hx, -hz + g, hz - g, win("left") and { win("left") } or {}, -1) -- left, window
+  plankWall("z", hx, -hz + g, hz - g, win("right") and { win("right") } or {}, 1) -- right, window
 else
   wallX(hz - t / 2, inX0, inX1, door)          -- front, door
   wallX(-hz + t / 2, inX0, inX1)               -- back
