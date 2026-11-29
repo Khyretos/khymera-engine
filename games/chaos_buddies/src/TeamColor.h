@@ -27,4 +27,16 @@ inline bool paintTeam(kke::ModelModule& models, kke::ModelModule::InstanceId bod
     return models.setMaterialColor(body, main, team);
 }
 
+// A player's own colours from the lobby (G153): `main` on the body, `trim` on the joints. False when there is no body.
+inline bool paintColours(kke::ModelModule& models, kke::ModelModule::InstanceId body, const glm::vec3& main, const glm::vec3& trim) {
+    if (!body) return false;
+    models.setTint(body, glm::vec3(1.0f));
+    const auto model = models.instanceModel(body);
+    const int mainIndex = models.materialIndex(model, "M_Main");
+    if (mainIndex < 0) return models.setMaterialColor(body, -1, main);
+    const int joints = models.materialIndex(model, "M_Joints");
+    if (joints >= 0) models.setMaterialColor(body, joints, trim);
+    return models.setMaterialColor(body, mainIndex, main);
+}
+
 } // namespace chaos

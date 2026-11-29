@@ -54,8 +54,12 @@ public:
     void update(const kke::UpdateContext& ctx) override;
     void onInput(const kke::InputEvent& event) override;
     void shutdown() override;
+    // G153: Play (Quick game) opens the lobby: each player picks a main and a second colour, player 1 the room.
+    void openLobby();
 
 private:
+    void startFromLobby();
+    void paintPlayers();
     void registerLua();
     void bringIn();
     void updateViews();
@@ -72,6 +76,8 @@ private:
     int m_forcedJoinIn = 0;
     bool m_tinted1 = false;
     bool m_tinted2 = false;
+    int m_lobbyStartIn = 0;    // KKE_OPTION_LOBBY=start: frames until Start
+    bool m_fromLobby = false;  // started from the lobby: the players wear the colours they picked
 };
 
 } // namespace chaos
