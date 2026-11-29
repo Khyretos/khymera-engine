@@ -52,6 +52,8 @@ struct Look {
     bool square;          // no rounded corners
     bool line;            // a line around every field and button (a white field on a light panel needs one)
     bool bevel;           // and a light edge beside that line
+    uint32_t tabRow = 0;  // the panels' tab rows (their headers); 0: Night, as the gaps and bars
+    uint32_t edge = 0;    // every panel's outline and ImGui's borders, solid; 0: Violet, a little see-through
 };
 
 // Status and kind colours for the two kinds of background.
@@ -70,10 +72,12 @@ constexpr std::array<Look, size_t(Theme::Count)> kLooks = { {
     // The same on white: white and light greys, black text, purple for the highlights and the fills that carry text
     // (Kees 2026-11-29).
     { "Khymera Light", "khymera-light",
-      // White panels on a mid grey (the gaps and the panels' tab rows), so a panel reads as a sheet on the desk; an
-      // intense purple for the focus outline and the marks (Kees 2026-11-29: the panels were lost on the background).
-      { 0xc8c8d0, 0xffffff, 0xeeeef2, 0xb79cf5, 0x4a14d4, 0x6a2cff, 0x5a1fe6, 0x0a0a0a, 0x4c4c55, KKE_ON_LIGHT },
-      0xffffff, 0xf2edfd, 0xe4d9fa, 0xffffff, 0xb79cf5, 0xe2e2e8, 0xe4d9fa, 0xc4aef5, 1.0f, 0.04f, false, true, false },
+      // Mostly white everywhere (the menu bar, the status bar, the gaps); only the panels' tab rows are a mid grey, so
+      // a panel's header reads apart from the background; an intense purple for the focus outline and the marks
+      // (Kees 2026-11-29: the panels were lost on the background, then: keep the bars white, only the headers grey).
+      // Every panel's outline a deep electric purple, clear on white and on grey; the panel you are in a darker one still.
+      { 0xf4f4f6, 0xffffff, 0xeeeef2, 0xb79cf5, 0x4a14d4, 0x6a2cff, 0x3a0ab8, 0x0a0a0a, 0x4c4c55, KKE_ON_LIGHT },
+      0xffffff, 0xf2edfd, 0xe4d9fa, 0xffffff, 0xc8c8d0, 0xe2e2e8, 0xe4d9fa, 0xc4aef5, 1.0f, 0.04f, false, true, false, 0xc8c8d0, 0x7b45ee },
     // The brand (kk palette: night, plum, violet, lilac, neon, orange,
     // mist). Text is mist on night and plum; violet is for fills with
     // text on them, lilac for small highlights (checks, grabs, the
@@ -349,7 +353,7 @@ void applyTheme() {
     s.ScaleAllSizes(g_scale * g_zoom);
     s.FontScaleMain = g_zoom; // ImGui 1.92+ fonts are drawn at any size: no atlas rebuild
 
-    const uint32_t night = l.hex[0], plum = l.hex[1], panel = l.hex[2], violet = l.hex[3], lilac = l.hex[4], orange = l.hex[6], mist = l.hex[7], muted = l.hex[8];
+    const uint32_t night = l.hex[0], tabRow = l.tabRow ? l.tabRow : night, plum = l.hex[1], panel = l.hex[2], violet = l.hex[3], lilac = l.hex[4], orange = l.hex[6], mist = l.hex[7], muted = l.hex[8];
     ImVec4* c = s.Colors;
     c[ImGuiCol_Text] = rgba(mist);
     c[ImGuiCol_TextDisabled] = rgba(muted);
@@ -359,14 +363,14 @@ void applyTheme() {
     // text under a dark menu comes out as a readable grey, so a menu's fill is never see-through at all.
     c[ImGuiCol_PopupBg] = rgba(l.popup);
     // R6 (Kees 2026-11-25: "screens look bland"): panel edges and lines that read as edges, not as a faint tint.
-    c[ImGuiCol_Border] = l.bevel ? rgba(0x808080) : rgba(violet, 0.9f);
+    c[ImGuiCol_Border] = l.bevel ? rgba(0x808080) : l.edge ? rgba(l.edge) : rgba(violet, 0.9f);
     c[ImGuiCol_BorderShadow] = l.bevel ? rgba(0xffffff) : rgba(night, 0.0f); // drawn one pixel down and right of the border
     c[ImGuiCol_FrameBg] = rgba(l.frame);
     c[ImGuiCol_FrameBgHovered] = rgba(l.frameHovered);
     c[ImGuiCol_FrameBgActive] = rgba(l.frameActive);
-    c[ImGuiCol_TitleBg] = rgba(night);
+    c[ImGuiCol_TitleBg] = rgba(tabRow);
     c[ImGuiCol_TitleBgActive] = rgba(l.titleActive);
-    c[ImGuiCol_TitleBgCollapsed] = rgba(night, 0.8f);
+    c[ImGuiCol_TitleBgCollapsed] = rgba(tabRow, 0.8f);
     c[ImGuiCol_MenuBarBg] = rgba(night);
     c[ImGuiCol_ScrollbarBg] = rgba(night, 0.0f);
     c[ImGuiCol_ScrollbarGrab] = rgba(violet, 0.6f);
@@ -397,7 +401,7 @@ void applyTheme() {
     c[ImGuiCol_ResizeGrip] = rgba(violet, 0.35f);
     c[ImGuiCol_ResizeGripHovered] = rgba(lilac, 0.7f);
     c[ImGuiCol_ResizeGripActive] = rgba(lilac);
-    c[ImGuiCol_Tab] = rgba(night);
+    c[ImGuiCol_Tab] = rgba(tabRow);
     c[ImGuiCol_TabHovered] = rgba(violet);
     // The tab in front is lit (a violet wash on the panel colour, a bright line on top); the others stay dark, also in a
     // panel that does not have the focus, so which tab is open reads in every panel.
@@ -406,7 +410,7 @@ void applyTheme() {
     // panels with a thin orange line on top (Kees 2026-11-29: "keep the aesthetic of which is the active tab ... one
     // line of pixels right above that tab could be orange"; the 3 pixel line of before stuck out above the edge).
     c[ImGuiCol_TabSelectedOverline] = rgba(orange);
-    c[ImGuiCol_TabDimmed] = rgba(night);
+    c[ImGuiCol_TabDimmed] = rgba(tabRow);
     c[ImGuiCol_TabDimmedSelected] = mixed(panel, violet, 0.3f);
     c[ImGuiCol_TabDimmedSelectedOverline] = rgba(lilac);
     c[ImGuiCol_DockingPreview] = rgba(lilac, 0.45f);
@@ -576,6 +580,13 @@ gui::Font* fontFor(IconSet set) {
     case IconSet::Nerd: return font(Font::Nerd);
     }
     return font(Font::Ui);
+}
+
+// A theme's own hex (not a token) as colour() gives a token: for the swapchain in use.
+static uint32_t hexColour(uint32_t hex, float alpha = 1.0f) {
+    ImVec4 v = rgba(hex, alpha);
+    if (g_linear) v = ImVec4(toLinear(v.x), toLinear(v.y), toLinear(v.z), v.w);
+    return ImGui::ColorConvertFloat4ToU32(v);
 }
 
 uint32_t colour(Colour c, float alpha) {
@@ -1226,7 +1237,7 @@ bool focusIsIn(const ImGuiWindow* w) {
 }
 } // namespace
 
-float panelEdgeWidth(bool focused) { return std::max(1.0f, std::round(ImGui::GetFontSize() * (focused ? 0.13f : 0.08f))); }
+float panelEdgeWidth(bool focused) { return std::max(1.0f, std::round(ImGui::GetFontSize() * (focused ? 0.15f : 0.11f))); } // 3 and 2 px at the 17 px text
 
 bool panelFocused() {
     ImGuiContext* g = ImGui::GetCurrentContext();
@@ -1257,10 +1268,16 @@ void panelEdges() {
         const ImVec2 size = docked ? node->Size : w->Size;
         const ImVec2 hi(lo.x + size.x, lo.y + size.y);
         const float t = panelEdgeWidth(focused);
+        // Outside the panel, its inner side on the panel's edge, the corners rounded round the panel's own: the panel's
+        // fill never shows past the line (Kees 2026-11-29: "the border should be the border"; an outline drawn inside,
+        // with the panel's corner radius, left the fill's corners poking out beyond its curve). The gap between panels
+        // has room for it.
         ImDrawList* dl = w->DrawList;
-        dl->PushClipRect(lo, hi, false);
-        dl->AddRect(ImVec2(lo.x + t * 0.5f, lo.y + t * 0.5f), ImVec2(hi.x - t * 0.5f, hi.y - t * 0.5f),
-                    colour(focused ? Colour::Orange : Colour::Violet, focused ? 1.0f : 0.8f), g->Style.WindowRounding, t);
+        const float h = t * 0.5f;
+        dl->PushClipRect(ImVec2(lo.x - t, lo.y - t), ImVec2(hi.x + t, hi.y + t), false);
+        dl->AddRect(ImVec2(lo.x - h, lo.y - h), ImVec2(hi.x + h, hi.y + h),
+                    focused ? colour(Colour::Orange) : look().edge ? hexColour(look().edge) : colour(Colour::Violet, 0.8f),
+                    g->Style.WindowRounding > 0.0f ? g->Style.WindowRounding + h : 0.0f, t);
         dl->PopClipRect();
     }
 }
