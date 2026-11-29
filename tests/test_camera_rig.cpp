@@ -325,7 +325,7 @@ TEST(CameraRig, ItsCutoutGoesIntoTheLightingAndEachViewGetsItsOwnPlayers) {
     lighting.cutouts[1] = two.cutout();
     auto blockCutout = [&lighting](const glm::vec3& cameraAt) {
         const std::vector<uint8_t> block = kke::LightingBlock::compose(lighting, cameraAt, glm::mat4(1.0f), glm::mat4(1.0f));
-        constexpr size_t kCutoutFromEnd = 3 * sizeof(glm::vec4); // cutout, then mistSlab and cutoutView (LightingBlockData.h)
+        constexpr size_t kCutoutFromEnd = 4 * sizeof(glm::vec4); // cutout, then mistSlab, cutoutView and toon (LightingBlockData.h)
         glm::vec4 c(0.0f);
         if (block.size() >= kCutoutFromEnd) std::memcpy(&c, block.data() + block.size() - kCutoutFromEnd, sizeof(c));
         return c;

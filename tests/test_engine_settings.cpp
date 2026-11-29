@@ -372,14 +372,14 @@ TEST(EngineSettings, SplashSprayCanBeTurnedDownOrOff) {
 }
 
 // The sliders reach the shaders: the lighting block's cloudGlow (the vec4 before the ground
-// mist's four at its end) carries foam in y and the wet banks and shallows in z (ocean.frag, terrain.frag).
+// mist's four and the toon light's at its end) carries foam in y and the wet banks and shallows in z (ocean.frag, terrain.frag).
 TEST(EngineSettings, TheWatersEdgeSlidersReachTheLightingBlock) {
     EngineSettings s = kke::settingsFromJson(R"({"graphics": {"waterFoam": 0, "waterShore": 0.25}})");
     s.sanitize();
     kke::Lighting lighting;
     lighting.water = { s.graphics.waterFoam, s.graphics.waterShore }; // as SettingsModule::apply does
     const std::vector<uint8_t> block = kke::LightingBlock::compose(lighting, glm::vec3(0.0f), glm::mat4(1.0f), glm::mat4(1.0f));
-    constexpr size_t kGlowFromEnd = 6 * sizeof(glm::vec4); // cloudGlow, then mistGrid, mistShape, cutout, mistSlab, cutoutView
+    constexpr size_t kGlowFromEnd = 7 * sizeof(glm::vec4); // cloudGlow, then mistGrid, mistShape, cutout, mistSlab, cutoutView, toon
     ASSERT_GE(block.size(), kGlowFromEnd);
     glm::vec4 glow;
     std::memcpy(&glow, block.data() + block.size() - kGlowFromEnd, sizeof(glow));
