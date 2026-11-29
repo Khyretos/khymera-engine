@@ -10,7 +10,8 @@ First time (creates the repository):
 KHY_BACKUP_SSH=user@host tools/backup/khy-backup.sh --init --check
 ```
 
-Again, whenever there is new work (without branch names: every local branch and tag):
+Again, whenever there is new work: the same command without `--init` (without branch names: every local branch and
+tag):
 
 ```bash
 KHY_BACKUP_SSH=user@host tools/backup/khy-backup.sh
