@@ -1292,7 +1292,7 @@ void panelEdges() {
             for (int i = 0; i < 4; ++i) {
                 const float a0 = pi + i * pi * 0.5f; // top-left starts at 180 degrees, then clockwise on screen
                 dl->PathLineTo(corners[i]);
-                dl->PathArcTo(centres[i], r, a0, a0 + pi * 0.5f, 8);
+                dl->PathArcTo(centres[i], r + h, a0, a0 + pi * 0.5f, 8); // its curve under the line's middle: no light seam
                 dl->PathFillConcave(gapFill);
             }
         }
