@@ -91,6 +91,7 @@ local function board(top, tableSize)
 end
 
 local BEYOND = 3 -- metres the walk goes past the door
+local lamps = {} -- the room's lights: one inside, one outside the door (light.point handles)
 
 local function clearActors()
   for _, a in ipairs(actors) do pcall(models.remove, a.inst) end
@@ -99,6 +100,8 @@ end
 
 local function clear()
   for _, id in ipairs(built) do pcall(physics.remove, id) end
+  for _, l in ipairs(lamps) do pcall(light.remove, l) end
+  lamps = {}
   built, shown, here = {}, nil, {}
   clearActors()
 end
@@ -188,8 +191,17 @@ local function show(room)
     exit = Vec(exit.x, foot, exit.z) + out * (along * 0.5)
     heights = true
   end
+  -- light: a warm lamp over the table (the rooms have ceilings), and daylight just outside the way out, shining in
+  -- (BUILD PC check 2026-11-29: "the light outside the door is barely visible")
+  if light and light.point then
+    if table_ then lamps[#lamps + 1] = light.point { pos = table_ + Vec(0, 1.6, 0), color = Vec(1.0, 0.86, 0.66), intensity = 3, range = 9 } end
+    if exit and out then
+      lamps[#lamps + 1] = light.point { pos = exit + Vec(0, 1.4, 0) + out * 1.2, color = Vec(1.0, 0.96, 0.86), intensity = 8, range = 10 }
+      here.doorLamp = lamps[#lamps]
+    end
+  end
   local toCam = eye - (start or ORIGIN)
-  here = { eye = eye, via = via, heights = heights, start = start or (table_ and table_ + Vec(0, -table_.y + ORIGIN.y, 1.5)), exit = exit, out = out,
+  here = { doorLamp = here.doorLamp, eye = eye, via = via, heights = heights, start = start or (table_ and table_ + Vec(0, -table_.y + ORIGIN.y, 1.5)), exit = exit, out = out,
            table = table_, face = math.deg(math.atan(toCam.x, toCam.z)), line = (data.lines or {})[room] or data.line }
   dress()
   print(string.format("lobby_room.lua: %s (%s), %d blocks, the board %d pieces", room, name, #built - pieces, pieces))
@@ -232,6 +244,7 @@ end)
 hook.Add("TimelineEvent", "cb.lobbyroom", function(e)
   if e.timeline ~= walking then return end
   if e.name == "line" and subtitles then subtitles.say(e.data, { speaker = "Buddies", duration = 2.5 }) end
+  if e.name == "light" and here.doorLamp and light.set then light.set(here.doorLamp, { intensity = 30, range = 16 }) end
   if e.name == "light" and light and light.flash and here.exit then
     light.flash { pos = here.exit + Vec(0, 1.4, 0) + (here.out or Vec(0, 0, 1)) * 1.0, color = Vec(1, 0.95, 0.8), intensity = 40, range = 12, seconds = 1.6 }
   end
