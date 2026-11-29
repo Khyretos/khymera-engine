@@ -91,6 +91,7 @@ std::string Prefs::toJson() const {
     j["assistantSpendCap"] = assistantSpendCap;
     j["assistantOff"] = assistantOff;
     j["assistantMic"] = assistantMic;
+    j["playFromTitle"] = playFromTitle;
     j["seeThroughInEditor"] = seeThroughInEditor;
     j["showInspector"] = showInspector;
     j["showPanel"] = showPanel;
@@ -176,6 +177,7 @@ bool Prefs::fromJson(const std::string& text, Prefs& out, std::string* error) {
     get("assistantSpendCap", p.assistantSpendCap);
     get("assistantOff", p.assistantOff);
     get("assistantMic", p.assistantMic);
+    get("playFromTitle", p.playFromTitle);
     get("seeThroughInEditor", p.seeThroughInEditor);
     p.assistantSteps = std::max(p.assistantSteps, 0);
     p.assistantSpendCap = std::max(p.assistantSpendCap, 0);
