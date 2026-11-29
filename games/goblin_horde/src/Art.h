@@ -83,7 +83,7 @@ private:
     std::vector<std::string> skinTextures(const khy::ModelData& body) const;
 
     khy::ModelModule& m_models;
-    std::string m_packDir, m_animDir;
+    std::string m_packDir;
     khy::AssetCatalog m_catalog;
     std::unique_ptr<khy::ModelData> m_ual; // the mannequin with the kept clips
     std::map<std::string, std::unique_ptr<Rig>> m_rigs;

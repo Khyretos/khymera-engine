@@ -5,17 +5,16 @@
 // on its foothold, so what you see is exactly what khy::Climber holds.
 
 #include "ClimbRaceModule.h"
+#include "khy/Mannequin.h"
 #include "khy/RuntimeFolder.h"
 
 #include "khy/Application.h"
-#include "khy/AssetCatalog.h"
 #include "khy/Log.h"
 #include "khy/modules/RigidBodyModule.h"
 
 #include <glm/gtc/matrix_transform.hpp>
 
 #include <cmath>
-#include <filesystem>
 #include <algorithm>
 
 namespace climb_race {
@@ -101,9 +100,8 @@ std::unique_ptr<khy::Climber> ClimbRaceModule::makeClimber(int lane) const {
 void ClimbRaceModule::loadCharacter() {
     if (!m_models) return;
     const char* base = khy::runtimeBasePath();
-    const std::string dir = khy::findAssetFolder("assets/animations", { "KHY_ANIMATIONS_DIR" }, base ? base : "");
-    const std::string file = dir.empty() ? std::string() : (std::filesystem::path(dir) / "UAL1_Standard.fbx").string();
-    if (file.empty() || !std::filesystem::exists(file)) {
+    const std::string file = khy::findMannequinFiles(base ? base : "").standard;
+    if (file.empty()) {
         khy::log::get(name())->warn("animation library not found (assets/animations/UAL1_Standard.fbx): the climbers are blocks");
         return;
     }

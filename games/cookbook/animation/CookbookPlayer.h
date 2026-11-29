@@ -1,3 +1,4 @@
+// CookbookPlayer: the starter's character plus the cameras the cookbook pages quote (first, third, orbit, top-down...)
 #pragma once
 
 #include "khy/CameraRig.h"

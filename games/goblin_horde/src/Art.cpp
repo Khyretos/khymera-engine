@@ -1,4 +1,5 @@
 #include "Art.h"
+#include "khy/Mannequin.h"
 #include "khy/AssetWarnings.h"
 #include "khy/RuntimeFolder.h"
 
@@ -65,7 +66,6 @@ bool Art::init(const std::set<std::string>& clips, const std::vector<std::string
     const char* base = khy::runtimeBasePath();
     const std::string exe = base ? base : "";
     m_packDir = khy::findAssetFolder("assets/synty", { "KHY_ASSETS_DIR", "KHY_SYNTY_DIR" }, exe);
-    m_animDir = khy::findAssetFolder("assets/animations", { "KHY_ANIMATIONS_DIR" }, exe);
     if (!m_packDir.empty()) {
         khy::CatalogScanOptions only;
         only.onlyPacks = packs; // not the whole shared cache
@@ -82,18 +82,16 @@ bool Art::init(const std::set<std::string>& clips, const std::vector<std::string
     }
 
     // The animation library: UAL 1 (with the mannequin) and UAL 2's clips.
-    const std::string ual1 = m_animDir.empty() ? std::string() : (fs::path(m_animDir) / "UAL1_Standard.fbx").string();
-    std::error_code ec;
-    if (ual1.empty() || !fs::exists(ual1, ec)) {
+    const khy::MannequinFiles files = khy::findMannequinFiles(exe);
+    const std::string& ual1 = files.standard;
+    if (ual1.empty()) {
         log->info("animation library not found (assets/animations/UAL1_Standard.fbx): nobody can move, they are blocks");
         return false;
     }
     // The three libraries load at once, each on its own core: they are the
     // biggest files the game reads (docs/OPTIMIZATION.md #54).
-    std::string full = khy::findAnimationFile("UAL1.fbx", exe);
-    if (full.empty()) full = khy::findPackFile("Universal Animation Library", "UAL1.fbx", exe);
-    std::string ual2 = khy::findAnimationFile("UAL2.fbx", exe); // on its own: m_animDir may have UAL1 only (task 138)
-    if (ual2.empty()) ual2 = khy::findPackFile("Universal Animation Library 2", "UAL2.fbx", exe);
+    const std::string& full = files.ual1Full;
+    const std::string& ual2 = files.ual2;
     auto clipsOnly = [](const std::string& path) {
         khy::ModelLoadOptions o;
         o.allowNoMeshes = true;

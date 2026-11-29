@@ -1,3 +1,4 @@
+// The duel: a one-on-one fist fight, best of three rounds, on khy::Combatant's rules
 #include "DuelModule.h"
 #include "khy/Parse.h"
 #include "khy/RuntimeFolder.h"

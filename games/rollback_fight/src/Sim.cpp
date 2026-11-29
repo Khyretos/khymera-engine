@@ -1,3 +1,4 @@
+// The deterministic fight simulation rollback saves, loads and re-runs: no floats, no clocks, no pointers
 #include "Sim.h"
 
 #include <algorithm>
