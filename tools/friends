@@ -8,7 +8,7 @@
 #   tools/friends verify NAME... | all            # unpack each download into an empty folder and check it
 #
 #   PLATFORMS="linux windows android"   which downloads bake and verify make (default: all three)
-#   OUT=DIR                             where they go (default: dist/friends/<today>)
+#   OUT=DIR                             where they go (default: dist/release: one folder per platform, the newest build of each)
 #   JOBS=6                              compile jobs for build
 #
 # bake packs EVERYTHING in the game's own folder, its assets/ included; nothing is picked and the game is not run.
@@ -18,7 +18,7 @@ repo="$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)"
 cd "$repo"
 PLATFORMS="${PLATFORMS:-linux windows android}"
 VERSION="${VERSION:-friends-$(date +%Y-%m-%d)}"
-OUT="${OUT:-$repo/dist/friends/$VERSION}"
+OUT="${OUT:-$repo/dist/release}"
 JOBS="${JOBS:-6}"
 bin="$repo/build-docker/linux/bin"
 projects="${KKE_PROJECTS:-$HOME/Kreative Kompas Projects}"
@@ -81,28 +81,28 @@ sync_project() {
 
 export -f export_one
 
-zip_folder() { # PLATFORM NAME: <OUT>/zips/<platform>/<name>-<platform>.zip, the folder inside it
+zip_folder() { # PLATFORM NAME: <OUT>/<platform>/<name>-<platform>.zip, the folder inside it; the last one is replaced
     local plat="$1" name="$2"
-    mkdir -p "$OUT/zips/$plat"
-    rm -f "$OUT/zips/$plat/$name-$plat.zip"
-    (cd "$OUT/$plat" && zip -q -r "$OUT/zips/$plat/$name-$plat.zip" "$name")
+    rm -f "$OUT/$plat/$name-$plat.zip" "$OUT/$plat/$name-$plat.tar.gz"
+    (cd "$OUT/$plat" && zip -q -r "$OUT/$plat/$name-$plat.zip" "$name")
 }
 
 bake() {
-    mkdir -p "$OUT/logs"
+    mkdir -p "$OUT/_work/logs"
     local name plat log failed=0
     for name in "$@"; do
         sync_project "$name"
         for plat in $PLATFORMS; do
-            log="$OUT/logs/$name-$plat.log"
+            log="$OUT/_work/logs/$name-$plat.log"
             if [ "$plat" = android ] && [ ! -f "$repo/build-docker/android/android-libs/arm64-v8a/lib$name.so" ]; then
                 echo "$(date +%T) $name android: SKIP (no Android build of it)"; continue
             fi
             if repo="$repo" OUT="$OUT" VERSION="$VERSION" projects="$projects" timeout 3600 nice -n 10 bash -c 'export_one "$1" "$2"' _ "$name" "$plat" > "$log" 2>&1; then
                 case "$plat" in
-                linux | windows) zip_folder "$plat" "$name"; rm -rf "${OUT:?}/$plat/${name:?}" "$OUT/$plat/$name-$plat.tar.gz" "$OUT/$plat/$name-$plat.zip"
-                    echo "$(date +%T) $name $plat: OK $OUT/zips/$plat/$name-$plat.zip" ;;
-                android) echo "$(date +%T) $name $plat: OK $(ls "$OUT/android/$name-$VERSION"-*.apk)" ;;
+                linux | windows) zip_folder "$plat" "$name"; rm -rf "${OUT:?}/$plat/${name:?}"
+                    echo "$(date +%T) $name $plat: OK $OUT/$plat/$name-$plat.zip" ;;
+                android) find "$OUT/android" -maxdepth 1 -name "$name-*android*.apk*" ! -name "$name-$VERSION-*" -delete # one build of each
+                    echo "$(date +%T) $name $plat: OK $(ls "$OUT/android/$name-$VERSION"-*.apk)" ;;
                 esac
             else
                 failed=$((failed + 1))
@@ -115,7 +115,7 @@ bake() {
 }
 
 verify_linux() { # NAME
-    local name="$1" zip="$OUT/zips/linux/$1-linux.zip" d="$OUT/verify/$1" icd rc=0 errors log="$OUT/logs/$1-linux-verify.log"
+    local name="$1" zip="$OUT/linux/$1-linux.zip" d="$OUT/_work/verify/$1" icd rc=0 errors log="$OUT/_work/logs/$1-linux-verify.log"
     [ -f "$zip" ] || { echo "$name linux: no download"; return 1; }
     rm -rf "$d"; mkdir -p "$d/unzipped" "$d/home"
     unzip -q "$zip" -d "$d/unzipped"
@@ -134,7 +134,7 @@ verify_linux() { # NAME
 }
 
 verify_windows() { # NAME: the zip is whole and holds the program; running it needs a Windows PC.
-    local zip="$OUT/zips/windows/$1-windows.zip" list
+    local zip="$OUT/windows/$1-windows.zip" list
     [ -f "$zip" ] || { echo "$1 windows: no download"; return 1; }
     unzip -tqq "$zip" > /dev/null || { echo "$1 windows: broken zip"; return 1; }
     list="$(unzip -Z1 "$zip")"
