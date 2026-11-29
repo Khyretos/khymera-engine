@@ -31,6 +31,7 @@ if not bases then
   return
 end
 
+local DEBUG = kke.option and kke.option("rival_debug") == "1" -- KKE_OPTION_RIVAL_DEBUG=1: where it walks, 4 times a second
 local RIVAL = {
   speed = 3.4,          -- m/s, a jog
   carry = 0.75,         -- speed share while carrying (data/crates.json carry_speed[2])
@@ -40,6 +41,7 @@ local RIVAL = {
   think = 0.25,         -- seconds between decisions
   stun = 1.4,           -- seconds it is knocked out of its plan by a big hit
   repath = 1.0,         -- seconds between new paths to a moving goal
+  skip_crate = 20,      -- seconds it leaves a crate alone that it couldn't get within reach of
   buy = "c4",           -- what it saves for (items.json key)
   retreat = 9,          -- metres it walks away from its own C4
   steal_every = 25,
@@ -58,7 +60,12 @@ local home, enemy = bases[ME], bases[FOE]
 -- person door (1.56 m) still leaves a lane.
 local NAV_RADIUS = 0.55
 local NAV_MARGIN = 0.45 -- metres kept clear of each wall part (the body is about 0.3 wide each side)
-local navOk, navInfo = nav.build { radius = NAV_RADIUS, height = 1.8, dynamic = true }
+local DOOR_PULL = 0.2   -- metres the leaves' obstacles stop short of a person door, so the eroded mesh keeps a lane
+-- cell 0.15 (was the engine's 0.25): the mesh is cut back from every obstacle by the radius in whole cells, 4 x 0.15 =
+-- 0.6 m here; at 0.25 it was 3 x 0.25 = 0.75 m a side and no lane was left through the 1.56 m person door (2026-11-28:
+-- every path out of its base ended at its own door; 0.2 still shut it). Builds in about 175 ms on the cloud's CPU.
+local NAV_CELL = 0.15
+local navOk, navInfo = nav.build { radius = NAV_RADIUS, height = 1.8, dynamic = true, cell = NAV_CELL }
 if not navOk then
   print("rival.lua: no navmesh (" .. tostring(navInfo) .. "), the rival stays home")
   return
@@ -90,8 +97,29 @@ local function block(base, parts)
       -- ran 5 cm off the house wall and it scraped round the door jamb for
       -- 5 s at the start (Kees 2026-11-24: "up the margin so they can have a
       -- clean turn around the edge of the wall")
-      local nav_size = Vec(math.max(sz.x, 0.6) + 2 * NAV_MARGIN, top, math.max(sz.z, 0.6) + 2 * NAV_MARGIN)
-      waiting[#waiting + 1] = { pos = Vec(at.x, top / 2, at.z), size = nav_size, part = sz, at = at }
+      local hx, hz = math.max(sz.x, 0.6) / 2 + NAV_MARGIN, math.max(sz.z, 0.6) / 2 + NAV_MARGIN
+      local lo, hi = { x = at.x - hx, z = at.z - hz }, { x = at.x + hx, z = at.z + hz } -- plain tables: indexed by axis below
+      -- ...but never into a person door's opening, and the leaves beside it end a little short of it: the
+      -- mesh is also cut back from every obstacle by the body's radius (NAV_CELL), and with the margins in
+      -- the door no lane was left (PC and cloud 2026-11-28: in Fetch from 20 s to the end)
+      for _, b in pairs(bases) do
+        local d = b.door
+        if d then
+          local along = d.slide.x ~= 0 and "x" or "z"
+          local across = along == "x" and "z" or "x"
+          local half = d.width / 2 + DOOR_PULL
+          local thin = math.min(d.size.x, d.size.z) / 2 + 0.6
+          local dp = { x = d.pos.x, z = d.pos.z }
+          local c = { x = at.x, z = at.z }
+          if lo[across] < dp[across] + thin and hi[across] > dp[across] - thin
+            and lo[along] < dp[along] + half and hi[along] > dp[along] - half then
+            if c[along] < dp[along] then hi[along] = math.min(hi[along], dp[along] - half)
+            else lo[along] = math.max(lo[along], dp[along] + half) end
+          end
+        end
+      end
+      local nav_size = Vec(hi.x - lo.x, top, hi.z - lo.z)
+      waiting[#waiting + 1] = { pos = Vec((lo.x + hi.x) / 2, top / 2, (lo.z + hi.z) / 2), size = nav_size, part = sz, at = at }
     end
   end
 end
@@ -177,14 +205,24 @@ end
 play("Idle_Loop")
 
 -- ---------------------------------------------------------------- walking
-local path, corner, goal, pathAt = nil, 2, nil, 0
+-- ended: the path is walked to its last corner (or there was none). The goal
+-- can still be out of reach there (PC 2026-11-28: a crate the mesh doesn't come
+-- within reach of; it stood at the path's end from 20 s to 420 s).
+local path, corner, goal, pathAt, ended = nil, 2, nil, 0, false
 local function goTo(p)
   goal = p
   pathAt = kke.time()
-  path = nav.path(pos, p)
+  local why
+  path, why = nav.path(pos, p)
   corner = 2
+  ended = not path or #path < 2
+  if DEBUG and not path then
+    local a = nav.nearest(pos)
+    print(string.format("rival debug: no path from %.2f %.2f to %.2f %.2f (%s); nearest mesh to it %s", pos.x, pos.z, p.x, p.z,
+      tostring(why), a and string.format("%.2f %.2f %.2f", a.x, a.y, a.z) or "none"))
+  end
 end
-local function stop() path, goal = nil, nil end
+local function stop() path, goal, ended = nil, nil, false end
 local function near(p, r) local o = p - pos; return Vec(o.x, 0, o.z):length() < (r or RIVAL.reach) end
 
 local carrying = nil -- crate id
@@ -217,7 +255,10 @@ local function walk(dt)
   end
   if state == "stunned" then return play("Idle_Loop") end
   if kke.time() < parkedUntil then return play("Idle_Loop") end -- a proof put it somewhere (rivalPark)
-  if goal and kke.time() - pathAt > RIVAL.repath then goTo(goal) end
+  -- a new path to a goal now and then (it moves, doors open); standing at the end of one, only when the goal
+  -- is somewhere else (the fresh path from there was one corner long and the end flickered off every second)
+  local off = goal and Vec(goal.x - pos.x, 0, goal.z - pos.z):length() or 0
+  if goal and (not ended or off > 0.5) and kke.time() - pathAt > RIVAL.repath then goTo(goal) end
   local c = path and path[corner]
   if not c then return play("Idle_Loop") end
   local to = Vec(c.x - pos.x, 0, c.z - pos.z)
@@ -228,7 +269,10 @@ local function walk(dt)
   local last = corner >= #path
   -- (the last step is cut to the corner, so it lands on it; a few cm off it,
   -- the next leg ran into the gate jamb: 1 s stuck at its gate door)
-  if to:length() < (last and 0.25 or 0.02) then corner = corner + 1; return end
+  if to:length() < (last and 0.25 or 0.02) then
+    if last then ended = true else corner = corner + 1 end -- stays on the last corner (it ran past: corner 4 of 3)
+    return
+  end
   local dir = to:normalized()
   local speed = RIVAL.speed * (carrying and RIVAL.carry or 1)
   local was = pos
@@ -284,10 +328,12 @@ end
 -- steal_every seconds, the top crate of your pad (PC match 2026-11-23: it
 -- stripped the red pad within seconds).
 local nextSteal = 0
+local skipUntil = {} -- crate -> kke.time(): it couldn't get within reach of it, left alone till then
 local function pickCrate()
   local best, bestD, steal, stealD = nil, math.huge, nil, math.huge
   for c in pairs(shared.cb.crates or {}) do
-    if (c.state == "rest" or c.state == "stack") and not c.build and shared.cb.isTop(c) and not onPad(ME, c.pos) then
+    if (c.state == "rest" or c.state == "stack") and not c.build and shared.cb.isTop(c) and not onPad(ME, c.pos)
+      and kke.time() >= (skipUntil[c] or 0) then
       local d = (c.pos - pos):length()
       if onPad(FOE, c.pos) then
         if d < stealD then steal, stealD = c, d end
@@ -416,6 +462,22 @@ local function decide()
       return goTo(nav.nearest(home.pad.stand) or home.pad.centre)
     end
     if not goal or (goal - p):length() > 1 then goTo(nav.nearest(p) or p) end
+    -- at the end of the path and still not within reach (the mesh stops short of it, or the path only got
+    -- close): leave that crate alone for a while and pick another
+    if ended then
+      if DEBUG then
+        print(string.format("rival debug: crate at %.2f %.2f out of reach from the path's end at %.2f %.2f, skipped", p.x, p.z, pos.x, pos.z))
+        for _, b in ipairs(blockers) do
+          local o = b.pos - pos
+          if Vec(o.x, 0, o.z):length() < 4 then
+            print(string.format("rival debug:   wall box there at %.2f %.2f size %.2f %.2f", b.pos.x, b.pos.z, b.size.x, b.size.z))
+          end
+        end
+      end
+      skipUntil[target] = kke.time() + RIVAL.skip_crate
+      target = nil
+      stop()
+    end
 
   elseif state == "carry" then
     if not carrying then return happen("lost_crate") end
@@ -651,7 +713,6 @@ hook.Add("CbOnlineJoined", "cb.rival.retire", function() retire("a friend joined
 
 -- ---------------------------------------------------------------- every frame
 local openedOwn = false
-local DEBUG = kke.option and kke.option("rival_debug") == "1"
 local started, nextDebug, nextDoor = false, 0, 0
 local signAt -- where its name sign was last put
 hook.Add("Think", "cb.rival.walk", function(dt)
@@ -662,6 +723,23 @@ hook.Add("Think", "cb.rival.walk", function(dt)
     started = true
     if goal then goTo(goal) end
     if DEBUG then
+      local d = home.door
+      if d then
+        local across = d.slide.x ~= 0 and Vec(0, 0, 1) or Vec(1, 0, 0)
+        local a, b = d.pos + across * 1.5, d.pos - across * 1.5
+        local pts, why = nav.path(nav.nearest(a) or a, nav.nearest(b) or b)
+        local na, nb, nd = nav.nearest(a), nav.nearest(b), nav.nearest(d.pos)
+        print(string.format("rival debug: through its door %.2f %.2f: %s corners, %s; mesh at the door %s, sides %s / %s",
+          d.pos.x, d.pos.z, pts and #pts or "no", tostring(why),
+          nd and string.format("%.2f %.2f", nd.x, nd.z) or "none", na and string.format("%.2f %.2f", na.x, na.z) or "none",
+          nb and string.format("%.2f %.2f", nb.x, nb.z) or "none"))
+        for _, w in ipairs(blockers) do
+          local o = w.pos - d.pos
+          if Vec(o.x, 0, o.z):length() < 3.5 then
+            print(string.format("rival debug:   at its door: wall box %.2f %.2f %.2f size %.2f %.2f %.2f", w.pos.x, w.pos.y, w.pos.z, w.size.x, w.size.y, w.size.z))
+          end
+        end
+      end
       for _, b in ipairs(blockers) do
         local o = b.pos - pos
         if Vec(o.x, 0, o.z):length() < 6 then
