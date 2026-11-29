@@ -19,6 +19,7 @@ namespace kke_proof {
 class RetargetProofModule : public kke::Module {
 public:
     const char* name() const override { return "RetargetProof"; }
+    bool drawsOnGlTier() const override { return true; } // its drawing goes through the RHI the GL tier runs
     void init(kke::Application& app) override;
     void update(const kke::UpdateContext& ctx) override;
 

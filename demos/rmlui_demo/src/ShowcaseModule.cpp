@@ -935,7 +935,7 @@ void ShowcaseModule::update(const kke::UpdateContext& ctx) {
     }
 
     // nav: scale readout
-    glm::uvec2 extent = m_app->renderer().size();
+    glm::uvec2 extent = m_app->frameSize();
     if (static_cast<int>(extent.x) != m_width || static_cast<int>(extent.y) != m_height ||
         std::abs(m_uiScaleShown - m_ui->dpRatio()) > 1e-3f) {
         m_width = static_cast<int>(extent.x);

@@ -406,7 +406,7 @@ void ProceduralDemoModule::init(kke::Application& app) {
     m_orbit = app.getModule<kke::OrbitCameraModule>();
     buildGround();
     m_creatureMesh = std::make_unique<kke::DynamicMeshRenderer>(app);
-    app.renderer().setClearColor(glm::vec3(0.62f, 0.76f, 0.9f)); // a clear sky
+    if (!app.glTier()) app.renderer().setClearColor(glm::vec3(0.62f, 0.76f, 0.9f)); // a clear sky
 
     m_creatures.push_back(makeSpider(8, "spider", 1.0f));
     m_creatures.push_back(makeSpider(6, "beetle", 1.0f));

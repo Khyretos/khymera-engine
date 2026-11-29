@@ -2074,7 +2074,7 @@ void CrowdDemoModule::benchStep(float dt) {
     // refresh (kke/FramePacing.h); missed_refreshes and shown_p95_ms say what the player saw. With vsync off
     // the refresh rate is not a limit and both follow the intervals.
     float refreshHz = 0.0f;
-    if (m_app && m_app->renderer().vsync()) {
+    if (m_app && (m_app->glTier() || m_app->renderer().vsync())) { // a browser paces its frames to the screen
         const int display = m_app->window().displayIndex();
         const std::vector<kke::Window::DisplayInfo> displays = m_app->window().displays();
         if (display >= 0 && static_cast<size_t>(display) < displays.size()) refreshHz = displays[static_cast<size_t>(display)].refreshRate;
