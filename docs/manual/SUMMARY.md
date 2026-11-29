@@ -82,6 +82,10 @@ The idea of one Markdown file for the contents comes from mdBook's SUMMARY.md (h
 > The editor runs inside your game: what each panel does, how to edit, save and look at things while the game runs.
 
 - [The editor in short](editor.md)
+  - [Animation Studio: look at, fix and pose animations](editor-animation-studio.md)
+  - [Motion Recorder: what code does to a pose](editor-motion-recorder.md)
+  - [Source Control: keep your work safe](editor-source-control.md)
+  - [Export: send your game to people](editor-export.md)
 - [The live editor, in full](../EDITOR.md)
 - [The editor UI rule book](../editor-ui-guidelines.md)
 - [Wires: connect things without code](../WIRES.md)

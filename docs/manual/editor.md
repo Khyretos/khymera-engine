@@ -61,6 +61,10 @@ it is listed once in `engine/src/modules/EditorViews.cpp` (see "For tool authors
 | **Node graph and events graph** | Logic as boxes, the same bindings Lua uses | "The node graph view" |
 | **Animation and State Machine** | Live clips, layers, blend, states and transitions | "The Animation and State Machine panels" |
 | **Saved state machines** | Edit `animation/*.fsm.json` as boxes: add states and arrows, drag from one state to another to link them (the event is named after the target), an arrow's **Only when** condition (a value is true or false, or compared with `==`, `<`, `>=` ...), tags per state; undo and Save | "Saved machines: edit and save (158-36)" |
+| **Animation Studio** | Play any clip on a copy of your character, retargeted when it comes from another skeleton; clipping per frame; click a bone or a fix to fix it in the Clip Viewer; pose a rider on a vehicle, chair or box bone by bone | [Animation Studio](editor-animation-studio.md) |
+| **Motion Recorder** | Record what the game's code does to a pose (feet on stairs, looking, reaching) and step through it slowly, with stretch and clipping graphs | [Motion Recorder](editor-motion-recorder.md) |
+| **Source Control** | History with or without Git: restore points, changes in green and red, commit, branches, unsaved code kept | [Source Control](editor-source-control.md) |
+| **Export** | File > Export Game: build for this PC, Linux, Windows, Android, pick the files by type, get a folder and an archive to send | [Export](editor-export.md) |
 | **Clip viewer** | Bones drawn, notes on frames, bone fixes and joint limits | "The clip viewer" |
 | **Matching tab** | For a character played by motion matching (`anim.match`): what each part of the cost adds, the path asked for against the picked frame's from above, the closest frames; read only | "The Matching tab (46d)", [MOTION_MATCHING.md](../MOTION_MATCHING.md) |
 | **Terrain panel** | Raise, lower, smooth, flatten, paint a ground layer or cut a hole with a brush; one stroke is one undo step; Save writes `terrain_editor.kkterrain`; try it with `./kke game biomes` | "The Terrain panel" |
