@@ -2100,6 +2100,11 @@ bool EditorModule::clipInspector() {
 bool EditorModule::clipOverlay(gui::DrawList dl, const glm::mat4& viewProj, const glm::vec4& rect) {
     if (!m_clipView || !m_showClips) return false;
     ClipViewState& c = *m_clipView;
+    // A Clip Viewer tab behind another draws nothing in the scene: its bone rings sat over the Studio's pose gizmo (pass 2026-11-29).
+    if (!c.visible) {
+        m_boneHandleShown = false;
+        return false;
+    }
     auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
     if (!c.has || !c.bones || !models || !c.src.instance || !c.src.rig) return false;
     const auto inst = ModelModule::InstanceId(c.src.instance);

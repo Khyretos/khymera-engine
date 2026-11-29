@@ -1215,6 +1215,7 @@ void EditorModule::blueprintPanes() {
                     gui::popTextWrapPos();
                     gui::endTooltip();
                 }
+                claimFrameKey();
                 if (gui::isKeyPressed(kke::Key::F, false) && hasSel) {
                     const glm::vec3 c = (selLo + selHi) * 0.5f, size = selHi - selLo;
                     pv.centre = glm::vec2(c[ax.right], c[ax.down]);

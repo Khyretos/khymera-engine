@@ -1670,7 +1670,10 @@ state. An arrow that would cross another box bends around it. The arrows
 an active state can take now are bright, the others faded, and one that
 just fired flashes green.
 
-Wheel zooms, right or middle drag pans, **F** fits. Click a state or an
+Wheel zooms, right or middle drag pans, **F** fits (with the mouse over the
+machine; elsewhere F flies the scene camera to the pick). While a saved
+machine is open for editing, **Ctrl+Z**, **Ctrl+Y** (or Ctrl+Shift+Z) and
+**Ctrl+S** undo, redo and save it. Click a state or an
 arrow: the inspector shows it (path, kind, start child, history, clip,
 tags, its transitions out; or an arrow's from, to and what it waits
 for). Double-click a state (or right-click, *Go to this state*) puts

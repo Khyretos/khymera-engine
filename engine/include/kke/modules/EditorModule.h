@@ -913,6 +913,10 @@ private:
     bool m_moodEdited = false;       // the mood changed since the last save
     std::string m_status;            // the last save's result, shown in the menu bar
     float m_statusUntil = 0.0f;
+    // The frame a panel's canvas (State Machine, Graph, Builder) last had the mouse or focus: F then fits that canvas
+    // instead of flying the scene camera to the pick (pass 2026-11-29: the scene view took every F).
+    int m_frameKeyClaimed = -10;
+    void claimFrameKey();
     float m_statusSeenUntil = -1.0f; // m_statusUntil as noteStatus() last saw it: a change is a new note
     std::string m_statusSeenText;
     uint32_t m_statusSerial = 0, m_toastSerial = 0;
@@ -1190,6 +1194,7 @@ private:
     std::string m_assetReveal;          // Show in Assets: the file to pick, scroll to and outline in the browser (E2)
     std::string m_texturePicked;        // the Textures section's picked image (Show in Assets on a picture)
     std::string m_textureReveal;        // its row to outline once the Textures section is open
+    std::vector<std::string> m_textureShownFolders; // folders Show in Assets added to the Textures section (pictures outside textures/ and models/)
     bool m_assetGrid = true;            // the asset browser as pictures (task 66), else as a list
     // Import (task 66, EditorImportUi.cpp): files from the Import button's file dialog or dropped on the window wait in
     // m_importInbox (the dialog answers on its own thread), then the Import window shows each with its name and Replace.

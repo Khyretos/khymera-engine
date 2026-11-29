@@ -194,6 +194,7 @@ bool EditorModule::claimEvent(const InputEvent& e) {
         if (e.mods != 0) return false; // Ctrl, Alt, Super or Shift
         // F frames the pick wherever the mouse is (just picked in the scene tree, the mouse is over the tree).
         if (e.key == kke::Key::F) {
+            if (m_frameKeyClaimed >= gui::frameCount() - 1) return false; // a canvas under the mouse fits itself
             if (!frameSelection()) {
                 m_status = m_hasSelection ? "F: " + m_selected.label + " has no place in the world to fly to (pick a model, light, body or effect)"
                                           : std::string("F: pick something first (in the scene or the tree)");
@@ -416,6 +417,8 @@ bool EditorModule::pickAt(float x, float y) {
     m_hasSelection = true;
     return true;
 }
+
+void EditorModule::claimFrameKey() { m_frameKeyClaimed = gui::frameCount(); }
 
 bool EditorModule::frameSelection() {
     if (!m_hasSelection || !m_app) return false;

@@ -389,6 +389,26 @@ void EditorModule::machinePanel() {
     gui::beginChild("##fsmside", glm::vec2(0, h));
     machineSide();
     gui::endChild();
+    // Keys while the panel has focus, for a saved machine being edited: Ctrl+Z, Ctrl+Y (or Ctrl+Shift+Z) and Ctrl+S act on
+    // the machine, not on the scene (the panel's routes win over the editor's global ones, as in Godot's and Unity's graph
+    // editors). The pass of 2026-11-29 found Ctrl+Z undoing the scene while a state just added stayed.
+    if (v.doc && !gui::wantTextInput()) {
+        editor::MachineDoc& doc = *v.doc;
+        if (gui::shortcut(kke::Key::Z, gui::Mod::Ctrl, false) && doc.canUndo()) doc.undo();
+        if ((gui::shortcut(kke::Key::Y, gui::Mod::Ctrl, false) || gui::shortcut(kke::Key::Z, gui::Mod::Ctrl | gui::Mod::Shift, false)) && doc.canRedo())
+            doc.redo();
+        if (gui::shortcut(kke::Key::S, gui::Mod::Ctrl, false)) {
+            std::error_code ec;
+            kke::isolation::makeFolders(std::filesystem::path(v.docPath).parent_path(), ec);
+            std::string error;
+            if (doc.save(v.docPath, error)) {
+                v.docError.clear();
+                log::get(name())->info("State machine saved: {}", v.docPath);
+            } else {
+                v.docError = error.empty() ? "could not save " + v.docPath : error;
+            }
+        }
+    }
     gui::end();
 }
 
@@ -515,6 +535,7 @@ void EditorModule::machineCanvas(float) {
             v.panning = false;
         }
     }
+    if (hovered || focused) claimFrameKey();
     if ((hovered || focused) && !gui::wantTextInput() && gui::isKeyPressed(kke::Key::F, false)) v.fitPending = true;
     if (gui::beginPopup("##statemenu")) {
         if (v.state > fsm::kRoot) {
@@ -919,7 +940,7 @@ void EditorModule::machineDocSide() {
         v.docError = error;
         if (!error.empty()) log::get(name())->warn("State machine {}: {}", file, error);
     };
-    if (ui::button(tb::DeviceFloppy, "Save", "Writes the machine to its file (animation/<name>.fsm.json in the game's folder).")) {
+    if (ui::button(tb::DeviceFloppy, "Save", "Writes the machine to its file (animation/<name>.fsm.json in the game's folder). Ctrl+S while the panel has focus.")) {
         std::error_code ec;
         kke::isolation::makeFolders(std::filesystem::path(v.docPath).parent_path(), ec);
         std::string error;
@@ -947,11 +968,11 @@ void EditorModule::machineDocSide() {
         return;
     }
     gui::beginDisabled(!doc.canUndo());
-    if (ui::button(tb::ArrowBack, "Undo", "Takes back the last change.")) doc.undo();
+    if (ui::button(tb::ArrowBack, "Undo", "Takes back the last change (Ctrl+Z while the panel has focus).")) doc.undo();
     gui::endDisabled();
     gui::sameLine();
     gui::beginDisabled(!doc.canRedo());
-    if (ui::button(tb::ArrowForwardUp, "Redo", "Does the change you took back again.")) doc.redo();
+    if (ui::button(tb::ArrowForwardUp, "Redo", "Does the change you took back again (Ctrl+Y or Ctrl+Shift+Z).")) doc.redo();
     gui::endDisabled();
     if (!v.docError.empty()) {
         gui::pushTextWrapPos(0.0f);
@@ -981,7 +1002,9 @@ void EditorModule::machineDocSide() {
     std::vector<std::string> names;
     for (size_t i = 1; i < def.stateCount(); ++i) names.push_back(def.state(StateId(i)).name);
     if (v.toState >= int(names.size())) v.toState = 0;
-    gui::textDisabled("from %s", pickedState ? def.state(v.state).name.c_str() : "any state (pick a state to start from it)");
+    gui::pushStyleColor(gui::StyleColor::Text, gui::colorU32(gui::StyleColor::TextDisabled));
+    gui::textWrapped("from %s", pickedState ? def.state(v.state).name.c_str() : "any state (pick a state to start from it)");
+    gui::popStyleColor();
     gui::setNextItemWidth(gui::contentRegionAvail().x * 0.5f);
     gui::inputText("##addevent", v.addEvent, sizeof v.addEvent);
     ui::itemTip("%s", "The event that makes it fire (a name your game or script sends). Empty: it fires on its own after 1 second.");
