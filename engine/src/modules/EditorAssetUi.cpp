@@ -192,6 +192,9 @@ void EditorModule::assetPanel() {
             ui::endProps();
         }
         hintsBar(m_selected); // "This weapon has no grip" and the like, each with its one-click fix
+        if (ui::button(tb::Palette, "Edit materials", "Opens the Material Editor on this model's materials: colour, metal, roughness, glow, maps "
+                                                      "and what it is made of, live on every copy; Save keeps it beside the model file."))
+            editMaterialsOf(models->instanceModel(id), 0);
         ui::endSection();
     }
     if (key.empty()) {

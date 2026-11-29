@@ -925,6 +925,11 @@ void EditorModule::sceneOverlay() {
             openView(Workspace::Assets);
             frameSelection();
         }
+        if (m_selected.kind == Kind::Model &&
+            ui::menuItem(tb::Palette, "Edit materials", "", false,
+                         "Opens the Material Editor on its model's materials: every value live on every copy, this copy's own colour, "
+                         "what it is made of. Save keeps it beside the model file."))
+            if (auto* models = m_app->getModule<ModelModule>()) editMaterialsOf(models->instanceModel(m_selected.id), 0);
         if (ui::menuItem(tb::Target, "Frame", "F", false, "Fly the free camera to this item so it fills the view.")) runCommand("scene.frame");
         if (ui::menuItem(tb::Cut, "Cut", "Ctrl+X", false, "Copy it, then remove it (Ctrl+Z puts it back).")) runCommand("edit.cut");
         if (ui::menuItem(tb::Clipboard, "Copy", "Ctrl+C", false, "Copy it, to paste here or in another game.")) runCommand("edit.copy");

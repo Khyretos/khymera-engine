@@ -900,6 +900,20 @@ void EditorModule::registerCommands() {
     add("view.lod", "View", "Levels of Detail", "", tb::Stack2,
         "The levels of detail panel: the switches (on, bias, cross-fade, impostors) live, what they saved last frame, how many models sit at each level, each one's level in the scene.",
         [this] { showLod(); });
+    add("view.materials", "View", "Materials", "", tb::Palette,
+        "The Material Editor: every material (a model's own, what things are made of) with every value, a preview ball, Save and Revert; and "
+        "its Shaders tab, every shader with what it takes and its source.",
+        [this] {
+            m_showMaterials = true;
+            focusWindow(editor_windows::kMaterials);
+        });
+    add("materials.save", "View", "Materials: Save", "", tb::DeviceFloppy,
+        "Writes the Material Editor's changes: models' to model_materials.json, the library's to materials.json, in the game's folder.",
+        [this] {
+            std::string why;
+            m_status = !materialsUnsaved() ? "Materials: nothing changed to save." : saveMaterials(&why) ? "Materials saved." : "Materials not saved: " + why;
+            m_statusUntil = float(gui::time()) + 6.0f;
+        });
     add("view.pathTrace", "View", "Path Traced", "", tb::Sparkles,
         "The Path traced panel: the path-traced reference view (ground truth for look checks) on and off, how many samples the picture has, bounces and samples.",
         [this] { showPathTrace(); });

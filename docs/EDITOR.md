@@ -1151,6 +1151,40 @@ there and one case in `EditorModule::runHint`. Step for pictures and
 tests: `hint=collider` (or `grip`, `forward`) runs a hint's button on the
 picked model.
 
+## The Material Editor
+
+**View > Panels > Materials** (in the Scene and Assets views), or right-click a model in the scene, a model file in
+Project, or press **Edit materials** in the Asset panel. Like Unity's material Inspector and Godot's material editor:
+every material, every value, a preview ball, and nothing written until Save.
+
+- **The list** (left, with a search box): the picked copy's model at the top, then **Made of (library)** (what things
+  are made of: steel, brick, wood ...), **Models in the game** (each loaded model with the materials inside it) and
+  **Material graphs** (opens one in the Graph view). An unsaved one is marked `*`.
+- **A model's material**: base colour, metallic, roughness, emission, the five maps (albedo, normal, roughness,
+  metallic, emission: type a path, drop one from Assets > Textures, or pick from the list), alpha test and opaque.
+  Live on every copy. Its **Physics** rows say what the model is made of (saved at once to `prop_materials.json`);
+  **This copy only** gives the picked copy its own colour (`models.setMaterialColor`, live only). The reset arrow on
+  each row goes back to the model file's value; **Revert** goes back to what is saved, **Use the file's** drops the
+  whole change.
+- **A library material**: its label and sign line, colour, metallic, roughness, its picture on broken pieces, and
+  every physics number: density, crush, pull, shear and hit strength, per-cell strength, how it breaks, piece size,
+  grain, dent, tear, bend and fold, stiffness, crush energy, hollow wall, crack strength and run, contact time,
+  bullet resistance, the speed it stops, ricochet angle, hit sound and particles. **Duplicate** makes a new one
+  (`steel_2`) to change without changing everything made of steel. **Stylise** is a placeholder until the engine's
+  per-material stylise settings land.
+- **Save** (or **Ctrl+S** while the panel has the keys) writes a model's changes to `model_materials.json` and the
+  library's to `materials.json`, both in the game's folder; the engine reads both when the game starts. The model
+  file itself is never changed: the change is laid over it by material name when it loads, as Godot's external
+  materials and Unity's material remap keep the source file (`kke/ModelMaterialOverrides.h`). **Undo** and **Redo**
+  (Ctrl+Z, Ctrl+Y) are the editor's, one step per drag.
+
+**The Shaders tab** lists every shader: the engine's own (`engine/shaders`, when this install has the source) and
+the game's `shaders/` folder. Pick one to see its stage, GLSL version, includes, and every parameter read from its
+source (`kke/ShaderInfo.h`): push constants and uniform blocks with their fields, storage buffers, samplers and images
+by set and binding, inputs and outputs by location, specialisation constants, each with its comment. The source shows
+below, read only. **Open in Code** opens it in the Code view (an engine shader read only); shaders are compiled with
+the build (Vulkan), so a change shows after a rebuild, never live.
+
 ## Textures on breakable walls
 
 Pick a breakable wall in the viewport (or its body in the Scene tree): the Inspector's **Made of** section shows its

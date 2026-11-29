@@ -952,6 +952,23 @@ private:
     void toolPage(const glm::vec4& area); // a Graph or Procedural tool filling the middle (x, y, width, height)
     void codeTabs();                      // the open files as tabs (EditorCodeUi.cpp)
     void codeStatus();                    // the Code view's part of the status bar
+    // The Material Editor (EditorMaterialUi.cpp, docs/EDITOR.md "The Material Editor"): its panel and tabs, and the
+    // ways in (the Inspector's and Project's "Edit materials", the "Made of" rows' "Edit material").
+    void materialsPanel();
+    void materialsTab();
+    void shadersTab();
+    void materialModelProps(uint32_t model, int index, std::vector<editor::Prop>& out);
+    void materialLibraryProps(const std::string& made, std::vector<editor::Prop>& out);
+    bool m_showMaterials = false;
+public:
+    // Opens the Material Editor on a model's material (a ModelModule::ModelId), on a library material, or on a model file.
+    void editMaterialsOf(uint32_t model, int material = 0);
+    void editLibraryMaterial(const std::string& id);
+    bool editMaterialsOfFile(const std::string& path);
+    // Writes the Material Editor's changes (model_materials.json, materials.json); false with `why`.
+    bool saveMaterials(std::string* why = nullptr);
+    bool materialsUnsaved() const;
+private:
     void assetPanel();                    // the Assets view's picked model: file, definition, forward, grips (EditorAssetUi.cpp)
     void assetOverlay(gui::DrawList dl, const glm::mat4& viewProj, const glm::vec4& rect); // its own axes as arrows in the scene
     bool m_showAsset = true;

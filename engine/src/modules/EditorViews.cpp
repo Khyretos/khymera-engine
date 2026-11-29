@@ -76,6 +76,11 @@ std::span<const EditorModule::ViewWindow> EditorModule::viewWindows() {
         { kTwoD, bit(V::Scene), false, tb::LayoutGrid, "2D", "Tile maps: paint, erase, fill, rectangle, solid tiles; lights, sprites and occluders shown on top.", &E::twodPanel, &E::m_showTwoD },
         { kTerrain, bit(V::Scene), false, tb::World, "Terrain", "A brush for terrain.create land: raise, lower, smooth, flatten, paint, holes; one stroke, one undo.", &E::terrainPanel, &E::m_showTerrain },
         { kDemo, kSceneViews, false, tb::Settings, "Demo settings", "The demo's own settings.", &E::demoSettingsPanel, &E::m_showDemo },
+        // Bottom, in the scene and Assets views.
+        { kMaterials, bit(V::Scene) | bit(V::Assets), false, tb::Palette, "Materials",
+          "The Material Editor: every material (a model's own, what things are made of) with every value, a preview ball, Save and Revert; "
+          "and the Shaders tab: every shader with what it takes and its source.",
+          &E::materialsPanel, &E::m_showMaterials },
         // Bottom, in the Assets view.
         { kAsset, bit(V::Assets), false, tb::Package, "Asset", "The picked model: its file, definition, forward, up and grips.", &E::assetPanel, &E::m_showAsset },
         // Bottom, in the Animation view.

@@ -472,15 +472,14 @@ ModelModule::ModelId ModelModule::add(ModelData modelData, const std::string& ke
     const std::string& path = key;
     auto loaded = std::make_unique<LoadedModel>();
     loaded->data = std::move(modelData);
+    loaded->key = key;
+    loaded->fileMaterials = loaded->data.materials;
+    if (!transient && m_overrideName && !m_materialOverrides.empty())
+        if (const int n = m_materialOverrides.apply(m_overrideName(key), loaded->data.materials, m_overrideResolve); n > 0)
+            log::get(name())->info("'{}': {} material(s) changed by the game (model_materials.json)", key, n);
     const ModelData& data = loaded->data;
     for (const ModelMaterial& mat : data.materials) {
-        GpuMaterial gm{ mat.baseColor, mat.metallic, mat.roughness,
-                        surfaceSetFor(mat.albedoTexture, mat.normalTexture, mat.roughnessTexture, mat.metallicTexture, true,
-                                      mat.emissive != glm::vec3(0.0f) ? mat.emissiveTexture : std::string()),
-                        !mat.albedoTexture.empty(), mat.alphaTest && !mat.albedoTexture.empty() };
-        gm.emissive = glm::max(mat.emissive, glm::vec3(0.0f));
-        gm.opaque = mat.opaque;
-        if (auto f = m_feedbackBySet.find(gm.textureSet); f != m_feedbackBySet.end()) gm.feedback = f->second;
+        const GpuMaterial gm = gpuMaterial(mat);
         if (!mat.albedoTextureOriginal.empty() && mat.albedoTexture.empty()) {
             log::get(name())->warn("'{}': material '{}' texture '{}' not found — add its folder to ModelLoadOptions::textureSearchPaths",
                                    path, mat.name, mat.albedoTextureOriginal);
@@ -1026,6 +1025,12 @@ bool ModelModule::setMaterialColor(InstanceId id, int material, std::optional<gl
     return true;
 }
 
+std::optional<glm::vec3> ModelModule::materialColor(InstanceId id, int material) const {
+    const auto it = m_instances.find(id);
+    if (it == m_instances.end() || material < 0 || size_t(material) >= it->second.materialColors.size()) return std::nullopt;
+    return it->second.materialColors[size_t(material)];
+}
+
 bool ModelModule::copyLook(InstanceId from, InstanceId to) {
     const auto f = m_instances.find(from);
     if (f == m_instances.end() || m_instances.find(to) == m_instances.end()) return false;
@@ -1090,6 +1095,68 @@ int ModelModule::setGlow(ModelId model, const std::string& material, const glm::
     }
     if (changed > 0) ++m_materialVersion;
     return changed;
+}
+
+ModelModule::GpuMaterial ModelModule::gpuMaterial(const ModelMaterial& mat) {
+    GpuMaterial gm{ mat.baseColor, mat.metallic, mat.roughness,
+                    surfaceSetFor(mat.albedoTexture, mat.normalTexture, mat.roughnessTexture, mat.metallicTexture, true,
+                                  mat.emissive != glm::vec3(0.0f) ? mat.emissiveTexture : std::string()),
+                    !mat.albedoTexture.empty(), mat.alphaTest && !mat.albedoTexture.empty() };
+    gm.emissive = glm::max(mat.emissive, glm::vec3(0.0f));
+    gm.opaque = mat.opaque;
+    if (auto f = m_feedbackBySet.find(gm.textureSet); f != m_feedbackBySet.end()) gm.feedback = f->second;
+    return gm;
+}
+
+bool ModelModule::setModelMaterial(ModelId model, int material, const ModelMaterial& values) {
+    auto found = m_models.find(model);
+    if (found == m_models.end()) return false;
+    LoadedModel& lm = *found->second;
+    if (material < 0 || size_t(material) >= lm.data.materials.size() || size_t(material) >= lm.materials.size()) return false;
+    ModelMaterial& mat = lm.data.materials[size_t(material)];
+    const std::string name = mat.name;
+    mat = values;
+    mat.name = name;
+    lm.materials[size_t(material)] = gpuMaterial(mat);
+    ++m_materialVersion;
+    return true;
+}
+
+const ModelMaterial* ModelModule::fileMaterial(ModelId model, int material) const {
+    const auto found = m_models.find(model);
+    if (found == m_models.end() || material < 0 || size_t(material) >= found->second->fileMaterials.size()) return nullptr;
+    return &found->second->fileMaterials[size_t(material)];
+}
+
+std::string ModelModule::storedModelName(ModelId model) const {
+    const auto found = m_models.find(model);
+    if (found == m_models.end() || !m_overrideName) return {};
+    return m_overrideName(found->second->key);
+}
+
+void ModelModule::setMaterialOverrides(const ModelMaterialOverrides& overrides, std::function<std::string(const std::string&)> storedName,
+                                       std::function<std::string(const std::string&)> resolve, bool applyToLoaded) {
+    m_materialOverrides = overrides;
+    m_overrideName = std::move(storedName);
+    m_overrideResolve = std::move(resolve);
+    if (!applyToLoaded) return;
+    for (auto& [id, lm] : m_models) {
+        if (lm->fileMaterials.size() != lm->data.materials.size()) continue;
+        std::vector<ModelMaterial> mats = lm->fileMaterials;
+        if (m_overrideName) m_materialOverrides.apply(m_overrideName(lm->key), mats, m_overrideResolve);
+        for (size_t i = 0; i < mats.size() && i < lm->materials.size(); ++i) {
+            const ModelMaterial& was = lm->data.materials[i];
+            const ModelMaterial& now = mats[i];
+            if (was.baseColor == now.baseColor && was.metallic == now.metallic && was.roughness == now.roughness && was.emissive == now.emissive &&
+                was.albedoTexture == now.albedoTexture && was.normalTexture == now.normalTexture && was.roughnessTexture == now.roughnessTexture &&
+                was.metallicTexture == now.metallicTexture && was.emissiveTexture == now.emissiveTexture && was.alphaTest == now.alphaTest &&
+                was.opaque == now.opaque)
+                continue;
+            lm->data.materials[i] = now;
+            lm->materials[i] = gpuMaterial(now);
+            ++m_materialVersion;
+        }
+    }
 }
 
 void ModelModule::playAnimation(InstanceId id, int clip, bool loop, float speed) {
