@@ -239,6 +239,8 @@ struct ClipBinding {
     std::array<float, 4> stretch{ -1.0f, -1.0f, -1.0f, -1.0f };
     std::array<float, 4> drift{ -1.0f, -1.0f, -1.0f, -1.0f };
     bool passes = true;           // the way picked neither tears nor drifts
+    float unityStretch() const { return stretch[0]; } // test_unity_skin_bind reads both
+    float clipBindStretch() const { return stretch[1]; }
     // "Unity's way x5.13 (tears), the clip file's binds not tried (no shared skin), turns x1.21: turns"
     std::string summary() const;
 };
