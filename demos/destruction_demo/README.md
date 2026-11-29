@@ -140,5 +140,7 @@ gives the module's own time against 16.7 ms a frame at 60 fps.
 | `KHY_DESTRUCT_DEBUG=1` | Log every shot and hit, the hammer's blows, the car's contacts and the buildings' held pieces; every second a 'grip:' line with each palm's distance off its grip (mm, minus = pressed in), the lean and the fingers; in the breach scene, what is in the hole's way and how many of 9 rays at chest and head height get through it |
 
 Made from the starter game template (games/template/README.md):
-PlayerModule walks you round, DestructionDemoModule holds the scenes and
+its PlayerModule walks you round (built from games/template, with the
+hooks the tools need: arms, hands, a bend from the waist, aim zoom, kick,
+shake, a side view), DestructionDemoModule holds the scenes and
 tools, scripts/game.lua lays the yard.
