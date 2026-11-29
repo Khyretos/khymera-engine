@@ -591,6 +591,13 @@ private:
     // Kees 2026-11-29 ("the thumbs are still pointing up, they're not really aligning themselves"): a carrying hand's
     // thumb is brought in beside the index finger, this many degrees off the fingers, before it closes on the piece.
     float m_carryThumbAlong = 25.0f;
+    glm::vec3 m_carrySlotEased[2]{};  // each hand's place on the carried piece, in its box, eased
+    bool m_carrySlotSet[2] = { false, false };
+    float m_carrySlotSpeed = 0.6f;    // m/s a hand's place moves over the piece at most
+    int m_carryUpK = -1;     // the carried box's axis taken as its height last frame (sticky, as across)
+    int m_carryAcrossK = -1; // the carried box's axis taken as across the body last frame (kept until another is clearly more so)
+    float m_carrySupination = 140.0f; // degrees a forearm may turn palm up under a carried piece (kke::ArmLimits::supination)
+    float m_carryUnderInward = 1.0f; // under a piece: the fingers point in this much for each 1 forward (1 = 45 degrees in)
     float m_palmLift = 30.0f; // degrees a carrying wrist may bend back to take its open fingers out of the piece (wrist extension is about 70)
     kke::GripSurface carrySurface() const; // the carried piece's solids, model space
     bool m_carryUnder = false;                // held from under (the slots may slide along the piece)

@@ -240,6 +240,56 @@ glm::vec2 modelUv(const BreakableLook& look, const glm::vec3& fit, uint32_t t, c
     return look.uv[i] * (1.0f - v - w) + look.uv[i + 1] * v + look.uv[i + 2] * w;
 }
 
+// The model's triangles (look's corners scaled by `fit`) inside a convex piece whose surface is `outer` and `crack`
+// (triangles, outward), each clipped to it (Sutherland-Hodgman against each face's plane). A triangle lying on a face
+// counts as inside (2 mm), so a board's carved front comes with it.
+std::vector<BreakableOwnTriangle> modelInsidePiece(const BreakableLook& look, const glm::vec3& fit, const std::vector<glm::vec3>& outer,
+                                                                      const std::vector<glm::vec3>& crack) {
+    std::vector<BreakableOwnTriangle> out;
+    struct Plane { glm::vec3 n; float d; };
+    std::vector<Plane> planes;
+    glm::vec3 lo(1e30f), hi(-1e30f);
+    const auto addPlanes = [&](const std::vector<glm::vec3>& tris) {
+        for (size_t i = 0; i + 2 < tris.size(); i += 3) {
+            const glm::vec3 n0 = glm::cross(tris[i + 1] - tris[i], tris[i + 2] - tris[i]);
+            const float len = glm::length(n0);
+            for (size_t k = i; k < i + 3; ++k) { lo = glm::min(lo, tris[k]); hi = glm::max(hi, tris[k]); }
+            if (len < 1e-10f) continue;
+            const Plane p{ n0 / len, glm::dot(n0 / len, tris[i]) };
+            bool same = false;
+            for (const Plane& q : planes) same = same || (glm::dot(q.n, p.n) > 0.9999f && std::abs(q.d - p.d) < 1e-4f);
+            if (!same) planes.push_back(p);
+        }
+    };
+    addPlanes(outer);
+    addPlanes(crack);
+    if (planes.empty()) return out;
+    constexpr float kOn = 0.002f;
+    lo -= glm::vec3(kOn);
+    hi += glm::vec3(kOn);
+    std::vector<glm::vec3> poly, next;
+    for (size_t t = 0; t + 2 < look.corners.size(); t += 3) {
+        const glm::vec3 a = look.corners[t].position * fit, b = look.corners[t + 1].position * fit, c = look.corners[t + 2].position * fit;
+        const glm::vec3 tlo = glm::min(a, glm::min(b, c)), thi = glm::max(a, glm::max(b, c));
+        if (glm::any(glm::lessThan(thi, lo)) || glm::any(glm::greaterThan(tlo, hi))) continue;
+        poly.assign({ a, b, c });
+        for (const Plane& p : planes) {
+            next.clear();
+            for (size_t i = 0; i < poly.size(); ++i) {
+                const glm::vec3& u = poly[i];
+                const glm::vec3& v = poly[(i + 1) % poly.size()];
+                const float du = glm::dot(p.n, u) - p.d - kOn, dv = glm::dot(p.n, v) - p.d - kOn;
+                if (du <= 0.0f) next.push_back(u);
+                if ((du <= 0.0f) != (dv <= 0.0f)) next.push_back(u + (v - u) * (du / (du - dv)));
+            }
+            poly.swap(next);
+            if (poly.size() < 3) break;
+        }
+        for (size_t i = 1; i + 1 < poly.size(); ++i) out.push_back({ { poly[0], poly[i], poly[i + 1] }, uint32_t(t / 3) });
+    }
+    return out;
+}
+
 // The picture's list of `tex` for slot `slot`.
 std::vector<Vertex>& picturedList(std::vector<std::pair<uint8_t, std::vector<Vertex>>>& tex, uint8_t slot) {
     for (auto& [s, v] : tex)
@@ -1441,6 +1491,8 @@ unsigned ScriptBreakables::refreshMeshes() const {
             im.list.resize(f->chunks.size(), kNoList);
             im.tex.resize(f->chunks.size());
             im.source.resize(f->chunks.size());
+            im.own.resize(f->chunks.size());
+            im.ownDone.resize(f->chunks.size(), 0);
         }
         if (materialsChanged) {
             std::fill(im.at.begin(), im.at.end(), glm::mat4(0.0f));
@@ -1558,8 +1610,34 @@ unsigned ScriptBreakables::refreshMeshes() const {
                                                               glm::length(n) > 0.0f ? glm::normalize(n) : glm::vec3(0.0f, 1.0f, 0.0f)));
                     }
                 }
+                // The model's own surface inside this piece (found once: a piece's shape never changes), drawn over
+                // its faces, which go 3 mm in beneath it: a board keeps its carved lines, the door its planks and trim.
+                if (!im.ownDone[c]) {
+                    im.ownDone[c] = 1;
+                    im.own[c] = modelInsidePiece(*look, item.modelScale, faces, f->chunks[c].crackFaces);
+                }
+                const bool ownLook = !im.own[c].empty();
                 std::vector<glm::vec3> plain;
                 const glm::mat3 r(m);
+                for (const BreakableOwnTriangle& o : im.own[c]) {
+                    const uint32_t t = o.from;
+                    const uint8_t slot = look->triangleTexture[t] ? textureSlot(look->textures[size_t(look->triangleTexture[t]) - 1]) : uint8_t(0);
+                    const glm::vec3 n0 = glm::cross(o.p[1] - o.p[0], o.p[2] - o.p[0]);
+                    if (glm::dot(n0, n0) < 1e-14f) continue;
+                    const glm::vec3 n = glm::normalize(r * n0);
+                    for (int k = 0; k < 3; ++k) {
+                        Vertex x{};
+                        x.position = glm::vec3(m * glm::vec4(o.p[k], 1.0f));
+                        x.normal = n;
+                        x.color = look->triangleTint[t];
+                        x.uv = modelUv(*look, item.modelScale, t, o.p[k]);
+                        if (slot) picturedList(im.tex[c], slot).push_back(x);
+                        else {
+                            x.uv = glm::vec2(0.0f);
+                            mine.push_back(x);
+                        }
+                    }
+                }
                 for (size_t i = 0; i + 2 < faces.size(); i += 3) {
                     const uint32_t t = source[i / 3];
                     const uint8_t slot = look->triangleTexture[t] ? textureSlot(look->textures[size_t(look->triangleTexture[t]) - 1]) : uint8_t(0);
@@ -1568,10 +1646,12 @@ unsigned ScriptBreakables::refreshMeshes() const {
                         continue;
                     }
                     std::vector<Vertex>& to = picturedList(im.tex[c], slot);
-                    const glm::vec3 n = glm::normalize(r * glm::cross(faces[i + 1] - faces[i], faces[i + 2] - faces[i]));
+                    const glm::vec3 nLocal = glm::normalize(glm::cross(faces[i + 1] - faces[i], faces[i + 2] - faces[i]));
+                    const glm::vec3 n = glm::normalize(r * nLocal);
+                    const glm::vec3 in = ownLook ? -nLocal * 0.003f : glm::vec3(0.0f);
                     for (size_t k = i; k < i + 3; ++k) {
                         Vertex x{};
-                        x.position = glm::vec3(m * glm::vec4(faces[k], 1.0f));
+                        x.position = glm::vec3(m * glm::vec4(faces[k] + in, 1.0f));
                         x.color = look->triangleTint[t];
                         x.normal = n;
                         x.uv = modelUv(*look, item.modelScale, t, faces[k]);

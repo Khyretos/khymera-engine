@@ -224,8 +224,13 @@ public:
     void closeHand(const ModelData& model, Pose& pose, int side, float close = 1.0f) const;
     // The same, given `world` = poseToModel(model, pose) and keeping it so.
     void closeHand(const ModelData& model, Pose& pose, int side, float close, std::vector<glm::mat4>& world) const;
+    // The same round the item drawn at `itemInModel` (model space) rather than where the hand holds it: a two-handed
+    // tool pinned to its work (the crowbar under a plank) is drawn there, a few cm off the hands, and fingers closed on
+    // the hand's own idea of the handle looked loose on the bar as drawn (KD 29i).
+    void closeHandOn(const ModelData& model, Pose& pose, int side, float close, const glm::mat4& itemInModel) const;
 
 private:
+    void closeHandAround(const ModelData& model, Pose& pose, int side, float close, std::vector<glm::mat4>& world, const glm::mat4& item) const;
     struct Held {
         const Equippable* item = nullptr;
         int grip = 0;

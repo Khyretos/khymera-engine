@@ -461,7 +461,9 @@ ArmResult solveHumanArm(const ModelData& model, Pose& pose, const HumanArm& arm,
     // one frame, 156 degrees, in the climb (task 45). Over the last 30 degrees before the half turn the twist the arm takes closes to
     // nothing, so it passes through neutral on the way across (at the half turn itself both sides agree).
     const float nearHalf = glm::smoothstep(0.0f, 1.0f, glm::clamp((std::abs(twist) - glm::radians(150.0f)) / glm::radians(30.0f), 0.0f, 1.0f));
-    const float forearm = goal.handRotation ? glm::clamp(twist, -pron, pron) * (1.0f - nearHalf) : 0.0f;
+    const float sup = limits.supination >= 0.0f ? glm::radians(limits.supination) : pron;
+    const float twistLo = arm.left ? -sup : -pron, twistHi = arm.left ? pron : sup;
+    const float forearm = goal.handRotation ? glm::clamp(twist, twistLo, twistHi) * (1.0f - nearHalf) : 0.0f;
     const float restTurn = twist - forearm;
     const float rest = glm::clamp(restTurn, -wristTwist, wristTwist) * (1.0f - nearHalf);
     const float swingAngle = 2.0f * std::acos(glm::clamp(std::abs(swing.w), 0.0f, 1.0f));
