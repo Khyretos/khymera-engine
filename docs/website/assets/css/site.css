@@ -358,7 +358,8 @@ html.dark .theme-toggle .ti-moon, html:not(.dark) .theme-toggle .ti-sun { displa
 .player-controls table { width: 100%; border-collapse: collapse; margin: 0 0 16px; font-size: 0.95rem; }
 .player-controls th, .player-controls td { text-align: left; padding: 5px 10px 5px 0; border-bottom: 1px solid rgba(255, 255, 255, 0.14); }
 .player-controls h2 { margin: 0 0 10px; }
-.player-controls .btn-outline { color: #fff; }
+.player-controls .btn-outline { color: #fff; background: transparent; font: inherit; font-weight: 700; cursor: pointer; }
+.player-start .btn { border: 0; font: inherit; font-weight: 700; cursor: pointer; }
 .player-bar { position: absolute; right: 10px; top: 10px; z-index: 4; display: flex; gap: 8px; }
 .player-bar .chip { background: rgba(10, 10, 10, 0.8); color: #fff; }
 .player:fullscreen { aspect-ratio: auto; border: 0; border-radius: 0; }
