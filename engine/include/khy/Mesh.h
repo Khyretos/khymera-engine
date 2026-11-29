@@ -38,6 +38,14 @@ struct Vertex {
     static std::array<rhi::VertexAttribute, 4> attributeDescriptions();
 };
 
+// A box with flat faces added to a mesh: four corners a face with its outward normal, wound
+// counter-clockwise seen from outside, uv (0, 0).
+void appendBox(std::vector<Vertex>& vertices, std::vector<uint32_t>& indices, const glm::vec3& center, const glm::vec3& half, const glm::vec3& color);
+// The same box moved and turned by `transform`, its middle at the transform's origin.
+void appendBox(std::vector<Vertex>& vertices, std::vector<uint32_t>& indices, const glm::mat4& transform, const glm::vec3& half, const glm::vec3& color);
+// The same from two opposite corners.
+void appendBoxBetween(std::vector<Vertex>& vertices, std::vector<uint32_t>& indices, const glm::vec3& min, const glm::vec3& max, const glm::vec3& color);
+
 // A GPU-resident mesh: vertex + index buffer, ready to bind and draw.
 class Mesh {
 public:

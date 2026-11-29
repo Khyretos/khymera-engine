@@ -24,19 +24,6 @@ namespace {
 constexpr float kCircle = 7.0f;   // m: the radius "all at once" spreads the effects round
 constexpr float kStone = 0.35f;   // m: half the stone's width (and its height)
 
-// A box as 24 vertices (flat normals) into v / idx.
-void box(std::vector<khy::Vertex>& v, std::vector<uint32_t>& idx, const glm::vec3& mn, const glm::vec3& mx, const glm::vec3& color) {
-    const glm::vec3 c[8] = { { mn.x, mn.y, mn.z }, { mx.x, mn.y, mn.z }, { mx.x, mx.y, mn.z }, { mn.x, mx.y, mn.z },
-                             { mn.x, mn.y, mx.z }, { mx.x, mn.y, mx.z }, { mx.x, mx.y, mx.z }, { mn.x, mx.y, mx.z } };
-    const int faces[6][4] = { { 4, 5, 6, 7 }, { 1, 0, 3, 2 }, { 5, 1, 2, 6 }, { 0, 4, 7, 3 }, { 7, 6, 2, 3 }, { 0, 1, 5, 4 } };
-    const glm::vec3 normals[6] = { { 0, 0, 1 }, { 0, 0, -1 }, { 1, 0, 0 }, { -1, 0, 0 }, { 0, 1, 0 }, { 0, -1, 0 } };
-    for (int f = 0; f < 6; ++f) {
-        const uint32_t base = static_cast<uint32_t>(v.size());
-        for (int k = 0; k < 4; ++k) v.push_back(khy::Vertex{ c[faces[f][k]], color, normals[f], { 0, 0 } });
-        for (uint32_t k : { 0u, 1u, 2u, 0u, 2u, 3u }) idx.push_back(base + k);
-    }
-}
-
 } // namespace
 
 void ParticlesDemoModule::init(khy::Application& app) {
@@ -80,14 +67,13 @@ void ParticlesDemoModule::init(khy::Application& app) {
     m_ground = std::make_unique<khy::DynamicMeshRenderer>(app);
     std::vector<khy::Vertex> v;
     std::vector<uint32_t> idx;
-    box(v, idx, glm::vec3(-12.0f, -0.2f, -12.0f), glm::vec3(12.0f, 0.0f, 12.0f), glm::vec3(0.2f, 0.21f, 0.22f));
-    box(v, idx, glm::vec3(-kStone, 0.0f, -kStone), glm::vec3(kStone, kStone, kStone), glm::vec3(0.35f, 0.33f, 0.3f));
+    khy::appendBoxBetween(v, idx, glm::vec3(-12.0f, -0.2f, -12.0f), glm::vec3(12.0f, 0.0f, 12.0f), glm::vec3(0.2f, 0.21f, 0.22f));
+    khy::appendBoxBetween(v, idx, glm::vec3(-kStone, 0.0f, -kStone), glm::vec3(kStone, kStone, kStone), glm::vec3(0.35f, 0.33f, 0.3f));
     const size_t n = std::max<size_t>(1, m_names.size());
     for (size_t i = 0; i < n; ++i) {
         const float a = 6.2831853f * static_cast<float>(i) / static_cast<float>(n);
         const glm::vec3 c(std::cos(a) * kCircle, 0.0f, std::sin(a) * kCircle);
-        box(v, idx, c - glm::vec3(kStone * 0.6f, 0.0f, kStone * 0.6f), c + glm::vec3(kStone * 0.6f, kStone * 0.6f, kStone * 0.6f),
-            glm::vec3(0.3f, 0.29f, 0.27f));
+        khy::appendBoxBetween(v, idx, c - glm::vec3(kStone * 0.6f, 0.0f, kStone * 0.6f), c + glm::vec3(kStone * 0.6f, kStone * 0.6f, kStone * 0.6f), glm::vec3(0.3f, 0.29f, 0.27f));
     }
     m_ground->upload(v, idx);
     defineInput();

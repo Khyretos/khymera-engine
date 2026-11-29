@@ -86,10 +86,9 @@ constexpr size_t kStreetDebris = 200;
 constexpr float kStreetRestAfter = 1.0f;
 Street street();
 
-// The wear that crumbles pieces and the piece a ray landed on moved to the
-// engine (khy/BulletDamage.h) so every game's guns break things the same
-// way (Kees 2026-11-15); these names stay for the demo and its tests.
-inline float toughness(const std::string& material) { return khy::pieceToughness(material); }
+// The wear that crumbles pieces and the piece a ray landed on are the
+// engine's (khy/BulletDamage.h), so every game's guns break things the same
+// way (Kees 2026-11-15).
 inline bool pieceAt(const khy::RigidBreakables& rb, khy::RigidWorld::BodyId body, const glm::vec3& point, uint32_t& object, uint32_t& chunk) {
     return khy::breakablePieceAt(rb, body, point, object, chunk);
 }

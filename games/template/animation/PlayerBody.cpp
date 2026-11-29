@@ -733,6 +733,24 @@ bool PlayerBody::load(khy::ModelModule& models) {
     // Task 175: the arms' layer for swings, from the spine up, so the legs keep their footwork.
     p.layer(1).mask = khy::boneMask(m_rig, { "spine_01" });
     p.layer(1).setWeight(0.0f);
+    // The same layer for tools in the hands (setUpper, playOnce): guns low or aimed (Pistol_Aim_*
+    // blended by the camera's pitch), a shot's kick, a throw, a press.
+    m_upperMask = p.layer(1).mask;
+    m_gunLow = clip("Pistol_Idle_Loop", true);
+    m_gunAim = p.linearMixer("gun_aim", { { "Pistol_Aim_Down", -45.0f }, { "Pistol_Aim_Neutral", 0.0f }, { "Pistol_Aim_Up", 45.0f } });
+    m_shoot = clip("Pistol_Shoot", false);
+    m_throw = p.findClip("OverhandThrow") >= 0 ? clip("OverhandThrow", false) : clip("Spell_Simple_Shoot", false);
+    m_place = clip("Interact", false);
+    if (m_shoot) m_shoot->speed = 1.6f;
+    if (m_throw) m_throw->speed = 1.4f;
+    if (m_place) m_place->speed = 1.5f;
+    for (int i = 0; i < 3; ++i) m_spine[i] = boneNamed(m_rig, ("spine_0" + std::to_string(i + 1)).c_str());
+    for (int side = 0; side < 2; ++side) {
+        const std::string s = side == 0 ? "_l" : "_r";
+        m_toolShoulder[side] = boneNamed(m_rig, ("upperarm" + s).c_str());
+        m_toolElbow[side] = boneNamed(m_rig, ("lowerarm" + s).c_str());
+        m_toolWrist[side] = boneNamed(m_rig, ("hand" + s).c_str());
+    }
 
     m_ik = khy::CharacterIk(m_rig, data);
     // Weight (task 121): on unless the environment says otherwise.
@@ -887,7 +905,113 @@ void PlayerBody::endStrike(float fade) {
     if (!m_player) return;
     m_player->layer(1).fadeTo(0.0f, std::max(0.02f, fade));
     m_strike = nullptr;
+    m_armsTarget = -1.0f; // arms() takes them back
 }
+
+void PlayerBody::setUpper(Upper upper, float pitchDegrees) {
+    m_pitch = pitchDegrees;
+    if (m_gunAim) m_gunAim->setParameter(std::clamp(pitchDegrees, -45.0f, 45.0f));
+    m_upper = upper;
+    m_armsUsed = m_armsUsed || upper != Upper::None;
+}
+
+void PlayerBody::playOnce(Once what) {
+    khy::AnimState* s = what == Once::Shoot ? m_shoot : what == Once::Throw ? m_throw : m_place;
+    if (!m_player || !s) return;
+    m_strike = nullptr;
+    m_player->layer(1).mask = m_upperMask;
+    khy::AnimPlay how;
+    how.layer = 1;
+    how.fade = what == Once::Shoot ? 0.04f : 0.1f;
+    how.startTime = 0.0f;
+    m_player->play(*s, how);
+    m_player->layer(1).fadeTo(1.0f, 0.06f);
+    m_once = s;
+    m_armsUsed = true;
+}
+
+void PlayerBody::arms() {
+    if (!m_armsUsed || m_strike) return;
+    if (m_once) {
+        if (!m_once->isFinished()) return; // a shot or a throw finishes first
+        m_once = nullptr;
+        m_armsTarget = -1.0f;
+    }
+    khy::AnimState* want = m_upper == Upper::GunLow ? m_gunLow : m_upper == Upper::GunAim ? m_gunAim : nullptr;
+    khy::AnimLayer& layer = m_player->layer(1);
+    if (!want) {
+        // Started once (each new start would fade from where it is: it would never get there).
+        if (m_armsTarget != 0.0f) layer.fadeTo(0.0f, 0.15f);
+        m_armsTarget = 0.0f;
+        return;
+    }
+    if (layer.current() != want || m_armsTarget != 1.0f) {
+        layer.mask = m_upperMask;
+        khy::AnimPlay how;
+        how.layer = 1;
+        how.fade = 0.12f;
+        m_player->play(*want, how);
+        layer.fadeTo(1.0f, 0.12f);
+        m_armsTarget = 1.0f;
+    }
+}
+
+void PlayerBody::hand(int side, const glm::vec3& point, const std::optional<glm::vec3>& elbow, const std::optional<glm::quat>& rotation) {
+    m_ik.hand(side == 0 ? khy::CharacterIk::Left : khy::CharacterIk::Right, point, elbow, rotation);
+    m_handsPlaced = true;
+}
+
+// Bent over from the waist: spread over the spine, each bone turned round the body's right, forward.
+void PlayerBody::bendSpine(khy::Pose& pose, const glm::mat4& toWorld) {
+    m_bendDrawn = 0.0f;
+    if (std::fabs(m_bend) <= 0.01f || m_spine[0] < 0) return;
+    std::vector<glm::mat4> now = khy::poseToModel(m_rig, pose);
+    const glm::vec3 axis = glm::normalize(glm::transpose(glm::mat3(toWorld)) * m_bendRight); // a turn and a move
+    int n = 0;
+    for (int b : m_spine) n += b >= 0 ? 1 : 0;
+    const glm::quat turn = glm::angleAxis(-glm::radians(m_bend) / static_cast<float>(n), axis);
+    for (int b : m_spine) {
+        if (b < 0) continue;
+        const int parent = m_rig.bones[static_cast<size_t>(b)].parent;
+        const glm::quat parentW = parent >= 0 ? glm::quat_cast(glm::mat3(now[static_cast<size_t>(parent)])) : glm::quat(1, 0, 0, 0);
+        const glm::quat boneW = glm::quat_cast(glm::mat3(now[static_cast<size_t>(b)]));
+        pose[static_cast<size_t>(b)].r = glm::normalize(glm::inverse(parentW) * turn * boneW);
+        khy::updateModelBelow(m_rig, pose, b, now);
+    }
+    m_bendDrawn = m_bend;
+}
+
+glm::vec3 PlayerBody::bendPivot() const {
+    const int up = m_spine[0] >= 0 ? m_rig.bones[static_cast<size_t>(m_spine[0])].parent : -1;
+    const int at = up >= 0 ? up : m_spine[0];
+    if (at < 0 || size_t(at) >= m_bones.size()) return glm::vec3(m_toWorld[3]) + glm::vec3(0.0f, 1.0f, 0.0f);
+    return glm::vec3(m_toWorld * m_bones[static_cast<size_t>(at)][3]);
+}
+
+glm::vec3 PlayerBody::shoulder(int side) const {
+    const int b = m_toolShoulder[side & 1];
+    if (b < 0 || size_t(b) >= m_bones.size()) return glm::vec3(m_toWorld[3]) + glm::vec3(0.0f, 1.45f, 0.0f);
+    return glm::vec3(m_toWorld * m_bones[static_cast<size_t>(b)][3]);
+}
+
+float PlayerBody::armLength(int side) const {
+    const int u = m_toolShoulder[side & 1], l = m_toolElbow[side & 1], h = m_toolWrist[side & 1];
+    if (u < 0 || l < 0 || h < 0 || size_t(std::max({ u, l, h })) >= m_bones.size()) return 0.55f;
+    const auto at = [this](int b) { return glm::vec3(m_toWorld * m_bones[static_cast<size_t>(b)][3]); };
+    return glm::length(at(l) - at(u)) + glm::length(at(h) - at(l));
+}
+
+void PlayerBody::setLean(bool on) {
+    if (!on && !m_leanWas) {
+        m_leanWas = m_ik.settings().lean;
+        m_ik.settings().lean = 0.0f;
+    } else if (on && m_leanWas) {
+        m_ik.settings().lean = *m_leanWas;
+        m_leanWas.reset();
+    }
+}
+
+const khy::ModelData* PlayerBody::skinned() const { return m_models && m_model ? m_models->model(m_model) : nullptr; }
 
 khy::AnimState* PlayerBody::clip(const char* name, bool loop) {
     const int c = m_player->findClip(name);
@@ -1385,6 +1509,7 @@ void PlayerBody::update(const khy::Locomotion& loco, khy::RigidWorld& world, khy
     animate(loco, world, dt);
     // Task 175: a swing that has played out hands the arms back to the walk.
     if (m_strike && m_strike->isFinished()) endStrike(0.15f);
+    arms();
     m_player->update(dt);
     m_pushMoved = capsuleMoved;
     stancePush(loco, dt);
@@ -2221,8 +2346,9 @@ void PlayerBody::pose(const khy::Locomotion& loco, khy::RigidWorld& world, khy::
             r.distance = h.distance;
             return r;
         };
-        m_gestures.apply(m_rig, pose, toWorld, loco.facing(), loco.groundSpeed(), st == State::Ground, m_held->model != 0 && !m_held->lowering,
-                         m_ik, ray, dt);
+        const bool toolInHands = m_upper != Upper::None || m_once != nullptr; // setUpper: no wall touch takes a hand
+        m_gestures.apply(m_rig, pose, toWorld, loco.facing(), loco.groundSpeed(), st == State::Ground,
+                         (m_held->model != 0 && !m_held->lowering) || toolInHands, m_ik, ray, dt);
         // The hand took something just now (the pick-up's grab calls hold()):
         // the hold has the hand from this frame on. Before task 122b it only
         // did from the next frame, and in between nothing held the hand: it
@@ -2269,6 +2395,8 @@ void PlayerBody::pose(const khy::Locomotion& loco, khy::RigidWorld& world, khy::
             return true;
         });
     }
+    bendSpine(pose, bodyToWorld);
+    if (beforeIk) beforeIk(khy::poseToModel(m_rig, pose), bodyToWorld);
     m_ik.apply(m_rig, pose, bodyToWorld, ground, velocity, dt);
     if (clipFeet && contactOn && st == State::Hang && m_weight.hangFit) kneesOffWall(loco, pose, bodyToWorld, dt); // task 122e
     // Task 122b: what the layers and the IK added moves at human speeds (on
@@ -2276,7 +2404,7 @@ void PlayerBody::pose(const khy::Locomotion& loco, khy::RigidWorld& world, khy::
     // then the hands out of what they touch once more (the eased arm may lag into it).
     // Task 122e: before the crawl, and on while it fades (the arms' IK as the body stood
     // up from the crawl jumped 80-90 degrees a frame unlimited); the crawl comes after.
-    m_limiter.setActive(st == State::Ground && !(clipFeet && contactOn) && !m_gestures.state().handOnContact);
+    m_limiter.setActive(st == State::Ground && !(clipFeet && contactOn) && !m_gestures.state().handOnContact && !m_handsPlaced);
     const bool carryGuard = m_weight.carryClear && m_heldCapsule && m_held->model && m_limiter.settings().on;
     if (carryGuard) m_preLimit = pose;
     m_limiter.apply(m_player->pose(), pose, dt);
@@ -2374,6 +2502,10 @@ void PlayerBody::pose(const khy::Locomotion& loco, khy::RigidWorld& world, khy::
         m_hangResidual *= std::exp(-8.0f * dt);
         m_hangWallResidual *= std::exp(-8.0f * dt);
     }
+    if (afterIk) afterIk(m_rig, pose, bodyToWorld);
+    m_toWorld = bodyToWorld;
+    if (m_armsUsed || beforeIk || afterIk) m_bones = khy::poseToModel(m_rig, pose);
+    m_handsPlaced = false;
     if (m_statsOn || m_popLog) m_drawn = pose;
     verifyFrame(loco, world, pose, dt);
     khy::poseToLocals(pose, *locals);

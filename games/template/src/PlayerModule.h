@@ -8,6 +8,8 @@
 #include "khy/VehicleRider.h"
 #include "khy/modules/ModelModule.h"
 
+#include <algorithm>
+#include <cstdint>
 #include <functional>
 #include <memory>
 #include <optional>
@@ -88,6 +90,52 @@ public:
                 const std::vector<std::string>& mask = {});
     void endStrike();
     khy::ModelModule::InstanceId bodyInstance() const;  // the mannequin (0 without it)
+    PlayerBody* body() const { return m_mannequin.get(); } // the mannequin itself (null when it is a block)
+
+    // For games with their own tools and cameras (the destruction demo). Nothing below changes the
+    // player until a game sets it.
+    // Aiming (the "aim" action) narrows the view and brings the camera closer, as in any shooter.
+    bool aimZoom = false;
+    // First person hides the body (a game that draws its own view of the tools), instead of showing
+    // your own body when you look down.
+    bool hideBodyInFirstPerson = false;
+    // The character turns to where the camera looks (aiming, throwing) instead of the way it walks.
+    // Set every frame it should.
+    void faceCamera(bool on) { m_faceCamera = on; }
+    // Something else has the sticks (a crane's cab): the character stands still, the camera turns.
+    void setControlsTaken(bool taken) { m_controlsTaken = taken; }
+    bool controlsTaken() const { return m_controlsTaken; }
+    // A view from the side, looking at `focus` (a tool the body hides from behind): the camera swings
+    // to the character's side. `distance` scales how far out it is, `lift` m it looks above the
+    // focus. Set every frame it should; it blends in and out over about 0.3 s.
+    void sideView(const glm::vec3& focus, float distance = 1.0f, float lift = 0.35f) {
+        m_sideWanted = true;
+        m_sideFocus = focus;
+        m_sideDistance = distance;
+        m_sideLift = lift;
+    }
+    // Walks this way (world, length up to 1) facing `face`, instead of the sticks, this frame only
+    // (headless runs).
+    void autoWalk(const glm::vec3& move, const glm::vec3& face) {
+        m_autoMove = move;
+        m_autoFace = face;
+        m_autoWalk = true;
+    }
+    // A gun's kick: the view jumps up `degrees` and mostly comes back.
+    void kick(float degrees) {
+        m_rig.addLook(0.0f, degrees);
+        m_kickBack += 0.8f * degrees;
+    }
+    // A blast's shake: `strength` m of camera shake, dying away.
+    void shake(float strength) { m_shake = std::max(m_shake, strength); }
+    // The left button is still down from the click that grabbed the mouse (so it is not a shot).
+    bool grabClickHeld() const { return m_grabClick; }
+    glm::vec3 feet() const;             // where the feet are drawn (between the physics steps)
+    bool moving() const;                // faster than 0.4 m/s over the ground
+    float groundSpeed() const;          // m/s over the ground (Locomotion::groundSpeed)
+    float lookPitch() const { return m_rig.pitch; } // degrees, up positive
+    bool firstPerson() const { return m_rig.mode == khy::CameraRig::Mode::FirstPerson; }
+    khy::CameraRig& cameraRig() { return m_rig; }
     khy::ModelModule::InstanceId heldInstance() const;  // what the hand carries (0: nothing)
     // Where the player stands (the feet) and which way the body faces
     // (flat, unit length): for C++ that puts things near the player, the
@@ -167,6 +215,13 @@ private:
     bool m_parked = false; // park(): out of the world until start()
     uint64_t m_warpEditsSeen = 0; // watch::animEditsGeneration() the warp tracks were last taken at
     bool m_jumpQueued = false;
+    // The tools' switches (faceCamera, setControlsTaken, sideView, autoWalk, kick, shake).
+    bool m_faceCamera = false, m_controlsTaken = false, m_grabClick = false, m_sideWanted = false, m_autoWalk = false;
+    float m_aimBlend = 0.0f, m_kickBack = 0.0f, m_shake = 0.0f;
+    float m_side = 0.0f, m_sideSign = 1.0f, m_sideDistance = 1.0f, m_sideLift = 0.35f;
+    uint32_t m_shakeSeed = 0x9e3779b9u;
+    glm::vec3 m_sideFocus{0.0f}, m_autoMove{0.0f}, m_autoFace{0.0f, 0.0f, -1.0f};
+    void sideAndShake(const glm::vec3& drawFeet, float dt);
     float m_jumpHoldLeft = 0.0f; // s player.jump{hold} still holds the jump button down
     // Task 122d: how low the body is (0 standing, 1 crouching, 2 crawling), from the ceiling ahead
     // and above (updatePosture), with the crouch button's own toggle; the eased weights the body gets.

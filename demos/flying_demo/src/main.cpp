@@ -23,7 +23,7 @@
 
 int main() {
     try {
-        khy::Application app("Flying", 1280, 720);
+        khy::Application app("Khymera Engine - Flying", 1280, 720);
         // A clear day over the sea (assets/moods/clear_day.yaml); the start
         // menu's Sky row picks another.
         app.setMood("clear_day");

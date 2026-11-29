@@ -242,7 +242,6 @@ private:
     std::unique_ptr<khy::SphereImpostorRenderer> m_smoke; // the fireballs, drawn as glowing spheres
     std::vector<khy::SphereImpostorRenderer::Sphere> m_puffs;
     uint32_t m_puffSeed = 0x2545F491u; // each smoke puff's shape
-    std::vector<std::string> m_liveryNames;
 
     // ---- players, the lobby and the pause menu (Players.cpp)
     void defineActions();
@@ -305,7 +304,6 @@ private:
     void hurt(Pilot& p, float amount, int by, const glm::vec3& worldPoint, const glm::vec3& worldDirection, int cause);
     void dent(Pilot& p, const glm::vec3& planePoint, const glm::vec3& planeDirection, float depth, bool tell = true);
     void clearDents(Pilot& p);
-    void applyDents(Pilot& p);
     void explode(const glm::vec3& at, const glm::vec3& velocity, const glm::vec3& tint);
     void warmUpExplosions();      // the pieces' meshes and the bangs made before the first explosion needs them
     void wentDown(Pilot& p);                  // deaths, kills, the feed
@@ -348,7 +346,6 @@ private:
     int chunkMesh(const glm::vec3& colour);
     uint32_t m_rng = 0x2545f491u;
     float random01();
-    float m_gunPhase = 0.0f, m_gunEnvelope = 0.0f; // the guns' rattle in the engine stream
     bool m_gunsHere = false;
     void updateCamera(Pilot& p, float dt);
     void updateEngineSound(float dt);
@@ -375,7 +372,6 @@ private:
     bool m_wasOnline = false;
     std::string m_lastNetStatus;
     uint32_t m_round = 0;         // flights started (the host sends each one)
-    bool m_netApplying = false;
     uint32_t m_sentRound = 0;     // the host: the last flight it sent
     std::string m_netName;        // KHY_NET_NAME: player 1's name
     int m_netWait = 0;            // KHY_FLY_WAIT: the host starts once this many others are in

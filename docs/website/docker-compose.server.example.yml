@@ -1,0 +1,26 @@
+# The website on a server where the reverse proxy already runs in Docker: a prebuilt image, no published port, on the
+# proxy's network. Copy this next to your server's other compose files, put the proxy network's name in a .env file
+# (PROXY_NETWORK=..., see `docker network ls`), and publish with docs/DEPLOY_WEB.md ("docker compose up -d --no-build").
+services:
+  website:
+    image: ${KHY_SITE_IMAGE:-khy-website}
+    container_name: khy-website
+    restart: unless-stopped
+    # Static files only: the container can't be written to or gain privileges. /tmp holds nginx's own run files.
+    read_only: true
+    tmpfs:
+      - /tmp:size=32m,mode=1777
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 128
+    mem_limit: 256m
+    # The proxy's upstream is http://khy-website:8080.
+    networks:
+      - proxy
+
+networks:
+  proxy:
+    external: true
+    name: ${PROXY_NETWORK:?set PROXY_NETWORK to the reverse proxy's Docker network}

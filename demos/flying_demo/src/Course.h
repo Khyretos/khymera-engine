@@ -103,7 +103,6 @@ class RingPilot {
 public:
     glm::vec3 aim(const Ring& ring, const glm::vec3& from);
     void reset() { m_settingUp = m_final = false; }
-    bool settingUp() const { return m_settingUp; }
     // On the last stretch to the ring: the ground check only looks for
     // what's right under it (a ring can hang in front of a hillside).
     bool final() const { return m_final; }

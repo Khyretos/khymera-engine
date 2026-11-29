@@ -13,6 +13,7 @@ docker compose up -d --build      # http://localhost:8080
 
 Put your reverse proxy in front of port 8080 for the domain and HTTPS.
 After pulling new commits, run the same command again to publish them.
+Browser demos, previews and publishing on a server: [Deploying the website and web demos](../DEPLOY_WEB.md).
 
 ### The proxy shows 502 but the container is healthy
 

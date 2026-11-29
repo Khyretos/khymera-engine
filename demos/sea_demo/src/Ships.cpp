@@ -42,7 +42,7 @@ const std::vector<ShipClass> kClasses = {
       { "SM_Veh_Boat_Warship_01_Rigging_Pirate" }, 34.0f, 10.0f, 9.0f, 7.0f, 0.55f, 8.5f, false, 7, 2, 8.0f, 11.0f, 1400.0f },
 };
 
-void appendBox(std::vector<khy::Vertex>& v, std::vector<uint32_t>& idx, const glm::vec3& mn, const glm::vec3& mx, const glm::vec3& color,
+void appendHullBox(std::vector<khy::Vertex>& v, std::vector<uint32_t>& idx, const glm::vec3& mn, const glm::vec3& mx, const glm::vec3& color,
                float bowTaper = 0.0f) {
     // bowTaper > 0 pinches the +Z end into a bow.
     auto P = [&](float x, float y, float z) {
@@ -300,10 +300,10 @@ void ShipArtLibrary::buildBoxes(khy::Application& app, int index, const ShipClas
         std::vector<khy::Vertex> v;
         std::vector<uint32_t> idx;
         const glm::vec3 hullColor(0.42f, 0.27f, 0.16f), deckColor(0.72f, 0.58f, 0.38f), stripe(0.12f, 0.1f, 0.09f);
-        appendBox(v, idx, { -B * 0.5f, 0.0f, -L * 0.5f }, { B * 0.5f, art.deckY, L * 0.42f }, hullColor, 0.8f);
-        appendBox(v, idx, { -B * 0.47f, art.deckY, -L * 0.48f }, { B * 0.47f, art.deckY + 0.08f, L * 0.4f }, deckColor, 0.8f);
-        appendBox(v, idx, { -B * 0.51f, art.deckY - 0.7f, -L * 0.45f }, { B * 0.51f, art.deckY - 0.45f, L * 0.38f }, stripe, 0.8f);
-        if (!c.oars) appendBox(v, idx, { -B * 0.45f, art.deckY, -L * 0.5f }, { B * 0.45f, art.deckY + H * 0.25f, -L * 0.32f }, hullColor);
+        appendHullBox(v, idx, { -B * 0.5f, 0.0f, -L * 0.5f }, { B * 0.5f, art.deckY, L * 0.42f }, hullColor, 0.8f);
+        appendHullBox(v, idx, { -B * 0.47f, art.deckY, -L * 0.48f }, { B * 0.47f, art.deckY + 0.08f, L * 0.4f }, deckColor, 0.8f);
+        appendHullBox(v, idx, { -B * 0.51f, art.deckY - 0.7f, -L * 0.45f }, { B * 0.51f, art.deckY - 0.45f, L * 0.38f }, stripe, 0.8f);
+        if (!c.oars) appendHullBox(v, idx, { -B * 0.45f, art.deckY, -L * 0.5f }, { B * 0.45f, art.deckY + H * 0.25f, -L * 0.32f }, hullColor);
         std::vector<glm::vec3> pos;
         pos.reserve(v.size());
         for (const khy::Vertex& p : v) pos.push_back(p.position);
@@ -325,15 +325,15 @@ void ShipArtLibrary::buildBoxes(khy::Application& app, int index, const ShipClas
         }
         std::vector<khy::Vertex> v;
         std::vector<uint32_t> idx;
-        appendBox(v, idx, { -0.18f, 0.0f, -0.18f }, { 0.18f, 1.0f, 0.18f }, { 0.33f, 0.22f, 0.13f }); // unit-height mast
-        appendBox(v, idx, { -0.5f, 0.92f, -0.08f }, { 0.5f, 0.95f, 0.08f }, { 0.33f, 0.22f, 0.13f });  // top yard
-        appendBox(v, idx, { -0.6f, 0.55f, -0.08f }, { 0.6f, 0.58f, 0.08f }, { 0.33f, 0.22f, 0.13f });  // lower yard
+        appendHullBox(v, idx, { -0.18f, 0.0f, -0.18f }, { 0.18f, 1.0f, 0.18f }, { 0.33f, 0.22f, 0.13f }); // unit-height mast
+        appendHullBox(v, idx, { -0.5f, 0.92f, -0.08f }, { 0.5f, 0.95f, 0.08f }, { 0.33f, 0.22f, 0.13f });  // top yard
+        appendHullBox(v, idx, { -0.6f, 0.55f, -0.08f }, { 0.6f, 0.58f, 0.08f }, { 0.33f, 0.22f, 0.13f });  // lower yard
         art.boxMast = std::make_unique<khy::DynamicMeshRenderer>(app);
         art.boxMast->upload(v, idx);
         v.clear();
         idx.clear();
-        appendBox(v, idx, { -0.48f, 0.6f, -0.03f }, { 0.48f, 0.9f, 0.03f }, { 0.93f, 0.9f, 0.82f });
-        appendBox(v, idx, { -0.58f, 0.2f, -0.03f }, { 0.58f, 0.53f, 0.03f }, { 0.93f, 0.9f, 0.82f });
+        appendHullBox(v, idx, { -0.48f, 0.6f, -0.03f }, { 0.48f, 0.9f, 0.03f }, { 0.93f, 0.9f, 0.82f });
+        appendHullBox(v, idx, { -0.58f, 0.2f, -0.03f }, { 0.58f, 0.53f, 0.03f }, { 0.93f, 0.9f, 0.82f });
         art.boxSail = std::make_unique<khy::DynamicMeshRenderer>(app);
         art.boxSail->upload(v, idx);
     }

@@ -26,6 +26,16 @@
 
 namespace khy {
 
+// The same bending for meshes a game keeps itself (a plane's skin, a ship's hull, with the vertices
+// as they were made beside them): pushes the vertices within `radius` of `point` along `direction`
+// by up to `depth`, most at the middle, never more than `maxDepth` from where they were made. True
+// when any moved.
+bool pushVertices(std::vector<glm::vec3>& vertices, const std::vector<glm::vec3>& made, const glm::vec3& point, const glm::vec3& direction,
+                  float depth, float radius, float maxDepth);
+// Normals again after a push: each triangle's normal added to its corners, weighted by its area; a
+// vertex no triangle reaches keeps its old one.
+void bentNormals(const std::vector<glm::vec3>& positions, const std::vector<uint32_t>& indices, std::vector<glm::vec3>& normals);
+
 // A mesh that bends where it is hit and stays bent.
 class Dents {
 public:

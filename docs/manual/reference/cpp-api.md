@@ -4,7 +4,7 @@
 
 Every header under `engine/include/khy/`, what it is for, and how many of its public types and functions have a comment. Games include these headers and nothing else (`tools/ci/check_layer.py` enforces it). The full list of declarations, with signatures and comments, is in the manual's C++ reference (one page per header) and in `manual.py cpp --json`.
 
-**566 headers, 12083 public declarations, 12078 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
+**566 headers, 12088 public declarations, 12083 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
 
 
 ## Core (khy/)
@@ -90,7 +90,7 @@ Every header under `engine/include/khy/`, what it is for, and how many of its pu
 | `DayNight.h` | A day/night clock (ENG-F82, docs/MOODS.md "Time of day"): the sun rises in the east, crosses the south and sets in the west; the sky, the s… | 12 | 12 |
 | `Decals.h` | Decals (ENG-F12): scorch marks, splats, cracks, bullet holes, paint and puddles laid onto whatever is there. | 14 | 14 |
 | `DemoControls.h` | The one control layout every demo shares (task 131, docs/INPUT.md "Demo controls"): the usual third-person game layout, so a player who kno… | 12 | 12 |
-| `Dents.h` | Dents: a mesh that bends where it's hit and stays bent (steel plates, car panels, a bin lid), without a soft-body solver. | 14 | 14 |
+| `Dents.h` | Dents: a mesh that bends where it's hit and stays bent (steel plates, car panels, a bin lid), without a soft-body solver. | 16 | 16 |
 | `DepGraph.h` | Dependency graphs for games (task 211, docs/DEPENDENCY_GRAPHS.md): what a player must do, get and reach before the end, as a graph the engi… | 40 | 40 |
 | `DepLayout.h` | Drawing a dependency graph (task 214, docs/EDITOR.md "Dependencies"): the editor's Dependencies window lays a khy::dep graph (khy/DepGraph.… | 23 | 23 |
 | `DepScene.h` | Game to graph (task 215, docs/DEPENDENCY_GRAPHS.md): the dependency graph of a scene that was made by hand. | 12 | 12 |
@@ -242,7 +242,7 @@ Every header under `engine/include/khy/`, what it is for, and how many of its pu
 | `MediaInfo.h` | What a sound or picture file is, read from its header alone (nothing decoded): the editor's Inspector tables for a sound (codec, sample rat… | 4 | 4 |
 | `MeltPieces.h` | MeltPieces: what breaks off a melting block falls as a real body. | 14 | 14 |
 | `MeltVolume.h` | A solid that can melt: a voxel grid of density (1 = solid, 0 = empty) and temperature, drawn as a smooth surface. | 41 | 41 |
-| `Mesh.h` | One vertex: position, colour, normal and texture coordinates. | 12 | 12 |
+| `Mesh.h` | One vertex: position, colour, normal and texture coordinates. | 15 | 15 |
 | `MeshLod.h` | Cheaper copies of a model for crowds and distance (meshoptimizer, MIT). | 6 | 6 |
 | `MissionGrammar.h` | The mission grammar (task 213, docs/DEPENDENCY_GRAPHS.md "Mission grammar"): a dungeon's mission, the graph of what the player must do and… | 14 | 14 |
 | `MissionSpace.h` | A mission in a space (task 213b, docs/DEPENDENCY_GRAPHS.md "Mission in a space"): the second half of Dormans 2010 ("Adventures in Level Des… | 9 | 9 |

@@ -1,5 +1,7 @@
 #include "khy/Mesh.h"
 
+#include <cmath>
+
 namespace khy {
 
 rhi::VertexBinding Vertex::bindingDescription() { return { 0, sizeof(Vertex), false }; }
@@ -91,6 +93,31 @@ Mesh Mesh::createCube(rhi::Device& device) {
     std::vector<uint32_t> indices;
     cubeData(vertices, indices);
     return Mesh(device, vertices, indices);
+}
+
+void appendBox(std::vector<Vertex>& vertices, std::vector<uint32_t>& indices, const glm::mat4& transform, const glm::vec3& half, const glm::vec3& color) {
+    const glm::vec3 normals[6] = { { 1, 0, 0 }, { -1, 0, 0 }, { 0, 1, 0 }, { 0, -1, 0 }, { 0, 0, 1 }, { 0, 0, -1 } };
+    const glm::mat3 turn(transform);
+    for (const glm::vec3& n : normals) {
+        // Two axes across the face with u x w = n: the corners below go counter-clockwise seen from outside.
+        const glm::vec3 u = std::abs(n.y) > 0.5f ? glm::vec3(0, 0, 1) : glm::vec3(0, 1, 0);
+        const glm::vec3 w = glm::cross(n, u);
+        const glm::vec3 out = glm::normalize(turn * n);
+        const uint32_t base = static_cast<uint32_t>(vertices.size());
+        for (const glm::vec2 k : { glm::vec2(-1, -1), glm::vec2(1, -1), glm::vec2(1, 1), glm::vec2(-1, 1) })
+            vertices.push_back({ glm::vec3(transform * glm::vec4((n + u * k.x + w * k.y) * half, 1.0f)), color, out, glm::vec2(0.0f) });
+        indices.insert(indices.end(), { base, base + 1, base + 2, base, base + 2, base + 3 });
+    }
+}
+
+void appendBox(std::vector<Vertex>& vertices, std::vector<uint32_t>& indices, const glm::vec3& center, const glm::vec3& half, const glm::vec3& color) {
+    glm::mat4 at(1.0f);
+    at[3] = glm::vec4(center, 1.0f);
+    appendBox(vertices, indices, at, half, color);
+}
+
+void appendBoxBetween(std::vector<Vertex>& vertices, std::vector<uint32_t>& indices, const glm::vec3& min, const glm::vec3& max, const glm::vec3& color) {
+    appendBox(vertices, indices, (min + max) * 0.5f, (max - min) * 0.5f, color);
 }
 
 } // namespace khy

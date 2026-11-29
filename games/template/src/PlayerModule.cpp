@@ -1,4 +1,5 @@
 #include "PlayerModule.h"
+#include "khy/Mesh.h"
 #include "khy/CameraCutout.h"
 
 #include "PlayerBody.h"
@@ -52,21 +53,6 @@ bool gripFromInteractions(khy::Application* app, khy::ModelModule::ModelId model
     if (g->halfSize.x > 0.0f) radius = g->halfSize.x;
     if (frame) *frame = g->local();
     return true;
-}
-
-// One box as 24 vertices (flat-shaded faces), for the player's body.
-void appendBox(const glm::vec3& center, const glm::vec3& half, const glm::vec3& color, std::vector<khy::Vertex>& v, std::vector<uint32_t>& idx) {
-    const glm::vec3 normals[6] = { { 1, 0, 0 }, { -1, 0, 0 }, { 0, 1, 0 }, { 0, -1, 0 }, { 0, 0, 1 }, { 0, 0, -1 } };
-    for (const glm::vec3& n : normals) {
-        const glm::vec3 u = std::abs(n.y) > 0.5f ? glm::vec3(1, 0, 0) : glm::vec3(0, 1, 0);
-        const glm::vec3 w = glm::cross(n, u);
-        const uint32_t base = static_cast<uint32_t>(v.size());
-        for (glm::vec2 k : { glm::vec2(-1, -1), glm::vec2(1, -1), glm::vec2(1, 1), glm::vec2(-1, 1) })
-            v.push_back({ center + (n + u * k.x + w * k.y) * half, color, n, glm::vec2(0.0f) });
-        // Counter-clockwise seen from outside.
-        if (glm::dot(glm::cross(u, w), n) >= 0.0f) idx.insert(idx.end(), { base, base + 1, base + 2, base, base + 2, base + 3 });
-        else idx.insert(idx.end(), { base, base + 2, base + 1, base, base + 3, base + 2 });
-    }
 }
 
 } // namespace
@@ -167,8 +153,8 @@ void PlayerModule::start(const glm::vec3& at, float yaw) {
         m_mannequin.reset();
         std::vector<khy::Vertex> v;
         std::vector<uint32_t> idx;
-        appendBox({ 0.0f, 0.9f, 0.0f }, { 0.28f, 0.9f, 0.2f }, { 0.2f, 0.45f, 0.9f }, v, idx);
-        appendBox({ 0.0f, 1.55f, -0.2f }, { 0.2f, 0.08f, 0.03f }, { 0.1f, 0.1f, 0.15f }, v, idx);
+        khy::appendBox(v, idx, { 0.0f, 0.9f, 0.0f }, { 0.28f, 0.9f, 0.2f }, { 0.2f, 0.45f, 0.9f });
+        khy::appendBox(v, idx, { 0.0f, 1.55f, -0.2f }, { 0.2f, 0.08f, 0.03f }, { 0.1f, 0.1f, 0.15f });
         m_body = std::make_unique<khy::DynamicMeshRenderer>(app);
         m_body->upload(v, idx);
     }
@@ -556,8 +542,11 @@ void PlayerModule::playStarted() {
 // it go.
 void PlayerModule::onInput(const khy::InputEvent& e) {
     if (inputPlayer != 0) return; // the mouse is player 1's to grab and let go
-    if (e.type == khy::EventType::MouseDown && !m_app->window().mouseCaptured() && !m_app->toolsCaptureMouse() && !m_app->uiCapturesMouse() && e.button == khy::MouseButton::Left)
+    if (e.type == khy::EventType::MouseDown && !m_app->window().mouseCaptured() && !m_app->toolsCaptureMouse() && !m_app->uiCapturesMouse() && e.button == khy::MouseButton::Left) {
         setCaptured(true);
+        m_grabClick = true;
+    }
+    if (e.type == khy::EventType::MouseUp && e.button == khy::MouseButton::Left) m_grabClick = false;
     if (e.type == khy::EventType::KeyDown && !e.repeat && e.key == khy::Key::Escape) setCaptured(false);
 }
 
@@ -603,7 +592,8 @@ void PlayerModule::update(const khy::UpdateContext& ctx) {
     // Move relative to where the camera looks. What "jump" turns into
     // (a jump, a vault over a fence, a climb onto a ledge) is Locomotion's
     // call, from what it sees in front of the character.
-    const glm::vec2 move = in.axis2("move");
+    const glm::vec2 move = m_controlsTaken ? glm::vec2(0.0f) : in.axis2("move");
+    if (m_controlsTaken) m_jumpQueued = false;
     khy::Locomotion::Input li;
     li.move = m_rig.forward() * move.y + m_rig.right() * move.x;
     li.move.y = 0.0f;
@@ -669,6 +659,17 @@ void PlayerModule::update(const khy::UpdateContext& ctx) {
         updatePosture(li, dt);
     }
     if (m_rig.mode == khy::CameraRig::Mode::FirstPerson) m_loco->setFacing(m_rig.forward());
+    else if (m_faceCamera) {
+        const glm::vec3 f(m_rig.forward().x, 0.0f, m_rig.forward().z);
+        if (glm::length(f) > 1e-3f) m_loco->setFacing(glm::normalize(f));
+    }
+    m_faceCamera = false; // the game says so again next frame while it should
+    if (m_autoWalk) {
+        li.move = glm::vec3(m_autoMove.x, 0.0f, m_autoMove.z);
+        li.fast = false;
+        li.slow = true;
+        li.goUp = false;
+    }
     // On a vehicle (player.ride) the walk rests and the capsule goes with the seat.
     if (m_ride.riding()) {
         auto* scripts = m_app->getModule<khy::ScriptModule>();
@@ -679,6 +680,10 @@ void PlayerModule::update(const khy::UpdateContext& ctx) {
         else world.teleportCharacter(m_player, seatFeet);
     }
     if (!m_ride.riding()) m_loco->update(li, dt);
+    if (m_autoWalk) { // after the update: it would turn to where it walks
+        if (glm::length(glm::vec2(m_autoFace.x, m_autoFace.z)) > 1e-3f) m_loco->setFacing(m_autoFace);
+        m_autoWalk = false;
+    }
 
     const glm::vec3 feet = world.characterPosition(m_player);
     if (feet.y < -20.0f) m_loco->teleport(spawn); // fell off the world
@@ -689,14 +694,29 @@ void PlayerModule::update(const khy::UpdateContext& ctx) {
     // the view on a faster screen, most of all while it turns.
     const glm::vec3 drawFeet = world.characterDrawPosition(m_player, m_app->fixedAlpha());
     firstPersonEyes(drawFeet, dt);
+    // Recoil (kick()): most of it comes back over about 0.2 s, so fast shots climb a little.
+    if (std::fabs(m_kickBack) > 1e-4f) {
+        const float back = m_kickBack * std::min(1.0f, dt * 9.0f);
+        m_rig.addLook(0.0f, -back);
+        m_kickBack -= back;
+    }
+    // Aiming (aimZoom): the view narrows and the camera comes closer, for this frame's camera only.
+    if (aimZoom) m_aimBlend = std::clamp(m_aimBlend + (in.held("aim") && !m_controlsTaken ? 1.0f : -1.0f) * dt * 8.0f, 0.0f, 1.0f);
+    const float fov = m_rig.settings.fovDegrees, arm = m_rig.settings.armLength;
+    m_rig.settings.fovDegrees = fov - 22.0f * m_aimBlend;
+    m_rig.settings.armLength = arm - 1.6f * m_aimBlend;
     m_rig.update(dt, drawFeet, [&world](const glm::vec3& from, const glm::vec3& dir, float maxDist) {
         const auto hit = world.raycast(from, dir, maxDist);
         return hit.hit ? hit.distance : maxDist;
     }, inputPlayer == 0 ? m_app->camera() : m_ownCamera);
+    m_rig.settings.fovDegrees = fov;
+    m_rig.settings.armLength = arm;
+    sideAndShake(drawFeet, dt);
     // The camera never moves on its own (Kees 2026-11-25 23:21): what is between it and you is cut away round you.
     khy::showThroughWalls(m_app->lighting(), inputPlayer, m_rig);
     // Drawn in first person too: you see your own body when you look down (the head folds away, firstPersonEyes).
-    if (m_mannequin) m_mannequin->update(*m_loco, world, m_player, drawFeet, !m_ride.riding(), dt); // seated: the copy shows
+    const bool shown = !m_ride.riding() && !(hideBodyInFirstPerson && firstPerson()); // seated: the copy shows
+    if (m_mannequin) m_mannequin->update(*m_loco, world, m_player, drawFeet, shown, dt);
     updateSkin();
     playSteps(dt);
     if (onHeldCpp && m_heldModel && m_mannequin) {
@@ -718,6 +738,46 @@ void PlayerModule::update(const khy::UpdateContext& ctx) {
         }
     }
 }
+
+// sideView() and shake(), over the rig's camera.
+void PlayerModule::sideAndShake(const glm::vec3& drawFeet, float dt) {
+    khy::Camera& cam = inputPlayer == 0 ? m_app->camera() : m_ownCamera;
+    const bool want = m_sideWanted && !firstPerson();
+    m_sideWanted = false;
+    const float before = m_side;
+    m_side = std::clamp(m_side + (want ? dt : -dt) * 3.5f, 0.0f, 1.0f);
+    if (m_side > 0.0f) {
+        const glm::vec3 f = m_loco->facing();
+        glm::vec3 face(f.x, 0.0f, f.z);
+        face = glm::length(face) > 1e-4f ? glm::normalize(face) : glm::vec3(0.0f, 0.0f, -1.0f);
+        const glm::vec3 right = glm::normalize(glm::cross(face, glm::vec3(0.0f, 1.0f, 0.0f)));
+        if (before <= 0.0f) m_sideSign = glm::dot(cam.position - drawFeet, right) < 0.0f ? -1.0f : 1.0f;
+        const float s = m_side * m_side * (3.0f - 2.0f * m_side); // smoothstep
+        const glm::vec3 eye = m_sideFocus + glm::vec3(0.0f, m_sideLift, 0.0f);
+        glm::vec3 out = (right * (m_sideSign * 2.4f) + face * 1.0f + glm::vec3(0.0f, 1.2f, 0.0f)) * m_sideDistance;
+        const float len = glm::length(out);
+        const auto hit = m_rigid->world().raycast(eye, out / len, len);
+        if (hit.hit) out *= std::max(0.25f, (hit.distance - 0.2f) / len);
+        cam.position = glm::mix(cam.position, eye + out, s);
+        cam.target = glm::mix(cam.target, eye, s);
+    }
+    if (m_shake > 1e-4f) { // a random nudge each frame, dying away in about 0.5 s
+        auto r = [this] {
+            m_shakeSeed ^= m_shakeSeed << 13;
+            m_shakeSeed ^= m_shakeSeed >> 17;
+            m_shakeSeed ^= m_shakeSeed << 5;
+            return float(m_shakeSeed >> 8) / 16777216.0f * 2.0f - 1.0f;
+        };
+        const glm::vec3 nudge(r() * m_shake, r() * m_shake, r() * m_shake);
+        cam.position += nudge;
+        cam.target += nudge * 0.5f;
+        m_shake *= std::exp(-dt * 6.0f);
+    }
+}
+
+glm::vec3 PlayerModule::feet() const { return m_loco ? m_rigid->world().characterDrawPosition(m_player, m_app->fixedAlpha()) : spawn; }
+bool PlayerModule::moving() const { return groundSpeed() > 0.4f; }
+float PlayerModule::groundSpeed() const { return m_loco ? m_loco->groundSpeed() : 0.0f; }
 
 void PlayerModule::stopRiding() {
     if (!m_ride.riding()) return;

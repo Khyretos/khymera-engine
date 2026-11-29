@@ -5,6 +5,7 @@
 // And the smoke each plane trails.
 
 #include "FlyingModule.h"
+#include "khy/Mesh.h"
 #include "khy/RuntimeFolder.h"
 
 #include "khy/AssetCatalog.h"
@@ -39,19 +40,6 @@ void boundsOf(const std::vector<khy::ModelMesh>& meshes, glm::vec3& lo, glm::vec
             lo = glm::min(lo, v.position);
             hi = glm::max(hi, v.position);
         }
-}
-
-void appendBox(const glm::vec3& center, const glm::vec3& half, const glm::vec3& color, std::vector<khy::Vertex>& v, std::vector<uint32_t>& idx) {
-    const glm::vec3 normals[6] = { { 1, 0, 0 }, { -1, 0, 0 }, { 0, 1, 0 }, { 0, -1, 0 }, { 0, 0, 1 }, { 0, 0, -1 } };
-    for (const glm::vec3& n : normals) {
-        const glm::vec3 u = std::abs(n.y) > 0.5f ? glm::vec3(1, 0, 0) : glm::vec3(0, 1, 0);
-        const glm::vec3 w = glm::cross(n, u);
-        const uint32_t base = static_cast<uint32_t>(v.size());
-        for (glm::vec2 k : { glm::vec2(-1, -1), glm::vec2(1, -1), glm::vec2(1, 1), glm::vec2(-1, 1) })
-            v.push_back({ center + (n + u * k.x + w * k.y) * half, color, n, glm::vec2(0.0f) });
-        if (glm::dot(glm::cross(u, w), n) >= 0.0f) idx.insert(idx.end(), { base, base + 1, base + 2, base, base + 2, base + 3 });
-        else idx.insert(idx.end(), { base, base + 2, base + 1, base, base + 3, base + 2 });
-    }
 }
 
 glm::mat4 planeMatrix(const glm::vec3& position, const glm::quat& rotation) { return glm::translate(glm::mat4(1.0f), position) * glm::mat4_cast(rotation); }
@@ -232,16 +220,16 @@ void FlyingModule::spawnArt(Pilot& p) {
     std::vector<uint32_t> idx;
     const glm::vec3 c = p.tint, dark = p.tint * 0.55f, white(0.92f), black(0.08f);
     const float g = -m_flight.gearHeight;
-    appendBox({ 0.0f, g + 1.55f, 0.0f }, { 0.45f, 0.5f, 2.6f }, c, v, idx);          // fuselage
-    appendBox({ 0.0f, g + 1.6f, -2.75f }, { 0.4f, 0.4f, 0.2f }, dark, v, idx);        // cowling
-    appendBox({ 0.0f, g + 1.6f, -3.0f }, { 1.1f, 0.1f, 0.04f }, black, v, idx);       // propeller
-    appendBox({ 0.0f, g + 2.55f, -0.9f }, { 4.0f, 0.06f, 0.7f }, white, v, idx);      // top wing
-    appendBox({ 0.0f, g + 1.1f, -0.7f }, { 3.8f, 0.06f, 0.7f }, c, v, idx);           // bottom wing
-    for (float x : { -2.8f, 2.8f }) appendBox({ x, g + 1.82f, -0.8f }, { 0.04f, 0.72f, 0.04f }, dark, v, idx); // struts
-    appendBox({ 0.0f, g + 1.7f, 2.6f }, { 1.5f, 0.05f, 0.45f }, white, v, idx);       // tailplane
-    appendBox({ 0.0f, g + 2.3f, 2.7f }, { 0.05f, 0.65f, 0.4f }, c, v, idx);           // fin
-    appendBox({ 0.0f, g + 2.1f, 0.4f }, { 0.35f, 0.18f, 0.4f }, { 0.25f, 0.4f, 0.55f }, v, idx); // cockpit
-    for (float x : { -0.9f, 0.9f }) appendBox({ x, g + 0.3f, -1.2f }, { 0.08f, 0.3f, 0.3f }, black, v, idx); // wheels
+    khy::appendBox(v, idx, { 0.0f, g + 1.55f, 0.0f }, { 0.45f, 0.5f, 2.6f }, c);          // fuselage
+    khy::appendBox(v, idx, { 0.0f, g + 1.6f, -2.75f }, { 0.4f, 0.4f, 0.2f }, dark);        // cowling
+    khy::appendBox(v, idx, { 0.0f, g + 1.6f, -3.0f }, { 1.1f, 0.1f, 0.04f }, black);       // propeller
+    khy::appendBox(v, idx, { 0.0f, g + 2.55f, -0.9f }, { 4.0f, 0.06f, 0.7f }, white);      // top wing
+    khy::appendBox(v, idx, { 0.0f, g + 1.1f, -0.7f }, { 3.8f, 0.06f, 0.7f }, c);           // bottom wing
+    for (float x : { -2.8f, 2.8f }) khy::appendBox(v, idx, { x, g + 1.82f, -0.8f }, { 0.04f, 0.72f, 0.04f }, dark); // struts
+    khy::appendBox(v, idx, { 0.0f, g + 1.7f, 2.6f }, { 1.5f, 0.05f, 0.45f }, white);       // tailplane
+    khy::appendBox(v, idx, { 0.0f, g + 2.3f, 2.7f }, { 0.05f, 0.65f, 0.4f }, c);           // fin
+    khy::appendBox(v, idx, { 0.0f, g + 2.1f, 0.4f }, { 0.35f, 0.18f, 0.4f }, { 0.25f, 0.4f, 0.55f }); // cockpit
+    for (float x : { -0.9f, 0.9f }) khy::appendBox(v, idx, { x, g + 0.3f, -1.2f }, { 0.08f, 0.3f, 0.3f }, black); // wheels
     p.blockPlane = std::make_unique<khy::DynamicMeshRenderer>(*m_app);
     p.blockPlane->upload(v, idx);
     p.blockBase = std::move(v);

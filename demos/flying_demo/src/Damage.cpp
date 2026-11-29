@@ -12,8 +12,10 @@
 // the dents and who shot whom come back to everyone.
 
 #include "FlyingModule.h"
+#include "khy/Mesh.h"
 
 #include "khy/Application.h"
+#include "khy/Dents.h"
 #include "khy/ImpactSynth.h"
 #include "khy/Log.h"
 #include "khy/ParticleEffects.h"
@@ -45,60 +47,6 @@ constexpr size_t kMaxChunks = 200;
 constexpr glm::vec3 kDebrisDark(0.16f, 0.15f, 0.14f);
 constexpr float kOweEvery = 0.12f;     // s: damage to another screen's plane is sent this often
 constexpr float kKillCredit = 10.0f;   // s: hurt that long ago still counts as the kill
-
-// A box as 24 vertices (flat faces).
-void appendBox(const glm::vec3& center, const glm::vec3& half, const glm::vec3& color, std::vector<khy::Vertex>& v, std::vector<uint32_t>& idx) {
-    const glm::vec3 normals[6] = { { 1, 0, 0 }, { -1, 0, 0 }, { 0, 1, 0 }, { 0, -1, 0 }, { 0, 0, 1 }, { 0, 0, -1 } };
-    for (const glm::vec3& n : normals) {
-        const glm::vec3 u = std::abs(n.y) > 0.5f ? glm::vec3(1, 0, 0) : glm::vec3(0, 1, 0);
-        const glm::vec3 w = glm::cross(n, u);
-        const uint32_t base = static_cast<uint32_t>(v.size());
-        for (glm::vec2 k : { glm::vec2(-1, -1), glm::vec2(1, -1), glm::vec2(1, 1), glm::vec2(-1, 1) })
-            v.push_back({ center + (n + u * k.x + w * k.y) * half, color, n, glm::vec2(0.0f) });
-        if (glm::dot(glm::cross(u, w), n) >= 0.0f) idx.insert(idx.end(), { base, base + 1, base + 2, base, base + 2, base + 3 });
-        else idx.insert(idx.end(), { base, base + 2, base + 1, base, base + 3, base + 2 });
-    }
-}
-
-// Vertex normals again after a dent: each triangle's normal added to its
-// corners (area-weighted by the cross product's length).
-void recomputeNormals(const std::vector<glm::vec3>& p, const std::vector<uint32_t>& idx, std::vector<glm::vec3>& n) {
-    std::vector<glm::vec3> sum(p.size(), glm::vec3(0.0f));
-    for (size_t i = 0; i + 2 < idx.size(); i += 3) {
-        const uint32_t a = idx[i], b = idx[i + 1], c = idx[i + 2];
-        if (a >= p.size() || b >= p.size() || c >= p.size()) continue;
-        const glm::vec3 fn = glm::cross(p[b] - p[a], p[c] - p[a]);
-        sum[a] += fn;
-        sum[b] += fn;
-        sum[c] += fn;
-    }
-    for (size_t i = 0; i < p.size() && i < n.size(); ++i) {
-        const float len = glm::length(sum[i]);
-        if (len > 1e-9f) n[i] = sum[i] / len;
-    }
-}
-
-// Pushes the vertices within `radius` of `point` along `dir` (up to
-// `depth`, less further out), never more than `most` from where they
-// were made.
-bool pushIn(std::vector<glm::vec3>& verts, const std::vector<glm::vec3>& made, const glm::vec3& point, const glm::vec3& dir, float depth, float radius,
-            float most) {
-    bool moved = false;
-    for (size_t i = 0; i < verts.size(); ++i) {
-        const float d = glm::length(verts[i] - point);
-        if (d >= radius) continue;
-        const float f = (1.0f - d / radius) * (1.0f - d / radius);
-        glm::vec3 next = verts[i] + dir * (depth * f);
-        if (i < made.size()) {
-            const glm::vec3 off = next - made[i];
-            const float len = glm::length(off);
-            if (len > most) next = made[i] + off * (most / len);
-        }
-        verts[i] = next;
-        moved = true;
-    }
-    return moved;
-}
 
 } // namespace
 
@@ -276,8 +224,8 @@ void FlyingModule::dent(Pilot& p, const glm::vec3& planePoint, const glm::vec3& 
                 p.dentedNormals[part] = m_art.normals[part];
             }
             for (size_t mesh = 0; mesh < p.dented[part].size(); ++mesh)
-                if (pushIn(p.dented[part][mesh], m_art.positions[part][mesh], at, dir, depth * k, radius * k, most * k))
-                    recomputeNormals(p.dented[part][mesh], m_art.indices[part][mesh], p.dentedNormals[part][mesh]);
+                if (khy::pushVertices(p.dented[part][mesh], m_art.positions[part][mesh], at, dir, depth * k, radius * k, most * k))
+                    khy::bentNormals(p.dented[part][mesh], m_art.indices[part][mesh], p.dentedNormals[part][mesh]);
         }
         p.dentsChanged = true;
     } else if (p.blockPlane && !p.blockBase.empty()) {
@@ -285,7 +233,7 @@ void FlyingModule::dent(Pilot& p, const glm::vec3& planePoint, const glm::vec3& 
         std::vector<glm::vec3> verts, made;
         for (const khy::Vertex& v : p.blockDented) verts.push_back(v.position);
         for (const khy::Vertex& v : p.blockBase) made.push_back(v.position);
-        pushIn(verts, made, planePoint, planeDirection, depth, radius, most);
+        khy::pushVertices(verts, made, planePoint, planeDirection, depth, radius, most);
         for (size_t i = 0; i < verts.size(); ++i) p.blockDented[i].position = verts[i];
         p.dentsChanged = true;
     }
@@ -315,7 +263,7 @@ int FlyingModule::chunkMesh(const glm::vec3& colour) {
         if (glm::length(m_chunkColours[i] - colour) < 0.02f) return static_cast<int>(i);
     std::vector<khy::Vertex> v;
     std::vector<uint32_t> idx;
-    appendBox(glm::vec3(0.0f), glm::vec3(0.5f, 0.2f, 0.7f), colour, v, idx);
+    khy::appendBox(v, idx, glm::vec3(0.0f), glm::vec3(0.5f, 0.2f, 0.7f), colour);
     auto mesh = std::make_unique<khy::DynamicMeshRenderer>(*m_app);
     mesh->upload(v, idx);
     m_chunkMeshes.push_back(std::move(mesh));

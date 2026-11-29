@@ -1,6 +1,6 @@
 {
-  "id": "local.destruction_demo",
-  "title": "Destruction Demo",
+  "id": "engine.khy.destruction_demo",
+  "title": "Khymera Destruction Demo",
   "description": "Throw a steel ball at walls of brick, concrete, wood and glass, or shoot them with bullets that really fly: holes, chips, dust, dents in steel, walls that carry their weight and come down.",
   "version": "0.1.0",
   "tags": [

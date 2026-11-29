@@ -187,4 +187,39 @@ void Dents::recomputeNormals() {
     }
 }
 
+bool pushVertices(std::vector<glm::vec3>& vertices, const std::vector<glm::vec3>& made, const glm::vec3& point, const glm::vec3& direction,
+                  float depth, float radius, float maxDepth) {
+    bool moved = false;
+    for (size_t i = 0; i < vertices.size(); ++i) {
+        const float d = glm::length(vertices[i] - point);
+        if (d >= radius) continue;
+        const float f = (1.0f - d / radius) * (1.0f - d / radius);
+        glm::vec3 next = vertices[i] + direction * (depth * f);
+        if (i < made.size()) {
+            const glm::vec3 off = next - made[i];
+            const float len = glm::length(off);
+            if (len > maxDepth) next = made[i] + off * (maxDepth / len);
+        }
+        vertices[i] = next;
+        moved = true;
+    }
+    return moved;
+}
+
+void bentNormals(const std::vector<glm::vec3>& positions, const std::vector<uint32_t>& indices, std::vector<glm::vec3>& normals) {
+    std::vector<glm::vec3> sum(positions.size(), glm::vec3(0.0f));
+    for (size_t i = 0; i + 2 < indices.size(); i += 3) {
+        const uint32_t a = indices[i], b = indices[i + 1], c = indices[i + 2];
+        if (a >= positions.size() || b >= positions.size() || c >= positions.size()) continue;
+        const glm::vec3 face = glm::cross(positions[b] - positions[a], positions[c] - positions[a]);
+        sum[a] += face;
+        sum[b] += face;
+        sum[c] += face;
+    }
+    for (size_t i = 0; i < positions.size() && i < normals.size(); ++i) {
+        const float len = glm::length(sum[i]);
+        if (len > 1e-12f) normals[i] = sum[i] / len;
+    }
+}
+
 } // namespace khy

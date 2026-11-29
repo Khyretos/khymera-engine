@@ -19,6 +19,7 @@
 #include "PlayerGestures.h"
 
 #include <cstdint>
+#include <functional>
 #include <memory>
 #include <optional>
 #include <string>
@@ -245,6 +246,50 @@ public:
     bool striking() const { return m_strike != nullptr; }
     // The human speed limits on the layers (task 122b): unlimited(seconds) for a superpower move.
     khy::PoseRateLimiter& limits() { return m_limiter; }
+
+    // Tools a game puts in the hands itself (the destruction demo's guns, breaker and sledge):
+    // nothing below changes the body until a game calls it.
+    // What the arms do on top of the walk (the swing's layer, from the spine up): nothing, a gun held
+    // low (Pistol_Idle_Loop), a gun up to the eye (Pistol_Aim_* blended by `pitchDegrees`, up), or
+    // both hands out on a tool (placed with hand()). A strike() has the arms first.
+    enum class Upper : uint8_t { None, GunLow, GunAim, Tool };
+    void setUpper(Upper upper, float pitchDegrees = 0.0f);
+    // Plays once on the arms, then back to setUpper's: a shot's kick, a throw (UAL2's OverhandThrow,
+    // else a cast), a press (Interact).
+    enum class Once : uint8_t { Shoot, Throw, Place };
+    void playOnce(Once what);
+    // Called each frame between the clip and the IK with the posed bones (model space) and the model's
+    // transform: where to put held things and the hands on them (hand()).
+    std::function<void(const std::vector<glm::mat4>& bones, const glm::mat4& toWorld)> beforeIk;
+    // Called each frame after the body's layers and IK, before the pose is drawn: where to close the
+    // fingers round what the hands hold (khy::wrapFingers).
+    std::function<void(const khy::ModelData& rig, khy::Pose& pose, const glm::mat4& toWorld)> afterIk;
+    // A hand on a world point this frame (its palm), the elbow toward `elbow`, turned to `rotation`
+    // (world). A frame with a hand placed so is not slowed by the pose's speed limits.
+    void hand(int side, const glm::vec3& point, const std::optional<glm::vec3>& elbow = std::nullopt,
+              const std::optional<glm::quat>& rotation = std::nullopt);
+    // The upper body bent forward from the waist, `degrees` spread over the spine (leaning over a tool
+    // whose handles are lower or further than the arms reach standing up), round `rightWorld`, the
+    // body's right. Set it each frame (0 = upright); the caller moves it at human speed.
+    void bend(float degrees, const glm::vec3& rightWorld) {
+        m_bend = degrees;
+        m_bendRight = rightWorld;
+    }
+    float bendNow() const { return m_bendDrawn; } // degrees drawn last frame
+    // The pelvis's point the spine bends round, and a shoulder (0 left, 1 right), world, as drawn last
+    // frame; the arm's length (shoulder to wrist, m).
+    glm::vec3 bendPivot() const;
+    glm::vec3 shoulder(int side) const;
+    float armLength(int side) const;
+    // The upper body leans into speeding up and turning (on by default); off while the hands hold
+    // something placed from the clip, so the lean can't pull them off it.
+    void setLean(bool on);
+    // The bones as drawn (model space) and the model's transform, once any of the above is in use.
+    const std::vector<glm::mat4>& bones() const { return m_bones; }
+    const glm::mat4& toWorld() const { return m_toWorld; }
+    // The mannequin's model (bones and meshes), null before load().
+    const khy::ModelData* skinned() const;
+
     const Gestures& gestures() const { return m_gestures; }
     // Task 122d: how low the body goes this frame, from the space it is in
     // (PlayerModule decides, from the ceiling): crouch 0..1 plays the crouch
@@ -272,6 +317,8 @@ public:
     FingerStats fingerStats() const;
 
 private:
+    void arms(); // setUpper's and playOnce's clips on the arms' layer
+    void bendSpine(khy::Pose& pose, const glm::mat4& toWorld);
     void poseHeld(const khy::Locomotion& loco, khy::Pose& pose);
     void placeHeld(const khy::Pose& pose);
     void loadHangClips(const std::string& exeDir);
@@ -353,6 +400,21 @@ private:
     khy::AnimState *m_vaultStandIn = nullptr, *m_climbStandIn = nullptr, *m_vault = nullptr;
     khy::AnimState* m_vaultMirror = nullptr; // the vault on the other lead foot
     khy::AnimState* m_strike = nullptr;      // task 175: the swing playing on the arms' layer
+    // Tools in the hands (setUpper, playOnce, hand, bend).
+    khy::AnimState *m_gunLow = nullptr, *m_gunAim = nullptr, *m_shoot = nullptr, *m_throw = nullptr, *m_place = nullptr;
+    khy::AnimState* m_once = nullptr; // playing once on the arms
+    Upper m_upper = Upper::None;
+    float m_pitch = 0.0f;       // the arms' last aim pitch (degrees)
+    float m_armsTarget = -1.0f; // the weight arms() last faded towards (-1: not yet)
+    bool m_armsUsed = false;    // a game has asked for the arms: arms() runs them
+    bool m_handsPlaced = false; // hand() this frame
+    khy::BoneMask m_upperMask;  // from the spine up
+    std::vector<glm::mat4> m_bones;
+    glm::mat4 m_toWorld{ 1.0f };
+    int m_spine[3] = { -1, -1, -1 }, m_toolShoulder[2] = { -1, -1 }, m_toolElbow[2] = { -1, -1 }, m_toolWrist[2] = { -1, -1 };
+    float m_bend = 0.0f, m_bendDrawn = 0.0f;
+    glm::vec3 m_bendRight{ 1.0f, 0.0f, 0.0f };
+    std::optional<float> m_leanWas; // the IK's lean before setLean(false)
     // The motion verifier (KHY_VERIFY_MOTION=1, or verifyMotion(true)): every frame checked,
     // each problem logged with the body part, the report at the end (khy/MotionVerifier.h).
     std::unique_ptr<khy::MotionVerifier> m_verify;

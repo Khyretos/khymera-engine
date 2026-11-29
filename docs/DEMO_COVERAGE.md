@@ -104,7 +104,7 @@ folders that are not demos (`cookbook`, `command_kit`) are in
 | dungeon_demo | 24 of 40 | 0 | 0 | 16 | Settings, Input, DemoControls, RigidBodies, Models, UI, GameShell, Audio, Network, Scripts, Player, Lobby, Partner, Coop, Online, DebugControl, Stats |
 | farm_demo | 7 of 40 | 0 | 0 | 33 | Models, Input, Farm, Audio, DemoPanel, GameShell, Stats, UI, DemoControls |
 | first_lua_game (runs inside showcase) | 30 of 40 | 0 | 0 | 10 | RigidBodies, Models, Physics, Showcase, DebugControl, Stats, Audio, GameShell, Input, Network, PhysicsBridge, Scripts, Settings, SoundVisualizer, UI, Interaction, Voice |
-| flying_demo | 10 of 40 | 0 | 0 | 30 | Settings, Input, Models, UI, Audio, Lobby, Network, Flying, Stats, GameShell, DemoControls |
+| flying_demo | 12 of 40 | 0 | 0 | 28 | Settings, Input, Models, UI, Audio, Lobby, Network, Flying, Stats, GameShell, DemoControls |
 | goblin_horde | 15 of 40 | 0 | 0 | 25 | Settings, Input, RigidBodies, Models, UI, Audio, Lobby, Network, Horde, Stats, GameShell, AssetWarning |
 | imgui_demo | 1 of 40 | 0 | 0 | 39 | Grid, OrbitCamera, ImGuiShowcase, Stats, DebugControl |
 | jiggle_demo | 7 of 40 | 0 | 0 | 33 | Models, OrbitCamera, UI, DebugControl, DemoPanel, GameShell, Input, JiggleDemo, Stats, DemoControls |
@@ -123,7 +123,7 @@ folders that are not demos (`cookbook`, `command_kit`) are in
 | rollback_fight | 7 of 40 | 1 | 0 | 32 | Settings, Input, Models, UI, GameShell, Audio, RollbackFight, Stats |
 | sandbox | 17 of 40 | 0 | 0 | 23 | Models, DebugDraw, OrbitCamera, Physics, Audio, DebugControl, GameShell, Input, PhysicsBridge, RigidBodies, Sandbox, SoundVisualizer, Stats, Thumbnails, UI |
 | scribble_dungeon | 0 of 40 | 0 | 0 | 40 |  |
-| sea_demo | 13 of 40 | 0 | 0 | 27 | Settings, Input, Physics, Models, UI, GameShell, Audio, Lobby, Network, SeaDemo, DemoPanel, Stats, DebugControl, DemoControls |
+| sea_demo | 14 of 40 | 0 | 0 | 26 | Settings, Input, Physics, Models, UI, GameShell, Audio, Lobby, Network, SeaDemo, DemoPanel, Stats, DebugControl, DemoControls |
 | showcase | 29 of 40 | 0 | 0 | 11 | RigidBodies, Models, Physics, Showcase, DebugControl, Stats, Audio, GameShell, Input, Network, PhysicsBridge, Scripts, Settings, SoundVisualizer, UI, Interaction, Voice |
 | template | 13 of 40 | 0 | 0 | 27 | Settings, Input, RigidBodies, Models, UI, Audio, Scripts, Player, Stats, GameShell, InGameCode, VirtualInput, AssetWarning |
 | tennis | 16 of 40 | 0 | 0 | 24 | Settings, Input, RigidBodies, Physics, Models, UI, Audio, Lobby, Network, DemoPanel, Interaction, Tennis, Stats, GameShell, Voice, VoiceHud, AssetWarning |
@@ -141,7 +141,7 @@ folders that are not demos (`cookbook`, `command_kit`) are in
 |---|---|---|
 | Animated characters (`anim`) | 28 of 45 | characters that play real animation clips (khy::Animator, AnimPlayer, playAnimation, the BigCrowd module's baked clips) |
 | Volumetric clouds (`clouds`) | 8 of 45 | the 3D clouds of the living sky (sky.cloudVolume above 0) |
-| Destruction (`destruction`) | 13 of 45 | things that break into pieces, dent, melt or get cut (Breakables, RigidBreakables, RigidFracture, FracturePattern, MeltVolume, FEMFX fracture, the Lua breakable table) |
+| Destruction (`destruction`) | 14 of 45 | things that break into pieces, dent, melt or get cut (Breakables, RigidBreakables, RigidFracture, FracturePattern, MeltVolume, FEMFX fracture, the Lua breakable table) |
 | Sound (`sound`) | 36 of 45 | the Audio module: physics impacts, the mood's background sound, 3D sound |
 | Music (`music`) | 5 of 45 | a music track or adaptive music (AudioModule::playMusic, MusicDirector, the Lua music table) |
 | Weather (`weather`) | 10 of 45 | rain, snow, storms, wet ground (ScriptWeather, the Lua weather table) |
@@ -164,7 +164,7 @@ folders that are not demos (`cookbook`, `command_kit`) are in
 | Wind on plants (`wind`) | 10 of 45 | trees, grass and cloth that sway in the wind (ModelModule::setSway, setWind, sway in a Lua scatter) |
 | Lamps (`lights`) | 12 of 45 | lamps placed by the game besides the sun (Lighting::lights past the first, manyLights, the Lua light table) |
 | Bounce light (`gi`) | 4 of 45 | light probes, screen GI or reflections set up by the game (setLightProbes, setScreenGi, setReflections, the Lua probes table) |
-| Decals and dents (`decals`) | 9 of 45 | marks left on the world: skid marks, scorch, bullet holes, dents (Decals, Dents) |
+| Decals and dents (`decals`) | 11 of 45 | marks left on the world: skid marks, scorch, bullet holes, dents (Decals, Dents) |
 | Vehicles (`vehicles`) | 3 of 45 | cars with tyres, engines and gears (khy::Vehicle) |
 | Combat (`combat`) | 5 of 45 | melee hits, hitboxes and projectiles (Combat, Hitboxes, Projectiles) |
 | Items in hand (`items`) | 19 of 45 | things a character holds or carries (Equipment, Inventory) |
@@ -302,7 +302,7 @@ folders that are not demos (`cookbook`, `command_kit`) are in
 | dungeon_demo | yes | yes | yes | no | yes | no |
 | farm_demo | no | no | no | no | no | no |
 | first_lua_game | yes | yes | yes | yes | yes | yes |
-| flying_demo | no | yes | no | no | no | no |
+| flying_demo | yes | yes | no | no | yes | no |
 | goblin_horde | no | yes | yes | no | no | no |
 | imgui_demo | no | no | no | no | no | no |
 | jiggle_demo | no | no | no | yes | no | no |
@@ -321,7 +321,7 @@ folders that are not demos (`cookbook`, `command_kit`) are in
 | rollback_fight | no | no | no | no | no | no |
 | sandbox | yes | yes | yes | yes | no | no |
 | scribble_dungeon | no | no | no | no | no | no |
-| sea_demo | yes | yes | no | yes | no | no |
+| sea_demo | yes | yes | no | yes | yes | no |
 | showcase | yes | yes | yes | yes | yes | yes |
 | template | no | no | yes | no | no | no |
 | tennis | no | no | yes | yes | no | no |
@@ -606,7 +606,7 @@ Most visible gap first (the order of Kees's rule: animation, clouds, destruction
 
 ### flying_demo
 
-- Missing: Animated characters, Volumetric clouds, Destruction, Music, Weather, Day and night, Cloth, Hair, Water, Rigid bodies, Soft bodies, NPCs and AI, Crowds, Movement set, IK and procedural animation, Ragdolls, People and faces, Terrain, Fog and ground mist, Wind on plants, Lamps, Bounce light, Decals and dents, Vehicles, Combat, Items in hand, Voice chat, Rumble, Save game, Lua scripts.
+- Missing: Animated characters, Volumetric clouds, Music, Weather, Day and night, Cloth, Hair, Water, Rigid bodies, Soft bodies, NPCs and AI, Crowds, Movement set, IK and procedural animation, Ragdolls, People and faces, Terrain, Fog and ground mist, Wind on plants, Lamps, Bounce light, Vehicles, Combat, Items in hand, Voice chat, Rumble, Save game, Lua scripts.
 
 ### goblin_horde
 
@@ -684,7 +684,7 @@ Most visible gap first (the order of Kees's rule: animation, clouds, destruction
 
 ### sea_demo
 
-- Missing: Animated characters, Volumetric clouds, Music, Weather, Day and night, Cloth, Hair, Rigid bodies, NPCs and AI, Crowds, Movement set, IK and procedural animation, Ragdolls, People and faces, Terrain, Fog and ground mist, Lamps, Bounce light, Decals and dents, Vehicles, Combat, Items in hand, Rooms, steps and engines, Voice chat, Rumble, Save game, Lua scripts.
+- Missing: Animated characters, Volumetric clouds, Music, Weather, Day and night, Cloth, Hair, Rigid bodies, NPCs and AI, Crowds, Movement set, IK and procedural animation, Ragdolls, People and faces, Terrain, Fog and ground mist, Lamps, Bounce light, Vehicles, Combat, Items in hand, Rooms, steps and engines, Voice chat, Rumble, Save game, Lua scripts.
 
 ### showcase
 

@@ -322,6 +322,7 @@ The idea of one Markdown file for the contents comes from mdBook's SUMMARY.md (h
   - [The book's contents (SUMMARY.md)](SUMMARY.md)
   - [Pictures and videos per page (FIGURES.md)](FIGURES.md)
   - [The docs folder, for GitHub](../README.md)
+- [Deploying the website and web demos](../DEPLOY_WEB.md)
 - [Task 228: Box3D and bowling](../tasks/228-bowling-box3d.md)
 - [The local model's log](../qwen-log/README.md)
 - [Situations for the local model](../qwen-situations/) {all}

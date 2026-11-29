@@ -108,7 +108,6 @@ private:
     std::map<std::string, std::unique_ptr<khy::ui::Page>> m_pages; // the screens but "input" (InputScreen owns it)
     std::unique_ptr<khy::ui::Page> m_nav;
     std::string m_screen = "menu";
-    std::string m_lastUiScaleShown;
 
     // nav/menu
     float m_uiScaleShown = 1.0f;

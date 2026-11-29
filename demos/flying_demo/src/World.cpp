@@ -4,6 +4,7 @@
 // any art pack).
 
 #include "FlyingModule.h"
+#include "khy/Mesh.h"
 #include "khy/Steps.h"
 #include "khy/RuntimeFolder.h"
 
@@ -36,20 +37,6 @@ void pushTriangle(std::vector<khy::Vertex>& v, std::vector<uint32_t>& idx, const
     else idx.insert(idx.end(), { base, base + 2, base + 1 });
 }
 
-void appendBox(const glm::vec3& center, const glm::vec3& half, const glm::vec3& color, std::vector<khy::Vertex>& v, std::vector<uint32_t>& idx,
-               const glm::mat3& turn = glm::mat3(1.0f)) {
-    const glm::vec3 normals[6] = { { 1, 0, 0 }, { -1, 0, 0 }, { 0, 1, 0 }, { 0, -1, 0 }, { 0, 0, 1 }, { 0, 0, -1 } };
-    for (const glm::vec3& n : normals) {
-        const glm::vec3 u = std::abs(n.y) > 0.5f ? glm::vec3(1, 0, 0) : glm::vec3(0, 1, 0);
-        const glm::vec3 w = glm::cross(n, u);
-        const uint32_t base = static_cast<uint32_t>(v.size());
-        for (glm::vec2 k : { glm::vec2(-1, -1), glm::vec2(1, -1), glm::vec2(1, 1), glm::vec2(-1, 1) })
-            v.push_back({ center + turn * ((n + u * k.x + w * k.y) * half), color, turn * n, glm::vec2(0.0f) });
-        if (glm::dot(glm::cross(u, w), n) >= 0.0f) idx.insert(idx.end(), { base, base + 1, base + 2, base, base + 2, base + 3 });
-        else idx.insert(idx.end(), { base, base + 2, base + 1, base, base + 3, base + 2 });
-    }
-}
-
 // A band of glass round a box at height `y`, `half` m up and down: one
 // quad a side, just off the walls.
 void windowBand(const glm::vec3& lo, const glm::vec3& hi, float y, float half, const glm::vec3& glass, std::vector<khy::Vertex>& v, std::vector<uint32_t>& idx) {
@@ -72,7 +59,7 @@ void windowBand(const glm::vec3& lo, const glm::vec3& hi, float y, float half, c
 
 // A low-poly tree: a trunk and two cones of leaves.
 void appendTree(const glm::vec3& at, float size, const glm::vec3& leaf, std::vector<khy::Vertex>& v, std::vector<uint32_t>& idx) {
-    appendBox(at + glm::vec3(0.0f, size * 0.25f, 0.0f), glm::vec3(0.18f, 0.25f, 0.18f) * size, { 0.36f, 0.25f, 0.16f }, v, idx);
+    khy::appendBox(v, idx, at + glm::vec3(0.0f, size * 0.25f, 0.0f), glm::vec3(0.18f, 0.25f, 0.18f) * size, { 0.36f, 0.25f, 0.16f });
     for (int layer = 0; layer < 2; ++layer) {
         const float base = size * (0.45f + 0.55f * static_cast<float>(layer)), r = size * (0.95f - 0.3f * static_cast<float>(layer));
         const glm::vec3 tip = at + glm::vec3(0.0f, base + size * 1.2f, 0.0f);
@@ -328,14 +315,14 @@ void FlyingModule::buildTown() {
         const glm::vec3 mid = (b.lo + b.hi) * 0.5f, half = (b.hi - b.lo) * 0.5f;
         if (i == 0) {
             // The hangar, its red roof a little wider.
-            appendBox(mid - glm::vec3(0.0f, 0.6f, 0.0f), half - glm::vec3(0.5f, 0.6f, 0.5f), b.colour, v, idx);
-            appendBox({ mid.x, b.hi.y - 0.6f, mid.z }, { half.x, 0.6f, half.z }, { 0.55f, 0.18f, 0.16f }, v, idx);
+            khy::appendBox(v, idx, mid - glm::vec3(0.0f, 0.6f, 0.0f), half - glm::vec3(0.5f, 0.6f, 0.5f), b.colour);
+            khy::appendBox(v, idx, { mid.x, b.hi.y - 0.6f, mid.z }, { half.x, 0.6f, half.z }, { 0.55f, 0.18f, 0.16f });
             continue;
         }
         if (i == 1) {
             // The control tower: a shaft and a glass cab.
-            appendBox({ mid.x, b.lo.y + (half.y * 2.0f - 4.0f) * 0.5f, mid.z }, { 3.0f, (half.y * 2.0f - 4.0f) * 0.5f, 3.0f }, b.colour, v, idx);
-            appendBox({ mid.x, b.hi.y - 2.0f, mid.z }, { half.x, 2.0f, half.z }, { 0.25f, 0.45f, 0.6f }, v, idx);
+            khy::appendBox(v, idx, { mid.x, b.lo.y + (half.y * 2.0f - 4.0f) * 0.5f, mid.z }, { 3.0f, (half.y * 2.0f - 4.0f) * 0.5f, 3.0f }, b.colour);
+            khy::appendBox(v, idx, { mid.x, b.hi.y - 2.0f, mid.z }, { half.x, 2.0f, half.z }, { 0.25f, 0.45f, 0.6f });
             continue;
         }
         if (b.art >= 0 && b.art < static_cast<int>(m_houseModels.size())) {
@@ -348,7 +335,7 @@ void FlyingModule::buildTown() {
             m_houses.push_back(inst);
             continue;
         }
-        appendBox(mid, half, b.colour, v, idx);
+        khy::appendBox(v, idx, mid, half, b.colour);
         if (b.plain) continue;
         if (b.tower) {
             // Bands of windows round each floor (every other floor on a
@@ -357,10 +344,10 @@ void FlyingModule::buildTown() {
             const glm::vec3 glass(0.16f, 0.24f, 0.34f);
             const bool tall = b.hi.y - b.lo.y > 80.0f;
             for (const float y : khy::stepsBelow<float>(b.lo.y + 4.5f, b.hi.y - 2.0f, tall ? 8.0f : 4.0f)) windowBand(b.lo, b.hi, y, tall ? 2.2f : 1.1f, glass, v, idx);
-            appendBox({ mid.x, b.hi.y + 0.4f, mid.z }, { half.x * 0.35f, 0.4f, half.z * 0.35f }, b.colour * 0.8f, v, idx);
+            khy::appendBox(v, idx, { mid.x, b.hi.y + 0.4f, mid.z }, { half.x * 0.35f, 0.4f, half.z * 0.35f }, b.colour * 0.8f);
         } else {
             // A house of boxes: a roof of a darker red.
-            appendBox({ mid.x, b.hi.y + 0.5f, mid.z }, { half.x + 0.4f, 0.5f, half.z + 0.4f }, { 0.52f, 0.24f, 0.2f }, v, idx);
+            khy::appendBox(v, idx, { mid.x, b.hi.y + 0.5f, mid.z }, { half.x + 0.4f, 0.5f, half.z + 0.4f }, { 0.52f, 0.24f, 0.2f });
         }
     }
     if (m_townMesh) m_app->renderer().retire(std::move(m_townMesh)); // frames in flight still draw it
