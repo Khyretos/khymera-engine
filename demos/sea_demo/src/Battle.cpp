@@ -12,6 +12,7 @@
 #include "SeaDemoModule.h"
 
 #include "khy/Application.h"
+#include "khy/Dents.h"
 #include "khy/Log.h"
 #include "khy/modules/NetModule.h"
 
@@ -30,44 +31,6 @@ constexpr float kShotGap = 0.09f;    // s between guns in a broadside
 constexpr float kDamagePerKg = 9.0f; // a 5.4 kg ball takes ~49 health
 constexpr size_t kMaxFires = 6;
 constexpr float kAimRange = 320.0f;  // aim help and the enemies' guns reach this far
-
-// Vertex normals again after a dent (area-weighted face normals).
-void recomputeNormals(const std::vector<glm::vec3>& p, const std::vector<uint32_t>& idx, std::vector<glm::vec3>& n) {
-    std::vector<glm::vec3> sum(p.size(), glm::vec3(0.0f));
-    for (size_t i = 0; i + 2 < idx.size(); i += 3) {
-        const uint32_t a = idx[i], b = idx[i + 1], c = idx[i + 2];
-        if (a >= p.size() || b >= p.size() || c >= p.size()) continue;
-        const glm::vec3 fn = glm::cross(p[b] - p[a], p[c] - p[a]);
-        sum[a] += fn;
-        sum[b] += fn;
-        sum[c] += fn;
-    }
-    for (size_t i = 0; i < p.size() && i < n.size(); ++i) {
-        const float len = glm::length(sum[i]);
-        if (len > 1e-12f) n[i] = sum[i] / len;
-    }
-}
-
-// Pushes the vertices within `radius` of `point` along `dir`, never more
-// than `most` from where they were made (the Flying demo's dents).
-bool pushIn(std::vector<glm::vec3>& verts, const std::vector<glm::vec3>& made, const glm::vec3& point, const glm::vec3& dir, float depth, float radius,
-            float most) {
-    bool moved = false;
-    for (size_t i = 0; i < verts.size(); ++i) {
-        const float d = glm::length(verts[i] - point);
-        if (d >= radius) continue;
-        const float f = (1.0f - d / radius) * (1.0f - d / radius);
-        glm::vec3 next = verts[i] + dir * (depth * f);
-        if (i < made.size()) {
-            const glm::vec3 off = next - made[i];
-            const float len = glm::length(off);
-            if (len > most) next = made[i] + off * (most / len);
-        }
-        verts[i] = next;
-        moved = true;
-    }
-    return moved;
-}
 
 // Segment p0-p1 against the box [-h, h] (slabs): the entry fraction.
 bool segmentBox(const glm::vec3& p0, const glm::vec3& p1, const glm::vec3& h, float& tHit) {
@@ -407,8 +370,8 @@ void SeaDemoModule::dent(Ship& s, const glm::vec3& shipPoint, const glm::vec3& s
         s.dentedNormals = art.hullNormals;
     }
     for (size_t mesh = 0; mesh < s.dented.size(); ++mesh)
-        if (pushIn(s.dented[mesh], art.hullPositions[mesh], at, dir, depth * k, (0.9f + depth * 2.0f) * k, 0.55f * k))
-            recomputeNormals(s.dented[mesh], art.hullIndices[mesh], s.dentedNormals[mesh]);
+        if (khy::pushVertices(s.dented[mesh], art.hullPositions[mesh], at, dir, depth * k, (0.9f + depth * 2.0f) * k, 0.55f * k))
+            khy::bentNormals(s.dented[mesh], art.hullIndices[mesh], s.dentedNormals[mesh]);
     s.dentsChanged = true;
 }
 

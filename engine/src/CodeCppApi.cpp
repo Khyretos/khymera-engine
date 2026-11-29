@@ -1088,6 +1088,7 @@ constexpr ApiEntry kEntries[] = {
     { "bends", "Bends bends(ObjectId object) const", "The bends of one object now (all zero for an unknown object).", "khy/RigidBreakables.h" },
     { "Bends", "struct khy::Bends", "Bending steel (Options::bendGive): how many places are bent and holding now, how many gave, and the most any one place is bent (degrees).", "khy/RigidBreakables.h" },
     { "bendToes", "void bendToes(const ModelData& rig, Pose& pose, const glm::mat4& toWorld, const GroundQuery& ground, float dt)", "The toes lift to keep their tips out of the ground (Settings::toeBendMax), after the feet are placed.", "khy/CharacterIk.h" },
+    { "bentNormals", "void bentNormals(const std::vector<glm::vec3>& positions, const std::vector<uint32_t>& indices, std::vector<glm::vec3>& normals)", "Normals again after a push: each triangle's normal added to its corners, weighted by its area; a vertex no triangle reaches keeps its old one.", "khy/Dents.h" },
     { "best", "std::string best(const std::vector<float>& features) const", "actions()[the most likely], or \"\" when not trained.", "khy/ai/Learning.h" },
     { "bestRagdollPhysics", "inline IRagdollPhysics* bestRagdollPhysics(const std::vector<IRagdollPhysics*>& providers)", "The best ragdoll provider among `providers` (e.g. app.findCapability<IRagdollPhysics>()), or nullptr if there are none.", "khy/Capabilities.h" },
     { "better", "bool better(const Board& b, int32_t x, int32_t y) const { return b.lowerIsBetter ? x < y : x > y; }", "", "khy/server/Leaderboard.h" },
