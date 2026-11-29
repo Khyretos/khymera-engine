@@ -2,10 +2,15 @@
 
 Made by `tools/project/gather_assets.py`.
 
-## Copied here (4163)
+## Copied here (4311)
 
-- `synty/POLYGON_City_Characters/FBX/Character.fbx` (2742.5 KB)
+- `assets/textures/gravel_concrete_03/color_toon.png` (56.1 KB)
+- `synty/POLYGON_Office/FBX/Character.fbx` (2405.1 KB)
+- `synty/POLYGON_Office/MaterialList_PolygonOffice.txt` (173.2 KB)
+- `synty/POLYGON_Office/Textures/PolygonOffice_Texture_01_A.png` (1017.1 KB)
 - `synty/POLYGON_Town/Characters/SK_Character_Daughter_01.fbx` (375.5 KB)
+- `synty/POLYGON_Town/MaterialList_PolygonTown.txt` (129.1 KB)
+- `synty/POLYGON_Town/Textures/PolygonTown_Texture_01_A.png` (342.6 KB)
 - `synty/POLYGON_Town/Characters/SK_Character_Father_01.fbx` (374.7 KB)
 - `synty/POLYGON_Town/Characters/SK_Character_Father_02.fbx` (366.9 KB)
 - `synty/POLYGON_Town/Characters/SK_Character_Mother_01.fbx` (383.5 KB)
@@ -16,6 +21,7 @@ Made by `tools/project/gather_assets.py`.
 - `synty/POLYGON_Town/Characters/SK_Character_Son_01.fbx` (380.1 KB)
 - `synty/POLYGON_Office/Characters/SK_Chr_Boss_Female_01.fbx` (249.9 KB)
 - `synty/POLYGON_Casino/FBX/Characters/Unreal_Characters/SK_Chr_Boss_Male_01.fbx` (374.2 KB)
+- `synty/POLYGON_Casino/MaterialList_PolygonCasino.txt` (366.2 KB)
 - `synty/POLYGON_Office/Characters/SK_Chr_Business_Female_01.fbx` (260.5 KB)
 - `synty/POLYGON_Office/Characters/SK_Chr_Business_Female_02.fbx` (260.0 KB)
 - `synty/POLYGON_Office/Characters/SK_Chr_Business_Female_03.fbx` (259.2 KB)
@@ -33,7 +39,12 @@ Made by `tools/project/gather_assets.py`.
 - `synty/POLYGON_Office/Characters/SK_Chr_Security_Female_01.fbx` (250.3 KB)
 - `synty/POLYGON_Office/Characters/SK_Chr_Security_Male_01.fbx` (246.9 KB)
 - `synty/POLYGON_City_Characters/FBX/Character.fbx` (2742.5 KB)
+- `synty/POLYGON_City_Characters/Textures/Polygon_City_Characters_Texture_04_B.png` (112.2 KB)
+- `synty/POLYGON_City_Characters/MaterialList_POLYGONCityCharacters.txt` (51.2 KB)
+- `synty/POLYGON_City_Characters/Textures/Polygon_City_Characters_Texture_01_A.png` (114.6 KB)
 - `synty/POLYGON_Construction/FBX/Chr/SK_Chr_Builder_Female_01.fbx` (399.8 KB)
+- `synty/POLYGON_Construction/MaterialList_PolygonConstruction.txt` (163.9 KB)
+- `synty/POLYGON_Construction/Textures/PolygonConstruction_Texture_01_A.png` (1279.3 KB)
 - `synty/POLYGON_Construction/FBX/Chr/SK_Chr_Builder_Harness_01.fbx` (444.9 KB)
 - `synty/POLYGON_Construction/FBX/Chr/SK_Chr_Builder_HighVis_01.fbx` (298.3 KB)
 - `synty/POLYGON_Construction/FBX/Chr/SK_Chr_Builder_Male_01.fbx` (337.2 KB)
@@ -66,7 +77,12 @@ Made by `tools/project/gather_assets.py`.
 - `synty/POLYGON_Construction/FBX/SK_Veh_Truck_01_DumpTray_02.fbx` (49.7 KB)
 - `synty/POLYGON_Construction/FBX/SK_Veh_Truck_01_DumpsterTray.fbx` (153.1 KB)
 - `synty/POLYGON_Scifi_Space/FBX/SM_Bld_Ceiling_01.fbx` (49.9 KB)
+- `synty/POLYGON_Scifi_Space/Textures/PolygonSciFiSpace_Texture_01_A.png` (805.3 KB)
+- `synty/POLYGON_Scifi_Space/MaterialList_PolygonSciFiSpace.txt` (205.8 KB)
+- `synty/POLYGON_Scifi_Space/Textures/PolygonSciFiSpace_Signs_Texture_01_A.png` (178.6 KB)
+- `synty/POLYGON_Scifi_Space/Textures/PolygonSciFiSpace_Texture_01_A.png` (805.3 KB)
 - `synty/POLYGON_Scifi_Space/FBX/SM_Bld_Ceiling_02.fbx` (28.2 KB)
+- `synty/POLYGON_Scifi_Space/Textures/Alts/PolygonSciFiSpace_Texture_03_A.png` (788.6 KB)
 - `synty/POLYGON_Office/FBX/SM_Bld_Ceiling_Aircon_01.fbx` (29.0 KB)
 - `synty/POLYGON_Office/FBX/SM_Bld_Ceiling_Panel_01.fbx` (28.2 KB)
 - `synty/POLYGON_Office/FBX/SM_Bld_Ceiling_Panel_02.fbx` (28.8 KB)
@@ -75,7 +91,9 @@ Made by `tools/project/gather_assets.py`.
 - `synty/POLYGON_Town/FBX/SM_Bld_Chimney_01.fbx` (24.6 KB)
 - `synty/POLYGON_Town/FBX/SM_Bld_Chimney_02.fbx` (22.6 KB)
 - `synty/POLYGON_Town/FBX/SM_Bld_Church_01.fbx` (144.5 KB)
+- `synty/POLYGON_Town/Textures/PolygonTown_Texture_01_A.png` (342.6 KB)
 - `synty/POLYGON_Construction/FBX/SM_Bld_ConcreteFrame_Pillar_01.fbx` (62.0 KB)
+- `synty/POLYGON_Construction/Textures/PolygonConstruction_Texture_01_A.png` (1279.3 KB)
 - `synty/POLYGON_Construction/FBX/SM_Bld_ConcreteFrame_Pillar_02.fbx` (58.4 KB)
 - `synty/POLYGON_Construction/FBX/SM_Bld_ConcreteFrame_Pillar_03.fbx` (54.4 KB)
 - `synty/POLYGON_Construction/FBX/SM_Bld_ConcreteFrame_Pillar_Short_01.fbx` (48.2 KB)
@@ -108,14 +126,18 @@ Made by `tools/project/gather_assets.py`.
 - `synty/POLYGON_Construction/FBX/SM_Bld_Concrete_Wall_01.fbx` (30.5 KB)
 - `synty/POLYGON_Construction/FBX/SM_Bld_Concrete_Wall_02.fbx` (30.4 KB)
 - `synty/POLYGON_Construction/FBX/SM_Bld_Crane_01.fbx` (100.8 KB)
+- `synty/POLYGON_Construction/Textures/Misc/Fence_Alpha.tga` (1024.0 KB)
 - `synty/POLYGON_Construction/FBX/SM_Bld_Crane_Hook_01.fbx` (31.1 KB)
 - `synty/POLYGON_Construction/FBX/SM_Bld_Crane_Hook_Beams_01.fbx` (113.5 KB)
 - `synty/POLYGON_Construction/FBX/SM_Bld_Crane_Hook_Container_01.fbx` (65.8 KB)
 - `synty/POLYGON_Construction/FBX/SM_Bld_Crane_Hook_Wire_01.fbx` (28.7 KB)
 - `synty/POLYGON_Construction/FBX/SM_Bld_Crane_Section_01.fbx` (75.9 KB)
+- `synty/POLYGON_Construction/Textures/Misc/Fence_Alpha.tga` (1024.0 KB)
 - `synty/POLYGON_Construction/FBX/SM_Bld_Crane_Slide_01.fbx` (31.0 KB)
 - `synty/POLYGON_Construction/FBX/SM_Bld_Crane_Top_01.fbx` (285.4 KB)
 - `synty/POLYGON_Viking_Realm/FBX/SM_Bld_Door_01.fbx` (97.0 KB)
+- `synty/POLYGON_Viking_Realm/MaterialList_PolygonGeneric.txt` (48.1 KB)
+- `synty/POLYGON_Viking_Realm/MaterialList_PolygonVikingRealm.txt` (170.5 KB)
 - `synty/POLYGON_Viking_Realm/FBX/SM_Bld_Door_02.fbx` (83.9 KB)
 - `synty/POLYGON_Viking_Realm/FBX/SM_Bld_Door_03.fbx` (84.3 KB)
 - `synty/POLYGON_Office/FBX/SM_Bld_Door_04.fbx` (30.7 KB)
@@ -158,6 +180,7 @@ Made by `tools/project/gather_assets.py`.
 - `synty/POLYGON_Town/FBX/SM_Bld_House_Deck_Roof_03.fbx` (23.2 KB)
 - `synty/POLYGON_Town/FBX/SM_Bld_House_Deck_Roof_End_01.fbx` (22.5 KB)
 - `synty/POLYGON_Town/FBX/SM_Bld_House_Deck_Roof_InnerCorner_01.fbx` (26.6 KB)
+- `synty/POLYGON_Town/Textures/PolygonTown_Texture_03_C.png` (412.4 KB)
 - `synty/POLYGON_Town/FBX/SM_Bld_House_Deck_Roof_InnerCorner_02.fbx` (28.9 KB)
 - `synty/POLYGON_Town/FBX/SM_Bld_House_Deck_Roof_InnerCorner_03.fbx` (31.6 KB)
 - `synty/POLYGON_Town/FBX/SM_Bld_House_Door_01.fbx` (26.9 KB)
@@ -171,6 +194,7 @@ Made by `tools/project/gather_assets.py`.
 - `synty/POLYGON_Town/FBX/SM_Bld_House_ExteriorWall_GroundFloor_02.fbx` (22.5 KB)
 - `synty/POLYGON_Town/FBX/SM_Bld_House_ExteriorWall_GroundFloor_03.fbx` (22.5 KB)
 - `synty/POLYGON_Town/FBX/SM_Bld_House_ExteriorWall_GroundFloor_Corner_01.fbx` (26.1 KB)
+- `synty/POLYGON_Town/Textures/PolygonTown_Texture_Normal_A.png` (247.3 KB)
 - `synty/POLYGON_Town/FBX/SM_Bld_House_ExteriorWall_GroundFloor_Door_01.fbx` (23.8 KB)
 - `synty/POLYGON_Town/FBX/SM_Bld_House_ExteriorWall_GroundFloor_Door_02.fbx` (24.5 KB)
 - `synty/POLYGON_Town/FBX/SM_Bld_House_ExteriorWall_GroundFloor_Door_03.fbx` (24.0 KB)
@@ -326,6 +350,9 @@ Made by `tools/project/gather_assets.py`.
 - `synty/POLYGON_Office/FBX/SM_Bld_Roof_Side_02.fbx` (23.0 KB)
 - `synty/POLYGON_Office/FBX/SM_Bld_Roof_Side_Corner_01.fbx` (22.1 KB)
 - `synty/POLYGON_City_SourceFiles/FBX/SM_Bld_Shop_01.fbx` (36.2 KB)
+- `synty/POLYGON_City_SourceFiles/MaterialList_PolygonCity.txt` (124.8 KB)
+- `synty/POLYGON_City_SourceFiles/Textures/Emissive_01.png` (14.0 KB)
+- `synty/POLYGON_City_SourceFiles/Textures/PolygonCity_Texture_01_A.png` (84.3 KB)
 - `synty/POLYGON_City_SourceFiles/FBX/SM_Bld_Shop_02.fbx` (41.5 KB)
 - `synty/POLYGON_City_SourceFiles/FBX/SM_Bld_Shop_03.fbx` (41.9 KB)
 - `synty/POLYGON_Town/FBX/SM_Bld_Shop_Concrete_01.fbx` (23.2 KB)
@@ -422,11 +449,15 @@ Made by `tools/project/gather_assets.py`.
 - `synty/POLYGON_Office/FBX/SM_Bld_Window_Cover_Glass_Gap_01.fbx` (27.1 KB)
 - `synty/POLYGON_Office/FBX/SM_Bld_Window_Cover_Pole_01.fbx` (27.2 KB)
 - `synty/POLYGON_Office/FBX/SM_Bld_Window_Net_01.fbx` (27.2 KB)
+- `synty/POLYGON_Office/Textures/Net_Alpha.tga` (1024.0 KB)
 - `synty/POLYGON_Office/FBX/SM_Bld_Window_Net_Corner_01.fbx` (27.4 KB)
 - `synty/POLYGON_Office/FBX/SM_Bld_Window_Net_Corner_Pole_01.fbx` (29.0 KB)
 - `synty/POLYGON_Office/FBX/SM_Bld_Window_Net_Half_01.fbx` (27.2 KB)
 - `synty/POLYGON_Office/FBX/SM_Bld_Window_Net_Pole_01.fbx` (28.5 KB)
 - `synty/POLYGON_Werewolf/FBX/SM_Chr_Attach_Beard_01.fbx` (74.7 KB)
+- `synty/POLYGON_Werewolf/Textures/PolygonWerewolf_Texture_01_A.png` (227.4 KB)
+- `synty/POLYGON_Werewolf/MaterialList_PolygonWerewolf.txt` (4.9 KB)
+- `synty/POLYGON_Werewolf/Textures/PolygonWerewolf_Texture_01_A.png` (227.4 KB)
 - `synty/POLYGON_Werewolf/FBX/SM_Chr_Attach_Beard_02.fbx` (45.4 KB)
 - `synty/POLYGON_Werewolf/FBX/SM_Chr_Attach_Beard_03.fbx` (68.8 KB)
 - `synty/POLYGON_Construction/FBX/SM_Chr_Attach_Beard_Grey_01.fbx` (33.4 KB)
@@ -440,6 +471,7 @@ Made by `tools/project/gather_assets.py`.
 - `synty/POLYGON_Construction/FBX/SM_Chr_Attach_Earmuffs_01.fbx` (34.6 KB)
 - `synty/POLYGON_Construction/FBX/SM_Chr_Attach_FaceShield_Mesh_01.fbx` (37.3 KB)
 - `synty/POLYGON_Construction/FBX/SM_Chr_Attach_FaceShield_Mesh_Screen_01.fbx` (29.2 KB)
+- `synty/POLYGON_Construction/Textures/PolygonConstruction_Texture_02_A.png` (1296.8 KB)
 - `synty/POLYGON_Construction/FBX/SM_Chr_Attach_FaceShield_Plastic_01.fbx` (33.8 KB)
 - `synty/POLYGON_Construction/FBX/SM_Chr_Attach_FaceShield_Plastic_Glass_01.fbx` (30.7 KB)
 - `synty/POLYGON_Construction/FBX/SM_Chr_Attach_FilterMask_01.fbx` (47.4 KB)
@@ -469,12 +501,22 @@ Made by `tools/project/gather_assets.py`.
 - `synty/POLYGON_Office/FBX/SM_Chr_Attachment_Nametag_01.fbx` (26.8 KB)
 - `synty/POLYGON_Office/FBX/SM_Chr_Attachment_Pens_01.fbx` (31.6 KB)
 - `synty/POLYGON_Dungeon/FBX/SM_Env_Bone_Rib_01.fbx` (27.1 KB)
+- `synty/POLYGON_Dungeon/MaterialList_PolygonDungeon.txt` (255.6 KB)
+- `synty/POLYGON_Dungeon/Textures/Dungeons_Texture_01.png` (97.9 KB)
+- `synty/POLYGON_Dungeon/Textures/Dungeons_Texture_01_A.png` (97.4 KB)
+- `synty/POLYGON_Dungeon/Textures/Emmisive_01.png` (6.2 KB)
 - `synty/POLYGON_Dungeon/FBX/SM_Env_Bone_Ribcage_01.fbx` (132.5 KB)
 - `synty/POLYGON_Construction/FBX/SM_Env_Bone_Vertebrae_01.fbx` (34.7 KB)
 - `synty/POLYGON_NatureBiomes_MeadowForest/FBX/SM_Env_Bush_01.fbx` (484.8 KB)
+- `synty/POLYGON_NatureBiomes_MeadowForest/MaterialList_PNB_Core.txt` (2.2 KB)
+- `synty/POLYGON_NatureBiomes_MeadowForest/MaterialList_PNB_Meadow_Forest.txt` (75.0 KB)
+- `synty/POLYGON_NatureBiomes_MeadowForest/Textures/PolygonNatureBiomes_Meadow_Texture_01.png` (1810.9 KB)
 - `synty/POLYGON_NatureBiomes_MeadowForest/FBX/SM_Env_Bush_02.fbx` (536.7 KB)
 - `synty/POLYGON_NatureBiomes_MeadowForest/FBX/SM_Env_Bush_03.fbx` (1387.7 KB)
 - `synty/POLYGON_BattleRoyale/FBX/SM_Env_Bush_04.fbx` (28.9 KB)
+- `synty/POLYGON_BattleRoyale/MaterialList_PolygonBattleRoyale.txt` (208.9 KB)
+- `synty/POLYGON_BattleRoyale/Textures/PolygonBattleRoyale_Texture_01_A.png` (290.7 KB)
+- `synty/POLYGON_BattleRoyale/Textures/PolygonBattleRoyale_Vehicles_01_Emmision.png` (34.1 KB)
 - `synty/POLYGON_BattleRoyale/FBX/SM_Env_Concrete_Base_01.fbx` (26.5 KB)
 - `synty/POLYGON_Town/FBX/SM_Env_DirtPatch_01.fbx` (23.8 KB)
 - `synty/POLYGON_Construction/FBX/SM_Env_DirtRoad_Corner_01.fbx` (42.4 KB)
@@ -537,6 +579,7 @@ Made by `tools/project/gather_assets.py`.
 - `synty/POLYGON_Town/FBX/SM_Env_Grass_Edge_02.fbx` (22.7 KB)
 - `synty/POLYGON_Town/FBX/SM_Env_Grass_Edge_03.fbx` (24.5 KB)
 - `synty/POLYGON_SciFi_City/FBX/SM_Env_Grass_Patch_01.fbx` (42.4 KB)
+- `synty/POLYGON_SciFi_City/MaterialList_PolygonSciFiCity.txt` (173.9 KB)
 - `synty/POLYGON_SciFi_City/FBX/SM_Env_Grass_Patch_02.fbx` (42.3 KB)
 - `synty/POLYGON_SciFi_City/FBX/SM_Env_Grass_Patch_03.fbx` (29.0 KB)
 - `synty/POLYGON_Town/FBX/SM_Env_Grass_Patch_04.fbx` (37.0 KB)
@@ -546,6 +589,8 @@ Made by `tools/project/gather_assets.py`.
 - `synty/POLYGON_Town/FBX/SM_Env_PathBlock_01.fbx` (24.3 KB)
 - `synty/POLYGON_Town/FBX/SM_Env_PathRight_01.fbx` (23.4 KB)
 - `synty/POLYGON_Kids/FBX/SM_Env_Path_01.fbx` (27.3 KB)
+- `synty/POLYGON_Kids/MaterialList_PolygonKids.txt` (1263.6 KB)
+- `synty/POLYGON_Kids/Textures/PolygonKids_Texture_01_A.png` (1977.6 KB)
 - `synty/POLYGON_Kids/FBX/SM_Env_Path_02.fbx` (30.7 KB)
 - `synty/POLYGON_Town/FBX/SM_Env_Path_DoorLeft_01.fbx` (23.5 KB)
 - `synty/POLYGON_Town/FBX/SM_Env_Path_DoorLeft_02.fbx` (23.4 KB)
@@ -569,6 +614,7 @@ Made by `tools/project/gather_assets.py`.
 - `synty/POLYGON_Town/FBX/SM_Env_Road_SpeedBump_02.fbx` (23.4 KB)
 - `synty/POLYGON_City_SourceFiles/FBX/SM_Env_Sidewalk_Corner_01.fbx` (26.4 KB)
 - `synty/POLYGON_City_SourceFiles/FBX/SM_Env_Sidewalk_Corner_02.fbx` (19.6 KB)
+- `synty/POLYGON_City_SourceFiles/Textures/PolygonCity_Texture_01_A.png` (84.3 KB)
 - `synty/POLYGON_Town/FBX/SM_Env_Sidewalk_Corner_03.fbx` (33.6 KB)
 - `synty/POLYGON_Town/FBX/SM_Env_Sidewalk_Corner_04.fbx` (25.3 KB)
 - `synty/POLYGON_Town/FBX/SM_Env_Sidewalk_Corner_05.fbx` (26.6 KB)
@@ -592,6 +638,7 @@ Made by `tools/project/gather_assets.py`.
 - `synty/POLYGON_City_SourceFiles/FBX/SM_Env_Tree_03.fbx` (35.8 KB)
 - `synty/POLYGON_Town/FBX/SM_Env_Tree_03_Framed.fbx` (25.5 KB)
 - `synty/POLYGON_Pirate_Pack/FBX/SM_Env_Tree_Base_01.fbx` (79.2 KB)
+- `synty/POLYGON_Pirate_Pack/MaterialList_PolygonPirates.txt` (250.2 KB)
 - `synty/POLYGON_Town/FBX/SM_Env_Tree_DirtPile_01.fbx` (21.4 KB)
 - `synty/POLYGON_Kids/FBX/SM_Env_Tree_Large_01.fbx` (308.1 KB)
 - `synty/POLYGON_Viking_Realm/FBX/SM_Env_Tree_Pine_01.fbx` (99.8 KB)
@@ -600,10 +647,17 @@ Made by `tools/project/gather_assets.py`.
 - `synty/POLYGON_Town/FBX/SM_Env_Tree_Tall_02.fbx` (55.6 KB)
 - `synty/POLYGON_Construction/FBX/SM_Generic_CloudRing_01.fbx` (729.9 KB)
 - `synty/POLYGON_Prototype/FBX/SM_Generic_Cloud_01.fbx` (30.4 KB)
+- `synty/POLYGON_Prototype/MaterialList_PolygonPrototype.txt` (89.0 KB)
+- `synty/POLYGON_Prototype/Textures/PolygonPrototype_Texture_01.png` (162.5 KB)
 - `synty/POLYGON_Prototype/FBX/SM_Generic_Cloud_02.fbx` (29.3 KB)
 - `synty/POLYGON_Prototype/FBX/SM_Generic_Cloud_03.fbx` (38.4 KB)
 - `synty/POLYGON_Prototype/FBX/SM_Generic_Cloud_04.fbx` (27.1 KB)
 - `synty/POLYGON_Shops/Shops/FBX/SM_Generic_Cloud_05.fbx` (36.7 KB)
+- `synty/POLYGON_Shops/Shops/Textures/PolygonShops_Texture_01_A.png` (3144.3 KB)
+- `synty/POLYGON_Shops/Shops/MaterialList_PolygonShops.txt` (368.5 KB)
+- `synty/POLYGON_Shops/Shops/Textures/PolygonShops_Building_Texture_01.png` (137.8 KB)
+- `synty/POLYGON_Shops/Shops/Textures/PolygonShops_Texture_01_A.png` (3144.3 KB)
+- `synty/POLYGON_Shops/Shops/Textures/PolygonStreetRacer_Building_Texture_01.png` (137.8 KB)
 - `synty/POLYGON_Construction/FBX/SM_Generic_Grass_Patch_01.fbx` (60.2 KB)
 - `synty/POLYGON_Construction/FBX/SM_Generic_Grass_Patch_02.fbx` (39.8 KB)
 - `synty/POLYGON_Construction/FBX/SM_Generic_Grass_Patch_03.fbx` (60.3 KB)
@@ -611,6 +665,8 @@ Made by `tools/project/gather_assets.py`.
 - `synty/POLYGON_Construction/FBX/SM_Generic_Ground_02.fbx` (34.7 KB)
 - `synty/POLYGON_Construction/FBX/SM_Generic_Ground_03.fbx` (36.2 KB)
 - `synty/POLYGON_Farm/FBX/SM_Generic_Ground_04.fbx` (50.2 KB)
+- `synty/POLYGON_Farm/MaterialList_PolygonFarm.txt` (103.4 KB)
+- `synty/POLYGON_Farm/Textures/PolygonFarm_Texture_01_A.png` (343.0 KB)
 - `synty/POLYGON_Shops/Shops/FBX/SM_Generic_Ground_Flat_01.fbx` (48.0 KB)
 - `synty/POLYGON_Shops/Shops/FBX/SM_Generic_Ground_Tile_01.fbx` (28.4 KB)
 - `synty/POLYGON_Prototype/FBX/SM_Generic_Mountains_Grass_01.fbx` (109.4 KB)
@@ -675,6 +731,10 @@ Made by `tools/project/gather_assets.py`.
 - `synty/POLYGON_Town/FBX/SM_Item_GlassCup_01.fbx` (24.0 KB)
 - `synty/POLYGON_Town/FBX/SM_Item_GlassCup_02.fbx` (23.8 KB)
 - `synty/POLYGON_Heist/FBX/SM_Item_Hacksaw_01.fbx` (27.9 KB)
+- `synty/POLYGON_Heist/Textures/PolygonHeist_Texture_01_A.png` (94.9 KB)
+- `synty/POLYGON_Heist/MaterialList_PolygonHeist.txt` (106.5 KB)
+- `synty/POLYGON_Heist/Textures/Emissive_01.png` (34.6 KB)
+- `synty/POLYGON_Heist/Textures/PolygonHeist_Texture_01_A.png` (94.9 KB)
 - `synty/POLYGON_Town/FBX/SM_Item_Hacksaw_02.fbx` (23.7 KB)
 - `synty/POLYGON_Heist/FBX/SM_Item_Hammer_01.fbx` (28.5 KB)
 - `synty/POLYGON_Town/FBX/SM_Item_Hammer_02.fbx` (22.6 KB)
@@ -833,12 +893,15 @@ Made by `tools/project/gather_assets.py`.
 - `synty/POLYGON_Town/FBX/SM_Prop_BedsideTable_01.fbx` (28.4 KB)
 - `synty/POLYGON_SciFi_City/FBX/SM_Prop_BenchSeat_01.fbx` (22.7 KB)
 - `synty/POLYGON_Street_Racer/FBX/SM_Prop_BikeStand_01.fbx` (38.5 KB)
+- `synty/POLYGON_Street_Racer/MaterialList_PolygonStreetRacer.txt` (463.5 KB)
+- `synty/POLYGON_Street_Racer/Textures/PolygonStreetRacer_Texture_01_A.png` (822.2 KB)
 - `synty/POLYGON_Heist/FBX/SM_Prop_Bin_01.fbx` (25.6 KB)
 - `synty/POLYGON_Office/FBX/SM_Prop_Bin_02.fbx` (32.4 KB)
 - `synty/POLYGON_Office/FBX/SM_Prop_Bin_03.fbx` (28.6 KB)
 - `synty/POLYGON_Office/FBX/SM_Prop_Bin_Rubbish_01.fbx` (38.9 KB)
 - `synty/POLYGON_Town/FBX/SM_Prop_BirdBath_01.fbx` (29.5 KB)
 - `synty/POLYGON_Kids/FBX/SM_Prop_Blackboard_01.fbx` (31.4 KB)
+- `synty/POLYGON_Kids/Textures/PolygonKids_Texture_01_A.png` (1977.6 KB)
 - `synty/POLYGON_Shops/Shops/FBX/SM_Prop_Blender_01.fbx` (58.5 KB)
 - `synty/POLYGON_Town/FBX/SM_Prop_BookOpen_01.fbx` (22.8 KB)
 - `synty/POLYGON_Town/FBX/SM_Prop_Book_01.fbx` (22.6 KB)
@@ -860,6 +923,10 @@ Made by `tools/project/gather_assets.py`.
 - `synty/POLYGON_Town/FBX/SM_Prop_Bookshelf_01.fbx` (22.3 KB)
 - `synty/POLYGON_Town/FBX/SM_Prop_Bookshelf_02.fbx` (22.9 KB)
 - `synty/POLYGON_Snow_Kit/FBX/SM_Prop_Bottle_01.fbx` (23.2 KB)
+- `synty/POLYGON_Snow_Kit/MaterialList_PolygonSnow.txt` (11.2 KB)
+- `synty/POLYGON_Snow_Kit/Textures/PolygonSnow_Fence_Texture_01.tga` (256.0 KB)
+- `synty/POLYGON_Snow_Kit/Textures/PolygonSnow_Texture_01_A.png` (88.8 KB)
+- `synty/POLYGON_Snow_Kit/Textures/PolygonSnow_Tread_Texture_01.png` (3.1 KB)
 - `synty/POLYGON_Heist/FBX/SM_Prop_Box_01.fbx` (24.0 KB)
 - `synty/POLYGON_Dungeon/FBX/SM_Prop_Brazier_01.fbx` (46.6 KB)
 - `synty/POLYGON_Town/FBX/SM_Prop_BreadBin_01.fbx` (23.7 KB)
@@ -871,10 +938,15 @@ Made by `tools/project/gather_assets.py`.
 - `synty/POLYGON_Construction/FBX/SM_Prop_Brick_Stack_03.fbx` (56.6 KB)
 - `synty/POLYGON_Construction/FBX/SM_Prop_Brick_Stack_04.fbx` (48.3 KB)
 - `synty/POLYGON_Spy_Kit/FBX/SM_Prop_Briefcase_01.fbx` (30.2 KB)
+- `synty/POLYGON_Spy_Kit/MaterialList_PolygonSpy.txt` (11.0 KB)
+- `synty/POLYGON_Spy_Kit/Textures/PolygonSpy_Texture_01_A.png` (28.8 KB)
 - `synty/POLYGON_Office/FBX/SM_Prop_Briefcase_02.fbx` (32.2 KB)
 - `synty/POLYGON_Office/FBX/SM_Prop_Briefcase_03.fbx` (38.6 KB)
 - `synty/POLYGON_Office/FBX/SM_Prop_Briefcase_Laptop_01.fbx` (30.8 KB)
 - `synty/POLYGON_Fantasy_Characters/FBX/SM_Prop_Broom_01.fbx` (26.5 KB)
+- `synty/POLYGON_City_SourceFiles/Textures/PolygonCity_Texture_02_A.png` (115.0 KB)
+- `synty/POLYGON_Fantasy_Characters/MaterialList_PolygonFantasyCharacters.txt` (69.2 KB)
+- `synty/POLYGON_Fantasy_Characters/Textures/Polygon_Fantasy_Characters_Texture_01_A.png` (162.9 KB)
 - `synty/POLYGON_Kids/FBX/SM_Prop_Bucket_01.fbx` (34.3 KB)
 - `synty/POLYGON_Viking_Realm/FBX/SM_Prop_Bucket_02.fbx` (61.1 KB)
 - `synty/POLYGON_Office/FBX/SM_Prop_Bunting_01.fbx` (34.4 KB)
@@ -1027,6 +1099,7 @@ Made by `tools/project/gather_assets.py`.
 - `synty/POLYGON_Construction/FBX/SM_Prop_Construction_Blocks_02.fbx` (108.2 KB)
 - `synty/POLYGON_Construction/FBX/SM_Prop_Construction_Blocks_03.fbx` (91.4 KB)
 - `synty/POLYGON_Street_Racer/FBX/SM_Prop_Container_01.fbx` (28.5 KB)
+- `synty/POLYGON_Street_Racer/Textures/Containers/Container_Texture_04.png` (796.8 KB)
 - `synty/POLYGON_Office/FBX/SM_Prop_Controller_01.fbx` (42.0 KB)
 - `synty/POLYGON_Office/FBX/SM_Prop_Controller_02.fbx` (31.5 KB)
 - `synty/POLYGON_Town/FBX/SM_Prop_CookingPot_01.fbx` (32.9 KB)
@@ -1051,6 +1124,7 @@ Made by `tools/project/gather_assets.py`.
 - `synty/POLYGON_Scifi_Space/FBX/SM_Prop_Crate_01.fbx` (44.6 KB)
 - `synty/POLYGON_Scifi_Space/FBX/SM_Prop_Crate_02.fbx` (27.5 KB)
 - `synty/POLYGON_Prototype/FBX/SM_Prop_Crate_03.fbx` (29.0 KB)
+- `synty/POLYGON_Prototype/Textures/PolygonPrototype_Texture_03.png` (162.3 KB)
 - `synty/POLYGON_Construction/FBX/SM_Prop_Crate_Large_01.fbx` (35.4 KB)
 - `synty/POLYGON_Construction/FBX/SM_Prop_Crate_Stack_01.fbx` (82.1 KB)
 - `synty/POLYGON_Construction/FBX/SM_Prop_Crate_Stack_02_Tarp.fbx` (47.1 KB)
@@ -1061,6 +1135,7 @@ Made by `tools/project/gather_assets.py`.
 - `synty/POLYGON_Office/FBX/SM_Prop_CubicalWall_Tall_01.fbx` (30.0 KB)
 - `synty/POLYGON_Office/FBX/SM_Prop_CubicalWall_Tall_01_Half.fbx` (30.1 KB)
 - `synty/POLYGON_Viking_Realm/FBX/SM_Prop_Cup_01.fbx` (40.0 KB)
+- `synty/POLYGON_Viking_Realm/Textures/Alts/PolygonVikingRealm_Texture_01_A.png` (5019.1 KB)
 - `synty/POLYGON_Viking_Realm/FBX/SM_Prop_Cup_02.fbx` (41.2 KB)
 - `synty/POLYGON_Viking_Realm/FBX/SM_Prop_Cup_03.fbx` (40.4 KB)
 - `synty/POLYGON_Office/FBX/SM_Prop_Cup_Boss_01.fbx` (32.2 KB)
@@ -1171,6 +1246,7 @@ Made by `tools/project/gather_assets.py`.
 - `synty/POLYGON_Construction/FBX/SM_Prop_Elevator_01.fbx` (50.7 KB)
 - `synty/POLYGON_Construction/FBX/SM_Prop_Elevator_01_Mesh.fbx` (28.5 KB)
 - `synty/POLYGON_Construction/FBX/SM_Prop_Elevator_02.fbx` (72.2 KB)
+- `synty/POLYGON_Construction/Textures/PolygonConstruction_Texture_02_A.png` (1296.8 KB)
 - `synty/POLYGON_Office/FBX/SM_Prop_Elevator_Button_01.fbx` (28.0 KB)
 - `synty/POLYGON_Office/FBX/SM_Prop_Elevator_Button_02.fbx` (29.9 KB)
 - `synty/POLYGON_Construction/FBX/SM_Prop_Elevator_Door_02.fbx` (29.9 KB)
@@ -1646,6 +1722,7 @@ Made by `tools/project/gather_assets.py`.
 - `synty/POLYGON_Office/FBX/SM_Prop_ProjectorScreen_02_Down.fbx` (30.0 KB)
 - `synty/POLYGON_Office/FBX/SM_Prop_ProjectorScreen_02_Up.fbx` (33.8 KB)
 - `synty/POLYGON_Shopping_Plaza_Map/ShoppingPlaza/FBX/SM_Prop_Projector_01.fbx` (50.7 KB)
+- `synty/POLYGON_Shopping_Plaza_Map/ShoppingPlaza/MaterialList_PolygonMapsPlaza.txt` (6.3 KB)
 - `synty/POLYGON_Office/FBX/SM_Prop_Projector_01_Angled.fbx` (47.0 KB)
 - `synty/POLYGON_Office/FBX/SM_Prop_Projector_01_Ceiling.fbx` (49.8 KB)
 - `synty/POLYGON_Office/FBX/SM_Prop_Projector_02.fbx` (42.4 KB)
@@ -1685,6 +1762,10 @@ Made by `tools/project/gather_assets.py`.
 - `synty/POLYGON_Dungeon/FBX/SM_Prop_Rug_02.fbx` (25.7 KB)
 - `synty/POLYGON_Dungeon/FBX/SM_Prop_Rug_03.fbx` (30.2 KB)
 - `synty/POLYGON_Dungeons_Realms/FBX/SM_Prop_Rug_04.fbx` (30.5 KB)
+- `synty/POLYGON_Dungeons_Realms/MaterialList_PolygonDungeonRealms.txt` (449.7 KB)
+- `synty/POLYGON_Dungeons_Realms/Textures/Dungeons_2_Texture_01_A.png` (1052.8 KB)
+- `synty/POLYGON_Dungeons_Realms/Textures/Dungeons_2_Texture_Emission_01.png` (132.9 KB)
+- `synty/POLYGON_Dungeons_Realms/Textures/Dungeons_2_Texture_Normal_Map.png` (143.2 KB)
 - `synty/POLYGON_Dungeons_Realms/FBX/SM_Prop_Rug_05.fbx` (30.5 KB)
 - `synty/POLYGON_Office/FBX/SM_Prop_Ruler_01.fbx` (27.4 KB)
 - `synty/POLYGON_Office/FBX/SM_Prop_SD_Card_01.fbx` (27.8 KB)
@@ -2063,6 +2144,7 @@ Made by `tools/project/gather_assets.py`.
 - `synty/POLYGON_Construction/FBX/SM_Tool_Wrench_01.fbx` (32.8 KB)
 - `synty/POLYGON_Construction/FBX/SM_Tool_Wrench_02.fbx` (30.9 KB)
 - `synty/POLYGON_Construction/FBX/SM_Veh_Bulldozer_01.fbx` (322.6 KB)
+- `synty/POLYGON_Construction/Textures/Misc/Track_Texture.png` (5.7 KB)
 - `synty/POLYGON_Town/FBX/SM_Veh_Bus_01.fbx` (246.1 KB)
 - `synty/POLYGON_Town/FBX/SM_Veh_Convertable_01.fbx` (182.8 KB)
 - `synty/POLYGON_Construction/FBX/SM_Veh_Excavator_01_Bucket_02.fbx` (26.4 KB)
@@ -2083,8 +2165,14 @@ Made by `tools/project/gather_assets.py`.
 - `animations/mixamo/Hanging Idle.fbx` (666.4 KB)
 - `animations/mixamo/Hanging Idle.fbx` (666.4 KB)
 - `animations/mixamo/Hanging Idle.fbx` (666.4 KB)
-- `synty/POLYGON_City_SourceFiles/FBX/SM_Prop_Skip_01.fbx` (70.6 KB)
-- `synty/POLYGON_Casino/FBX/Props/SM_Prop_Bed_Single_01.fbx` (81.5 KB)
+- `unity-store/Undead Survivor Assets Pack/Assets/Undead Survivor/Audio/LevelUp.wav` (44.5 KB)
+- `synty/POLYGON_Construction/FBX/SM_Prop_Skip_01.fbx` (59.0 KB)
+- `synty/POLYGON_Construction/FBX/SM_Tool_Crowbar_01.fbx` (30.3 KB)
+- `synty/POLYGON_Construction/FBX/SM_Tool_Hammer_Claw.fbx` (31.6 KB)
+- `synty/POLYGON_Construction/FBX/SM_Tool_Hammer_Sledge.fbx` (33.3 KB)
+- `synty/POLYGON_Construction/FBX/SM_Tool_Impact_Driver_01.fbx` (47.4 KB)
+- `synty/POLYGON_Town/OBJ/SM_Bld_GardenShed_01.obj` (295.2 KB)
+- `synty/POLYGON_Town/OBJ/SM_Prop_Bed_Single_01.obj` (79.2 KB)
 - `synty/POLYGON_Town/Characters/SK_Character_Daughter_01.fbx` (375.5 KB)
 - `synty/POLYGON_Town/Characters/SK_Character_Father_01.fbx` (374.7 KB)
 - `synty/POLYGON_Town/Characters/SK_Character_Father_02.fbx` (366.9 KB)
@@ -2095,14 +2183,14 @@ Made by `tools/project/gather_assets.py`.
 - `synty/POLYGON_Town/Characters/SK_Character_ShopKeeper_01.fbx` (364.9 KB)
 - `synty/POLYGON_Town/Characters/SK_Character_Son_01.fbx` (380.1 KB)
 - `synty/POLYGON_Office/Characters/SK_Chr_Boss_Female_01.fbx` (249.9 KB)
-- `synty/POLYGON_Casino/FBX/Characters/Unreal_Characters/SK_Chr_Boss_Male_01.fbx` (374.2 KB)
-- `synty/POLYGON_Construction/FBX/Chr/SK_Chr_Builder_Female_01.fbx` (399.8 KB)
-- `synty/POLYGON_Construction/FBX/Chr/SK_Chr_Builder_Harness_01.fbx` (444.9 KB)
-- `synty/POLYGON_Construction/FBX/Chr/SK_Chr_Builder_HighVis_01.fbx` (298.3 KB)
-- `synty/POLYGON_Construction/FBX/Chr/SK_Chr_Builder_Male_01.fbx` (337.2 KB)
-- `synty/POLYGON_Construction/FBX/Chr/SK_Chr_Builder_Overalls_01.fbx` (340.5 KB)
-- `synty/POLYGON_Construction/FBX/Chr/SK_Chr_Builder_Raincoat_01.fbx` (309.7 KB)
-- `synty/POLYGON_Construction/FBX/Chr/SK_Chr_Builder_Singlet_01.fbx` (403.2 KB)
+- `synty/POLYGON_Office/Characters/SK_Chr_Boss_Male_01.fbx` (251.3 KB)
+- `synty/POLYGON_Construction/FBX/Unreal/Characters/SK_Chr_Builder_Female_01.fbx` (400.2 KB)
+- `synty/POLYGON_Construction/FBX/Unreal/Characters/SK_Chr_Builder_Harness_01.fbx` (445.4 KB)
+- `synty/POLYGON_Construction/FBX/Unreal/Characters/SK_Chr_Builder_HighVis_01.fbx` (298.8 KB)
+- `synty/POLYGON_Construction/FBX/Unreal/Characters/SK_Chr_Builder_Male_01.fbx` (337.7 KB)
+- `synty/POLYGON_Construction/FBX/Unreal/Characters/SK_Chr_Builder_Overalls_01.fbx` (340.9 KB)
+- `synty/POLYGON_Construction/FBX/Unreal/Characters/SK_Chr_Builder_Raincoat_01.fbx` (310.2 KB)
+- `synty/POLYGON_Construction/FBX/Unreal/Characters/SK_Chr_Builder_Singlet_01.fbx` (403.6 KB)
 - `synty/POLYGON_Office/Characters/SK_Chr_Business_Female_01.fbx` (260.5 KB)
 - `synty/POLYGON_Office/Characters/SK_Chr_Business_Female_02.fbx` (260.0 KB)
 - `synty/POLYGON_Office/Characters/SK_Chr_Business_Female_03.fbx` (259.2 KB)
@@ -2117,8 +2205,8 @@ Made by `tools/project/gather_assets.py`.
 - `synty/POLYGON_Office/Characters/SK_Chr_Developer_Female_02.fbx` (255.3 KB)
 - `synty/POLYGON_Office/Characters/SK_Chr_Developer_Male_01.fbx` (252.8 KB)
 - `synty/POLYGON_Office/Characters/SK_Chr_Developer_Male_02.fbx` (273.0 KB)
-- `synty/POLYGON_Construction/FBX/Chr/SK_Chr_Inspector_Female_01.fbx` (378.5 KB)
-- `synty/POLYGON_Construction/FBX/Chr/SK_Chr_Inspector_Male_01.fbx` (305.1 KB)
+- `synty/POLYGON_Construction/FBX/Unreal/Characters/SK_Chr_Inspector_Female_01.fbx` (379.0 KB)
+- `synty/POLYGON_Construction/FBX/Unreal/Characters/SK_Chr_Inspector_Male_01.fbx` (305.6 KB)
 - `synty/POLYGON_Office/Characters/SK_Chr_Security_Female_01.fbx` (250.3 KB)
 - `synty/POLYGON_Office/Characters/SK_Chr_Security_Male_01.fbx` (246.9 KB)
 - `synty/POLYGON_Construction/FBX/SK_Veh_Cherry_Picker_01.fbx` (162.8 KB)
@@ -2144,14 +2232,16 @@ Made by `tools/project/gather_assets.py`.
 - `synty/POLYGON_Construction/FBX/SK_Veh_Truck_01_DumpTray_01.fbx` (71.1 KB)
 - `synty/POLYGON_Construction/FBX/SK_Veh_Truck_01_DumpTray_02.fbx` (49.7 KB)
 - `synty/POLYGON_Construction/FBX/SK_Veh_Truck_01_DumpsterTray.fbx` (153.1 KB)
-- `synty/POLYGON_Scifi_Space/OBJ/SM_Bld_Ceiling_01.obj` (82.6 KB)
-- `synty/POLYGON_Scifi_Space/OBJ/SM_Bld_Ceiling_02.obj` (60.9 KB)
+- `synty/POLYGON_Casino/FBX/Building/SM_Bld_Ceiling_01.fbx` (29.4 KB)
+- `synty/POLYGON_Casino/FBX/Building/SM_Bld_Ceiling_02.fbx` (21.2 KB)
 - `synty/POLYGON_Office/OBJ/SM_Bld_Ceiling_Aircon_01.obj` (20.5 KB)
 - `synty/POLYGON_Office/OBJ/SM_Bld_Ceiling_Panel_01.obj` (9.9 KB)
 - `synty/POLYGON_Office/OBJ/SM_Bld_Ceiling_Panel_02.obj` (16.4 KB)
 - `synty/POLYGON_Office/OBJ/SM_Bld_Ceiling_Panel_Light_01.obj` (4.2 KB)
 - `synty/POLYGON_Office/OBJ/SM_Bld_Ceiling_Panel_Light_02.obj` (3.8 KB)
 - `synty/POLYGON_Goblin_War_Camp/FBX/Buildings/SM_Bld_Chimney_01.fbx` (57.6 KB)
+- `synty/POLYGON_Goblin_War_Camp/Textures/Emissive/PolygonGoblinWarCamp_Emissive_01_A.png` (236.1 KB)
+- `synty/POLYGON_Goblin_War_Camp/MaterialList_PolygonGoblinWarCamp.txt` (313.6 KB)
 - `synty/POLYGON_Goblin_War_Camp/FBX/Buildings/SM_Bld_Chimney_02.fbx` (98.6 KB)
 - `synty/POLYGON_Town/OBJ/SM_Bld_Church_01.obj` (879.4 KB)
 - `synty/POLYGON_Construction/FBX/SM_Bld_ConcreteFrame_Pillar_01.fbx` (62.0 KB)
@@ -2195,8 +2285,8 @@ Made by `tools/project/gather_assets.py`.
 - `synty/POLYGON_Construction/FBX/SM_Bld_Crane_Slide_01.fbx` (31.0 KB)
 - `synty/POLYGON_Construction/FBX/SM_Bld_Crane_Top_01.fbx` (285.4 KB)
 - `unity-store/POLYGON - Starter Pack - Art by Synty/Assets/Synty/PolygonStarter/Models/SM_Bld_Door_01.fbx` (31.3 KB)
-- `synty/POLYGON_Viking_Realm/FBX/SM_Bld_Door_02.fbx` (83.9 KB)
-- `synty/POLYGON_Viking_Realm/FBX/SM_Bld_Door_03.fbx` (84.3 KB)
+- `synty/POLYGON_Office/OBJ/SM_Bld_Door_02.obj` (27.0 KB)
+- `synty/POLYGON_Office/OBJ/SM_Bld_Door_03.obj` (23.3 KB)
 - `synty/POLYGON_Office/OBJ/SM_Bld_Door_04.obj` (8.2 KB)
 - `synty/POLYGON_Office/OBJ/SM_Bld_Door_05.obj` (23.3 KB)
 - `synty/POLYGON_Office/OBJ/SM_Bld_Door_Large_01_L.obj` (27.7 KB)
@@ -2277,7 +2367,7 @@ Made by `tools/project/gather_assets.py`.
 - `synty/POLYGON_Town/OBJ/SM_Bld_House_InteriorWall_Door_01.obj` (17.7 KB)
 - `synty/POLYGON_Town/OBJ/SM_Bld_House_InteriorWall_UpperFloorFiller_01.obj` (0.4 KB)
 - `synty/POLYGON_Town/OBJ/SM_Bld_House_Interior_Ceiling_01.obj` (0.4 KB)
-- `synty/POLYGON_Scifi_Space/OBJ/SM_Bld_House_Interior_Floor_01.obj` (0.4 KB)
+- `synty/POLYGON_Town/OBJ/SM_Bld_House_Interior_Floor_01.obj` (0.4 KB)
 - `synty/POLYGON_Town/OBJ/SM_Bld_House_Interior_GarageCeiling_01.obj` (5.6 KB)
 - `synty/POLYGON_Town/OBJ/SM_Bld_House_Interior_Rail_01.obj` (15.8 KB)
 - `synty/POLYGON_Town/OBJ/SM_Bld_House_Interior_Rail_02.obj` (11.0 KB)
@@ -2404,9 +2494,9 @@ Made by `tools/project/gather_assets.py`.
 - `synty/POLYGON_Office/OBJ/SM_Bld_Roof_Side_01.obj` (3.3 KB)
 - `synty/POLYGON_Office/OBJ/SM_Bld_Roof_Side_02.obj` (5.6 KB)
 - `synty/POLYGON_Office/OBJ/SM_Bld_Roof_Side_Corner_01.obj` (2.3 KB)
-- `synty/POLYGON_City_SourceFiles/FBX/SM_Bld_Shop_01.fbx` (36.2 KB)
-- `synty/POLYGON_City_SourceFiles/FBX/SM_Bld_Shop_02.fbx` (41.5 KB)
-- `synty/POLYGON_City_SourceFiles/FBX/SM_Bld_Shop_03.fbx` (41.9 KB)
+- `synty/POLYGON_Town/OBJ/SM_Bld_Shop_01.obj` (167.5 KB)
+- `synty/POLYGON_Town/OBJ/SM_Bld_Shop_02.obj` (147.5 KB)
+- `synty/POLYGON_Town/OBJ/SM_Bld_Shop_03.obj` (144.7 KB)
 - `synty/POLYGON_Town/OBJ/SM_Bld_Shop_Concrete_01.obj` (8.0 KB)
 - `synty/POLYGON_Town/OBJ/SM_Bld_Shop_Sign_01.obj` (15.0 KB)
 - `synty/POLYGON_Town/OBJ/SM_Bld_Skylight_01.obj` (23.2 KB)
@@ -2505,9 +2595,10 @@ Made by `tools/project/gather_assets.py`.
 - `synty/POLYGON_Office/OBJ/SM_Bld_Window_Net_Corner_Pole_01.obj` (16.0 KB)
 - `synty/POLYGON_Office/OBJ/SM_Bld_Window_Net_Half_01.obj` (2.7 KB)
 - `synty/POLYGON_Office/OBJ/SM_Bld_Window_Net_Pole_01.obj` (15.4 KB)
-- `synty/POLYGON_Casino/FBX/Characters/Attachment/SM_Chr_Attach_Beard_01.fbx` (39.6 KB)
-- `synty/POLYGON_Casino/FBX/Characters/Attachment/SM_Chr_Attach_Beard_02.fbx` (42.4 KB)
-- `synty/POLYGON_Werewolf/FBX/SM_Chr_Attach_Beard_03.fbx` (68.8 KB)
+- `synty/POLYGON_Goblin_War_Camp/FBX/Characters/Attachments/SM_Chr_Attach_Beard_01.fbx` (73.1 KB)
+- `synty/POLYGON_Goblin_War_Camp/Textures/Misc/PolygonGoblinWarCamp_Normals_01.png` (1015.7 KB)
+- `synty/POLYGON_Goblin_War_Camp/FBX/Characters/Attachments/SM_Chr_Attach_Beard_02.fbx` (63.7 KB)
+- `synty/POLYGON_Construction/FBX/SM_Chr_Attach_Beard_03.fbx` (39.4 KB)
 - `synty/POLYGON_Construction/FBX/SM_Chr_Attach_Beard_Grey_01.fbx` (33.4 KB)
 - `synty/POLYGON_Construction/FBX/SM_Chr_Attach_Beard_Grey_02.fbx` (33.4 KB)
 - `synty/POLYGON_Construction/FBX/SM_Chr_Attach_BeltLoop_01.fbx` (25.5 KB)
@@ -2524,8 +2615,9 @@ Made by `tools/project/gather_assets.py`.
 - `synty/POLYGON_Construction/FBX/SM_Chr_Attach_FilterMask_01.fbx` (47.4 KB)
 - `synty/POLYGON_Construction/FBX/SM_Chr_Attach_Goatee_01.fbx` (31.7 KB)
 - `synty/POLYGON_Goblin_War_Camp/FBX/Characters/Attachments/SM_Chr_Attach_Goggles_01.fbx` (53.9 KB)
+- `synty/POLYGON_Goblin_War_Camp/Textures/Alts/PolygonGoblinWarCamp_Texture_01_A.png` (2189.9 KB)
 - `synty/POLYGON_Construction/FBX/SM_Chr_Attach_Goggles_OnHead_01.fbx` (32.5 KB)
-- `synty/POLYGON_Casino/FBX/Characters/Attachment/SM_Chr_Attach_Hat_01.fbx` (36.2 KB)
+- `synty/POLYGON_Goblin_War_Camp/FBX/Characters/Attachments/SM_Chr_Attach_Hat_01.fbx` (94.7 KB)
 - `synty/POLYGON_Goblin_War_Camp/FBX/Characters/Attachments/SM_Chr_Attach_Helmet_01.fbx` (74.3 KB)
 - `synty/POLYGON_Goblin_War_Camp/FBX/Characters/Attachments/SM_Chr_Attach_Helmet_02.fbx` (80.5 KB)
 - `synty/POLYGON_Construction/FBX/SM_Chr_Attach_Helmet_Backwards_01.fbx` (38.0 KB)
@@ -2547,14 +2639,14 @@ Made by `tools/project/gather_assets.py`.
 - `synty/POLYGON_Office/OBJ/SM_Chr_Attachment_Identity_01.obj` (8.9 KB)
 - `synty/POLYGON_Office/OBJ/SM_Chr_Attachment_Nametag_01.obj` (3.1 KB)
 - `synty/POLYGON_Office/OBJ/SM_Chr_Attachment_Pens_01.obj` (22.7 KB)
-- `synty/POLYGON_Dungeon/FBX/SM_Env_Bone_Rib_01.fbx` (27.1 KB)
-- `synty/POLYGON_Dungeon/FBX/SM_Env_Bone_Ribcage_01.fbx` (132.5 KB)
+- `synty/POLYGON_Construction/FBX/SM_Env_Bone_Rib_01.fbx` (30.8 KB)
+- `synty/POLYGON_Construction/FBX/SM_Env_Bone_Ribcage_01.fbx` (71.9 KB)
 - `synty/POLYGON_Construction/FBX/SM_Env_Bone_Vertebrae_01.fbx` (34.7 KB)
-- `synty/POLYGON_NatureBiomes_MeadowForest/FBX/SM_Env_Bush_01.fbx` (484.8 KB)
-- `synty/POLYGON_NatureBiomes_MeadowForest/FBX/SM_Env_Bush_02.fbx` (536.7 KB)
-- `synty/POLYGON_NatureBiomes_MeadowForest/FBX/SM_Env_Bush_03.fbx` (1387.7 KB)
-- `synty/POLYGON_BattleRoyale/FBX/SM_Env_Bush_04.fbx` (28.9 KB)
-- `synty/POLYGON_Casino/FBX/Environment/SM_Env_Concrete_Base_01.fbx` (28.4 KB)
+- `synty/POLYGON_Town/OBJ/SM_Env_Bush_01.obj` (45.0 KB)
+- `synty/POLYGON_Town/OBJ/SM_Env_Bush_02.obj` (29.9 KB)
+- `synty/POLYGON_Town/OBJ/SM_Env_Bush_03.obj` (14.9 KB)
+- `synty/POLYGON_Town/OBJ/SM_Env_Bush_04.obj` (35.7 KB)
+- `synty/POLYGON_Town/OBJ/SM_Env_Concrete_Base_01.obj` (30.9 KB)
 - `synty/POLYGON_Town/OBJ/SM_Env_DirtPatch_01.obj` (6.9 KB)
 - `synty/POLYGON_Construction/FBX/SM_Env_DirtRoad_Corner_01.fbx` (42.4 KB)
 - `synty/POLYGON_Construction/FBX/SM_Env_DirtRoad_Driveway_01.fbx` (41.4 KB)
@@ -2610,22 +2702,22 @@ Made by `tools/project/gather_assets.py`.
 - `synty/POLYGON_Town/OBJ/SM_Env_Garden_TSection_01.obj` (5.8 KB)
 - `synty/POLYGON_Town/OBJ/SM_Env_Gardenbox_Double_01.obj` (174.0 KB)
 - `synty/POLYGON_Town/OBJ/SM_Env_Gardenbox_Single_01.obj` (117.6 KB)
-- `synty/POLYGON_Casino/FBX/Environment/SM_Env_Grass_01.fbx` (38.9 KB)
-- `synty/POLYGON_Casino/FBX/Environment/SM_Env_Grass_02.fbx` (46.0 KB)
+- `synty/POLYGON_Town/OBJ/SM_Env_Grass_01.obj` (5.2 KB)
+- `synty/POLYGON_Town/OBJ/SM_Env_Grass_02.obj` (19.8 KB)
 - `synty/POLYGON_Town/OBJ/SM_Env_Grass_Edge_01.obj` (10.9 KB)
 - `synty/POLYGON_Town/OBJ/SM_Env_Grass_Edge_02.obj` (9.2 KB)
 - `synty/POLYGON_Town/OBJ/SM_Env_Grass_Edge_03.obj` (18.7 KB)
-- `synty/POLYGON_SciFi_City/OBJ/SM_Env_Grass_Patch_01.obj` (103.4 KB)
-- `synty/POLYGON_SciFi_City/OBJ/SM_Env_Grass_Patch_02.obj` (103.2 KB)
-- `synty/POLYGON_SciFi_City/OBJ/SM_Env_Grass_Patch_03.obj` (39.9 KB)
+- `synty/POLYGON_Town/OBJ/SM_Env_Grass_Patch_01.obj` (5.0 KB)
+- `synty/POLYGON_Town/OBJ/SM_Env_Grass_Patch_02.obj` (10.9 KB)
+- `synty/POLYGON_Town/OBJ/SM_Env_Grass_Patch_03.obj` (22.2 KB)
 - `synty/POLYGON_Town/OBJ/SM_Env_Grass_Patch_04.obj` (83.0 KB)
-- `synty/POLYGON_SciFi_City/OBJ/SM_Env_Hedge_01.obj` (26.8 KB)
-- `synty/POLYGON_SciFi_City/OBJ/SM_Env_Hedge_02.obj` (19.7 KB)
-- `synty/POLYGON_SciFi_City/OBJ/SM_Env_Hedge_03.obj` (26.5 KB)
+- `synty/POLYGON_Town/OBJ/SM_Env_Hedge_01.obj` (93.2 KB)
+- `synty/POLYGON_Town/OBJ/SM_Env_Hedge_02.obj` (39.6 KB)
+- `synty/POLYGON_Town/OBJ/SM_Env_Hedge_03.obj` (43.5 KB)
 - `synty/POLYGON_Town/OBJ/SM_Env_PathBlock_01.obj` (23.4 KB)
 - `synty/POLYGON_Town/OBJ/SM_Env_PathRight_01.obj` (8.0 KB)
-- `synty/POLYGON_Kids/OBJ/SM_Env_Path_01.obj` (2.0 KB)
-- `synty/POLYGON_Kids/OBJ/SM_Env_Path_02.obj` (12.7 KB)
+- `synty/POLYGON_Town/OBJ/SM_Env_Path_01.obj` (6.5 KB)
+- `synty/POLYGON_Town/OBJ/SM_Env_Path_02.obj` (6.5 KB)
 - `synty/POLYGON_Town/OBJ/SM_Env_Path_DoorLeft_01.obj` (8.2 KB)
 - `synty/POLYGON_Town/OBJ/SM_Env_Path_DoorLeft_02.obj` (7.9 KB)
 - `synty/POLYGON_Town/OBJ/SM_Env_Path_Door_01.obj` (8.2 KB)
@@ -2638,16 +2730,16 @@ Made by `tools/project/gather_assets.py`.
 - `synty/POLYGON_Town/OBJ/SM_Env_Plant_Tomato_01.obj` (130.1 KB)
 - `synty/POLYGON_Town/OBJ/SM_Env_Plant_Vege_01.obj` (39.9 KB)
 - `synty/POLYGON_Town/OBJ/SM_Env_Plant_Vege_02.obj` (48.6 KB)
-- `synty/POLYGON_Casino/FBX/Environment/SM_Env_Road_01.fbx` (25.3 KB)
+- `synty/POLYGON_Town/OBJ/SM_Env_Road_01.obj` (0.4 KB)
 - `synty/POLYGON_Town/OBJ/SM_Env_Road_Corner_End_02.obj` (2.0 KB)
-- `synty/POLYGON_City_SourceFiles/FBX/SM_Env_Road_Crossing_01.fbx` (25.4 KB)
+- `synty/POLYGON_Town/OBJ/SM_Env_Road_Crossing_01.obj` (12.6 KB)
 - `synty/POLYGON_Town/OBJ/SM_Env_Road_Crossing_02.obj` (12.6 KB)
 - `synty/POLYGON_Town/OBJ/SM_Env_Road_Parking_01.obj` (4.4 KB)
-- `synty/POLYGON_City_SourceFiles/FBX/SM_Env_Road_Patch_01.fbx` (26.0 KB)
+- `synty/POLYGON_Town/OBJ/SM_Env_Road_Patch_01.obj` (10.5 KB)
 - `synty/POLYGON_Town/OBJ/SM_Env_Road_SpeedBump_01.obj` (21.7 KB)
 - `synty/POLYGON_Town/OBJ/SM_Env_Road_SpeedBump_02.obj` (11.1 KB)
-- `synty/POLYGON_Casino/FBX/Environment/SM_Env_Sidewalk_Corner_01.fbx` (35.2 KB)
-- `synty/POLYGON_Casino/FBX/Environment/SM_Env_Sidewalk_Corner_02.fbx` (31.7 KB)
+- `synty/POLYGON_Town/OBJ/SM_Env_Sidewalk_Corner_01.obj` (14.9 KB)
+- `synty/POLYGON_Town/OBJ/SM_Env_Sidewalk_Corner_02.obj` (28.3 KB)
 - `synty/POLYGON_Town/OBJ/SM_Env_Sidewalk_Corner_03.obj` (39.7 KB)
 - `synty/POLYGON_Town/OBJ/SM_Env_Sidewalk_Corner_04.obj` (26.4 KB)
 - `synty/POLYGON_Town/OBJ/SM_Env_Sidewalk_Corner_05.obj` (31.1 KB)
@@ -2659,45 +2751,45 @@ Made by `tools/project/gather_assets.py`.
 - `synty/POLYGON_Construction/FBX/SM_Env_Sidewalk_Driveway_01.fbx` (30.5 KB)
 - `synty/POLYGON_Construction/FBX/SM_Env_Sidewalk_Driveway_02.fbx` (29.9 KB)
 - `synty/POLYGON_Town/OBJ/SM_Env_Sidewalk_Driveway_Wide_01.obj` (21.1 KB)
-- `synty/POLYGON_City_SourceFiles/FBX/SM_Env_Sidewalk_Straight_01.fbx` (21.3 KB)
-- `synty/POLYGON_City_SourceFiles/FBX/SM_Env_Sidewalk_Straight_02.fbx` (24.9 KB)
+- `synty/POLYGON_Town/OBJ/SM_Env_Sidewalk_Straight_01.obj` (12.9 KB)
+- `synty/POLYGON_Town/OBJ/SM_Env_Sidewalk_Straight_02.obj` (51.6 KB)
 - `synty/POLYGON_Town/OBJ/SM_Env_Sidewalk_Straight_03.obj` (12.3 KB)
 - `synty/POLYGON_Town/OBJ/SM_Env_Sidewalk_Straight_04.obj` (16.9 KB)
 - `synty/POLYGON_Town/OBJ/SM_Env_Sidewalk_Straight_08.obj` (12.5 KB)
 - `synty/POLYGON_Town/OBJ/SM_Env_Sidewalk_Straight_Path_01.obj` (12.5 KB)
-- `synty/POLYGON_Casino/FBX/Environment/SM_Env_Tree_01.fbx` (135.8 KB)
-- `synty/POLYGON_Casino/FBX/Environment/SM_Env_Tree_02.fbx` (137.8 KB)
+- `synty/POLYGON_Town/OBJ/SM_Env_Tree_01.obj` (45.9 KB)
+- `synty/POLYGON_Town/OBJ/SM_Env_Tree_02.obj` (13.5 KB)
 - `synty/POLYGON_Town/OBJ/SM_Env_Tree_02_Framed.obj` (28.3 KB)
-- `synty/POLYGON_Casino/FBX/Environment/SM_Env_Tree_03.fbx` (137.6 KB)
+- `synty/POLYGON_Town/OBJ/SM_Env_Tree_03.obj` (13.4 KB)
 - `synty/POLYGON_Town/OBJ/SM_Env_Tree_03_Framed.obj` (28.1 KB)
-- `synty/POLYGON_Pirate_Pack/OBJ/SM_Env_Tree_Base_01.obj` (179.0 KB)
+- `synty/POLYGON_Town/OBJ/SM_Env_Tree_Base_01.obj` (9.9 KB)
 - `synty/POLYGON_Town/OBJ/SM_Env_Tree_DirtPile_01.obj` (3.1 KB)
-- `synty/POLYGON_Casino/FBX/Environment/SM_Env_Tree_Large_01.fbx` (397.9 KB)
-- `synty/POLYGON_Viking_Realm/FBX/SM_Env_Tree_Pine_01.fbx` (99.8 KB)
-- `synty/POLYGON_Viking_Realm/FBX/SM_Env_Tree_Pine_02.fbx` (149.2 KB)
+- `synty/POLYGON_Town/OBJ/SM_Env_Tree_Large_01.obj` (2791.0 KB)
+- `synty/POLYGON_Town/OBJ/SM_Env_Tree_Pine_01.obj` (57.7 KB)
+- `synty/POLYGON_Town/OBJ/SM_Env_Tree_Pine_02.obj` (34.3 KB)
 - `synty/POLYGON_Town/OBJ/SM_Env_Tree_Tall_01.obj` (144.9 KB)
 - `synty/POLYGON_Town/OBJ/SM_Env_Tree_Tall_02.obj` (147.8 KB)
 - `unity-store/POLYGON - Starter Pack - Art by Synty/Assets/Synty/PolygonStarter/Models/SM_Generic_CloudRing_01.fbx` (595.1 KB)
-- `synty/POLYGON_Prototype/OBJ/SM_Generic_Cloud_01.obj` (42.5 KB)
-- `synty/POLYGON_Prototype/OBJ/SM_Generic_Cloud_02.obj` (38.0 KB)
-- `synty/POLYGON_Prototype/OBJ/SM_Generic_Cloud_03.obj` (75.8 KB)
-- `synty/POLYGON_Prototype/OBJ/SM_Generic_Cloud_04.obj` (29.6 KB)
-- `synty/POLYGON_Shops/Shops/OBJ/SM_Generic_Cloud_05.obj` (45.0 KB)
-- `synty/POLYGON_Casino/FBX/Misc/SM_Generic_Grass_Patch_01.fbx` (134.7 KB)
-- `synty/POLYGON_Casino/FBX/Misc/SM_Generic_Grass_Patch_02.fbx` (69.4 KB)
-- `synty/POLYGON_Casino/FBX/Misc/SM_Generic_Grass_Patch_03.fbx` (137.0 KB)
+- `synty/POLYGON_Construction/FBX/SM_Generic_Cloud_01.fbx` (40.8 KB)
+- `synty/POLYGON_Construction/FBX/SM_Generic_Cloud_02.fbx` (39.2 KB)
+- `synty/POLYGON_Construction/FBX/SM_Generic_Cloud_03.fbx` (50.5 KB)
+- `synty/POLYGON_Construction/FBX/SM_Generic_Cloud_04.fbx` (35.9 KB)
+- `synty/POLYGON_Town/OBJ/SM_Generic_Cloud_05.obj` (45.0 KB)
+- `synty/POLYGON_Construction/FBX/SM_Generic_Grass_Patch_01.fbx` (60.2 KB)
+- `synty/POLYGON_Construction/FBX/SM_Generic_Grass_Patch_02.fbx` (39.8 KB)
+- `synty/POLYGON_Construction/FBX/SM_Generic_Grass_Patch_03.fbx` (60.3 KB)
 - `unity-store/POLYGON - Starter Pack - Art by Synty/Assets/Synty/PolygonStarter/Models/SM_Generic_Ground_01.fbx` (27.9 KB)
 - `unity-store/POLYGON - Starter Pack - Art by Synty/Assets/Synty/PolygonStarter/Models/SM_Generic_Ground_02.fbx` (37.9 KB)
 - `unity-store/POLYGON - Starter Pack - Art by Synty/Assets/Synty/PolygonStarter/Models/SM_Generic_Ground_03.fbx` (51.2 KB)
 - `unity-store/POLYGON - Starter Pack - Art by Synty/Assets/Synty/PolygonStarter/Models/SM_Generic_Ground_04.fbx` (51.4 KB)
 - `unity-store/POLYGON - Starter Pack - Art by Synty/Assets/Synty/PolygonStarter/Models/SM_Generic_Ground_Flat_01.fbx` (42.9 KB)
-- `synty/POLYGON_Shops/Shops/OBJ/SM_Generic_Ground_Tile_01.obj` (5.2 KB)
-- `synty/POLYGON_Prototype/OBJ/SM_Generic_Mountains_Grass_01.obj` (388.0 KB)
+- `synty/POLYGON_Town/OBJ/SM_Generic_Ground_Tile_01.obj` (0.4 KB)
+- `synty/POLYGON_Town/OBJ/SM_Generic_Mountains_Grass_01.obj` (388.0 KB)
 - `unity-store/POLYGON - Starter Pack - Art by Synty/Assets/Synty/PolygonStarter/Models/SM_Generic_Mountains_Grass_02.fbx` (38.8 KB)
-- `synty/POLYGON_Prototype/OBJ/SM_Generic_Mountains_Snow_01.obj` (170.9 KB)
+- `synty/POLYGON_Town/OBJ/SM_Generic_Mountains_Snow_01.obj` (170.9 KB)
 - `unity-store/POLYGON - Starter Pack - Art by Synty/Assets/Synty/PolygonStarter/Models/SM_Generic_Mountains_Soft_01.fbx` (32.5 KB)
-- `synty/POLYGON_Farm/FBX/SM_Generic_Ocean_Tile_Bumps_01.fbx` (48.2 KB)
-- `synty/POLYGON_Farm/FBX/SM_Generic_Ocean_Tile_Flat_01.fbx` (28.6 KB)
+- `synty/POLYGON_Town/OBJ/SM_Generic_Ocean_Tile_Bumps_01.obj` (151.8 KB)
+- `synty/POLYGON_Town/OBJ/SM_Generic_Ocean_Tile_Flat_01.obj` (65.3 KB)
 - `unity-store/POLYGON - Starter Pack - Art by Synty/Assets/Synty/PolygonStarter/Models/SM_Generic_Small_Rocks_01.fbx` (28.0 KB)
 - `unity-store/POLYGON - Starter Pack - Art by Synty/Assets/Synty/PolygonStarter/Models/SM_Generic_Small_Rocks_02.fbx` (28.8 KB)
 - `unity-store/POLYGON - Starter Pack - Art by Synty/Assets/Synty/PolygonStarter/Models/SM_Generic_Small_Rocks_03.fbx` (22.9 KB)
@@ -2709,13 +2801,13 @@ Made by `tools/project/gather_assets.py`.
 - `unity-store/POLYGON - Starter Pack - Art by Synty/Assets/Synty/PolygonStarter/Models/SM_Generic_Tree_02.fbx` (29.5 KB)
 - `unity-store/POLYGON - Starter Pack - Art by Synty/Assets/Synty/PolygonStarter/Models/SM_Generic_Tree_03.fbx` (30.3 KB)
 - `unity-store/POLYGON - Starter Pack - Art by Synty/Assets/Synty/PolygonStarter/Models/SM_Generic_Tree_04.fbx` (32.3 KB)
-- `synty/POLYGON_Farm/FBX/SM_Generic_Tree_Patch_01.fbx` (37.6 KB)
-- `synty/POLYGON_Farm/FBX/SM_Generic_Tree_Patch_02.fbx` (46.9 KB)
-- `synty/POLYGON_Prototype/OBJ/SM_Generic_Water_Plane_01.obj` (19.8 KB)
-- `synty/POLYGON_Prototype/OBJ/SM_Generic_Water_Plane_02.obj` (14.6 KB)
-- `synty/POLYGON_Prototype/OBJ/SM_Gerneric_Grass_Patch_01.obj` (103.2 KB)
-- `synty/POLYGON_Prototype/OBJ/SM_Gerneric_Grass_Patch_02.obj` (39.9 KB)
-- `synty/POLYGON_Shops/Shops/OBJ/SM_Gerneric_Grass_Patch_03.obj` (40.0 KB)
+- `synty/POLYGON_Town/OBJ/SM_Generic_Tree_Patch_01.obj` (82.7 KB)
+- `synty/POLYGON_Town/OBJ/SM_Generic_Tree_Patch_02.obj` (129.2 KB)
+- `synty/POLYGON_Construction/FBX/SM_Generic_Water_Plane_01.fbx` (31.5 KB)
+- `synty/POLYGON_Construction/FBX/SM_Generic_Water_Plane_02.fbx` (29.7 KB)
+- `synty/POLYGON_Town/OBJ/SM_Gerneric_Grass_Patch_01.obj` (103.4 KB)
+- `synty/POLYGON_Town/OBJ/SM_Gerneric_Grass_Patch_02.obj` (103.2 KB)
+- `synty/POLYGON_Town/OBJ/SM_Gerneric_Grass_Patch_03.obj` (39.9 KB)
 - `synty/POLYGON_Construction/FBX/SM_Item_Alcohol_01.fbx` (31.6 KB)
 - `synty/POLYGON_Construction/FBX/SM_Item_Alcohol_02.fbx` (31.1 KB)
 - `synty/POLYGON_Construction/FBX/SM_Item_Alcohol_03.fbx` (30.3 KB)
@@ -2735,7 +2827,7 @@ Made by `tools/project/gather_assets.py`.
 - `synty/POLYGON_Construction/FBX/SM_Item_Clipboard_01.fbx` (30.9 KB)
 - `synty/POLYGON_Town/OBJ/SM_Item_Corn_01.obj` (19.1 KB)
 - `synty/POLYGON_Construction/FBX/SM_Item_Crowbar_01.fbx` (30.3 KB)
-- `synty/POLYGON_Pirate_Pack/OBJ/SM_Item_Cup_01.obj` (21.6 KB)
+- `synty/POLYGON_Town/OBJ/SM_Item_Cup_01.obj` (5.9 KB)
 - `synty/POLYGON_Town/OBJ/SM_Item_Cutlery_Fork_01.obj` (16.0 KB)
 - `synty/POLYGON_Town/OBJ/SM_Item_Cutlery_Knife_01.obj` (8.3 KB)
 - `synty/POLYGON_Town/OBJ/SM_Item_Cutlery_Spoon_01.obj` (11.4 KB)
@@ -2753,9 +2845,9 @@ Made by `tools/project/gather_assets.py`.
 - `synty/POLYGON_Town/OBJ/SM_Item_Garden_Trowel_02.obj` (13.3 KB)
 - `synty/POLYGON_Town/OBJ/SM_Item_GlassCup_01.obj` (5.8 KB)
 - `synty/POLYGON_Town/OBJ/SM_Item_GlassCup_02.obj` (16.1 KB)
-- `synty/POLYGON_Heist/FBX/SM_Item_Hacksaw_01.fbx` (27.9 KB)
+- `synty/POLYGON_Town/OBJ/SM_Item_Hacksaw_01.obj` (29.8 KB)
 - `synty/POLYGON_Town/OBJ/SM_Item_Hacksaw_02.obj` (22.3 KB)
-- `synty/POLYGON_Heist/FBX/SM_Item_Hammer_01.fbx` (28.5 KB)
+- `synty/POLYGON_Town/OBJ/SM_Item_Hammer_01.obj` (28.5 KB)
 - `synty/POLYGON_Town/OBJ/SM_Item_Hammer_02.obj` (14.4 KB)
 - `synty/POLYGON_Town/OBJ/SM_Item_Hammer_03.obj` (18.8 KB)
 - `synty/POLYGON_Construction/FBX/SM_Item_Hammer_Claw.fbx` (31.6 KB)
@@ -2764,7 +2856,7 @@ Made by `tools/project/gather_assets.py`.
 - `synty/POLYGON_Construction/FBX/SM_Item_Handsaw_01.fbx` (30.6 KB)
 - `synty/POLYGON_Construction/FBX/SM_Item_Handsaw_02.fbx` (33.0 KB)
 - `synty/POLYGON_Town/OBJ/SM_Item_JuiceJug_01.obj` (23.8 KB)
-- `synty/POLYGON_Heist/FBX/SM_Item_Mallet_01.fbx` (28.0 KB)
+- `synty/POLYGON_Town/OBJ/SM_Item_Mallet_01.obj` (31.9 KB)
 - `synty/POLYGON_Town/OBJ/SM_Item_Mallet_02.obj` (9.2 KB)
 - `synty/POLYGON_Town/OBJ/SM_Item_Mouthwash_01.obj` (16.9 KB)
 - `synty/POLYGON_Town/OBJ/SM_Item_Mug_01.obj` (10.6 KB)
@@ -2832,31 +2924,31 @@ Made by `tools/project/gather_assets.py`.
 - `synty/POLYGON_Construction/FBX/SM_Item_Trowel_02.fbx` (31.4 KB)
 - `synty/POLYGON_Construction/FBX/SM_Item_WalkieTalkie_01.fbx` (32.2 KB)
 - `synty/POLYGON_Town/OBJ/SM_Item_WateringCan_01.obj` (32.5 KB)
-- `synty/POLYGON_Heist/FBX/SM_Item_Wirecutter_01.fbx` (28.6 KB)
+- `synty/POLYGON_Town/OBJ/SM_Item_Wirecutter_01.obj` (30.6 KB)
 - `synty/POLYGON_Town/OBJ/SM_Item_Wirecutter_02.obj` (14.6 KB)
 - `synty/POLYGON_Construction/FBX/SM_Item_Wrench_01.fbx` (32.8 KB)
 - `synty/POLYGON_Construction/FBX/SM_Item_Wrench_02.fbx` (30.9 KB)
-- `synty/POLYGON_Heist/FBX/SM_Prop_AirVent_01.fbx` (24.1 KB)
+- `synty/POLYGON_Town/OBJ/SM_Prop_Airvent_01.obj` (22.1 KB)
 - `synty/POLYGON_Town/OBJ/SM_Prop_Airvent_02.obj` (4.1 KB)
 - `synty/POLYGON_Town/OBJ/SM_Prop_AirVent_03.obj` (65.3 KB)
 - `synty/POLYGON_Office/OBJ/SM_Prop_AirVent_Wall_01.obj` (5.8 KB)
 - `synty/POLYGON_Office/OBJ/SM_Prop_Air_Horn_01.obj` (23.5 KB)
-- `synty/POLYGON_City_SourceFiles/FBX/SM_Prop_Aircon_01.fbx` (27.6 KB)
-- `synty/POLYGON_Heist/FBX/SM_Prop_AirVent_01.fbx` (24.1 KB)
+- `synty/POLYGON_Office/OBJ/SM_Prop_Aircon_01.obj` (10.0 KB)
+- `synty/POLYGON_Town/OBJ/SM_Prop_Airvent_01.obj` (22.1 KB)
 - `synty/POLYGON_Town/OBJ/SM_Prop_Airvent_02.obj` (4.1 KB)
 - `synty/POLYGON_Town/OBJ/SM_Prop_Airvent_Flat_01.obj` (20.0 KB)
 - `synty/POLYGON_Office/OBJ/SM_Prop_Alcohol_Bottle_01.obj` (33.1 KB)
 - `synty/POLYGON_Office/OBJ/SM_Prop_Alcohol_Glass_01.obj` (7.4 KB)
-- `synty/POLYGON_Scifi_Space/OBJ/SM_Prop_Antenna_01.obj` (21.9 KB)
+- `synty/POLYGON_Casino/FBX/Props/SM_Prop_Antenna_01.fbx` (236.2 KB)
 - `synty/POLYGON_Goblin_War_Camp/FBX/Props/SM_Prop_Anvil_01.fbx` (432.8 KB)
 - `synty/POLYGON_Office/OBJ/SM_Prop_ArcadeMachine_01.obj` (126.0 KB)
-- `synty/POLYGON_Shops/Shops/OBJ/SM_Prop_Art_01.obj` (10.2 KB)
-- `synty/POLYGON_Shops/Shops/OBJ/SM_Prop_Art_02.obj` (5.2 KB)
-- `synty/POLYGON_Shops/Shops/OBJ/SM_Prop_Art_03.obj` (4.1 KB)
-- `synty/POLYGON_Shops/Shops/OBJ/SM_Prop_Art_04.obj` (3.1 KB)
-- `synty/POLYGON_Shops/Shops/OBJ/SM_Prop_Art_05.obj` (5.0 KB)
-- `synty/POLYGON_Shops/Shops/OBJ/SM_Prop_Art_06.obj` (21.1 KB)
-- `synty/POLYGON_Shops/Shops/OBJ/SM_Prop_Art_07.obj` (1.5 KB)
+- `synty/POLYGON_Town/OBJ/SM_Prop_Art_01.obj` (15.1 KB)
+- `synty/POLYGON_Town/OBJ/SM_Prop_Art_02.obj` (11.1 KB)
+- `synty/POLYGON_Town/OBJ/SM_Prop_Art_03.obj` (16.2 KB)
+- `synty/POLYGON_Town/OBJ/SM_Prop_Art_04.obj` (15.7 KB)
+- `synty/POLYGON_Town/OBJ/SM_Prop_Art_05.obj` (14.5 KB)
+- `synty/POLYGON_Town/OBJ/SM_Prop_Art_06.obj` (34.4 KB)
+- `synty/POLYGON_Town/OBJ/SM_Prop_Art_07.obj` (14.1 KB)
 - `synty/POLYGON_Town/OBJ/SM_Prop_Art_08.obj` (15.4 KB)
 - `synty/POLYGON_Town/OBJ/SM_Prop_Art_09.obj` (16.9 KB)
 - `synty/POLYGON_Town/OBJ/SM_Prop_Art_Standing_01.obj` (16.6 KB)
@@ -2869,7 +2961,7 @@ Made by `tools/project/gather_assets.py`.
 - `synty/POLYGON_Construction/FBX/SM_Prop_BarrelStack_01.fbx` (73.5 KB)
 - `synty/POLYGON_Construction/FBX/SM_Prop_BarrelStack_02.fbx` (72.5 KB)
 - `synty/POLYGON_Construction/FBX/SM_Prop_BarrelStack_03_Tarp.fbx` (51.1 KB)
-- `synty/POLYGON_Scifi_Space/OBJ/SM_Prop_Barrel_01.obj` (49.1 KB)
+- `synty/POLYGON_Goblin_War_Camp/FBX/Props/SM_Prop_Barrel_01.fbx` (171.2 KB)
 - `synty/POLYGON_Goblin_War_Camp/FBX/Props/SM_Prop_Barrel_02.fbx` (156.5 KB)
 - `synty/POLYGON_Goblin_War_Camp/FBX/Props/SM_Prop_Barrel_03.fbx` (204.6 KB)
 - `synty/POLYGON_Construction/FBX/SM_Prop_Barrel_Coloured_01.fbx` (36.3 KB)
@@ -2878,9 +2970,10 @@ Made by `tools/project/gather_assets.py`.
 - `synty/POLYGON_Construction/FBX/SM_Prop_Barrel_Oil_01_Pump.fbx` (40.0 KB)
 - `synty/POLYGON_Construction/FBX/SM_Prop_Barrel_Trash_01.fbx` (41.0 KB)
 - `synty/POLYGON_Construction/FBX/SM_Prop_Barrel_Water_01.fbx` (34.3 KB)
-- `synty/POLYGON_Construction/FBX/SM_Prop_Barricade_01.fbx` (35.4 KB)
+- `synty/POLYGON_Horror_Carnival/FBX/Props/SM_Prop_Barricade_01.fbx` (32.0 KB)
+- `synty/POLYGON_Horror_Carnival/MaterialList_PolygonHorrorCarnival.txt` (205.4 KB)
 - `synty/POLYGON_Construction/FBX/SM_Prop_Barricade_Concrete_01.fbx` (33.4 KB)
-- `synty/POLYGON_Prototype/OBJ/SM_Prop_Barrier_01.obj` (13.0 KB)
+- `synty/POLYGON_Goblin_War_Camp/FBX/Props/SM_Prop_Barrier_01.fbx` (81.5 KB)
 - `synty/POLYGON_Goblin_War_Camp/FBX/Props/SM_Prop_Barrier_Long_01.fbx` (145.1 KB)
 - `synty/POLYGON_Construction/FBX/SM_Prop_Barrier_Long_02_Tarp.fbx` (43.9 KB)
 - `synty/POLYGON_Construction/FBX/SM_Prop_Barrier_Plastic_01.fbx` (35.8 KB)
@@ -2891,7 +2984,7 @@ Made by `tools/project/gather_assets.py`.
 - `synty/POLYGON_Town/OBJ/SM_Prop_BathroomRug_02.obj` (7.5 KB)
 - `synty/POLYGON_Town/OBJ/SM_Prop_BathroomSink_01.obj` (35.4 KB)
 - `synty/POLYGON_Town/OBJ/SM_Prop_BathroomSink_02.obj` (29.8 KB)
-- `synty/POLYGON_Shops/Shops/OBJ/SM_Prop_Bathroom_Light_01.obj` (4.0 KB)
+- `synty/POLYGON_Office/OBJ/SM_Prop_Bathroom_Light_01.obj` (4.0 KB)
 - `synty/POLYGON_Casino/FBX/Props/SM_Prop_Bathroom_Mirror_01.fbx` (32.1 KB)
 - `synty/POLYGON_Office/OBJ/SM_Prop_Bathroom_Sink_01.obj` (124.8 KB)
 - `synty/POLYGON_Office/OBJ/SM_Prop_Bathroom_Sink_02.obj` (115.2 KB)
@@ -2910,15 +3003,15 @@ Made by `tools/project/gather_assets.py`.
 - `synty/POLYGON_Town/OBJ/SM_Prop_Bed_Single_02.obj` (78.1 KB)
 - `synty/POLYGON_Town/OBJ/SM_Prop_Bed_Single_03.obj` (59.7 KB)
 - `synty/POLYGON_Town/OBJ/SM_Prop_BedsideTable_01.obj` (24.2 KB)
-- `synty/POLYGON_SciFi_City/OBJ/SM_Prop_BenchSeat_01.obj` (14.1 KB)
-- `synty/POLYGON_Street_Racer/OBJ/SM_Prop_BikeStand_01.obj` (41.2 KB)
-- `synty/POLYGON_Heist/FBX/SM_Prop_Bin_01.fbx` (25.6 KB)
+- `synty/POLYGON_Office/OBJ/SM_Prop_Benchseat_01.obj` (46.8 KB)
+- `synty/POLYGON_Town/OBJ/SM_Prop_BikeStand_01.obj` (33.5 KB)
+- `synty/POLYGON_Office/OBJ/SM_Prop_Bin_01.obj` (17.7 KB)
 - `synty/POLYGON_Office/OBJ/SM_Prop_Bin_02.obj` (30.1 KB)
 - `synty/POLYGON_Office/OBJ/SM_Prop_Bin_03.obj` (10.3 KB)
 - `synty/POLYGON_Office/OBJ/SM_Prop_Bin_Rubbish_01.obj` (57.0 KB)
 - `synty/POLYGON_Town/OBJ/SM_Prop_BirdBath_01.obj` (51.3 KB)
-- `synty/POLYGON_Kids/OBJ/SM_Prop_Blackboard_01.obj` (13.3 KB)
-- `synty/POLYGON_Shops/Shops/OBJ/SM_Prop_Blender_01.obj` (42.9 KB)
+- `synty/POLYGON_Office/OBJ/SM_Prop_Blackboard_01.obj` (3.2 KB)
+- `synty/POLYGON_Office/OBJ/SM_Prop_Blender_01.obj` (47.7 KB)
 - `synty/POLYGON_Town/OBJ/SM_Prop_BookOpen_01.obj` (13.4 KB)
 - `synty/POLYGON_Town/OBJ/SM_Prop_Book_01.obj` (4.9 KB)
 - `synty/POLYGON_Town/OBJ/SM_Prop_Book_02.obj` (4.5 KB)
@@ -2938,26 +3031,28 @@ Made by `tools/project/gather_assets.py`.
 - `synty/POLYGON_Office/OBJ/SM_Prop_Book_Phone_Open_01.obj` (8.5 KB)
 - `synty/POLYGON_Town/OBJ/SM_Prop_Bookshelf_01.obj` (9.8 KB)
 - `synty/POLYGON_Town/OBJ/SM_Prop_Bookshelf_02.obj` (11.2 KB)
-- `synty/POLYGON_Snow_Kit/OBJ/SM_Prop_Bottle_01.obj` (19.6 KB)
-- `synty/POLYGON_Heist/FBX/SM_Prop_Box_01.fbx` (24.0 KB)
+- `synty/POLYGON_Office/OBJ/SM_Prop_Bottle_01.obj` (39.2 KB)
+- `synty/POLYGON_Office/OBJ/SM_Prop_Box_01.obj` (12.3 KB)
 - `synty/POLYGON_Goblin_War_Camp/FBX/Props/SM_Prop_Brazier_01.fbx` (61.3 KB)
 - `synty/POLYGON_Town/OBJ/SM_Prop_BreadBin_01.obj` (8.3 KB)
-- `synty/POLYGON_Dungeon/FBX/SM_Prop_Brick_01.fbx` (25.1 KB)
-- `synty/POLYGON_Dungeon/FBX/SM_Prop_Brick_02.fbx` (25.5 KB)
+- `synty/POLYGON_Construction/FBX/SM_Prop_Brick_01.fbx` (28.1 KB)
+- `synty/POLYGON_Construction/FBX/SM_Prop_Brick_02.fbx` (28.8 KB)
 - `synty/POLYGON_Construction/FBX/SM_Prop_Brick_03.fbx` (27.1 KB)
 - `synty/POLYGON_Construction/FBX/SM_Prop_Brick_Stack_01.fbx` (65.6 KB)
 - `synty/POLYGON_Construction/FBX/SM_Prop_Brick_Stack_02.fbx` (61.7 KB)
 - `synty/POLYGON_Construction/FBX/SM_Prop_Brick_Stack_03.fbx` (56.6 KB)
 - `synty/POLYGON_Construction/FBX/SM_Prop_Brick_Stack_04.fbx` (48.3 KB)
-- `synty/POLYGON_Spy_Kit/Obj/SM_Prop_Briefcase_01.obj` (294.6 KB)
+- `synty/POLYGON_Office/OBJ/SM_Prop_Briefcase_01.obj` (75.7 KB)
 - `synty/POLYGON_Office/OBJ/SM_Prop_Briefcase_02.obj` (34.8 KB)
 - `synty/POLYGON_Office/OBJ/SM_Prop_Briefcase_03.obj` (66.3 KB)
 - `synty/POLYGON_Office/OBJ/SM_Prop_Briefcase_Laptop_01.obj` (21.9 KB)
 - `synty/POLYGON_Casino/FBX/Props/SM_Prop_Broom_01.fbx` (43.4 KB)
 - `synty/POLYGON_Goblin_War_Camp/FBX/Props/SM_Prop_Bucket_01.fbx` (106.0 KB)
-- `synty/POLYGON_Viking_Realm/FBX/SM_Prop_Bucket_02.fbx` (61.1 KB)
+- `synty/POLYGON_Horror_Carnival/FBX/Props/SM_Prop_Bucket_02.fbx` (65.6 KB)
 - `synty/POLYGON_Goblin_War_Camp/FBX/Props/SM_Prop_Bunting_01.fbx` (64.4 KB)
 - `synty/POLYGON_Goblin_War_Camp/FBX/Props/SM_Prop_Bunting_02.fbx` (106.8 KB)
+- `synty/POLYGON_Goblin_War_Camp/Textures/Alts/Banners/Banner_01.png` (112.0 KB)
+- `synty/POLYGON_Goblin_War_Camp/Textures/Alts/Banners/Banner_01.png` (112.0 KB)
 - `synty/POLYGON_Goblin_War_Camp/FBX/Props/SM_Prop_Bunting_03.fbx` (142.7 KB)
 - `synty/POLYGON_Town/OBJ/SM_Prop_Cabinet_01.obj` (17.3 KB)
 - `synty/POLYGON_Office/OBJ/SM_Prop_Cabinets_01.obj` (37.4 KB)
@@ -2972,19 +3067,19 @@ Made by `tools/project/gather_assets.py`.
 - `synty/POLYGON_Office/OBJ/SM_Prop_CableTray_01_Short.obj` (31.5 KB)
 - `synty/POLYGON_Office/OBJ/SM_Prop_CableTray_01_ShortHalf.obj` (22.6 KB)
 - `synty/POLYGON_Office/OBJ/SM_Prop_CableTray_01_Tee.obj` (102.4 KB)
-- `synty/POLYGON_Kids/OBJ/SM_Prop_Cake_01.obj` (125.9 KB)
-- `synty/POLYGON_Kids/OBJ/SM_Prop_Cake_02.obj` (151.8 KB)
+- `synty/POLYGON_Town/OBJ/SM_Prop_Cake_01.obj` (52.6 KB)
+- `synty/POLYGON_Town/OBJ/SM_Prop_Cake_02.obj` (51.9 KB)
 - `synty/POLYGON_Town/OBJ/SM_Prop_Cake_Slice_01.obj` (42.4 KB)
 - `synty/POLYGON_Town/OBJ/SM_Prop_Cake_Slice_02.obj` (42.4 KB)
-- `synty/POLYGON_Kids/OBJ/SM_Prop_Calculator_01.obj` (5.4 KB)
+- `synty/POLYGON_Office/OBJ/SM_Prop_Calculator_01.obj` (4.0 KB)
 - `synty/POLYGON_Office/OBJ/SM_Prop_Calculator_02.obj` (7.3 KB)
 - `synty/POLYGON_Office/OBJ/SM_Prop_Calender_01.obj` (1.5 KB)
 - `synty/POLYGON_Office/OBJ/SM_Prop_Camera_Tripod_01.obj` (116.1 KB)
 - `synty/POLYGON_Office/OBJ/SM_Prop_Camera_Tripod_02.obj` (111.3 KB)
 - `synty/POLYGON_Office/OBJ/SM_Prop_Can_Soda_01.obj` (26.4 KB)
-- `synty/POLYGON_Dungeon/FBX/SM_Prop_Candles_01.fbx` (26.3 KB)
-- `synty/POLYGON_Dungeon/FBX/SM_Prop_Candles_02.fbx` (33.7 KB)
-- `synty/POLYGON_Dungeon/FBX/SM_Prop_Candles_03.fbx` (26.2 KB)
+- `synty/POLYGON_Town/OBJ/SM_Prop_Candles_01.obj` (7.4 KB)
+- `synty/POLYGON_Town/OBJ/SM_Prop_Candles_02.obj` (7.3 KB)
+- `synty/POLYGON_Town/OBJ/SM_Prop_Candles_03.obj` (9.8 KB)
 - `synty/POLYGON_Construction/FBX/SM_Prop_CarBattery_01.fbx` (30.0 KB)
 - `synty/POLYGON_Office/OBJ/SM_Prop_CardRoller_01.obj` (25.4 KB)
 - `synty/POLYGON_Office/OBJ/SM_Prop_Card_Reader_01.obj` (3.5 KB)
@@ -3000,12 +3095,12 @@ Made by `tools/project/gather_assets.py`.
 - `synty/POLYGON_Construction/FBX/SM_Prop_CardboardBox_Stack_02.fbx` (54.4 KB)
 - `synty/POLYGON_Construction/FBX/SM_Prop_CardboardBox_Stack_03.fbx` (45.9 KB)
 - `synty/POLYGON_Construction/FBX/SM_Prop_CardboardBox_Stack_03_Tarp.fbx` (54.2 KB)
-- `synty/POLYGON_Scifi_Space/OBJ/SM_Prop_Cart_01.obj` (105.8 KB)
+- `synty/POLYGON_Town/OBJ/SM_Prop_Cart_01.obj` (124.8 KB)
 - `synty/POLYGON_Office/OBJ/SM_Prop_Cart_02.obj` (69.0 KB)
-- `synty/POLYGON_Kids/OBJ/SM_Prop_CD_01.obj` (38.1 KB)
+- `synty/POLYGON_Office/OBJ/SM_Prop_Cd_01.obj` (17.7 KB)
 - `synty/POLYGON_Town/OBJ/SM_Prop_CeilingExit_01.obj` (6.9 KB)
-- `synty/POLYGON_Shops/Shops/OBJ/SM_Prop_CeilingFan_01.obj` (64.0 KB)
-- `synty/POLYGON_Shops/Shops/OBJ/SM_Prop_CeilingFan_02.obj` (64.0 KB)
+- `synty/POLYGON_Town/OBJ/SM_Prop_CeilingFan_01.obj` (35.9 KB)
+- `synty/POLYGON_Office/OBJ/SM_Prop_CeilingFan_02.obj` (39.5 KB)
 - `synty/POLYGON_Town/OBJ/SM_Prop_CeilingLight_01.obj` (18.0 KB)
 - `synty/POLYGON_Town/OBJ/SM_Prop_CeilingLight_02.obj` (9.5 KB)
 - `synty/POLYGON_Town/OBJ/SM_Prop_CeilingLight_03.obj` (5.7 KB)
@@ -3034,7 +3129,7 @@ Made by `tools/project/gather_assets.py`.
 - `synty/POLYGON_Construction/FBX/SM_Prop_Chair_Folding_01.fbx` (38.5 KB)
 - `synty/POLYGON_Construction/FBX/SM_Prop_Chair_Metal_01.fbx` (34.4 KB)
 - `synty/POLYGON_Construction/FBX/SM_Prop_Chair_Plastic_01.fbx` (45.8 KB)
-- `synty/POLYGON_Viking_Realm/FBX/SM_Prop_Cheese_01.fbx` (57.3 KB)
+- `synty/POLYGON_Town/OBJ/SM_Prop_Cheese_01.obj` (41.1 KB)
 - `synty/POLYGON_Office/OBJ/SM_Prop_Child_Art_01.obj` (4.1 KB)
 - `synty/POLYGON_Office/OBJ/SM_Prop_ChoppingBoard_01.obj` (16.1 KB)
 - `synty/POLYGON_Office/OBJ/SM_Prop_ChoppingBoard_02.obj` (10.1 KB)
@@ -3050,7 +3145,7 @@ Made by `tools/project/gather_assets.py`.
 - `synty/POLYGON_Office/OBJ/SM_Prop_CoffeeMachine_Dripper_01_Pot_01.obj` (43.0 KB)
 - `synty/POLYGON_Office/OBJ/SM_Prop_CoffeeMachine_Small_01.obj` (58.0 KB)
 - `synty/POLYGON_Town/OBJ/SM_Prop_CoffeeTable_01.obj` (18.2 KB)
-- `synty/POLYGON_Heist/FBX/SM_Prop_CoffeeTable_02.fbx` (24.4 KB)
+- `synty/POLYGON_Town/OBJ/SM_Prop_CoffeeTable_02.obj` (19.3 KB)
 - `synty/POLYGON_Office/OBJ/SM_Prop_CoffeeTable_03.obj` (16.3 KB)
 - `synty/POLYGON_Office/OBJ/SM_Prop_Coffee_Tray_01.obj` (32.5 KB)
 - `synty/POLYGON_Office/OBJ/SM_Prop_Coffee_Tray_01_Full.obj` (126.9 KB)
@@ -3059,26 +3154,26 @@ Made by `tools/project/gather_assets.py`.
 - `synty/POLYGON_Town/OBJ/SM_Prop_Compost_01.obj` (39.0 KB)
 - `synty/POLYGON_Construction/FBX/SM_Prop_Compressor_01.fbx` (98.8 KB)
 - `synty/POLYGON_Casino/FBX/Props/SM_Prop_Computer_Keyboard_01.fbx` (34.0 KB)
-- `synty/POLYGON_Shops/Shops/OBJ/SM_Prop_Computer_Keyboard_02.obj` (6.9 KB)
+- `synty/POLYGON_Office/OBJ/SM_Prop_Computer_Keyboard_02.obj` (5.7 KB)
 - `synty/POLYGON_Casino/FBX/Props/SM_Prop_Computer_Monitor_01.fbx` (99.0 KB)
 - `synty/POLYGON_Casino/FBX/Props/SM_Prop_Computer_Monitor_02.fbx` (94.6 KB)
-- `synty/POLYGON_Shops/Shops/OBJ/SM_Prop_Computer_Monitor_03.obj` (14.6 KB)
-- `synty/POLYGON_Shops/Shops/OBJ/SM_Prop_Computer_Monitor_04.obj` (15.4 KB)
-- `synty/POLYGON_Shops/Shops/OBJ/SM_Prop_Computer_Monitor_05.obj` (16.2 KB)
+- `synty/POLYGON_Office/OBJ/SM_Prop_Computer_Monitor_03.obj` (13.4 KB)
+- `synty/POLYGON_Office/OBJ/SM_Prop_Computer_Monitor_04.obj` (16.8 KB)
+- `synty/POLYGON_Office/OBJ/SM_Prop_Computer_Monitor_05.obj` (21.1 KB)
 - `synty/POLYGON_Office/OBJ/SM_Prop_Computer_Monitor_Curved_01.obj` (24.0 KB)
 - `synty/POLYGON_Office/OBJ/SM_Prop_Computer_Monitor_Double_01.obj` (79.3 KB)
 - `synty/POLYGON_Office/OBJ/SM_Prop_Computer_Monitor_Triple_01.obj` (98.7 KB)
 - `synty/POLYGON_Casino/FBX/Props/SM_Prop_Computer_Mouse_01.fbx` (32.4 KB)
-- `synty/POLYGON_Shops/Shops/OBJ/SM_Prop_Computer_Mouse_02.obj` (8.7 KB)
-- `synty/POLYGON_Shops/Shops/OBJ/SM_Prop_Computer_Mouse_03.obj` (16.0 KB)
+- `synty/POLYGON_Office/OBJ/SM_Prop_Computer_Mouse_02.obj` (8.7 KB)
+- `synty/POLYGON_Office/OBJ/SM_Prop_Computer_Mouse_03.obj` (8.7 KB)
 - `synty/POLYGON_Casino/FBX/Props/SM_Prop_Computer_Mousepad_01.fbx` (31.0 KB)
-- `synty/POLYGON_Shops/Shops/OBJ/SM_Prop_Computer_Mousepad_02.obj` (5.1 KB)
-- `synty/POLYGON_Shops/Shops/OBJ/SM_Prop_Computer_Mousepad_03.obj` (8.2 KB)
-- `synty/POLYGON_Heist/FBX/SM_Prop_Computer_Screen_01.fbx` (23.9 KB)
+- `synty/POLYGON_Office/OBJ/SM_Prop_Computer_Mousepad_02.obj` (6.1 KB)
+- `synty/POLYGON_Office/OBJ/SM_Prop_Computer_Mousepad_03.obj` (11.2 KB)
+- `synty/POLYGON_Town/OBJ/SM_Prop_Computer_Screen_01.obj` (15.6 KB)
 - `synty/POLYGON_Office/OBJ/SM_Prop_Computer_Setup_01.obj` (58.5 KB)
 - `synty/POLYGON_Office/OBJ/SM_Prop_Computer_Setup_02.obj` (55.9 KB)
-- `synty/POLYGON_Shops/Shops/OBJ/SM_Prop_Computer_Tower_01.obj` (16.2 KB)
-- `synty/POLYGON_Shops/Shops/OBJ/SM_Prop_Computer_Tower_02.obj` (27.6 KB)
+- `synty/POLYGON_Office/OBJ/SM_Prop_Computer_Tower_01.obj` (16.6 KB)
+- `synty/POLYGON_Office/OBJ/SM_Prop_Computer_Tower_02.obj` (16.6 KB)
 - `synty/POLYGON_Office/OBJ/SM_Prop_Computer_Tower_Flat_01.obj` (17.8 KB)
 - `synty/POLYGON_Office/OBJ/SM_Prop_Computer_Tower_Modern_01.obj` (61.0 KB)
 - `synty/POLYGON_Construction/FBX/SM_Prop_ConcreteBag_01.fbx` (32.6 KB)
@@ -3097,15 +3192,15 @@ Made by `tools/project/gather_assets.py`.
 - `synty/POLYGON_Construction/FBX/SM_Prop_Concrete_Slab_Pile_02.fbx` (85.8 KB)
 - `synty/POLYGON_Construction/FBX/SM_Prop_Concrete_Slab_Pile_02_Tarp.fbx` (47.5 KB)
 - `synty/POLYGON_Construction/FBX/SM_Prop_Concrete_Slab_Pile_03.fbx` (115.9 KB)
-- `synty/POLYGON_Prototype/OBJ/SM_Prop_Cone_01.obj` (22.3 KB)
-- `synty/POLYGON_City_SourceFiles/FBX/SM_Prop_Cone_02.fbx` (28.9 KB)
+- `synty/POLYGON_Construction/FBX/SM_Prop_Cone_01.fbx` (31.7 KB)
+- `synty/POLYGON_Construction/FBX/SM_Prop_Cone_02.fbx` (30.4 KB)
 - `synty/POLYGON_Construction/FBX/SM_Prop_Cone_Barrier_01.fbx` (31.9 KB)
 - `synty/POLYGON_Office/OBJ/SM_Prop_Console_MegaCube_01.obj` (27.9 KB)
 - `synty/POLYGON_Office/OBJ/SM_Prop_Console_PlayBox_01.obj` (10.4 KB)
 - `synty/POLYGON_Construction/FBX/SM_Prop_Construction_Blocks_01.fbx` (71.5 KB)
 - `synty/POLYGON_Construction/FBX/SM_Prop_Construction_Blocks_02.fbx` (108.2 KB)
 - `synty/POLYGON_Construction/FBX/SM_Prop_Construction_Blocks_03.fbx` (91.4 KB)
-- `synty/POLYGON_Street_Racer/OBJ/SM_Prop_Container_01.obj` (2.7 KB)
+- `synty/POLYGON_Office/OBJ/SM_Prop_Container_01.obj` (17.2 KB)
 - `synty/POLYGON_Office/OBJ/SM_Prop_Controller_01.obj` (29.8 KB)
 - `synty/POLYGON_Office/OBJ/SM_Prop_Controller_02.obj` (11.0 KB)
 - `synty/POLYGON_Town/OBJ/SM_Prop_CookingPot_01.obj` (54.3 KB)
@@ -3119,17 +3214,17 @@ Made by `tools/project/gather_assets.py`.
 - `synty/POLYGON_Office/OBJ/SM_Prop_CorkBoard_01.obj` (48.0 KB)
 - `synty/POLYGON_Office/OBJ/SM_Prop_CorkBoard_02.obj` (43.8 KB)
 - `synty/POLYGON_Office/FBX/SM_Prop_CorkBoard_03.fbx` (28.7 KB)
-- `synty/POLYGON_City_SourceFiles/FBX/SM_Prop_Couch_01.fbx` (34.1 KB)
-- `synty/POLYGON_Heist/FBX/SM_Prop_Couch_02.fbx` (33.6 KB)
+- `synty/POLYGON_Town/OBJ/SM_Prop_Couch_01.obj` (44.1 KB)
+- `synty/POLYGON_Town/OBJ/SM_Prop_Couch_02.obj` (41.3 KB)
 - `synty/POLYGON_Town/OBJ/SM_Prop_Couch_03.obj` (34.4 KB)
 - `synty/POLYGON_Town/OBJ/SM_Prop_Couch_04.obj` (33.9 KB)
 - `synty/POLYGON_Town/OBJ/SM_Prop_Couch_05.obj` (43.9 KB)
 - `synty/POLYGON_Town/OBJ/SM_Prop_Couch_06.obj` (35.9 KB)
 - `synty/POLYGON_Town/OBJ/SM_Prop_Couch_07.obj` (32.2 KB)
 - `synty/POLYGON_Construction/FBX/SM_Prop_Crane_Section_01.fbx` (34.8 KB)
-- `synty/POLYGON_Scifi_Space/OBJ/SM_Prop_Crate_01.obj` (148.7 KB)
-- `synty/POLYGON_Scifi_Space/OBJ/SM_Prop_Crate_02.obj` (40.2 KB)
-- `synty/POLYGON_Prototype/OBJ/SM_Prop_Crate_03.obj` (69.2 KB)
+- `synty/POLYGON_Goblin_War_Camp/FBX/Props/SM_Prop_Crate_01.fbx` (101.2 KB)
+- `synty/POLYGON_Goblin_War_Camp/FBX/Props/SM_Prop_Crate_02.fbx` (88.7 KB)
+- `synty/POLYGON_Goblin_War_Camp/FBX/Props/SM_Prop_Crate_03.fbx` (204.8 KB)
 - `synty/POLYGON_Construction/FBX/SM_Prop_Crate_Large_01.fbx` (35.4 KB)
 - `synty/POLYGON_Construction/FBX/SM_Prop_Crate_Stack_01.fbx` (82.1 KB)
 - `synty/POLYGON_Construction/FBX/SM_Prop_Crate_Stack_02_Tarp.fbx` (47.1 KB)
@@ -3139,9 +3234,9 @@ Made by `tools/project/gather_assets.py`.
 - `synty/POLYGON_Office/OBJ/SM_Prop_CubicalWall_Pillar_Tall_01.obj` (2.2 KB)
 - `synty/POLYGON_Office/OBJ/SM_Prop_CubicalWall_Tall_01.obj` (5.2 KB)
 - `synty/POLYGON_Office/OBJ/SM_Prop_CubicalWall_Tall_01_Half.obj` (5.2 KB)
-- `synty/POLYGON_Viking_Realm/FBX/SM_Prop_Cup_01.fbx` (40.0 KB)
-- `synty/POLYGON_Viking_Realm/FBX/SM_Prop_Cup_02.fbx` (41.2 KB)
-- `synty/POLYGON_Viking_Realm/FBX/SM_Prop_Cup_03.fbx` (40.4 KB)
+- `synty/POLYGON_Office/OBJ/SM_Prop_Cup_01.obj` (13.5 KB)
+- `synty/POLYGON_Office/OBJ/SM_Prop_Cup_02.obj` (13.5 KB)
+- `synty/POLYGON_Office/OBJ/SM_Prop_Cup_03.obj` (18.3 KB)
 - `synty/POLYGON_Office/OBJ/SM_Prop_Cup_Boss_01.obj` (18.1 KB)
 - `synty/POLYGON_Office/OBJ/SM_Prop_Cup_Coffee_Disposable_Cap_01.obj` (15.3 KB)
 - `synty/POLYGON_Office/OBJ/SM_Prop_Cup_Coffee_Disposable_Closed_01.obj` (22.4 KB)
@@ -3161,7 +3256,7 @@ Made by `tools/project/gather_assets.py`.
 - `synty/POLYGON_Town/OBJ/SM_Prop_DVDStack_01.obj` (14.7 KB)
 - `synty/POLYGON_Town/OBJ/SM_Prop_DVDStack_02.obj` (34.4 KB)
 - `synty/POLYGON_Office/OBJ/SM_Prop_Darkboard_01.obj` (51.6 KB)
-- `synty/POLYGON_City_SourceFiles/FBX/SM_Prop_Deckchair_01.fbx` (38.1 KB)
+- `synty/POLYGON_Town/OBJ/SM_Prop_Deckchair_01.obj` (36.7 KB)
 - `synty/POLYGON_Town/OBJ/SM_Prop_Deckchair_02.obj` (53.4 KB)
 - `synty/POLYGON_Town/OBJ/SM_Prop_Deckchair_03.obj` (58.5 KB)
 - `synty/POLYGON_Town/OBJ/SM_Prop_Deckchair_04.obj` (58.5 KB)
@@ -3173,8 +3268,8 @@ Made by `tools/project/gather_assets.py`.
 - `synty/POLYGON_Office/OBJ/SM_Prop_DeskToy_NewtownsCradle_01.obj` (40.3 KB)
 - `synty/POLYGON_Office/OBJ/SM_Prop_DeskToy_Orbiter_01.obj` (82.2 KB)
 - `synty/POLYGON_Casino/FBX/Props/SM_Prop_Desk_01.fbx` (115.7 KB)
-- `synty/POLYGON_Heist/FBX/SM_Prop_Desk_02.fbx` (24.5 KB)
-- `synty/POLYGON_Heist/FBX/SM_Prop_Desk_03.fbx` (25.0 KB)
+- `synty/POLYGON_Town/OBJ/SM_Prop_Desk_02.obj` (31.6 KB)
+- `synty/POLYGON_Office/OBJ/SM_Prop_Desk_03.obj` (56.9 KB)
 - `synty/POLYGON_Office/OBJ/SM_Prop_Desk_04.obj` (28.9 KB)
 - `synty/POLYGON_Office/OBJ/SM_Prop_Desk_05.obj` (37.2 KB)
 - `synty/POLYGON_Office/OBJ/SM_Prop_Desk_06.obj` (41.3 KB)
@@ -3205,7 +3300,7 @@ Made by `tools/project/gather_assets.py`.
 - `synty/POLYGON_Office/OBJ/SM_Prop_Donut_Pink_01.obj` (12.5 KB)
 - `synty/POLYGON_Office/OBJ/SM_Prop_Donut_Pink_02.obj` (13.3 KB)
 - `synty/POLYGON_Town/OBJ/SM_Prop_Drain_01.obj` (9.7 KB)
-- `synty/POLYGON_Heist/FBX/SM_Prop_Drawers_01.fbx` (24.9 KB)
+- `synty/POLYGON_Town/OBJ/SM_Prop_Drawers_01.obj` (19.1 KB)
 - `synty/POLYGON_Town/OBJ/SM_Prop_Dresser_01.obj` (39.5 KB)
 - `synty/POLYGON_Town/OBJ/SM_Prop_Dresser_01_Combined.obj` (21.5 KB)
 - `synty/POLYGON_Town/OBJ/SM_Prop_Dresser_02.obj` (34.7 KB)
@@ -3276,9 +3371,9 @@ Made by `tools/project/gather_assets.py`.
 - `synty/POLYGON_Office/OBJ/SM_Prop_Figure_Knight_01.obj` (93.0 KB)
 - `synty/POLYGON_Office/OBJ/SM_Prop_Figure_Viking_01.obj` (141.1 KB)
 - `synty/POLYGON_Office/OBJ/SM_Prop_FireAlarm_Switch_01.obj` (6.5 KB)
-- `synty/POLYGON_Heist/FBX/SM_Prop_Fire_Detector_01.fbx` (23.8 KB)
+- `synty/POLYGON_Office/OBJ/SM_Prop_Fire_Detector_01.obj` (16.2 KB)
 - `synty/POLYGON_Office/OBJ/SM_Prop_Fire_Extinguisher_01.obj` (55.2 KB)
-- `synty/POLYGON_Dungeon/FBX/SM_Prop_Fireplace_01.fbx` (58.8 KB)
+- `synty/POLYGON_Town/OBJ/SM_Prop_Fireplace_01.obj` (30.7 KB)
 - `synty/POLYGON_Town/OBJ/SM_Prop_Fireplace_02.obj` (28.7 KB)
 - `synty/POLYGON_Office/OBJ/SM_Prop_Fish_01.obj` (22.2 KB)
 - `synty/POLYGON_Casino/FBX/Props/SM_Prop_Fishtank_01.fbx` (197.7 KB)
@@ -3326,7 +3421,7 @@ Made by `tools/project/gather_assets.py`.
 - `synty/POLYGON_Town/OBJ/SM_Prop_Gaspump_01.obj` (85.6 KB)
 - `synty/POLYGON_Town/OBJ/SM_Prop_Gaspump_Base_01.obj` (43.6 KB)
 - `synty/POLYGON_Town/OBJ/SM_Prop_Gaspump_Cover_01.obj` (69.5 KB)
-- `synty/POLYGON_Construction/FBX/SM_Prop_Generator_01.fbx` (44.2 KB)
+- `synty/POLYGON_Horror_Carnival/FBX/Props/SM_Prop_Generator_01.fbx` (255.7 KB)
 - `synty/POLYGON_Construction/FBX/SM_Prop_Generator_Large_01.fbx` (51.6 KB)
 - `synty/POLYGON_Construction/FBX/SM_Prop_Generator_Small_01.fbx` (76.7 KB)
 - `synty/POLYGON_Town/OBJ/SM_Prop_GlassesStand_01.obj` (190.4 KB)
@@ -3371,11 +3466,11 @@ Made by `tools/project/gather_assets.py`.
 - `synty/POLYGON_Construction/FBX/SM_Prop_Iron_Sheet_02.fbx` (34.1 KB)
 - `synty/POLYGON_Office/OBJ/SM_Prop_Janitor_Bucket_01.obj` (74.6 KB)
 - `synty/POLYGON_Casino/FBX/Props/SM_Prop_Janitor_Cart_01.fbx` (127.5 KB)
-- `synty/POLYGON_SciFi_City/OBJ/SM_Prop_Jar_01.obj` (21.3 KB)
-- `synty/POLYGON_SciFi_City/OBJ/SM_Prop_Jar_02.obj` (18.5 KB)
+- `synty/POLYGON_Town/OBJ/SM_Prop_Jar_01.obj` (13.9 KB)
+- `synty/POLYGON_Town/OBJ/SM_Prop_Jar_02.obj` (16.1 KB)
 - `synty/POLYGON_Office/OBJ/SM_Prop_JellyStapler_01.obj` (39.1 KB)
 - `synty/POLYGON_Office/OBJ/SM_Prop_Jellybeans_01.obj` (22.1 KB)
-- `synty/POLYGON_Scifi_Space/OBJ/SM_Prop_Joystick_01.obj` (37.3 KB)
+- `synty/POLYGON_Office/OBJ/SM_Prop_Joystick_01.obj` (20.9 KB)
 - `synty/POLYGON_Office/OBJ/SM_Prop_Joystick_02.obj` (48.5 KB)
 - `synty/POLYGON_Office/OBJ/SM_Prop_Jukebox_01.obj` (76.3 KB)
 - `synty/POLYGON_Construction/FBX/SM_Prop_Junk_Stack_01.fbx` (56.2 KB)
@@ -3397,14 +3492,14 @@ Made by `tools/project/gather_assets.py`.
 - `synty/POLYGON_Town/OBJ/SM_Prop_Kitchen_CounterSink_01.obj` (73.7 KB)
 - `synty/POLYGON_Office/OBJ/SM_Prop_Kitchen_CounterSink_Dishes_01.obj` (72.4 KB)
 - `synty/POLYGON_Town/OBJ/SM_Prop_Kitchen_CounterWashing_01.obj` (64.3 KB)
-- `synty/POLYGON_Shops/Shops/OBJ/SM_Prop_Kitchen_Counter_01.obj` (365.2 KB)
-- `synty/POLYGON_Shops/Shops/OBJ/SM_Prop_Kitchen_Counter_02.obj` (277.9 KB)
-- `synty/POLYGON_Shops/Shops/OBJ/SM_Prop_Kitchen_Extractor_01.obj` (39.6 KB)
+- `synty/POLYGON_Town/OBJ/SM_Prop_Kitchen_Counter_01.obj` (40.6 KB)
+- `synty/POLYGON_Town/OBJ/SM_Prop_Kitchen_Counter_02.obj` (5.6 KB)
+- `synty/POLYGON_Town/OBJ/SM_Prop_Kitchen_Extractor_01.obj` (16.0 KB)
 - `synty/POLYGON_Town/OBJ/SM_Prop_Kitchen_Fridge_01.obj` (85.9 KB)
 - `synty/POLYGON_Town/OBJ/SM_Prop_Kitchen_Fridge_02.obj` (65.9 KB)
 - `synty/POLYGON_Office/OBJ/SM_Prop_Knife_Holder_01.obj` (60.3 KB)
 - `synty/POLYGON_Office/OBJ/SM_Prop_Knife_Holder_02.obj` (70.7 KB)
-- `synty/POLYGON_Scifi_Space/OBJ/SM_Prop_Ladder_01.obj` (46.0 KB)
+- `synty/POLYGON_Goblin_War_Camp/FBX/Props/SM_Prop_Ladder_01.fbx` (48.9 KB)
 - `synty/POLYGON_Goblin_War_Camp/FBX/Props/SM_Prop_Ladder_02.fbx` (75.7 KB)
 - `synty/POLYGON_Goblin_War_Camp/FBX/Props/SM_Prop_Ladder_03.fbx` (44.0 KB)
 - `synty/POLYGON_Construction/FBX/SM_Prop_Ladder_Extender_01.fbx` (44.9 KB)
@@ -3434,10 +3529,11 @@ Made by `tools/project/gather_assets.py`.
 - `synty/POLYGON_Town/OBJ/SM_Prop_Laundry_Sink_01.obj` (66.5 KB)
 - `synty/POLYGON_Town/OBJ/SM_Prop_Laundry_WasherFront_01.obj` (86.0 KB)
 - `synty/POLYGON_Town/OBJ/SM_Prop_Laundry_WasherTop_01.obj` (91.8 KB)
-- `synty/POLYGON_Farm/FBX/SM_Prop_LetterBox_01.fbx` (27.4 KB)
-- `synty/POLYGON_Farm/FBX/SM_Prop_LetterBox_02.fbx` (26.7 KB)
-- `synty/POLYGON_Farm/FBX/SM_Prop_LetterBox_03.fbx` (32.7 KB)
+- `synty/POLYGON_Town/OBJ/SM_Prop_LetterBox_01.obj` (18.1 KB)
+- `synty/POLYGON_Town/OBJ/SM_Prop_LetterBox_02.obj` (12.8 KB)
+- `synty/POLYGON_Town/OBJ/SM_Prop_LetterBox_03.obj` (14.8 KB)
 - `synty/POLYGON_Horror_Carnival/FBX/Props/SM_Prop_Light_01.fbx` (62.4 KB)
+- `synty/POLYGON_Horror_Carnival/Textures/Alts/PolygonHorrorCarnival_Texture_01_A.png` (1777.0 KB)
 - `synty/POLYGON_Horror_Carnival/FBX/Props/SM_Prop_Light_02.fbx` (98.4 KB)
 - `synty/POLYGON_Horror_Carnival/FBX/Props/SM_Prop_Light_03.fbx` (145.9 KB)
 - `synty/POLYGON_Horror_Carnival/FBX/Props/SM_Prop_Light_04.fbx` (132.3 KB)
@@ -3453,8 +3549,8 @@ Made by `tools/project/gather_assets.py`.
 - `synty/POLYGON_Town/OBJ/SM_Prop_Lightswitch_02.obj` (4.6 KB)
 - `synty/POLYGON_Office/OBJ/SM_Prop_Lunchbox_01.obj` (79.9 KB)
 - `synty/POLYGON_Office/OBJ/SM_Prop_Lunchbox_Plastic_01.obj` (82.6 KB)
-- `synty/POLYGON_City_SourceFiles/FBX/SM_Prop_Manhole_01.fbx` (30.1 KB)
-- `synty/POLYGON_Prototype/FBX/SM_Prop_Microphone_01.fbx` (32.0 KB)
+- `synty/POLYGON_Town/OBJ/SM_Prop_Manhole_01.obj` (31.1 KB)
+- `synty/POLYGON_Casino/FBX/Props/SM_Prop_Microphone_01.fbx` (41.1 KB)
 - `synty/POLYGON_Office/OBJ/SM_Prop_Microphone_02.obj` (50.7 KB)
 - `synty/POLYGON_Office/OBJ/SM_Prop_Microphone_03.obj` (50.1 KB)
 - `synty/POLYGON_Town/OBJ/SM_Prop_Microwave_01.obj` (20.7 KB)
@@ -3462,13 +3558,13 @@ Made by `tools/project/gather_assets.py`.
 - `synty/POLYGON_Office/OBJ/SM_Prop_Milk_Claimed_01.obj` (31.0 KB)
 - `synty/POLYGON_Casino/FBX/Props/SM_Prop_MiniFridge_01.fbx` (47.9 KB)
 - `synty/POLYGON_Office/OBJ/SM_Prop_Minigolf_Ball_01.obj` (11.9 KB)
-- `synty/POLYGON_Prototype/FBX/SM_Prop_Minigolf_Club_01.fbx` (30.8 KB)
-- `synty/POLYGON_Prototype/FBX/SM_Prop_Minigolf_Flag_01.fbx` (28.3 KB)
+- `synty/POLYGON_Office/OBJ/SM_Prop_Minigolf_Club_01.obj` (26.7 KB)
+- `synty/POLYGON_Office/OBJ/SM_Prop_Minigolf_Flag_01.obj` (12.8 KB)
 - `synty/POLYGON_Office/OBJ/SM_Prop_Minigolf_Green_01.obj` (16.2 KB)
 - `synty/POLYGON_Office/OBJ/SM_Prop_Mints_01.obj` (29.0 KB)
 - `synty/POLYGON_Town/OBJ/SM_Prop_Mirror_01.obj` (9.2 KB)
 - `synty/POLYGON_Town/OBJ/SM_Prop_Mirror_02.obj` (4.1 KB)
-- `synty/POLYGON_Spy_Kit/Obj/SM_Prop_Modem_01.obj` (25.5 KB)
+- `synty/POLYGON_Office/OBJ/SM_Prop_Modem_01.obj` (4.2 KB)
 - `synty/POLYGON_Office/OBJ/SM_Prop_Modem_02.obj` (11.8 KB)
 - `synty/POLYGON_Office/OBJ/SM_Prop_Modem_03.obj` (14.3 KB)
 - `synty/POLYGON_Office/OBJ/SM_Prop_Modem_04.obj` (19.0 KB)
@@ -3499,7 +3595,7 @@ Made by `tools/project/gather_assets.py`.
 - `synty/POLYGON_Office/OBJ/SM_Prop_Outdoor_Seat_01.obj` (5.9 KB)
 - `synty/POLYGON_Town/OBJ/SM_Prop_Outdoor_Table_01.obj` (99.7 KB)
 - `synty/POLYGON_Town/OBJ/SM_Prop_Outdoor_Table_02.obj` (30.1 KB)
-- `synty/POLYGON_Kids/OBJ/SM_Prop_Oven_01.obj` (74.7 KB)
+- `synty/POLYGON_Town/OBJ/SM_Prop_Oven_01.obj` (75.2 KB)
 - `synty/POLYGON_Construction/FBX/SM_Prop_Paint_Bucket_Closed_01.fbx` (41.4 KB)
 - `synty/POLYGON_Construction/FBX/SM_Prop_Paint_Bucket_Closed_01_Handle.fbx` (31.3 KB)
 - `synty/POLYGON_Construction/FBX/SM_Prop_Paint_Bucket_Open_01.fbx` (39.8 KB)
@@ -3524,7 +3620,7 @@ Made by `tools/project/gather_assets.py`.
 - `synty/POLYGON_Construction/FBX/SM_Prop_Paint_Tray_02.fbx` (32.7 KB)
 - `synty/POLYGON_Construction/FBX/SM_Prop_PalletStack_01.fbx` (70.8 KB)
 - `synty/POLYGON_Construction/FBX/SM_Prop_PalletStack_02.fbx` (67.4 KB)
-- `synty/POLYGON_City_SourceFiles/FBX/SM_Prop_Pallet_01.fbx` (28.4 KB)
+- `synty/POLYGON_Construction/FBX/SM_Prop_Pallet_01.fbx` (35.1 KB)
 - `synty/POLYGON_Construction/FBX/SM_Prop_Pallet_02.fbx` (47.3 KB)
 - `synty/POLYGON_Construction/FBX/SM_Prop_Pallet_03.fbx` (57.9 KB)
 - `synty/POLYGON_Casino/FBX/Props/SM_Prop_Pan_01.fbx` (45.6 KB)
@@ -3533,33 +3629,33 @@ Made by `tools/project/gather_assets.py`.
 - `synty/POLYGON_Casino/FBX/Props/SM_Prop_PaperTowel_Dispenser_01.fbx` (43.5 KB)
 - `synty/POLYGON_Office/OBJ/SM_Prop_PaperTray_01_Empty_01.obj` (11.6 KB)
 - `synty/POLYGON_Office/OBJ/SM_Prop_PaperTray_01_Full_01.obj` (21.6 KB)
-- `synty/POLYGON_City_SourceFiles/FBX/SM_Prop_Paper_01.fbx` (20.8 KB)
-- `synty/POLYGON_City_SourceFiles/FBX/SM_Prop_Paper_02.fbx` (20.8 KB)
-- `synty/POLYGON_City_SourceFiles/FBX/SM_Prop_Paper_03.fbx` (21.1 KB)
-- `synty/POLYGON_City_SourceFiles/FBX/SM_Prop_Paper_04.fbx` (21.1 KB)
-- `synty/POLYGON_City_SourceFiles/FBX/SM_Prop_Paper_05.fbx` (26.9 KB)
+- `synty/POLYGON_Office/OBJ/SM_Prop_Paper_01.obj` (1.5 KB)
+- `synty/POLYGON_Office/OBJ/SM_Prop_Paper_02.obj` (1.5 KB)
+- `synty/POLYGON_Office/OBJ/SM_Prop_Paper_03.obj` (1.5 KB)
+- `synty/POLYGON_Office/OBJ/SM_Prop_Paper_04.obj` (3.4 KB)
+- `synty/POLYGON_Office/OBJ/SM_Prop_Paper_05.obj` (4.1 KB)
 - `synty/POLYGON_Office/OBJ/SM_Prop_Paper_06.obj` (5.9 KB)
 - `synty/POLYGON_Office/OBJ/SM_Prop_Paper_Lewd_Copy_01.obj` (13.0 KB)
 - `synty/POLYGON_Office/OBJ/SM_Prop_Paper_Lewd_Copy_02.obj` (16.0 KB)
 - `synty/POLYGON_Office/OBJ/SM_Prop_Paper_Pile_01.obj` (8.4 KB)
 - `synty/POLYGON_Office/OBJ/SM_Prop_Paper_Pile_02.obj` (11.2 KB)
 - `synty/POLYGON_Office/OBJ/SM_Prop_Paper_Pile_03.obj` (13.4 KB)
-- `synty/POLYGON_Kids/OBJ/SM_Prop_Paper_Plane_01.obj` (5.2 KB)
-- `synty/POLYGON_Street_Racer/OBJ/SM_Prop_Papers_01.obj` (2.2 KB)
-- `synty/POLYGON_Street_Racer/OBJ/SM_Prop_Papers_02.obj` (3.3 KB)
-- `synty/POLYGON_Street_Racer/OBJ/SM_Prop_Papers_03.obj` (7.6 KB)
-- `synty/POLYGON_City_SourceFiles/FBX/SM_Prop_ParkBench_01.fbx` (39.4 KB)
+- `synty/POLYGON_Office/OBJ/SM_Prop_Paper_Plane_01.obj` (2.5 KB)
+- `synty/POLYGON_Horror_Carnival/FBX/Props/SM_Prop_Papers_01.fbx` (30.3 KB)
+- `synty/POLYGON_Horror_Carnival/FBX/Props/SM_Prop_Papers_02.fbx` (25.9 KB)
+- `synty/POLYGON_Horror_Carnival/FBX/Props/SM_Prop_Papers_03.fbx` (34.0 KB)
+- `synty/POLYGON_Town/OBJ/SM_Prop_ParkBench_01.obj` (64.1 KB)
 - `synty/POLYGON_Office/OBJ/SM_Prop_Party_Hat_01.obj` (14.5 KB)
 - `synty/POLYGON_Office/OBJ/SM_Prop_Party_Hat_02.obj` (10.5 KB)
 - `synty/POLYGON_Office/OBJ/SM_Prop_Party_Hat_03.obj` (7.3 KB)
-- `synty/POLYGON_Spy_Kit/Obj/SM_Prop_Pen_01.obj` (16.8 KB)
+- `synty/POLYGON_Office/OBJ/SM_Prop_Pen_01.obj` (8.4 KB)
 - `synty/POLYGON_Office/OBJ/SM_Prop_Pen_02.obj` (8.6 KB)
 - `synty/POLYGON_Office/OBJ/SM_Prop_Pen_03.obj` (13.1 KB)
 - `synty/POLYGON_Office/OBJ/SM_Prop_Pen_04.obj` (8.6 KB)
 - `synty/POLYGON_Office/OBJ/SM_Prop_Pen_05.obj` (8.7 KB)
 - `synty/POLYGON_Office/OBJ/SM_Prop_Pen_06.obj` (9.3 KB)
 - `synty/POLYGON_Office/OBJ/SM_Prop_PencilCup_01.obj` (55.7 KB)
-- `synty/POLYGON_Kids/OBJ/SM_Prop_Pencil_01.obj` (6.9 KB)
+- `synty/POLYGON_Office/OBJ/SM_Prop_Pencil_01.obj` (6.0 KB)
 - `synty/POLYGON_Office/OBJ/SM_Prop_Pencil_02.obj` (3.3 KB)
 - `synty/POLYGON_Office/OBJ/SM_Prop_Pencil_Sharpener_01.obj` (9.1 KB)
 - `synty/POLYGON_Office/OBJ/SM_Prop_Pencil_Sharpener_02.obj` (16.5 KB)
@@ -3581,9 +3677,15 @@ Made by `tools/project/gather_assets.py`.
 - `synty/POLYGON_Office/OBJ/SM_Prop_Photocopier_02.obj` (36.8 KB)
 - `synty/POLYGON_Town/OBJ/SM_Prop_Piano_01.obj` (33.7 KB)
 - `synty/POLYGON_Town/OBJ/SM_Prop_Pillow_01.obj` (18.6 KB)
-- `synty/POLYGON_BattleRoyale/FBX/SM_Prop_Pills_01.fbx` (23.2 KB)
-- `synty/POLYGON_BattleRoyale/FBX/SM_Prop_Pills_02.fbx` (23.4 KB)
-- `synty/POLYGON_Prototype/OBJ/SM_Prop_Pipe_01.obj` (18.6 KB)
+- `synty/POLYGON_Office/OBJ/SM_Prop_Pills_01.obj` (16.3 KB)
+- `synty/POLYGON_Office/OBJ/SM_Prop_Pills_02.obj` (18.8 KB)
+- `synty/POLYGON_NatureBiomes_AridDesert/FBX/Props/SM_Prop_Pipe_01.fbx` (146.9 KB)
+- `synty/POLYGON_NatureBiomes_AridDesert/MaterialList_PNB_Arid_Desert.txt` (80.9 KB)
+- `synty/POLYGON_NatureBiomes_AridDesert/MaterialList_PNB_Core.txt` (2.2 KB)
+- `synty/POLYGON_NatureBiomes_AridDesert/Textures/PolygonNatureBiomesS2_AridDesert_Texture_01.png` (883.7 KB)
+- `synty/POLYGON_NatureBiomes_AridDesert/Textures/Rock_Texture_01.png` (894.8 KB)
+- `synty/POLYGON_NatureBiomes_AridDesert/Textures/Sand_Texture_01.png` (208.8 KB)
+- `synty/POLYGON_NatureBiomes_AridDesert/Textures/Emissive/PolygonNatureBiomesS2_AridDesert_Emissive_01_A.png` (263.3 KB)
 - `synty/POLYGON_Office/OBJ/SM_Prop_Pipe_01_Cap.obj` (3.5 KB)
 - `synty/POLYGON_Office/OBJ/SM_Prop_Pipe_01_Cross.obj` (21.3 KB)
 - `synty/POLYGON_Office/OBJ/SM_Prop_Pipe_01_Curve.obj` (16.4 KB)
@@ -3604,8 +3706,8 @@ Made by `tools/project/gather_assets.py`.
 - `synty/POLYGON_Construction/FBX/SM_Prop_Pipe_Concrete_Stack_01.fbx` (38.0 KB)
 - `synty/POLYGON_Construction/FBX/SM_Prop_Pipe_Stack_01.fbx` (35.7 KB)
 - `synty/POLYGON_Construction/FBX/SM_Prop_Pipe_Stack_02.fbx` (31.3 KB)
-- `synty/POLYGON_Dungeon/FBX/SM_Prop_Plank_01.fbx` (24.6 KB)
-- `synty/POLYGON_Dungeon/FBX/SM_Prop_Plank_02.fbx` (24.7 KB)
+- `synty/POLYGON_Construction/FBX/SM_Prop_Plank_01.fbx` (28.7 KB)
+- `synty/POLYGON_Construction/FBX/SM_Prop_Plank_02.fbx` (27.3 KB)
 - `synty/POLYGON_Construction/FBX/SM_Prop_Plank_Long_01.fbx` (28.8 KB)
 - `synty/POLYGON_Construction/FBX/SM_Prop_Plank_Long_Stack_01.fbx` (30.9 KB)
 - `synty/POLYGON_Construction/FBX/SM_Prop_Plank_Long_Stack_02.fbx` (30.7 KB)
@@ -3623,7 +3725,7 @@ Made by `tools/project/gather_assets.py`.
 - `synty/POLYGON_Construction/FBX/SM_Prop_Plans_10.fbx` (35.3 KB)
 - `synty/POLYGON_Construction/FBX/SM_Prop_Plant_01.fbx` (39.1 KB)
 - `synty/POLYGON_Construction/FBX/SM_Prop_Plant_02.fbx` (59.3 KB)
-- `synty/POLYGON_Heist/FBX/SM_Prop_Plant_03.fbx` (38.3 KB)
+- `synty/POLYGON_Office/OBJ/SM_Prop_Plant_03.obj` (27.2 KB)
 - `synty/POLYGON_Office/OBJ/SM_Prop_Plant_04.obj` (92.7 KB)
 - `synty/POLYGON_Office/OBJ/SM_Prop_Plant_05.obj` (36.3 KB)
 - `synty/POLYGON_Office/OBJ/SM_Prop_Plant_06.obj` (73.2 KB)
@@ -3638,17 +3740,17 @@ Made by `tools/project/gather_assets.py`.
 - `synty/POLYGON_Office/OBJ/SM_Prop_Plant_Flowers_01.obj` (67.0 KB)
 - `synty/POLYGON_Office/OBJ/SM_Prop_Plant_Flowers_02.obj` (65.2 KB)
 - `synty/POLYGON_Construction/FBX/SM_Prop_Plastic_Pipe_Spool_01.fbx` (38.1 KB)
-- `synty/POLYGON_Viking_Realm/FBX/SM_Prop_Plate_01.fbx` (37.2 KB)
-- `synty/POLYGON_Viking_Realm/FBX/SM_Prop_Plate_02.fbx` (35.6 KB)
+- `synty/POLYGON_Town/OBJ/SM_Prop_Plate_01.obj` (7.9 KB)
+- `synty/POLYGON_Town/OBJ/SM_Prop_Plate_02.obj` (7.9 KB)
 - `synty/POLYGON_Town/OBJ/SM_Prop_Playground_Fort_01.obj` (94.0 KB)
 - `synty/POLYGON_Town/OBJ/SM_Prop_Playground_Roundabout_01.obj` (95.0 KB)
-- `synty/POLYGON_Kids/OBJ/SM_Prop_Playground_Slide_01.obj` (16.9 KB)
+- `synty/POLYGON_Town/OBJ/SM_Prop_Playground_Slide_01.obj` (33.3 KB)
 - `synty/POLYGON_Town/OBJ/SM_Prop_Playground_Swing_01.obj` (131.4 KB)
 - `synty/POLYGON_Town/OBJ/SM_Prop_Playground_Table_01.obj` (29.4 KB)
 - `synty/POLYGON_Construction/FBX/SM_Prop_Plywood_01.fbx` (30.3 KB)
 - `synty/POLYGON_Construction/FBX/SM_Prop_Plywood_Stack_01.fbx` (35.0 KB)
 - `synty/POLYGON_Construction/FBX/SM_Prop_Plywood_Stack_02.fbx` (32.8 KB)
-- `synty/POLYGON_Pirate_Pack/OBJ/SM_Prop_Pole_01.obj` (6.2 KB)
+- `synty/POLYGON_Horror_Carnival/FBX/Props/SM_Prop_Pole_01.fbx` (106.5 KB)
 - `synty/POLYGON_Casino/FBX/Props/SM_Prop_PoolBall_01.fbx` (31.0 KB)
 - `synty/POLYGON_Casino/FBX/Props/SM_Prop_PoolBall_02.fbx` (31.0 KB)
 - `synty/POLYGON_Casino/FBX/Props/SM_Prop_PoolBall_03.fbx` (31.0 KB)
@@ -3681,25 +3783,25 @@ Made by `tools/project/gather_assets.py`.
 - `synty/POLYGON_Construction/FBX/SM_Prop_Portaloo_Temp_Bucket_01.fbx` (43.9 KB)
 - `synty/POLYGON_Construction/FBX/SM_Prop_Portaloo_Temp_Bucket_Lid_01.fbx` (30.7 KB)
 - `synty/POLYGON_Construction/FBX/SM_Prop_Portaloo_Temp_Door_01.fbx` (30.8 KB)
-- `synty/POLYGON_City_SourceFiles/FBX/SM_Prop_Poster_01.fbx` (22.3 KB)
-- `synty/POLYGON_City_SourceFiles/FBX/SM_Prop_Poster_02.fbx` (22.3 KB)
-- `synty/POLYGON_City_SourceFiles/FBX/SM_Prop_Poster_03.fbx` (22.3 KB)
+- `synty/POLYGON_Construction/FBX/SM_Prop_Poster_01.fbx` (29.0 KB)
+- `synty/POLYGON_Construction/FBX/SM_Prop_Poster_02.fbx` (30.1 KB)
+- `synty/POLYGON_Construction/FBX/SM_Prop_Poster_03.fbx` (28.5 KB)
 - `synty/POLYGON_Construction/FBX/SM_Prop_Poster_04.fbx` (29.2 KB)
 - `synty/POLYGON_Construction/FBX/SM_Prop_Poster_05.fbx` (28.3 KB)
 - `synty/POLYGON_Construction/FBX/SM_Prop_Poster_06.fbx` (28.2 KB)
 - `synty/POLYGON_Construction/FBX/SM_Prop_Poster_07.fbx` (28.2 KB)
 - `synty/POLYGON_Office/OBJ/SM_Prop_Poster_Stocks_01.obj` (4.2 KB)
-- `synty/POLYGON_City_SourceFiles/FBX/SM_Prop_PotPlant_01.fbx` (29.4 KB)
-- `synty/POLYGON_City_SourceFiles/FBX/SM_Prop_PotPlant_02.fbx` (46.7 KB)
+- `synty/POLYGON_Town/OBJ/SM_Prop_PotPlant_01.obj` (97.8 KB)
+- `synty/POLYGON_Town/OBJ/SM_Prop_PotPlant_02.obj` (49.0 KB)
 - `synty/POLYGON_Town/OBJ/SM_Prop_PotPlant_03.obj` (42.5 KB)
 - `synty/POLYGON_Town/OBJ/SM_Prop_PotPlant_04.obj` (36.2 KB)
 - `synty/POLYGON_Town/OBJ/SM_Prop_PotPlant_05.obj` (38.7 KB)
 - `synty/POLYGON_Town/OBJ/SM_Prop_PotPlant_Hanging_01.obj` (74.3 KB)
 - `synty/POLYGON_Town/OBJ/SM_Prop_PotPlant_Hanging_02.obj` (68.7 KB)
 - `synty/POLYGON_Goblin_War_Camp/FBX/Props/SM_Prop_Pot_01.fbx` (75.3 KB)
-- `synty/POLYGON_Kids/OBJ/SM_Prop_Pot_02.obj` (18.2 KB)
-- `synty/POLYGON_Viking_Realm/FBX/SM_Prop_Pot_03.fbx` (52.2 KB)
-- `synty/POLYGON_Viking_Realm/FBX/SM_Prop_Pot_04.fbx` (68.7 KB)
+- `synty/POLYGON_Town/OBJ/SM_Prop_Pot_02.obj` (18.6 KB)
+- `synty/POLYGON_Town/OBJ/SM_Prop_Pot_03.obj` (18.7 KB)
+- `synty/POLYGON_Town/OBJ/SM_Prop_Pot_04.obj` (18.7 KB)
 - `synty/POLYGON_Town/OBJ/SM_Prop_Pot_05.obj` (19.2 KB)
 - `synty/POLYGON_Town/OBJ/SM_Prop_Pot_06.obj` (15.4 KB)
 - `synty/POLYGON_Town/OBJ/SM_Prop_Pot_07.obj` (9.4 KB)
@@ -3709,7 +3811,7 @@ Made by `tools/project/gather_assets.py`.
 - `synty/POLYGON_Construction/FBX/SM_Prop_PowerBoxes_02.fbx` (33.5 KB)
 - `synty/POLYGON_Construction/FBX/SM_Prop_PowerBoxes_03.fbx` (35.1 KB)
 - `synty/POLYGON_Town/OBJ/SM_Prop_PowerPlug_01.obj` (6.4 KB)
-- `synty/POLYGON_City_SourceFiles/FBX/SM_Prop_PowerBox_01.fbx` (31.6 KB)
+- `synty/POLYGON_Office/OBJ/SM_Prop_Powerbox_01.obj` (36.8 KB)
 - `synty/POLYGON_Construction/FBX/SM_Prop_Powercable_01.fbx` (45.6 KB)
 - `synty/POLYGON_Construction/FBX/SM_Prop_Powercable_02.fbx` (43.1 KB)
 - `synty/POLYGON_Construction/FBX/SM_Prop_Powercable_03.fbx` (49.1 KB)
@@ -3724,12 +3826,12 @@ Made by `tools/project/gather_assets.py`.
 - `synty/POLYGON_Office/OBJ/SM_Prop_ProjectorScreen_01.obj` (3.1 KB)
 - `synty/POLYGON_Office/OBJ/SM_Prop_ProjectorScreen_02_Down.obj` (18.0 KB)
 - `synty/POLYGON_Office/OBJ/SM_Prop_ProjectorScreen_02_Up.obj` (15.8 KB)
-- `synty/POLYGON_Shopping_Plaza_Map/ShoppingPlaza/FBX/SM_Prop_Projector_01.fbx` (50.7 KB)
+- `synty/POLYGON_Office/OBJ/SM_Prop_Projector_01.obj` (41.4 KB)
 - `synty/POLYGON_Office/OBJ/SM_Prop_Projector_01_Angled.obj` (38.8 KB)
 - `synty/POLYGON_Office/OBJ/SM_Prop_Projector_01_Ceiling.obj` (44.1 KB)
 - `synty/POLYGON_Office/OBJ/SM_Prop_Projector_02.obj` (30.4 KB)
 - `synty/POLYGON_Construction/FBX/SM_Prop_Propane_01.fbx` (44.7 KB)
-- `synty/POLYGON_BattleRoyale/FBX/SM_Prop_Propane_Tall_01.fbx` (28.2 KB)
+- `synty/POLYGON_Town/OBJ/SM_Prop_Propane_Tall_01.obj` (57.9 KB)
 - `synty/POLYGON_Construction/FBX/SM_Prop_Propane_Tall_02.fbx` (42.8 KB)
 - `synty/POLYGON_Town/OBJ/SM_Prop_Propanel_01.obj` (62.3 KB)
 - `synty/POLYGON_Town/OBJ/SM_Prop_Propanel_02.obj` (62.2 KB)
@@ -3750,8 +3852,8 @@ Made by `tools/project/gather_assets.py`.
 - `synty/POLYGON_Construction/FBX/SM_Prop_RubbishBin_01_Lid.fbx` (33.2 KB)
 - `synty/POLYGON_Town/OBJ/SM_Prop_RubbishBin_02.obj` (105.0 KB)
 - `synty/POLYGON_Town/OBJ/SM_Prop_RubbishBin_Small_01.obj` (14.2 KB)
-- `synty/POLYGON_Farm/FBX/SM_Prop_Rubbish_01.fbx` (23.3 KB)
-- `synty/POLYGON_Farm/FBX/SM_Prop_Rubbish_02.fbx` (23.9 KB)
+- `synty/POLYGON_Office/OBJ/SM_Prop_Rubbish_01.obj` (10.2 KB)
+- `synty/POLYGON_Office/OBJ/SM_Prop_Rubbish_02.obj` (4.3 KB)
 - `synty/POLYGON_Construction/FBX/SM_Prop_Rubbish_Chute_01.fbx` (32.7 KB)
 - `synty/POLYGON_Construction/FBX/SM_Prop_Rubbish_Chute_02.fbx` (32.9 KB)
 - `synty/POLYGON_Construction/FBX/SM_Prop_Rubbish_Papers_01.fbx` (29.7 KB)
@@ -3760,11 +3862,11 @@ Made by `tools/project/gather_assets.py`.
 - `synty/POLYGON_Construction/FBX/SM_Prop_Rubble_Concrete_01.fbx` (29.3 KB)
 - `synty/POLYGON_Construction/FBX/SM_Prop_Rubble_Concrete_02.fbx` (36.2 KB)
 - `synty/POLYGON_Construction/FBX/SM_Prop_Rubble_Concrete_03.fbx` (37.7 KB)
-- `synty/POLYGON_Dungeon/FBX/SM_Prop_Rug_01.fbx` (37.4 KB)
-- `synty/POLYGON_Dungeon/FBX/SM_Prop_Rug_02.fbx` (25.7 KB)
-- `synty/POLYGON_Dungeon/FBX/SM_Prop_Rug_03.fbx` (30.2 KB)
-- `synty/POLYGON_Dungeons_Realms/FBX/SM_Prop_Rug_04.fbx` (30.5 KB)
-- `synty/POLYGON_Dungeons_Realms/FBX/SM_Prop_Rug_05.fbx` (30.5 KB)
+- `synty/POLYGON_Horror_Carnival/FBX/Props/SM_Prop_Rug_01.fbx` (64.3 KB)
+- `synty/POLYGON_Town/OBJ/SM_Prop_Rug_02.obj` (16.4 KB)
+- `synty/POLYGON_Town/OBJ/SM_Prop_Rug_03.obj` (10.8 KB)
+- `synty/POLYGON_Office/OBJ/SM_Prop_Rug_04.obj` (25.8 KB)
+- `synty/POLYGON_Office/OBJ/SM_Prop_Rug_05.obj` (9.5 KB)
 - `synty/POLYGON_Office/OBJ/SM_Prop_Ruler_01.obj` (3.1 KB)
 - `synty/POLYGON_Office/OBJ/SM_Prop_SD_Card_01.obj` (1.8 KB)
 - `synty/POLYGON_Town/OBJ/SM_Prop_Safe_01.obj` (49.9 KB)
@@ -3789,14 +3891,16 @@ Made by `tools/project/gather_assets.py`.
 - `synty/POLYGON_Construction/FBX/SM_Prop_Scaffold_Stackable_01_Tarp_1.fbx` (48.7 KB)
 - `synty/POLYGON_Construction/FBX/SM_Prop_Scaffold_Stackable_01_Tarp_2.fbx` (45.2 KB)
 - `synty/POLYGON_Town/OBJ/SM_Prop_Scales_01.obj` (17.5 KB)
-- `synty/POLYGON_Kids/OBJ/SM_Prop_Scissors_01.obj` (16.4 KB)
+- `synty/POLYGON_Dogs/FBX/Props/SM_Prop_Scissors_01.fbx` (38.1 KB)
+- `synty/POLYGON_Dogs/MaterialList_PolygonDog.txt` (84.4 KB)
+- `synty/POLYGON_Dogs/Textures/PolygonDog_01.png` (255.6 KB)
 - `synty/POLYGON_Office/OBJ/SM_Prop_Scissors_02.obj` (27.6 KB)
 - `synty/POLYGON_Office/OBJ/SM_Prop_Sculpture_01.obj` (84.3 KB)
 - `synty/POLYGON_Office/OBJ/SM_Prop_Sculpture_02.obj` (23.3 KB)
 - `synty/POLYGON_Office/OBJ/SM_Prop_Sculpture_Base_01.obj` (7.9 KB)
 - `synty/POLYGON_Town/OBJ/SM_Prop_SecurityLights_01.obj` (36.5 KB)
-- `synty/POLYGON_SciFi_City/OBJ/SM_Prop_Security_Camera_01.obj` (98.8 KB)
-- `synty/POLYGON_SciFi_City/OBJ/SM_Prop_Security_Camera_02.obj` (43.8 KB)
+- `synty/POLYGON_Office/OBJ/SM_Prop_Security_Camera_01.obj` (30.9 KB)
+- `synty/POLYGON_Office/OBJ/SM_Prop_Security_Camera_02.obj` (15.7 KB)
 - `synty/POLYGON_Office/OBJ/SM_Prop_Server_Cabinet_01.obj` (39.2 KB)
 - `synty/POLYGON_Office/OBJ/SM_Prop_Server_Cabinet_01_Full.obj` (123.5 KB)
 - `synty/POLYGON_Office/OBJ/SM_Prop_Server_Cabinet_02.obj` (34.9 KB)
@@ -3806,7 +3910,7 @@ Made by `tools/project/gather_assets.py`.
 - `synty/POLYGON_Office/OBJ/SM_Prop_Server_Node_01.obj` (9.9 KB)
 - `synty/POLYGON_Office/OBJ/SM_Prop_Server_Node_02.obj` (9.8 KB)
 - `synty/POLYGON_Office/OBJ/SM_Prop_Server_Node_03.obj` (3.4 KB)
-- `synty/POLYGON_Viking_Realm/FBX/SM_Prop_Shelf_01.fbx` (158.3 KB)
+- `synty/POLYGON_Town/OBJ/SM_Prop_Shelf_01.obj` (49.3 KB)
 - `synty/POLYGON_Town/OBJ/SM_Prop_Shelf_01_Combined.obj` (35.5 KB)
 - `synty/POLYGON_Office/OBJ/SM_Prop_Shelf_02.obj` (28.3 KB)
 - `synty/POLYGON_Office/OBJ/SM_Prop_Shelf_03.obj` (15.1 KB)
@@ -3814,7 +3918,7 @@ Made by `tools/project/gather_assets.py`.
 - `synty/POLYGON_Office/OBJ/SM_Prop_Shelf_05.obj` (27.4 KB)
 - `synty/POLYGON_Office/OBJ/SM_Prop_Shelf_06.obj` (11.7 KB)
 - `synty/POLYGON_Office/OBJ/SM_Prop_Shelf_07.obj` (19.1 KB)
-- `synty/POLYGON_SciFi_City/OBJ/SM_Prop_Shelf_Wall_01.obj` (20.4 KB)
+- `synty/POLYGON_Office/OBJ/SM_Prop_Shelf_Wall_01.obj` (6.0 KB)
 - `synty/POLYGON_Office/OBJ/SM_Prop_Shelf_Wall_02.obj` (13.6 KB)
 - `synty/POLYGON_Office/OBJ/SM_Prop_Shelf_Wall_03.obj` (11.3 KB)
 - `synty/POLYGON_Construction/FBX/SM_Prop_Shelter_01.fbx` (49.1 KB)
@@ -3836,6 +3940,7 @@ Made by `tools/project/gather_assets.py`.
 - `synty/POLYGON_Casino/FBX/Props/SM_Prop_Sign_04.fbx` (37.6 KB)
 - `synty/POLYGON_Casino/FBX/Props/SM_Prop_Sign_05.fbx` (35.8 KB)
 - `synty/POLYGON_Casino/FBX/Props/SM_Prop_Sign_06.fbx` (36.2 KB)
+- `synty/POLYGON_Casino/Textures/Emissive/PolygonCasino_Emissive_01_A.png` (1090.6 KB)
 - `synty/POLYGON_Casino/FBX/Props/SM_Prop_Sign_07.fbx` (29.0 KB)
 - `synty/POLYGON_Construction/FBX/SM_Prop_Sign_08.fbx` (29.1 KB)
 - `synty/POLYGON_Construction/FBX/SM_Prop_Sign_09.fbx` (27.1 KB)
@@ -3853,15 +3958,15 @@ Made by `tools/project/gather_assets.py`.
 - `synty/POLYGON_Construction/FBX/SM_Prop_Sign_Road_02.fbx` (31.4 KB)
 - `synty/POLYGON_Office/OBJ/SM_Prop_Sign_Sales_01.obj` (5.1 KB)
 - `synty/POLYGON_Office/OBJ/SM_Prop_Sign_Stairs_01.obj` (5.1 KB)
-- `synty/POLYGON_City_SourceFiles/FBX/SM_Prop_Sign_Stop_01.fbx` (25.3 KB)
-- `synty/POLYGON_Shops/Shops/OBJ/SM_Prop_Sign_Toilets_01.obj` (1.5 KB)
-- `synty/POLYGON_Shops/Shops/OBJ/SM_Prop_Sign_Toilets_02.obj` (1.5 KB)
-- `synty/POLYGON_Shops/Shops/OBJ/SM_Prop_Sign_Toilets_Disabled_01.obj` (1.6 KB)
-- `synty/POLYGON_Shops/Shops/OBJ/SM_Prop_Sign_Toilets_Female_01.obj` (1.6 KB)
-- `synty/POLYGON_Shops/Shops/OBJ/SM_Prop_Sign_Toilets_Male_01.obj` (1.6 KB)
+- `synty/POLYGON_Town/OBJ/SM_Prop_Sign_Stop_01.obj` (16.6 KB)
+- `synty/POLYGON_Office/OBJ/SM_Prop_Sign_Toilets_01.obj` (1.5 KB)
+- `synty/POLYGON_Office/OBJ/SM_Prop_Sign_Toilets_02.obj` (1.5 KB)
+- `synty/POLYGON_Office/OBJ/SM_Prop_Sign_Toilets_Disabled_01.obj` (1.6 KB)
+- `synty/POLYGON_Office/OBJ/SM_Prop_Sign_Toilets_Female_01.obj` (1.6 KB)
+- `synty/POLYGON_Office/OBJ/SM_Prop_Sign_Toilets_Male_01.obj` (1.6 KB)
 - `synty/POLYGON_Office/OBJ/SM_Prop_Sign_Wetfloor_01.obj` (22.4 KB)
-- `synty/POLYGON_Scifi_Space/OBJ/SM_Prop_Sink_01.obj` (24.1 KB)
-- `synty/POLYGON_City_SourceFiles/FBX/SM_Prop_Skip_01.fbx` (70.6 KB)
+- `synty/POLYGON_Casino/FBX/Props/SM_Prop_Sink_01.fbx` (61.6 KB)
+- `synty/POLYGON_Construction/FBX/SM_Prop_Skip_01.fbx` (59.0 KB)
 - `synty/POLYGON_Construction/FBX/SM_Prop_Skip_01_Lid.fbx` (35.6 KB)
 - `synty/POLYGON_Construction/FBX/SM_Prop_Skip_Large_01.fbx` (46.2 KB)
 - `synty/POLYGON_Construction/FBX/SM_Prop_Skip_Large_01_Insert_01.fbx` (278.7 KB)
@@ -3906,20 +4011,20 @@ Made by `tools/project/gather_assets.py`.
 - `synty/POLYGON_Office/OBJ/SM_Prop_Speaker_Bluetooth_01.obj` (9.0 KB)
 - `synty/POLYGON_Office/OBJ/SM_Prop_Speaker_Bluetooth_02.obj` (16.4 KB)
 - `synty/POLYGON_Office/OBJ/SM_Prop_Speaker_Computer_01.obj` (14.2 KB)
-- `synty/POLYGON_Construction/FBX/SM_Prop_Spotlight_01.fbx` (33.0 KB)
+- `synty/POLYGON_Horror_Carnival/FBX/Props/SM_Prop_Spotlight_01.fbx` (130.4 KB)
 - `synty/POLYGON_Office/OBJ/SM_Prop_Spouting_01.obj` (13.7 KB)
 - `synty/POLYGON_Office/OBJ/SM_Prop_Spouting_02.obj` (5.9 KB)
 - `synty/POLYGON_Office/OBJ/SM_Prop_Spouting_03.obj` (6.2 KB)
 - `synty/POLYGON_Office/OBJ/SM_Prop_Spouting_Top_01.obj` (6.2 KB)
-- `synty/POLYGON_Street_Racer/OBJ/SM_Prop_SprayBottle_01.obj` (26.8 KB)
+- `synty/POLYGON_Office/OBJ/SM_Prop_SprayBottle_01.obj` (12.0 KB)
 - `synty/POLYGON_Office/OBJ/SM_Prop_Sprinkler.obj` (17.1 KB)
 - `synty/POLYGON_Casino/FBX/Props/SM_Prop_Sprinkler_01.fbx` (47.2 KB)
 - `synty/POLYGON_Office/OBJ/SM_Prop_Stapler_01.obj` (14.4 KB)
-- `synty/POLYGON_Kids/OBJ/SM_Prop_Stereo_01.obj` (50.6 KB)
+- `synty/POLYGON_Town/OBJ/SM_Prop_Stereo_01.obj` (23.7 KB)
 - `synty/POLYGON_Town/OBJ/SM_Prop_Stereo_Speaker_01.obj` (10.7 KB)
 - `synty/POLYGON_Town/OBJ/SM_Prop_Stereo_Speaker_Large_01.obj` (12.1 KB)
 - `synty/POLYGON_Town/OBJ/SM_Prop_Stereo_Speaker_Tall_01.obj` (18.8 KB)
-- `synty/POLYGON_Scifi_Space/OBJ/SM_Prop_Stool_01.obj` (13.8 KB)
+- `synty/POLYGON_Horror_Carnival/FBX/Props/SM_Prop_Stool_01.fbx` (90.1 KB)
 - `synty/POLYGON_Construction/FBX/SM_Prop_StorageShelf_01.fbx` (32.9 KB)
 - `synty/POLYGON_Construction/FBX/SM_Prop_StorageShelf_Large_01.fbx` (44.0 KB)
 - `synty/POLYGON_Construction/FBX/SM_Prop_StorageShelf_Large_Pipe_01.fbx` (65.6 KB)
@@ -3951,17 +4056,17 @@ Made by `tools/project/gather_assets.py`.
 - `synty/POLYGON_Office/OBJ/SM_Prop_TableFootball_01.obj` (466.6 KB)
 - `synty/POLYGON_Office/OBJ/SM_Prop_TableFootball_Ball_01.obj` (5.0 KB)
 - `synty/POLYGON_Office/OBJ/SM_Prop_TableTennis_01.obj` (152.9 KB)
-- `synty/POLYGON_Prototype/FBX/SM_Prop_TableTennis_Ball_01.fbx` (30.9 KB)
-- `synty/POLYGON_Prototype/FBX/SM_Prop_TableTennis_Paddle_01.fbx` (29.2 KB)
-- `synty/POLYGON_Scifi_Space/OBJ/SM_Prop_Table_01.obj` (34.1 KB)
-- `synty/POLYGON_City_SourceFiles/FBX/SM_Prop_Table_02.fbx` (24.7 KB)
-- `synty/POLYGON_Pirate_Pack/OBJ/SM_Prop_Table_03.obj` (311.4 KB)
+- `synty/POLYGON_Office/OBJ/SM_Prop_TableTennis_Ball_01.obj` (11.9 KB)
+- `synty/POLYGON_Office/OBJ/SM_Prop_TableTennis_Paddle_01.obj` (16.9 KB)
+- `synty/POLYGON_Goblin_War_Camp/FBX/Props/SM_Prop_Table_01.fbx` (117.5 KB)
+- `synty/POLYGON_Horror_Carnival/FBX/Props/SM_Prop_Table_02.fbx` (103.8 KB)
+- `synty/POLYGON_Office/OBJ/SM_Prop_Table_03.obj` (16.1 KB)
 - `synty/POLYGON_Office/OBJ/SM_Prop_Table_Conference_01.obj` (20.2 KB)
 - `synty/POLYGON_Office/OBJ/SM_Prop_Table_Conference_02.obj` (14.9 KB)
 - `synty/POLYGON_Office/OBJ/SM_Prop_Table_Conference_03.obj` (20.9 KB)
 - `synty/POLYGON_Office/OBJ/SM_Prop_Table_Drafting_01.obj` (23.8 KB)
-- `synty/POLYGON_Dungeon/FBX/SM_Prop_Table_Round_01.fbx` (31.5 KB)
-- `synty/POLYGON_Dungeon/FBX/SM_Prop_Table_Round_02.fbx` (30.4 KB)
+- `synty/POLYGON_Office/OBJ/SM_Prop_Table_Round_01.obj` (18.3 KB)
+- `synty/POLYGON_Office/OBJ/SM_Prop_Table_Round_02.obj` (31.8 KB)
 - `synty/POLYGON_Construction/FBX/SM_Prop_Table_Saw_01.fbx` (43.7 KB)
 - `synty/POLYGON_Construction/FBX/SM_Prop_Table_Saw_01_Blade.fbx` (30.6 KB)
 - `synty/POLYGON_Construction/FBX/SM_Prop_Table_Saw_01_Guide.fbx` (30.1 KB)
@@ -3989,7 +4094,7 @@ Made by `tools/project/gather_assets.py`.
 - `synty/POLYGON_Office/OBJ/SM_Prop_Toaster_02.obj` (48.9 KB)
 - `synty/POLYGON_Town/OBJ/SM_Prop_ToiletBrush_01.obj` (24.7 KB)
 - `synty/POLYGON_Office/OBJ/SM_Prop_ToiletStalls_01.obj` (45.8 KB)
-- `synty/POLYGON_Scifi_Space/OBJ/SM_Prop_Toilet_01.obj` (23.9 KB)
+- `synty/POLYGON_Casino/FBX/Props/SM_Prop_Toilet_01.fbx` (77.9 KB)
 - `synty/POLYGON_Town/OBJ/SM_Prop_Toilet_02.obj` (34.7 KB)
 - `synty/POLYGON_Construction/FBX/SM_Prop_Toilet_Bucket_01.fbx` (43.8 KB)
 - `synty/POLYGON_Construction/FBX/SM_Prop_Toilet_Bucket_Lid_01.fbx` (30.7 KB)
@@ -3999,7 +4104,7 @@ Made by `tools/project/gather_assets.py`.
 - `synty/POLYGON_Town/OBJ/SM_Prop_ToolBoard_01_Combined.obj` (205.6 KB)
 - `synty/POLYGON_Construction/FBX/SM_Prop_ToolBox_01.fbx` (31.8 KB)
 - `synty/POLYGON_Construction/FBX/SM_Prop_ToolBox_Lid_01.fbx` (33.3 KB)
-- `synty/POLYGON_Street_Racer/OBJ/SM_Prop_ToolCabinet_01.obj` (208.2 KB)
+- `synty/POLYGON_Town/OBJ/SM_Prop_ToolCabinet_01.obj` (43.3 KB)
 - `synty/POLYGON_Construction/FBX/SM_Prop_Tool_Bucket_01.fbx` (38.7 KB)
 - `synty/POLYGON_Town/OBJ/SM_Prop_TowelRack_01.obj` (14.5 KB)
 - `synty/POLYGON_Town/OBJ/SM_Prop_TowelRack_02.obj` (28.4 KB)
@@ -4012,10 +4117,10 @@ Made by `tools/project/gather_assets.py`.
 - `synty/POLYGON_Construction/FBX/SM_Prop_Traffic_Barrel_01.fbx` (33.7 KB)
 - `synty/POLYGON_Construction/FBX/SM_Prop_Traffic_Barrel_02.fbx` (34.4 KB)
 - `synty/POLYGON_Town/OBJ/SM_Prop_Trampoline_01.obj` (51.9 KB)
-- `synty/POLYGON_City_SourceFiles/FBX/SM_Prop_TrashBag_01.fbx` (26.1 KB)
-- `synty/POLYGON_City_SourceFiles/FBX/SM_Prop_TrashBag_02.fbx` (26.2 KB)
-- `synty/POLYGON_City_SourceFiles/FBX/SM_Prop_Trashbin_01.fbx` (42.1 KB)
-- `synty/POLYGON_Prototype/OBJ/SM_Prop_Tree_Round_01.obj` (14.9 KB)
+- `synty/POLYGON_Construction/FBX/SM_Prop_TrashBag_01.fbx` (32.7 KB)
+- `synty/POLYGON_Construction/FBX/SM_Prop_TrashBag_02.fbx` (32.9 KB)
+- `synty/POLYGON_Office/OBJ/SM_Prop_Trashbin_01.obj` (12.0 KB)
+- `synty/POLYGON_Office/OBJ/SM_Prop_Tree_Round_01.obj` (13.6 KB)
 - `synty/POLYGON_Construction/FBX/SM_Prop_Trestle_Table_01.fbx` (42.4 KB)
 - `synty/POLYGON_Office/OBJ/SM_Prop_Trophy_01.obj` (83.2 KB)
 - `synty/POLYGON_Office/OBJ/SM_Prop_Typewriter_01.obj` (66.9 KB)
@@ -4024,7 +4129,7 @@ Made by `tools/project/gather_assets.py`.
 - `synty/POLYGON_Office/OBJ/SM_Prop_VCR_01.obj` (8.1 KB)
 - `synty/POLYGON_Office/OBJ/SM_Prop_VHS_Tape_01.obj` (12.1 KB)
 - `synty/POLYGON_Office/OBJ/SM_Prop_Vacuum_01.obj` (94.0 KB)
-- `synty/POLYGON_SciFi_City/OBJ/SM_Prop_VendingMachine_01.obj` (22.0 KB)
+- `synty/POLYGON_Town/OBJ/SM_Prop_VendingMachine_01.obj` (25.3 KB)
 - `synty/POLYGON_Construction/FBX/SM_Prop_Vice_01.fbx` (35.3 KB)
 - `synty/POLYGON_Office/OBJ/SM_Prop_WallDressing_01.obj` (59.9 KB)
 - `synty/POLYGON_Office/OBJ/SM_Prop_WallDressing_02.obj` (36.4 KB)
@@ -4037,12 +4142,12 @@ Made by `tools/project/gather_assets.py`.
 - `synty/POLYGON_Town/OBJ/SM_Prop_Wardrobe_01_Combined.obj` (23.3 KB)
 - `synty/POLYGON_Town/OBJ/SM_Prop_Wardrobe_02.obj` (17.3 KB)
 - `synty/POLYGON_Town/OBJ/SM_Prop_Wardrobe_02_Combined.obj` (16.1 KB)
-- `synty/POLYGON_City_SourceFiles/FBX/SM_Prop_Washingline_01.fbx` (51.2 KB)
-- `synty/POLYGON_City_SourceFiles/FBX/SM_Prop_Washingline_02.fbx` (48.0 KB)
-- `synty/POLYGON_City_SourceFiles/FBX/SM_Prop_Washingline_03.fbx` (44.0 KB)
-- `synty/POLYGON_City_SourceFiles/FBX/SM_Prop_Washingline_04.fbx` (25.0 KB)
+- `synty/POLYGON_Town/OBJ/SM_Prop_WashingLine_01.obj` (212.5 KB)
+- `synty/POLYGON_Town/OBJ/SM_Prop_WashingLine_02.obj` (143.7 KB)
+- `synty/POLYGON_Town/OBJ/SM_Prop_WashingLine_03.obj` (30.1 KB)
+- `synty/POLYGON_Town/OBJ/SM_Prop_WashingLine_04.obj` (62.9 KB)
 - `synty/POLYGON_Town/OBJ/SM_Prop_WashingLine_05.obj` (190.4 KB)
-- `synty/POLYGON_SciFi_City/OBJ/SM_Prop_Watercooler_01.obj` (63.7 KB)
+- `synty/POLYGON_Office/OBJ/SM_Prop_WaterCooler_01.obj` (80.5 KB)
 - `synty/POLYGON_Construction/FBX/SM_Prop_Watertank_01.fbx` (56.4 KB)
 - `synty/POLYGON_Office/OBJ/SM_Prop_Webcam_01.obj` (7.4 KB)
 - `synty/POLYGON_Office/OBJ/SM_Prop_Webcam_02.obj` (15.8 KB)
@@ -4061,14 +4166,14 @@ Made by `tools/project/gather_assets.py`.
 - `synty/POLYGON_Construction/FBX/SM_Prop_Wooden_Table_Top_01.fbx` (33.8 KB)
 - `synty/POLYGON_Town/OBJ/SM_Prop_WorkShelf_01.obj` (30.5 KB)
 - `synty/POLYGON_Town/OBJ/SM_Prop_WorkShelf_01_Combined.obj` (130.8 KB)
-- `synty/POLYGON_Street_Racer/OBJ/SM_Prop_WorkBench_01.obj` (178.6 KB)
-- `synty/POLYGON_Kids/OBJ/SM_Prop_Xmas_Present_01.obj` (74.9 KB)
-- `synty/POLYGON_Kids/OBJ/SM_Prop_Xmas_Present_02.obj` (58.9 KB)
-- `synty/POLYGON_Shops/Shops/OBJ/SM_Prop_Xmas_Present_03.obj` (51.7 KB)
+- `synty/POLYGON_Town/OBJ/SM_Prop_Workbench_01.obj` (26.2 KB)
+- `synty/POLYGON_Office/OBJ/SM_Prop_Xmas_Present_01.obj` (54.0 KB)
+- `synty/POLYGON_Office/OBJ/SM_Prop_Xmas_Present_02.obj` (42.2 KB)
+- `synty/POLYGON_Office/OBJ/SM_Prop_Xmas_Present_03.obj` (39.3 KB)
 - `synty/POLYGON_Office/OBJ/SM_Prop_Xmas_Present_04.obj` (60.9 KB)
 - `synty/POLYGON_Office/OBJ/SM_Prop_Xmas_Present_05.obj` (40.3 KB)
-- `synty/POLYGON_Shops/Shops/OBJ/SM_Prop_Xmas_Tree_01.obj` (190.4 KB)
-- `synty/POLYGON_Shops/Shops/OBJ/SM_Prop_Xmas_Tree_02.obj` (73.5 KB)
+- `synty/POLYGON_Office/OBJ/SM_Prop_Xmas_Tree_01.obj` (190.5 KB)
+- `synty/POLYGON_Office/OBJ/SM_Prop_Xmas_Tree_02.obj` (44.3 KB)
 - `synty/POLYGON_Office/OBJ/SM_Prop_Xmas_Tree_Base_01.obj` (10.0 KB)
 - `synty/POLYGON_Construction/FBX/SM_Tool_Angle_Grinder_01.fbx` (47.1 KB)
 - `synty/POLYGON_Construction/FBX/SM_Tool_Angle_Grinder_01_Battery.fbx` (31.6 KB)
@@ -4149,10 +4254,10 @@ Made by `tools/project/gather_assets.py`.
 - `synty/POLYGON_Construction/FBX/SM_Veh_Excavator_02_Bucket_02.fbx` (27.8 KB)
 - `synty/POLYGON_Town/OBJ/SM_Veh_Firetruck_01.obj` (1902.3 KB)
 - `synty/POLYGON_Construction/FBX/SM_Veh_Loader_01_Bucket.fbx` (27.1 KB)
-- `synty/POLYGON_Farm/FBX/SM_Veh_Pickup_01.fbx` (1312.9 KB)
+- `synty/POLYGON_Town/OBJ/SM_Veh_Pickup_01.obj` (952.3 KB)
 - `synty/POLYGON_Construction/FBX/SM_Veh_Pickup_Light_01.fbx` (30.7 KB)
 - `synty/POLYGON_Town/OBJ/SM_Veh_SchoolBus_01.obj` (1274.7 KB)
-- `synty/POLYGON_Street_Racer/OBJ/SM_Veh_Truck_01.obj` (863.2 KB)
+- `synty/POLYGON_Town/OBJ/SM_Veh_Truck_01.obj` (1595.5 KB)
 - `synty/POLYGON_Construction/FBX/SM_Veh_Truck_01_DumpTray_01_Dirt_01.fbx` (62.3 KB)
 - `synty/POLYGON_Construction/FBX/SM_Veh_Truck_01_DumpTray_02_Dirt_01.fbx` (62.5 KB)
 - `synty/POLYGON_Office/OBJ/SM_Wep_ToyGun_OneShot_01.obj` (85.1 KB)
@@ -4162,13 +4267,1707 @@ Made by `tools/project/gather_assets.py`.
 - `animations/UAL1_Standard.fbx` (23197.9 KB)
 - `animations/UAL2.fbx` (68737.8 KB)
 - `animations/UAL2_RM.fbx` (68806.8 KB)
-- `unity-store/FREE Low Poly Human - RPG Character/khy-baked/Body.png` (0.1 KB)
+- `sprites/kenney_scribble/kenney_scribble-dungeons/PNG/Double (128px)/wood.png` (1.9 KB)
+- `unity-store/Animal Controller Malbers Character Controller/Assets/Malbers Animations/Common/Materials & Textures/UI/Aim.png` (4.6 KB)
+- `animations/UAL1_Standard.fbx` (23197.9 KB)
+- `assets/textures/Cardboard001/color.png` (7179.2 KB)
+- `assets/textures/brick_wall_04/color.jpg` (3501.7 KB)
+- `assets/textures/brown_planks_04/color.jpg` (833.0 KB)
+- `assets/textures/cliff_side/color.jpg` (3308.0 KB)
+- `assets/textures/dirt_aerial_02/color.jpg` (1911.9 KB)
+- `assets/textures/grass_ground/color.jpg` (3698.6 KB)
+- `assets/textures/gravel_concrete_03/color.jpg` (3413.5 KB)
+- `assets/textures/metal_plate_02/color.jpg` (2543.2 KB)
+- `assets/textures/tarred_gravel/color.jpg` (2910.0 KB)
+- `sprites/kenney_scribble/kenney_scribble-dungeons/PNG/Double (128px)/bed.png` (2.9 KB)
+- `sprites/kenney_scribble/kenney_scribble-platformer-expansion_1.0/PNG/Default/block.png` (0.5 KB)
+- `unity-store/FREE Low Poly Human - RPG Character/kke-baked/Body.png` (0.1 KB)
+- `unity-store/Animal Controller Malbers Character Controller/Assets/Malbers Animations/Common/Prefabs/Weapons/Models/Bow.FBX` (160.6 KB)
+- `unity-store/Crafting Mecanim Animation Pack FREE/Assets/ExplosiveLLC/Crafting Mecanim Animation Pack FREE/Props/Box.FBX` (65.3 KB)
+- `unity-store/Animal Controller Malbers Character Controller/Assets/Malbers Animations/Common/Materials & Textures/UI/Button.png` (15.2 KB)
+- `assets/textures/gravel_concrete_03/color.jpg` (3413.5 KB)
+- `synty/POLYGON_Casino/Textures/Misc/Concrete.png` (74.4 KB)
+- `sounds/Classic Arcade SFX Complete/Classic Arcade SFX Complete/Explosions/Explosion.wav` (65.1 KB)
+- `unity-store/RayFire for Unity - Obsolete/kke-baked/glass.png` (0.1 KB)
+- `synty/POLYGON_Nature/Textures/Ground_Textures/Grass.png` (310.2 KB)
 - `unity-store/FREE Low Poly Human - RPG Character/Assets/Blink/Art/Animations/Animations_Starter_Pack/Movement/Idle.fbx` (2749.8 KB)
+- `unity-store/Animal Controller Malbers Character Controller/Assets/Malbers Animations/Common/Assets/Chest/Key.png` (8.5 KB)
+- `unity-store/48 Particle Effect Pack/Assets/48 Particle Effect Pack/Texture/Line.png` (4.4 KB)
+- `models/lamp_lens.obj` (0.7 KB)
+- `models/nail.obj` (1.2 KB)
+- `models/screw.obj` (6.7 KB)
+- `synty/POLYGON_Nature/Textures/Ground_Textures/Mud.png` (475.2 KB)
+- `models/nail.obj` (1.2 KB)
+- `sprites/kenney_scribble/kenney_scribble-platformer-expansion_1.0/PNG/Default/plank.png` (0.7 KB)
+- `unity-store/Undead Survivor Assets Pack/Assets/Undead Survivor/Sprites/Props.png` (1.8 KB)
+- `sprites/kenney_scribble/kenney_scribble-dungeons/PNG/Double (128px)/puddle.png` (1.8 KB)
+- `unity-store/Undead Survivor Assets Pack/Assets/Undead Survivor/Audio/Range.wav` (5.5 KB)
 - `unity-store/48 Particle Effect Pack/Assets/48 Particle Effect Pack/Texture/Ring.png` (5.2 KB)
+- `unity-store/RPG Character Mecanim Animation Pack FREE/Assets/ExplosiveLLC/RPG Character Mecanim Animation Pack FREE/Demo Elements/Models/Stage/Rock.FBX` (28.5 KB)
+- `models/screw.obj` (6.7 KB)
 - `unity-store/FREE Low Poly Human - RPG Character/Assets/Blink/Art/Animations/Animations_Starter_Pack/Movement/Sprint.fbx` (1739.7 KB)
+- `unity-store/Pirate Customized/kke-baked/Stand.png` (0.1 KB)
+- `sprites/kenney_scribble/kenney_scribble-dungeons/PNG/Double (128px)/table.png` (1.4 KB)
+- `ui/tape.png` (0.2 KB)
+- `unity-store/RPG Character Mecanim Animation Pack FREE/Assets/ExplosiveLLC/RPG Character Mecanim Animation Pack FREE/Demo Elements/Models/Target.FBX` (42.0 KB)
+- `unity-store/RPG Character Mecanim Animation Pack FREE/Assets/ExplosiveLLC/RPG Character Mecanim Animation Pack FREE/Demo Elements/Models/Stage/Tree.FBX` (234.1 KB)
+- `animations/UAL2.fbx` (68737.8 KB)
 - `unity-store/Animal Controller Malbers Character Controller/Assets/Malbers Animations/Common/Human Anims/Locomotion/Walk.anim` (992.6 KB)
+- `sprites/kenney_scribble/kenney_scribble-dungeons/PNG/Double (128px)/wall.png` (0.7 KB)
+- `sprites/kenney_scribble/kenney_scribble-dungeons/PNG/Double (128px)/wood.png` (1.9 KB)
 
 ## Named but not found (0)
 
 Made at run time, downloaded by `khy_assets`, or in a pack this machine doesn't have.
 
+
+## Guessed: a name in more than one pack (1648)
+
+- Hanging Idle (1).fbx is in 2 packs (animations, assets); took animations. Write Pack/Name or name the pack in docs/ASSETS.md.
+- Hanging_Idle.fbx is in 2 packs (animations, assets); took animations. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SK_Character_Daughter_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SK_Character_Father_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SK_Character_Father_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SK_Character_Mother_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SK_Character_Mother_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SK_Character_SchoolBoy_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SK_Character_SchoolGirl_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SK_Character_ShopKeeper_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SK_Character_Son_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SK_Chr_Boss_Female_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SK_Chr_Business_Female_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SK_Chr_Business_Female_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SK_Chr_Business_Female_03 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SK_Chr_Business_Female_04 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SK_Chr_Business_Male_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SK_Chr_Business_Male_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SK_Chr_Business_Male_03 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SK_Chr_Business_Male_04 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SK_Chr_Cleaner_Female_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SK_Chr_Cleaner_Male_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SK_Chr_Developer_Female_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SK_Chr_Developer_Female_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SK_Chr_Developer_Male_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SK_Chr_Developer_Male_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SK_Chr_Security_Female_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SK_Chr_Security_Male_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SK_Veh_Cherry_Picker_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SK_Veh_Crane_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SK_Veh_Crane_01_WreckingBall_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SK_Veh_Crane_01_WreckingBall_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SK_Veh_Excavator_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SK_Veh_Excavator_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SK_Veh_Excavator_02_Auger_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SK_Veh_Excavator_02_Breaker_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SK_Veh_Loader_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SK_Veh_Mini_Loader_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SK_Veh_Mini_Loader_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SK_Veh_Pickup_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SK_Veh_Pickup_01_Canopy is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SK_Veh_Pickup_01_ToolBox is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SK_Veh_Roller_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SK_Veh_Telehandler_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SK_Veh_Trailer_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SK_Veh_Trailer_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SK_Veh_Truck_01_ConcreteMixer is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SK_Veh_Truck_01_DumpTray_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SK_Veh_Truck_01_DumpTray_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SK_Veh_Truck_01_DumpsterTray is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_Ceiling_Aircon_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_Ceiling_Panel_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_Ceiling_Panel_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_Ceiling_Panel_Light_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_Ceiling_Panel_Light_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_Church_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_ConcreteFrame_Pillar_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_ConcreteFrame_Pillar_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_ConcreteFrame_Pillar_03 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_ConcreteFrame_Pillar_Short_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_ConcreteFrame_Pillar_Short_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_ConcreteFrame_Pillar_Short_03 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_ConcreteFrame_Wall_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_ConcreteFrame_Wall_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_ConcreteRebar_Pillar_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_ConcreteRebar_Pillar_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_ConcreteRebar_Pillar_03 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_ConcreteRebar_Pillar_Short_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_ConcreteRebar_Pillar_Short_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_ConcreteRebar_Pillar_Short_03 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_ConcreteRebar_Wall_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_ConcreteRebar_Wall_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_ConcreteRebar_Wall_03 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_ConcreteRebar_Wall_04 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_ConcreteRebar_Wall_05 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_Concrete_Floor_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_Concrete_Floor_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_Concrete_Floor_03 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_Concrete_Floor_04 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_Concrete_Pillar_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_Concrete_Pillar_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_Concrete_Pillar_03 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_Concrete_Pillar_Short_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_Concrete_Pillar_Short_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_Concrete_Pillar_Short_03 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_Concrete_Slab_04 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_Concrete_Wall_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_Concrete_Wall_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_Crane_Hook_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_Crane_Hook_Beams_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_Crane_Hook_Container_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_Crane_Hook_Wire_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_Crane_Section_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_Crane_Slide_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_Crane_Top_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_Door_04 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_Door_05 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_Door_Large_01_L is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_Door_Large_01_R is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_FeatureWall_Slate_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_FeatureWall_Slate_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_FeatureWall_Square_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_FeatureWall_Square_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_FeatureWall_Wood_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_Floor_Carpet_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_Floor_Concrete_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_Floor_Grass_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_Floor_Panel_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_Floor_Tiles_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_Floor_Wood_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_GardenEdge_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_GardenEdge_Corner_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_GardenShed_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_House_Ceiling_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_House_Ceiling_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_House_Concrete_Steps_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_House_Corner_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_House_Corner_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_House_DeckRail_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_House_DeckSteps_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_House_Deck_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_House_Deck_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_House_Deck_03 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_House_Deck_05 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_House_Deck_End_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_House_Deck_Post_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_House_Deck_Rail_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_House_Deck_Rail_End_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_House_Deck_Roof_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_House_Deck_Roof_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_House_Deck_Roof_02Shape is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_House_Deck_Roof_03 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_House_Deck_Roof_End_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_House_Deck_Roof_InnerCorner_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_House_Deck_Roof_InnerCorner_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_House_Deck_Roof_InnerCorner_03 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_House_Door_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_House_Door_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_House_Door_03 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_House_DrainPipe_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_House_DrainPipe_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_House_ExteriorWall_GarageDoor_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_House_ExteriorWall_GarageDoor_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_House_ExteriorWall_GroundFloor_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_House_ExteriorWall_GroundFloor_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_House_ExteriorWall_GroundFloor_03 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_House_ExteriorWall_GroundFloor_Corner_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_House_ExteriorWall_GroundFloor_Door_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_House_ExteriorWall_GroundFloor_Door_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_House_ExteriorWall_GroundFloor_Door_03 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_House_ExteriorWall_GroundFloor_Garage_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_House_ExteriorWall_GroundFloor_Garage_Window_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_House_ExteriorWall_GroundFloor_Window_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_House_ExteriorWall_GroundFloor_Window_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_House_ExteriorWall_GroundFloor_Window_03 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_House_ExteriorWall_UpperFloor_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_House_ExteriorWall_UpperFloor_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_House_ExteriorWall_UpperFloor_03 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_House_ExteriorWall_UpperFloor_04 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_House_ExteriorWall_UpperFloor_Corner_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_House_ExteriorWall_UpperFloor_Corner_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_House_ExteriorWall_UpperFloor_Corner_04 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_House_ExteriorWall_UpperFloor_Window_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_House_ExteriorWall_UpperFloor_Window_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_House_ExteriorWall_UpperFloor_Window_03 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_House_Garage_Floor_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_House_InteriorWall_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_House_InteriorWall_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_House_InteriorWall_03 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_House_InteriorWall_Cap_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_House_InteriorWall_Corner_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_House_InteriorWall_Door_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_House_InteriorWall_UpperFloorFiller_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_House_Interior_Ceiling_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_House_Interior_GarageCeiling_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_House_Interior_Rail_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_House_Interior_Rail_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_House_Interior_Rail_03 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_House_Interior_Rail_04 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_House_Interior_StairsRail_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_House_Interior_StairsRail_03 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_House_Interior_StairsRail_Left_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_House_Interior_StairsRail_Post_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_House_Interior_StairsRail_Right_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_House_Interior_StairsRail_Right_01_Alt is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_House_Interior_StairsSide_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_House_Interior_StairsSide_Left_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_House_Interior_StairsSide_Right_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_House_Interior_StairsWall_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_House_Interior_StairsWall_Left_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_House_Interior_StairsWall_Right_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_House_Interior_Stairs_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_House_Interior_Stairs_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_House_Interior_Stairs_03 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_House_Interior_Stairs_Ceiling_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_House_Interior_Stairs_WallGap_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_House_Interior_Stairs_WallGap_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_House_InternalWall_Garage_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_House_InternalWall_Garage_Door_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_House_InternalWall_SingleGap_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_House_Preset_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_House_Preset_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_House_Preset_03 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_House_Preset_04 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_House_Preset_05 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_House_Preset_06 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_House_Preset_07 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_House_Preset_08 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_House_Preset_09 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_House_Preset_10 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_House_Preset_11 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_House_Preset_Garage_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_House_RanchSlider_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_House_Roof_Angled_Cap_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_House_Roof_Angled_Cap_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_House_Roof_Angled_Cap_Corner_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_House_Roof_Angled_Cap_Corner_Short_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_House_Roof_Angled_Cap_Short_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_House_Roof_Angled_Cap_Short_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_House_Roof_Angled_Corner_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_House_Roof_Angled_Corner_Middle_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_House_Roof_Angled_Gutter_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_House_Roof_Angled_Gutter_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_House_Roof_Angled_Gutter_03 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_House_Roof_Angled_Gutter_04 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_House_Roof_Angled_Middle_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_House_Roof_Beam_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_House_Roof_EndCap_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_House_Roof_EndCap_TopLong_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_House_Roof_EndCap_TopShort_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_House_Roof_End_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_House_Roof_End_03 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_House_Roof_End_04 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_House_Roof_FlatLip_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_House_Roof_FlatLip_01Shape is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_House_Roof_FlatLip_Corner_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_House_Roof_Flat_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_House_Roof_Flat_Corner_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_House_Roof_Window_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_House_Roof_Window_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_House_Truss_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_House_Truss_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_House_Wall_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_House_Wall_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_House_Wall_03 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_House_Wall_04 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_House_Wall_Door_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_House_Wall_Door_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_House_Wall_Door_03 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_House_Wall_Door_04 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_House_Wall_GarageDoor_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_House_Wall_Window_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_House_Wall_Window_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_House_Wall_Window_03 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_House_Wall_Window_04 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_House_Window_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_House_Window_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_House_Window_03 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_House_Window_04 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_House_Window_05 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_House_Window_Blinds_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_House_Window_Blinds_Closed_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_House_Window_Curtains_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_House_Window_Curtains_Closed_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_House_Window_Shutters_Closed_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_House_Window_Shutters_Open_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_Pillar_Exterior_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_Pillar_Exterior_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_Pillar_Exterior_03 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_Pillar_Exterior_04 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_Pillar_Interior_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_Pillar_Interior_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_Pillar_Interior_03 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_Pillar_Interior_04 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_Pillar_Metal_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_Portable_Office_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_Portable_Office_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_Portable_Office_Door_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_Portable_Office_Door_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_Portable_Office_Glass_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_Portable_Office_Glass_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_Retainer_Wall_01_Short is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_Retainer_Wall_01_Short_Angled is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_Retainer_Wall_01_Short_Corner is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_Retainer_Wall_01_Tall is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_Retainer_Wall_01_Tall_Angled is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_Retainer_Wall_01_Tall_Corner is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_Retainer_Wall_02_Short is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_Retainer_Wall_02_Short_Angled is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_Retainer_Wall_02_Short_Corner is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_Retainer_Wall_02_Tall is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_Retainer_Wall_02_Tall_Angled is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_Retainer_Wall_02_Tall_Corner is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_Retainer_Wall_Stone_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_Retainer_Wall_Stone_01_End_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_Retainer_Wall_Stone_01_End_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_Roof_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_Roof_Side_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_Roof_Side_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_Roof_Side_Corner_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_Shop_Concrete_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_Shop_Sign_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_Skylight_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_Skylight_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_Skylight_03 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_SmokeStack_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_Stairs_Carpet_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_Stairs_Carpet_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_Stairs_Railing_Corner_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_Stairs_Railing_Corner_Straight_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_Stairs_Tiles_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_Stairs_Tiles_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_Stairs_Top_Cube_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_Stairs_Wood_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_Stairs_Wood_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_Wall_Baseboard_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_Wall_Baseboard_Door_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_Wall_Baseboard_Door_Large_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_Wall_Baseboard_Elevator_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_Wall_Baseboard_Window_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_Wall_Baseboard_Window_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_Wall_Baseboard_Window_03 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_Wall_Baseboard_Window_04 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_Wall_Blank_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_Wall_Blank_Door_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_Wall_Blank_Door_Large_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_Wall_Blank_Elevator_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_Wall_Blank_Window_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_Wall_Blank_Window_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_Wall_Blank_Window_03 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_Wall_Blank_Window_04 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_Wall_Brick_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_Wall_Brick_Door_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_Wall_Brick_Door_Large_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_Wall_Brick_Elevator_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_Wall_Brick_Window_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_Wall_Brick_Window_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_Wall_Brick_Window_03 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_Wall_Brick_Window_04 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_Wall_Glass_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_Wall_Glass_Door_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_Wall_Glass_Large_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_Wall_Glass_Large_Door_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_Wall_Glass_Large_Window_Blinds_Closed_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_Wall_Glass_Large_Window_Blinds_Down_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_Wall_Glass_Large_Window_Blinds_Open_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_Wall_Glass_Large_Window_Blinds_Up_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_Wall_Glass_Pillar_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_Wall_Glass_Pillar_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_Wall_Glass_Window_Blinds_Closed_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_Wall_Glass_Window_Blinds_Down_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_Wall_Glass_Window_Blinds_Open_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_Wall_Glass_Window_Blinds_Up_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_Wall_Trim_Door_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_Wall_Trim_Door_Large_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_Wall_Trim_Elevator_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_Wall_Trim_Window_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_Wall_Trim_Window_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_Wall_Trim_Window_03 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_Wall_Trim_Window_04 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_Wall_Window_Blinds_Closed_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_Wall_Window_Blinds_Closed_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_Wall_Window_Blinds_Closed_03 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_Wall_Window_Blinds_Closed_04 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_Wall_Window_Blinds_Down_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_Wall_Window_Blinds_Down_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_Wall_Window_Blinds_Down_03 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_Wall_Window_Blinds_Down_04 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_Wall_Window_Blinds_Open_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_Wall_Window_Blinds_Open_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_Wall_Window_Blinds_Open_03 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_Wall_Window_Blinds_Open_04 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_Wall_Window_Blinds_Up_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_Wall_Window_Blinds_Up_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_Wall_Window_Blinds_Up_03 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_Wall_Window_Blinds_Up_04 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_WaterTank_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_WaterTank_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_WaterTank_03 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_WeatherCover_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_Window_Awning_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_Window_Awning_Corner_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_Window_Awning_Corner_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_Window_Awning_Half_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_Window_Awning_Large_Down_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_Window_Awning_Large_Up_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_Window_Awning_Slates_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_Window_Cover_Glass_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_Window_Cover_Glass_Gap_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_Window_Cover_Pole_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_Window_Net_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_Window_Net_Corner_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_Window_Net_Corner_Pole_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_Window_Net_Half_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_Window_Net_Pole_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Chr_Attach_Beard_Grey_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Chr_Attach_Beard_Grey_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Chr_Attach_BeltLoop_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Chr_Attach_BeltLoop_Chisel_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Chr_Attach_BeltLoop_Hammer_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Chr_Attach_BeltLoop_Screwdriver_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Chr_Attach_Cigarette_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Chr_Attach_Cigarette_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Chr_Attach_FaceShield_Mesh_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Chr_Attach_FaceShield_Mesh_Screen_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Chr_Attach_FaceShield_Plastic_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Chr_Attach_FaceShield_Plastic_Glass_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Chr_Attach_FilterMask_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Chr_Attach_Goatee_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Chr_Attach_Goggles_OnHead_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Chr_Attach_Helmet_Backwards_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Chr_Attach_Helmet_Earmuffs_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Chr_Attach_Helmet_Earmuffs_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Chr_Attach_Helmet_Goggles_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Chr_Attach_Helmet_Hat_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Chr_Attach_ID_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Chr_Attach_SafteyGlasses_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Chr_Attach_SunGlasses_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Chr_Attach_WelderMask_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Chr_Attach_WelderMask_Shield_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Chr_Attachment_Antlers_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Chr_Attachment_Headset_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Chr_Attachment_Headset_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Chr_Attachment_Identity_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Chr_Attachment_Nametag_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Chr_Attachment_Pens_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Env_Bone_Vertebrae_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Env_DirtPatch_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Env_DirtRoad_Driveway_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Env_Dirt_Dust_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Env_Dirt_Edge_Corner_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Env_Dirt_Edge_Corner_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Env_Dirt_Edge_Ramp_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Env_Dirt_Edge_Ramp_Road_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Env_Dirt_Edge_Straight_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Env_Dirt_Hole_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Env_Dirt_Pile_04 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Env_Dirt_Rock_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Env_Dirt_Rock_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Env_Dirt_Rock_03 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Env_Dirt_Rock_04 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Env_Dirt_Rocks_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Env_Dirt_Rocks_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Env_Dirt_Rocks_03 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Env_Dirt_Rocks_04 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Env_Dirt_Round_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Env_Dirt_Round_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Env_Dirt_Slope_Corner_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Env_Dirt_Slope_Straight_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Env_Dirt_Square_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Env_Dirt_Square_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Env_Driveway_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Env_Driveway_PathBoth_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Env_Driveway_PathLeft_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Env_Driveway_PathRight_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Env_Driveway_Wide_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Env_Driveway_Wide_PathBoth_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Env_Driveway_Wide_PathLeft_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Env_Driveway_Wide_PathRight_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Env_Fence_White_Gate_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Env_Fence_White_Post_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Env_Fence_White_Straight_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Env_Fence_Wood_Gate_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Env_Fence_Wood_Post_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Env_Fence_Wood_Straight_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Env_FlowerPatch_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Env_FlowerPatch_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Env_FlowerPatch_03 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Env_Garden_Corner_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Env_Garden_Corner_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Env_Garden_End_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Env_Garden_Straight_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Env_Garden_Straight_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Env_Garden_TSection_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Env_Gardenbox_Double_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Env_Gardenbox_Single_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Env_Grass_Edge_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Env_Grass_Edge_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Env_Grass_Edge_03 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Env_Grass_Patch_04 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Env_PathBlock_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Env_PathRight_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Env_Path_DoorLeft_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Env_Path_DoorLeft_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Env_Path_Door_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Env_Plant_Cabbage_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Env_Plant_Carrot_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Env_Plant_Corn_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Env_Plant_Lettuce_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Env_Plant_Onion_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Env_Plant_Pumpkin_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Env_Plant_Tomato_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Env_Plant_Vege_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Env_Plant_Vege_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Env_Road_Corner_End_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Env_Road_Crossing_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Env_Road_Parking_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Env_Road_SpeedBump_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Env_Road_SpeedBump_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Env_Sidewalk_Corner_03 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Env_Sidewalk_Corner_04 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Env_Sidewalk_Corner_05 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Env_Sidewalk_Corner_End_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Env_Sidewalk_Corner_End_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Env_Sidewalk_Corner_End_03 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Env_Sidewalk_Crossing_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Env_Sidewalk_Crossing_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Env_Sidewalk_Driveway_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Env_Sidewalk_Driveway_Wide_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Env_Sidewalk_Straight_03 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Env_Sidewalk_Straight_04 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Env_Sidewalk_Straight_08 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Env_Sidewalk_Straight_Path_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Env_Tree_02_Framed is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Env_Tree_03_Framed is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Env_Tree_DirtPile_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Env_Tree_Tall_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Env_Tree_Tall_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Item_Ball_American_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Item_Ball_Soccer_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Item_Battery_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Item_Battery_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Item_BeerCup_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Item_Blade_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Item_Boxcutter_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Item_Bread_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Item_Brush_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Item_Brush_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Item_Can_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Item_Can_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Item_Clipboard_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Item_Corn_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Item_Cutlery_Fork_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Item_Cutlery_Knife_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Item_Cutlery_Spoon_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Item_Drill_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Item_Drink_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Item_Drink_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Item_Drink_03 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Item_Drink_04 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Item_Drink_Glass_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Item_Drink_Glass_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Item_Flask_Mug_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Item_Frisbee_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Item_Garden_Fork_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Item_Garden_Trowel_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Item_Garden_Trowel_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Item_GlassCup_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Item_GlassCup_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Item_Hacksaw_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Item_Hammer_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Item_Hammer_03 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Item_Hammer_Claw is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Item_Hammer_Mallet is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Item_Hammer_Sledge is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Item_Handsaw_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Item_Handsaw_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Item_JuiceJug_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Item_Mallet_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Item_Mouthwash_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Item_Mug_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Item_Nail_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Item_Nail_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Item_Nail_03 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Item_Nail_04 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Item_Nail_05 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Item_Nail_06 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Item_Nail_07 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Item_Nail_08 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Item_Nail_09 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Item_Nails_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Item_Onion_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Item_Paint_Brush_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Item_Paint_Brush_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Item_Paint_Roller_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Item_Paint_Roller_01_Brush is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Item_Paint_Roller_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Item_Paint_Roller_02_Brush is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Item_Pencil_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Item_Pencil_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Item_Pipe_Wrench_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Item_Pizza_Box_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Item_Pliers_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Item_Pliers_01_1 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Item_Prybar_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Item_Pumpkin_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Item_Radio_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Item_Sausage_Bun_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Item_Sausage_Cooked_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Item_Sausage_Raw_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Item_Saw_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Item_Scrapper_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Item_Screw_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Item_Screw_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Item_Screw_03 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Item_Screw_04 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Item_Screw_Driver_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Item_Screwdriver_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Item_Screwdriver_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Item_Soap_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Item_Soap_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Item_Spanner_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Item_Spanner_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Item_Spirit_Level_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Item_SprayCan_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Item_SprayCan_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Item_Square_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Item_Tape_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Item_Tape_Measure_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Item_Tape_Measure_01_Tape is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Item_ToiletRoll_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Item_ToiletRoll_03 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Item_ToiletRoll_04 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Item_ToiletRoll_Mounted_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Item_Tomato_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Item_ToolBox_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Item_Toothbrush_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Item_Toothbrush_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Item_Toothbrush_Cup_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Item_Toothpaste_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Item_Trowel_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Item_Trowel_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Item_WateringCan_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Item_Wirecutter_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Item_Wrench_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_AirVent_03 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_AirVent_Wall_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Air_Horn_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Airvent_Flat_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Alcohol_Bottle_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Alcohol_Glass_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_ArcadeMachine_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Art_08 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Art_09 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Art_Standing_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Art_Standing_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Art_Standing_03 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_BabyCot_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Barbeque_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_BarrelStack_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_BarrelStack_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_BarrelStack_03_Tarp is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Barrel_Coloured_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Barrel_Oil_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Barrel_Oil_01_Handle is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Barrel_Oil_01_Pump is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Barrel_Trash_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Barrel_Water_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Barricade_Concrete_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Barrier_Long_02_Tarp is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Bath_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Bath_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_BathroomRug_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_BathroomRug_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_BathroomSink_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_BathroomSink_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Bathroom_Sink_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Bathroom_Sink_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Battery_Charger_Dual_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Battery_Charger_Dual_01_1 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Battery_Charger_Dual_01_2 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Battery_Charger_Single_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Battery_Charger_Single_01_Battery is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Beam_Stack_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Bed_Bunk_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Bed_Double_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Bed_Double_03 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Bed_Single_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Bed_Single_03 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_BedsideTable_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Bin_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Bin_03 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Bin_Rubbish_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_BirdBath_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_BookOpen_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Book_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Book_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Book_03 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Book_Group_09 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Book_Magazine_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Book_Magazine_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Book_Phone_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Book_Phone_Open_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Bookshelf_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Bookshelf_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_BreadBin_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Brick_03 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Brick_Stack_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Brick_Stack_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Brick_Stack_03 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Brick_Stack_04 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Briefcase_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Briefcase_03 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Briefcase_Laptop_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Cabinet_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Cabinets_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Cabinets_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Cabinets_03 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_CableTray_01_Cable_End_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_CableTray_01_Cable_End_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_CableTray_01_Cross is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_CableTray_01_Curve is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_CableTray_01_Curve_Reverse is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_CableTray_01_Long is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_CableTray_01_Short is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_CableTray_01_ShortHalf is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_CableTray_01_Tee is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Cake_Slice_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Cake_Slice_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Calculator_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Calender_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Camera_Tripod_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Camera_Tripod_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Can_Soda_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_CardRoller_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Card_Reader_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Card_Scanner_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Card_Scanner_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_CardboardBox_06 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_CardboardBox_Stack_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_CardboardBox_Stack_03 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_CardboardBox_Stack_03_Tarp is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Cart_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_CeilingExit_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_CeilingLight_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_CeilingLight_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_CeilingLight_03 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_CeilingLight_04 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_CeilingLight_05 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_CeilingLight_06 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Cellotape_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Cellphone_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Cellphone_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Certificate_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Chair_06 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Chair_07 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Chair_08 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Chair_09 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Chair_10 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Chair_11 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Chair_BeanBag_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Chair_BeanBag_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Chair_BeanBag_03 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Chair_BeanBag_04 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Chair_Metal_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Chair_Plastic_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Child_Art_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_ChoppingBoard_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_ChoppingBoard_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Church_Pew_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Church_Stand_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Clipboard_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_CoatRack_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_CoffeeMachine_Dripper_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_CoffeeMachine_Dripper_01_Pot_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_CoffeeMachine_Small_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_CoffeeTable_03 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Coffee_Tray_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Coffee_Tray_01_Full is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Compactor_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Compactor_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Compost_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Compressor_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Computer_Monitor_Curved_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Computer_Monitor_Double_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Computer_Monitor_Triple_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Computer_Setup_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Computer_Setup_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Computer_Tower_Flat_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Computer_Tower_Modern_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_ConcreteBag_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_ConcreteBag_Stack_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_ConcreteBag_Stack_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_ConcreteBag_Stack_03 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Concrete_Cube_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Concrete_Mixer_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Concrete_Mixer_01_Bowl is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Concrete_Mixer_01_Wheel is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Concrete_Slab_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Concrete_Slab_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Concrete_Slab_03 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Concrete_Slab_04 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Concrete_Slab_Pile_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Concrete_Slab_Pile_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Concrete_Slab_Pile_02_Tarp is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Concrete_Slab_Pile_03 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Cone_Barrier_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Console_MegaCube_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Console_PlayBox_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Construction_Blocks_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Construction_Blocks_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Construction_Blocks_03 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Controller_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Controller_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_CookingPot_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Cooler_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Cord_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Cord_Board_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Cord_Desk_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Cord_Desk_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Cord_Pile_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Cord_Wall_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_CorkBoard_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_CorkBoard_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_CorkBoard_03 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Couch_07 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Crane_Section_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Crate_Stack_02_Tarp is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_CubicalWall_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_CubicalWall_01_Half is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_CubicalWall_Pillar_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_CubicalWall_Pillar_Tall_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_CubicalWall_Tall_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_CubicalWall_Tall_01_Half is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Cup_Boss_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Cup_Coffee_Disposable_Cap_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Cup_Coffee_Disposable_Closed_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Cup_Coffee_Disposable_Open_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Cup_Coffee_Disposable_Open_Full_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Cup_Coffee_Disposable_Open_Mellow_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Cup_Lid_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Cup_Paper_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Cup_Pens_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Cup_Red_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Cup_Saucer_03 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Cup_Styrofoam_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Cushion_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Cushion_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Cushion_03 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_CuttingBoard_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_DVDStack_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_DVDStack_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Darkboard_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Deckchair_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Deckchair_03 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Deckchair_04 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_DeskChair_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_DeskLamp_05 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_DeskLamp_06 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_DeskLamp_07 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_DeskLamp_08 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_DeskToy_NewtownsCradle_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_DeskToy_Orbiter_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Desk_04 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Desk_05 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Desk_06 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Desk_Standing_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Desk_Treadmill_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Desklamp_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Desklamp_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Desklamp_03 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Desklamp_04 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_DiningChair_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_DiningChair_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_DiningChair_03 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_DiningTable_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_DiningTable_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Dishes_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Dishes_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Dishes_03 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Dishes_04 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Divider_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Divider_Folding_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Divider_Folding_01_Preset is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Divider_Half_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Doghouse_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Donut_Box_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Donut_Choc_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Donut_Cream_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Donut_Pink_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Donut_Pink_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Drain_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Dresser_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Dresser_01_Combined is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Dresser_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Dresser_02_Combined is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Dresser_03 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Dresser_03_Combined is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Drill_Bit_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Drill_Bit_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Drink_Dispenser_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Drop_Saw_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Drop_Saw_01_Blade is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Drop_Saw_01_Saw is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Drop_Saw_01_Slide is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Ducting_01_Cross is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Ducting_01_Curve is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Ducting_01_Curve_Cross is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Ducting_01_Curve_Tee is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Ducting_01_Curve_Tee_Reverse is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Ducting_01_Long is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Ducting_01_RightAngle is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Ducting_01_RightAngle_Vent is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Ducting_01_Short is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Ducting_01_Short_T_Vent is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Ducting_01_Short_Vent is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Ducting_01_Tee is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Ducting_02_Cap is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Ducting_02_Corner is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Ducting_02_Cross is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Ducting_02_Curve is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Ducting_02_Long is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Ducting_02_RightAngle_Capped is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Ducting_02_RightAngle_Large is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Ducting_02_RightAngle_Uncapped is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Ducting_02_Short is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Ducting_02_Short_Half is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Ducting_02_T is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Ducting_02_Vent_Large is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Ducting_02_Vent_Side is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Ducting_02_Vent_Small is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Dvd_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_ElectricalCover_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Elevator_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Elevator_01_Mesh is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Elevator_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Elevator_Button_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Elevator_Button_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Elevator_Door_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Elevator_Frame_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Elevator_Frame_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Emergency_Axe_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Employee_Wall_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_EnergyDrink_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Eraser_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Eraser_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Eraser_03 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Fan_Desk_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Fan_Pedistal_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Fan_USB_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_FaxMachine_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Fence_Concrete_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Fence_Concrete_Pillar_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Fence_MetalSheet_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Fence_MetalSheet_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Fence_MetalSheet_03 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Figure_Cowgirl_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Figure_Goblin_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Figure_Knight_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Figure_Viking_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_FireAlarm_Switch_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Fire_Extinguisher_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Fireplace_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Fish_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Fishtank_FX_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Flag_Wall_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Flamingo_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Flash_Drive_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Flash_Drive_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Floodlights_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_FloorMat_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_FloppyDisk_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Flowers_03 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_FolderTray_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_FolderTray_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_FolderTray_03 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_FolderTray_04 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Folder_Holder_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Folder_Holder_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Folder_Holder_03 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Folder_Holder_04 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Folder_Manila_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Folder_Manila_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Folder_Manila_03 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Folder_Manila_04 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Folder_PVC_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Folder_PVC_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_FootRest_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_ForSaleSign_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Fountain_Base_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_FridgeDrinks_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Fridge_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Fuel_Tank_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Fuel_Tank_01_Base_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Game_Console_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Game_Console_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Game_Console_03 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Game_Controller_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_GardenMarker_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Gaspump_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Gaspump_Base_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Gaspump_Cover_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Generator_Large_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Generator_Small_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_GlassesStand_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_GraphicsTablet_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_GraphicsTablet_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_GraphicsTablet_03 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_GraphicsTablet_04 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_GraphicsTablet_StylusStand_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_GraphicsTablet_Stylus_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_GreenScreen_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_GreenScreen_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Guillotine_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Guillotine_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_HDD_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_HDD_Dock_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_HDD_USB_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_HDD_USB_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_HDD_USB_03 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_HandDryer_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_HandDryer_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_HandTrolley_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_HandTrolley_Wheel_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_HandTrolley_Wheel_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Headphones_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Headphones_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Headset_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Headset_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Heater_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Heater_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_HolePunch_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Hoop_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Hoop_Child_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_HoseReel_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_HotdogHeater_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_ID_Card_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_I_Beam_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_I_Beam_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Icecream_Freezer_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Inhaler_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Janitor_Bucket_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_JellyStapler_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Jellybeans_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Joystick_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Jukebox_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Junk_Stack_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Junk_Stack_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Junk_Stack_03 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Junk_Stack_04 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Junk_Stack_05 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Junk_Stack_06 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Junk_Stack_07 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Junk_Stack_08 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Keg_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Kettle_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Kettle_01_Base_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Keypad_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_KitchenCabinet_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Kitchen_Cabinet_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Kitchen_CounterCorner_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Kitchen_CounterEnd_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Kitchen_CounterSink_Dishes_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Kitchen_CounterWashing_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Kitchen_Fridge_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Kitchen_Fridge_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Knife_Holder_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Knife_Holder_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Ladder_Extender_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Ladder_Extender_Slide_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Ladder_Folding_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Ladder_Folding_Legs_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Ladder_Small_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Ladder_Small_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Ladder_Small_03 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Ladder_Small_04 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_LampPost_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_LampStanding_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_LampStanding_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_LaptopStand_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_LaptopStand_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Laptop_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Laptop_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Laptop_Folding_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Laptop_Folding_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_LaundryBin_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_LaundryBin_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_LaundryBox_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Laundry_Pile_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Laundry_Sink_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Laundry_WasherFront_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Laundry_WasherTop_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Light_06 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Light_07 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Light_08 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Light_Fluorescent_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Light_Portable_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Light_Portable_Lights_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Light_Portable_Pole_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Lightswitch_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Lightswitch_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Lunchbox_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Lunchbox_Plastic_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Microphone_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Microphone_03 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Milk_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Milk_Claimed_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Minigolf_Ball_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Minigolf_Green_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Mints_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Mirror_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Mirror_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Modem_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Modem_03 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Modem_04 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Monitor_Crt_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Mop_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_NamePlate_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Napkins_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Napkins_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Neon_Cactus_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_NetCable_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_NetCable_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_NetCable_03 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_NotePad_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_NotePad_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Note_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Note_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Note_03 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Note_04 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Note_05 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Note_06 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Note_07 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_OHP_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_OutdoorOven_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Outdoor_Heater_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Outdoor_Light_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Outdoor_Light_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Outdoor_Seat_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Outdoor_Table_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Outdoor_Table_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Paint_Bucket_Closed_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Paint_Bucket_Closed_01_Handle is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Paint_Bucket_Open_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Paint_Bucket_Open_01_Handle is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Paint_Can_Closed_Alt_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Paint_Can_Closed_Alt_01_Handle is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Paint_Can_Closed_Alt_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Paint_Can_Closed_Alt_02_Handle is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Paint_Can_Closed_Black_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Paint_Can_Closed_Black_01_Handle is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Paint_Can_Closed_White_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Paint_Can_Closed_White_01_Handle is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Paint_Can_Open_Alt_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Paint_Can_Open_Alt_01_Handle is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Paint_Can_Open_Alt_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Paint_Can_Open_Alt_02_Handle is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Paint_Can_Open_Black_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Paint_Can_Open_Black_01_Handle is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Paint_Can_Open_White_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Paint_Can_Open_White_01_Handle is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Paint_Tray_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Paint_Tray_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_PalletStack_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Pallet_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Pallet_03 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_PaperRoll_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_PaperShredder_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_PaperTray_01_Empty_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_PaperTray_01_Full_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Paper_06 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Paper_Lewd_Copy_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Paper_Lewd_Copy_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Paper_Pile_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Paper_Pile_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Paper_Pile_03 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Party_Hat_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Party_Hat_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Party_Hat_03 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Pen_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Pen_03 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Pen_04 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Pen_05 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Pen_06 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_PencilCup_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Pencil_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Pencil_Sharpener_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Pencil_Sharpener_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_PetBowl_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_PetBowl_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Phone_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Phone_Conference_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Phone_Desk_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Phone_Portable_01_Base_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Phone_Portable_01_Handset_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Phone_Rotary_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Photo_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Photo_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Photo_03 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Photo_04 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Photo_05 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Photo_06 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Photocopier_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Photocopier_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Piano_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Pillow_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Pipe_01_Cap is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Pipe_01_Cross is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Pipe_01_Curve is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Pipe_01_Long is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Pipe_01_RightAngle is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Pipe_01_Short is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Pipe_01_Tee is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Pipe_Concrete_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Pipe_Concrete_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Pipe_Concrete_Huge_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Pipe_Concrete_Huge_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Pipe_Concrete_Huge_03 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Pipe_Concrete_Huge_Corner_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Pipe_Concrete_Large_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Pipe_Concrete_Large_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Pipe_Concrete_Large_03 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Pipe_Concrete_Large_Corner_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Pipe_Concrete_Stack_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Pipe_Stack_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Pipe_Stack_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Plank_Long_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Plank_Long_Stack_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Plank_Long_Stack_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Plank_Stack_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Plank_Stack_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Plans_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Plans_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Plans_03 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Plans_04 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Plans_05 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Plans_06 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Plans_07 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Plans_08 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Plans_09 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Plans_10 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Plant_04 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Plant_05 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Plant_06 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Plant_07 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Plant_08 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Plant_09 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Plant_10 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Plant_11 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Plant_12 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Plant_13 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Plant_14 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Plant_Flowers_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Plant_Flowers_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Plastic_Pipe_Spool_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Playground_Fort_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Playground_Roundabout_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Playground_Swing_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Playground_Table_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Plywood_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Plywood_Stack_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Plywood_Stack_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_PoolTable_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_PoolTable_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_PoolTriangle_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Pool_Aboveground_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Pool_Child_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Pool_DivingBoard_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Pool_Float_Bed_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Pool_Float_Noodle_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Pool_Float_Noodle_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Pool_Float_Noodle_03 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Pool_Float_Ring_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Pool_Float_Ring_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Pool_Float_Ring_03 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Pool_Float_Ring_04 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Pool_Inground_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Pool_Ladder_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Pool_Ladder_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Pool_Spa_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Portable_Saw_Stand_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Portable_Saw_Stand_01_Roller_1 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Portable_Saw_Stand_01_Roller_2 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Portaloo_01_Door is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Portaloo_Temp_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Portaloo_Temp_Bucket_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Portaloo_Temp_Bucket_Lid_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Portaloo_Temp_Door_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Poster_Stocks_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_PotPlant_03 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_PotPlant_04 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_PotPlant_05 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_PotPlant_Hanging_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_PotPlant_Hanging_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Pot_05 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Pot_06 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Pot_07 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Pot_Spilled_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_PowerBox_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_PowerBoxes_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_PowerBoxes_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_PowerBoxes_03 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_PowerPlug_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Powercable_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Powercable_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Powercable_03 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Powercable_04 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Powercable_05 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Prank_Cushion_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Presentation_Chart_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Printer_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Printer_3D_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Printer_3D_Toy_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_ProjectorScreen_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_ProjectorScreen_02_Down is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_ProjectorScreen_02_Up is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Projector_01_Angled is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Projector_01_Ceiling is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Projector_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Propanel_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Propanel_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_PuzzleCube_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Radio_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Rebar_Stack_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Rebar_Stack_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_RoadSign_Bag_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Roadblock_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Roadblock_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Roadblock_03 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Roller_Stand_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Roller_Stand_01_Roller is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Roller_Track_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Rolling_TV_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_RubbishBin_01_Lid is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_RubbishBin_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_RubbishBin_Small_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Rubbish_Chute_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Rubbish_Chute_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Rubble_Concrete_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Rubble_Concrete_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Rubble_Concrete_03 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Ruler_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_SD_Card_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Safe_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_SandBucket_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Sandpit_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Sandwich_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Sandwich_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_SatelliteDish_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_SatelliteDish_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Saw_Horse_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Sawhorse_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Scaffold_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Scaffold_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Scaffold_03 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Scaffold_Base_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Scaffold_Ladder_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Scaffold_Preset_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Scaffold_Preset_02_Tarp is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Scaffold_Ramp_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Scaffold_Ramp_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Scaffold_Stackable_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Scaffold_Stackable_01_Tarp_1 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Scaffold_Stackable_01_Tarp_2 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Scales_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Scissors_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Sculpture_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Sculpture_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Sculpture_Base_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_SecurityLights_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Server_Cabinet_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Server_Cabinet_01_Full is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Server_Cabinet_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Server_Cabinet_02_Full is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Server_Cabinet_03 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Server_Cabinet_03_Full is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Server_Node_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Server_Node_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Server_Node_03 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Shelf_01_Combined is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Shelf_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Shelf_03 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Shelf_04 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Shelf_05 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Shelf_06 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Shelf_07 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Shelf_Wall_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Shelf_Wall_03 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Shelter_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Shipping_Container_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Shipping_Container_Small_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_ShopCheckout_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_ShopCounter_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_ShopCounter_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_ShopFridge_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_ShopFridge_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_ShopShelf_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_ShopShelf_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_ShopShelf_Wall_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Shower_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Sign_08 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Sign_09 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Sign_10 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Sign_11 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Sign_BusStop_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Sign_Director_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Sign_Exit_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Sign_HR_Dep_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Sign_Kitchen_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Sign_Manager_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Sign_OutofOrder_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Sign_Receptionist_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Sign_Road_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Sign_Road_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Sign_Sales_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Sign_Stairs_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Sign_Wetfloor_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Skip_01_Lid is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Skip_Large_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Skip_Large_01_Insert_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Skip_Large_01_Insert_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Skip_Large_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Skip_Large_02_Insert_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Skip_Large_02_Insert_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Skip_Large_02_Tarp is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Skip_Large_03 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Skip_Large_03_Door is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Skip_Large_03_Insert_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Slatbox_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_SlushieMachine_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Small_Hedge_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Snack_05 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Snack_06 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Snack_07 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Snack_08 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Snack_09 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Snack_10 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Snack_11 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Snack_12 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Snack_13 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Snack_14 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Snack_15 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Snack_16 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Snack_17 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Snack_18 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Socket_Floor_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Socket_Switch_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Socket_Wall_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Socket_Wall_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_SolarPanel_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Spaceship_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Speaker_Bluetooth_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Speaker_Bluetooth_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Speaker_Computer_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Spouting_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Spouting_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Spouting_03 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Spouting_Top_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Sprinkler is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Stapler_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Stereo_Speaker_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Stereo_Speaker_Large_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Stereo_Speaker_Tall_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_StorageShelf_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_StorageShelf_Large_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_StorageShelf_Large_Pipe_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_StorageShelf_Large_Pipe_02_Tarp is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_StorageShelf_Large_Plank_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_StorageShelf_Pipes_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_StorageShelf_Plank_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Streamer_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Streamer_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_StreetSign_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_StreetSign_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_StreetSign_03 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_StreetSign_04 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_StreetSign_05 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_StreetSign_06 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_StreetSign_Arrow_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_StreetSign_Pole_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Streetlamp_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Streetlamp_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_SupportBeam_Extender_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_SupportBeam_Extender_Slide_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Survey_Tool_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_SwissBall_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_TVCabinet_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_TVCabinet_01_Combined is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_TVCabinet_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_TVCabinet_02_Combined is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_TV_Wall_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_TableFootball_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_TableFootball_Ball_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_TableTennis_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Table_Conference_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Table_Conference_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Table_Conference_03 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Table_Drafting_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Table_Saw_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Table_Saw_01_Blade is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Table_Saw_01_Guide is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Tarp_Generic_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Tarp_Generic_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Tarp_Generic_03 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Tarp_Generic_04 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Tarp_Generic_05 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Television_DVD_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Television_Flat_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Television_Flat_Wall_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Television_Old_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Television_Remote_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Television_Remote_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Tile_Stack_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Tile_Stack_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_TireStack_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_TireStack_03 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Toast_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Toast_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Toast_03 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Toaster_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_ToiletBrush_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_ToiletStalls_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Toilet_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Toilet_Bucket_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Toilet_Bucket_Lid_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_ToolBoard_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_ToolBoard_01_Combined is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_ToolBox_Lid_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_TowelRack_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_TowelRack_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_ToyBlock_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_ToyBlock_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_ToyBlock_03 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_ToyTrain_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Tractor_Tire_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_TrafficLight_Directional_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Traffic_Barrel_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Traffic_Barrel_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Trampoline_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Trestle_Table_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Trophy_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Typewriter_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Urinal_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_VCR_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_VHS_Tape_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Vacuum_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_WallDressing_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_WallDressing_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_WallDressing_03 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_WallDressing_04 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_WallDressing_Clean_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_WallLight_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Wall_Electronics_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Wardrobe_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Wardrobe_01_Combined is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Wardrobe_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Wardrobe_02_Combined is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_WashingLine_05 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Watertank_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Webcam_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Webcam_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Wheelbarrow_Wheel_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Whiteboard_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Whiteboard_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Wirespool_Small_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Wood_Frame_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Wood_Frame_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Wood_Frame_03 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Wood_Walkway_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Wood_Walkway_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Wooden_Table_Top_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_WorkShelf_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_WorkShelf_01_Combined is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Xmas_Present_04 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Xmas_Present_05 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Xmas_Tree_Base_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Tool_Angle_Grinder_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Tool_Angle_Grinder_01_Battery is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Tool_Angle_Grinder_01_Disk is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Tool_Angle_Grinder_01_Trigger is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Tool_Battery_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Tool_Battery_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Tool_Battery_03 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Tool_BoxCutter_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Tool_BoxCutter_Blade_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Tool_Buffer_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Tool_Buffer_01_Battery is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Tool_Buffer_01_Disk is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Tool_Buffer_01_Trigger is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Tool_Chisel_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Tool_Circular_Saw_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Tool_Circular_Saw_01_Battery is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Tool_Circular_Saw_01_Blade is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Tool_Circular_Saw_01_Trigger is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Tool_Concrete_Breaker_Hand_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Tool_Concrete_Breaker_Hand_01_Battery is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Tool_Concrete_Breaker_Hand_01_Bit is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Tool_Concrete_Breaker_Hand_01_Trigger is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Tool_Concrete_Breaker_Jackhammer_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Tool_Concrete_Breaker_Jackhammer_01_Bit is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Tool_Concrete_Saw_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Tool_Concrete_Saw_01_Blade is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Tool_Crowbar_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Tool_Drill_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Tool_Drill_Battery_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Tool_Drill_Bit_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Tool_Drill_Chuck_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Tool_Drill_Trigger_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Tool_Hammer_Claw is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Tool_Hammer_Mallet is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Tool_Hammer_Sledge is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Tool_Handsaw_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Tool_Handsaw_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Tool_Impact_Driver_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Tool_Impact_Driver_01_Battery is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Tool_Impact_Driver_01_Trigger is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Tool_Nailgun_Trigger_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Tool_Orbital_Sander_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Tool_Orbital_Sander_01_Battery is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Tool_Paint_Brush_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Tool_Paint_Brush_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Tool_Paint_Roller_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Tool_Paint_Roller_01_Brush is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Tool_Paint_Roller_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Tool_Paint_Roller_02_Brush is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Tool_Pipe_Wrench_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Tool_Pliers_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Tool_Pliers_01_1 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Tool_Prybar_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Tool_Saber_Saw_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Tool_Saber_Saw_01_Battery is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Tool_Saber_Saw_01_Blade is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Tool_Saber_Saw_01_Trigger is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Tool_Screw_Driver_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Tool_Spirit_Level_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Tool_Square_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Tool_Tape_Measure_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Tool_Tape_Measure_01_Tape is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Tool_Tool_Nailgun_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Tool_Torch_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Tool_Torch_01_Battery is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Tool_Torch_01_Triger is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Tool_Trowel_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Tool_Trowel_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Tool_Wirecutter_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Tool_Wrench_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Tool_Wrench_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Veh_Bulldozer_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Veh_Bus_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Veh_Convertable_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Veh_Excavator_01_Bucket_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Veh_Excavator_02_Bucket_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Veh_Excavator_02_Bucket_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Veh_Firetruck_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Veh_Loader_01_Bucket is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Veh_Pickup_Light_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Veh_SchoolBus_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Veh_Truck_01_DumpTray_01_Dirt_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Veh_Truck_01_DumpTray_02_Dirt_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Wep_ToyGun_OneShot_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Wep_ToyGun_Rifle_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Wep_ToyGun_SMG_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Wep_ToyGun_Shotgun_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- body is in 2 packs (assets, unity-store); took unity-store. Write Pack/Name or name the pack in docs/ASSETS.md.
+- ring is in 2 packs (assets, unity-store); took unity-store. Write Pack/Name or name the pack in docs/ASSETS.md.
+- sprint is in 2 packs (assets, unity-store); took unity-store. Write Pack/Name or name the pack in docs/ASSETS.md.
+- ual2 is in 2 packs (animations, assets); took animations. Write Pack/Name or name the pack in docs/ASSETS.md.
+- walk is in 2 packs (assets, unity-store); took unity-store. Write Pack/Name or name the pack in docs/ASSETS.md.
