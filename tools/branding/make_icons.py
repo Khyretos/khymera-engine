@@ -128,9 +128,7 @@ def badges():
     for kind, art, ground, ink, muted in (("dark", "horizontal_negativo", (10, 10, 10), (255, 255, 255), (138, 138, 147)),
                                           ("light", "horizontal_positivo", (242, 240, 235), (10, 10, 10), (84, 84, 92))):
         w, h = 640, 280
-        big = Image.new("RGBA", (w * 4, h * 4), (0, 0, 0, 0))
-        ImageDraw.Draw(big).rounded_rectangle((0, 0, w * 4 - 1, h * 4 - 1), radius=96, fill=ground + (255,))
-        badge = resized(big, w, h)
+        badge = Image.new("RGBA", (w, h), ground + (255,))  # opaque: reads the same on any page
         draw = ImageDraw.Draw(badge)
         tracked(draw, (44, 20), "MADE WITH", heading, ink, 3)
         logo = Image.open(LOGOS / f"{art}.png").convert("RGBA")
@@ -140,7 +138,7 @@ def badges():
         badge.alpha_composite(logo, ((w - logo.width) // 2, 80 + (140 - logo.height) // 2))
         draw.text((w - 44, h - 22), "by Kreative Kompas", font=small, fill=muted, anchor="rs")
         for folder in (OUT, ROOT / "docs/website/static/images"):
-            save(badge, folder / f"made-with-khymera-{kind}.png")
+            save(badge.convert("RGB"), folder / f"made-with-khymera-{kind}.png")
 
 
 def make():
