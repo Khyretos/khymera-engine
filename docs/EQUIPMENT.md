@@ -137,6 +137,49 @@ the mesh: the finger bones (`_01.._03`, and the `_04_leaf` tips when the
 rig has them), the palm frame, how long the hand is, how thick the
 fingers are.
 
+## Any chain onto a surface: `BendChain` and `conformChain`
+
+`wrapFingers` is one use of a general solver (`kke/Equipment.h`): a
+`BendChain` is any chain of bones (a finger, a thumb, toes, a tail, a
+tentacle), root first, filled from data, never from bone names in code.
+`conformChain(model, pose, world, chain, surface, close)` turns each joint,
+root first, about its own hinge only (`segment x bendToward`, or a fixed
+hinge per joint in `hinges`) until the rest of the chain touches the
+`GripSurface` (a ray per segment, swept as the joint turns: `steps` tries out
+to the limit, then `refine` halvings to the contact) or the joint reaches
+`maxDegrees`. A chain that starts inside the surface bends back out by at most
+`extendDegrees` per joint until it just touches. It never moves the bones
+above the root. `radius` is the skin's thickness; `tipLength` stands in for a
+tip bone the rig lacks. It returns how many joints touched. Kreative
+Destruction's fingers and palm on a sledge handle use it (M47).
+
+## Two hands on one handle: `forearmInHand`, `handsOntoGrips`, `clampSwingTwist`
+
+A two-handed tool (`kke/TwoHandBody.h`, sledge, axe, spear) is placed in this
+order: the slots, the hands on them, each palm turned onto the handle within
+the wrist's range, then the fingers.
+
+- `forearmInHand(rest, elbow, hand, dir)` measures each forearm in its hand
+  bone's own space at rest (returns its length). Put into
+  `TwoHandFrame::forearmInHand` / `forearmLength`, each elbow's IK hint is
+  where that forearm puts the elbow for the hand's planned turn, so the wrist
+  stays in its range (before, a sledge's top hand at the hit was turned past it
+  and its palm left the handle).
+- `itemFromHands(held, topHand, lowerHand)` sets the item rigidly on the top
+  hand and turns its handle toward the lower hand (`TwoHandFit::slide` says how
+  far that hand slid; `TwoHandHeld::gripSlide` is how far it may).
+- `handsOntoGrips(rig, pose, world, held, itemModel, handBone, rest, limits,
+  rolls = 24)` then turns each hand about its own bone so its palm lies on the
+  handle: a round handle can be held at any roll about its line, so `rolls`
+  rolls are tried, each cut back to the wrist's range, and the one whose palm
+  ends nearest the handle's line wins (then the smallest turn). Rotation only.
+  It returns each palm's distance from the handle (m). Kreative Destruction
+  sets the count with `player.gripRolls`.
+- `clampSwingTwist(local, rest, twistAxis, maxSwing, maxTwist)` (`kke/AnimRig.h`)
+  is the range cut used there and for any joint: the turn from rest split into
+  twist about the bone's axis and swing off it, each cut to its limit (a wrist:
+  `ArmLimits::wristBend` and `pronation + wristTwist`).
+
 ## Fingers on an edge: `EdgeFingers`
 
 `kke::EdgeFingers` (`kke/EdgeFingers.h`, task 121c) puts the fingers of a

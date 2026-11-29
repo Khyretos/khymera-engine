@@ -212,6 +212,48 @@ Bodies that react came with task 196 (below, "Hit reactions"). Not yet: blades t
 they cut and limbs that come off (177), stick-direction targeting (184),
 enemy AI (185), vital points (186), arrows in flight (187).
 
+## Charged strikes: hold to wind back, let go to hit (kke/ChargedStrike.h)
+
+Hold the button and the arm or tool winds back further the longer it is held;
+let go and it strikes with a force that grows with the charge, with a bonus for
+letting go inside the sweet spot (Kees 2026-11-28). Chaos Buddies' slap and
+Kreative Destruction's hammers share it; each item's numbers are data (its
+`charge` block in items.json).
+
+The pose is the strike clip itself held at a time that moves with the charge
+(as Unity's Animator normalizedTime or Godot's AnimationPlayer.seek do), then
+played on from there at the release.
+
+| Number | Default | What it does |
+|---|---|---|
+| `max_s` | 1.2 | s of holding to a full charge |
+| `wind_back` | 1 | share of the clip's wind-up the pose reaches at a full charge |
+| `sweet {from, to}` | 0.78, 1 | the sweet spot, as shares of the charge |
+| `sweet_over_s` | 0.25 | held this long at full, the sweet spot is gone |
+| `sweet_bonus` | 1.5 | damage times this on a sweet-spot release |
+| `force {min, max}` | 0.25, 1 | the hit's force at no charge and at full, shares of the item's own |
+| `force_curve` | 1 | the charge to this power (above 1 the last part counts most) |
+| `radius {min, max}` | 0.6, 1 | the break's size, the same way |
+| `tap_s` | 0.12 | let go sooner: a tap, no wind-up shown |
+
+From Lua:
+
+```lua
+local cs = charge.update("p1:slap", dt, input.held("cb_slap"), items.slap.charge)
+if cs.charging then player.windup({ "Melee_Hook" }, cs.windBack, { twist = 35 }) end
+if cs.released then player.strike({ "Melee_Hook" }); push = 11 * cs.force * (cs.sweet and 1.5 or 1) end
+```
+
+`charge.update(key, dt, held [, settings])` returns `{charging, held, charge,
+sweet, windBack, released, tap, force, radius, damage}` (released for exactly
+one frame); `charge.state(key)` reads it for a meter; `charge.cancel(key)`
+drops it (knocked out, the item changed). `player.windup(clips, windBack
+[, {twist, mirror, mask, face}])` holds the clip's wind-up that far, the chest
+turned `twist x windBack` degrees; `player.strike` with the same clips plays on
+from there. A two-handed tool takes the block with `player.charge(block)`
+(plus `wind_extra`, `twist_extra`) and `player.chargeTick(dt, held)` each frame.
+Tests: tests/test_charged_strike.cpp.
+
 ## Targeting: free-flow and lock-on (task 184)
 
 `kke/CombatTargeting.h` is the rule for which enemy a fighter means to hit and how it gets there (the freeflow idea of the Arkham games and the lock-on of the Souls games; our own rule, nothing taken from them). Lua: `combat.pickTarget`, `target`, `lock`, `flick`, `approach` and `swap`.

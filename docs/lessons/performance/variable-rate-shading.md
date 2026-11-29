@@ -46,3 +46,8 @@ Adaptive VRS is on by default (`Renderer`'s game request: adaptive, strength 0.5
 difference, and users/programmers can choose any other option anyways". A game sets another mode with
 `render.shadingRate{mode = "off"}`; a player with Settings > graphics.shadingRate; a run with `KKE_VRS_MODE`.
 
+## Blended and see-through draws stay full rate (G148, 2026-11-28)
+
+Blocks on a friend's AMD Windows PC went away with VRS off: every blended or
+stencil pipeline took the coarse rate. `rhi::needsFullRate` now keeps them at
+1x1 (performance/vrs-leaves-blended-and-see-through-draws-alone).

@@ -4,7 +4,7 @@
 
 Every header under `engine/include/kke/`, what it is for, and how many of its public types and functions have a comment. Games include these headers and nothing else (`tools/ci/check_layer.py` enforces it). The full list of declarations, with signatures and comments, is in the manual's C++ reference (one page per header) and in `manual.py cpp --json`.
 
-**556 headers, 11937 public declarations, 11932 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
+**557 headers, 11940 public declarations, 11935 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
 
 
 ## Core (kke/)
@@ -366,6 +366,7 @@ Every header under `engine/include/kke/`, what it is for, and how many of its pu
 | `ShadowRays.h` | Ray-traced sun shadows (ENG-F07, Application::setShadowRays). | 6 | 6 |
 | `ShapeFit.h` | Credit: A. | 13 | 13 |
 | `ShapeMesh.h` | Built-in shapes (the editor's "+ Add" menu, docs/EDITOR.md "Adding things"): a cube, sphere, capsule, plane, cylinder or triangle made in c… | 11 | 11 |
+| `ShellTets.h` | ShellTets: a hollow thing's wall as tetrahedra, cut into flat pieces along its surface (a cardboard box, a vase, a plastic barrel), for kke… | 2 | 2 |
 | `ShotTrails.h` | Bullets you can see: a short glowing streak along the stretch each bullet flew this step, fading out over a few frames, the way a tracer ro… | 9 | 9 |
 | `Sidekick.h` | Synty SIDEKICK characters: modular people and creatures (the Goblin Fighters, the Sidekick starter packs). | 7 | 7 |
 | `Sky.h` | What's behind everything, and the air in between: the sky, fog and the colour look of a scene. | 44 | 44 |
@@ -554,7 +555,7 @@ Every header under `engine/include/kke/`, what it is for, and how many of its pu
 | `rhi/ComputePipeline.h` | Everything a compute pipeline is made from: one shader, its bind group layouts (set 0, 1, ...), its push constants and its specialization c… | 2 | 2 |
 | `rhi/Device.h` | What a buffer is used for, any combination (docs/plans/rhi.md, R1c). | 54 | 53 |
 | `rhi/GlDevice.h` | The RHI on OpenGL 3.3 core and OpenGL ES 3.0 / WebGL2 (docs/plans/rhi.md, R2): for PCs and phones without a Vulkan driver, and later the br… | 16 | 16 |
-| `rhi/GraphicsPipeline.h` | A shader as the backend takes it: SPIR-V in, made by the Device (R1h). | 4 | 4 |
+| `rhi/GraphicsPipeline.h` | A shader as the backend takes it: SPIR-V in, made by the Device (R1h). | 5 | 5 |
 | `rhi/PipelineState.h` | A graphics pipeline's fixed state in the RHI's own words (docs/plans/rhi.md, R1f): what kke::PipelineConfig says, so a backend other than V… | 10 | 10 |
 
 ## Dedicated server (kke/server/)

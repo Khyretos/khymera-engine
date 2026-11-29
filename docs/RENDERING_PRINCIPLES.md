@@ -1077,6 +1077,15 @@ pixel (up to 2x2 on 16-pixel tiles); the steps meet in shared memory.
 In light scenes foveated alone is the cheaper choice; adaptive pays where
 the fragment shaders are heavy.
 
+Only opaque surfaces take a coarse rate. A pipeline that blends (glass,
+smoke, particles, fades, the UI) or tests stencil (the see-through) is built
+at 1x1 with both combiners on KEEP, whatever the rate image says
+(`rhi::needsFullRate`, G148): one shade spread over a 2x2 or 4x4 block of a
+soft edge or a gradient reads as blocks, 8x8 tiles of them on AMD, which a
+friend's RDNA PC showed with VRS on. Model shaders that cut out by alpha set
+`PipelineConfig::fullRateShading` for the same reason. Lesson:
+`performance/vrs-leaves-blended-and-see-through-draws-alone`.
+
 ### 12. Normals rebuilt from a depth picture: guard the lone pixel (task 147b)
 
 Screen-space water (`fluid_water.frag`) rebuilds its surface normal from the

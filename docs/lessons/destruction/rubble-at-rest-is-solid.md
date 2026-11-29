@@ -5,7 +5,7 @@ area: destruction
 kind: fix
 status: queued
 date: 2026-11-24
-tasks: [218]
+tasks: [218, G148]
 tags: [destruction, breakables, debris, rubble, collision, character, raycast, pickup, layer]
 what: "After a wall broke (destruction demo, Chaos Buddies), the player walked through the pieces: couldn't stand on them, step over them or pick them up, and rays didn't see them."
 why: "Rubble you can't touch reads as fake at once; a destruction game is about what is left lying around."
@@ -38,3 +38,16 @@ character lowered onto the highest piece (top 0.196 m): feet at 0.196 m
 (stands on it), a plain ray sees it. Before (solidAfter = -1): feet at
 0.000 m (through the piece), the ray misses. 178 breakable, fracture,
 physics and destruction tests pass.
+
+## Rubble that settled inside a character (2026-11-28)
+
+Kees found in Kreative Destruction that rubble could launch the player.
+Falling rubble passes through characters, so a piece can come to rest
+inside one; turning it solid there made the character controller push out
+of it at once. solidifyRubble now looks for pieces whose bounds overlap a
+character's capsule (RigidWorld::bodiesInBox with the rubble) and leaves
+them rubble until the character has stepped out
+(RubbleWaitsForTheCharacterInsideItBeforeTurningSolid). [theory] as the
+cause: in that test, without the wait, the piece turned solid inside the
+capsule and the character moved only 0.29 m/s, so the launch Kees saw is
+not reproduced yet; it needs the game's case (what the player did).

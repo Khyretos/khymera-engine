@@ -1,6 +1,7 @@
 // Credit: see kke/VoronoiFracture.h.
 #include "kke/ScriptBreakables.h"
 #include "kke/ScriptBullets.h"
+#include "kke/ShellTets.h"
 #include "kke/BreakablePin.h"
 #include "kke/LuaAux.h"
 
@@ -802,7 +803,26 @@ uint32_t ScriptBreakables::make(const script_net::RigidBoxSpawn& d, const std::s
     // A model's own shape when there is one (its triangles voxelized, so the pieces are bits of the vase), else the box.
     const glm::vec3 fit = model ? d.size / glm::max(model->size, glm::vec3(1e-4f)) : glm::vec3(1.0f);
     TetMeshData tets;
-    if (model) {
+    // A hollow material made from a model (cardboard, a plastic barrel, MaterialInfo::shell): its wall as prisms, cut
+    // into flat pieces along the surface (kke::shellTets), not voxels (whose 3 cm steps showed as slats). The physics
+    // wall is at least 12 mm (thinner hulls jitter in Jolt); its density is scaled so it weighs what the real wall does.
+    const bool shellCut = model && info && info->shell > 0.0f && pattern != FracturePattern::Solid;
+    ShellCut shell;
+    float densityScale = 1.0f;
+    if (shellCut) {
+        std::vector<glm::vec3> p;
+        std::vector<uint32_t> idx;
+        p.reserve(model->corners.size());
+        for (const Vertex& v : model->corners) {
+            idx.push_back(uint32_t(p.size()));
+            p.push_back(v.position * fit);
+        }
+        const float wall = std::max(info->shell, 0.012f);
+        densityScale = info->shell / wall;
+        shell = shellTets(p, idx, wall, std::max(d.chunk, 0.05f), 64, d.seed);
+        tets = shell.mesh;
+    }
+    if (tets.tets.empty() && model) {
         std::vector<glm::vec3> p;
         std::vector<uint32_t> idx;
         p.reserve(model->corners.size());
@@ -816,11 +836,13 @@ uint32_t ScriptBreakables::make(const script_net::RigidBoxSpawn& d, const std::s
         // put things in and it caves in where it is hit, not a block of cardboard.
         if (info && info->shell > 0.0f && !tets.tets.empty()) keepShell(tets, p, idx, std::max(info->shell, 0.03f));
         if (tets.tets.empty()) tets = boxTets(d.size); // an open or empty mesh: the box after all
-    } else {
+    } else if (tets.tets.empty()) {
         tets = boxTets(d.size);
     }
     RigidFracture fracture;
-    if (pattern == FracturePattern::Solid) {
+    if (shellCut && !shell.mesh.tets.empty()) {
+        fracture = makeRigidFracture(shell.mesh, shell.chunkOfTet, look.strength, 0.001f);
+    } else if (pattern == FracturePattern::Solid) {
         fracture = makeRigidFracture(tets, std::vector<uint32_t>(tets.tets.size(), 0u), look.strength);
     } else {
         FractureSeedOptions o;
@@ -834,10 +856,10 @@ uint32_t ScriptBreakables::make(const script_net::RigidBoxSpawn& d, const std::s
     if (fracture.materials.empty()) fracture.materials.emplace_back();
     for (RigidFracture::Material& m : fracture.materials) {
         m.name = lookName;
-        m.density = look.density;
+        m.density = look.density * densityScale;
     }
     RigidBreakables::Options ro;
-    ro.density = look.density;
+    ro.density = look.density * densityScale;
     ro.strength = d.strength;
     ro.armAfterSeconds = d.armSeconds;
     ro.restitution = look.glass ? 0.2f : 0.1f;

@@ -6,7 +6,7 @@ top of each file; edit the file, not this page. Libraries are in
 [DEPENDENCIES.md](DEPENDENCIES.md). We learn and write anew; where code was taken, the
 block names the licence.
 
-**232 files cited, 0 still to trace** (the list is in
+**234 files cited, 0 still to trace** (the list is in
 `tools/ci/credits_pending.json` and may only shrink; releases need it empty).
 
 ## `engine/include/kke/Accessibility.h`
@@ -1976,6 +1976,27 @@ include <glm/glm.hpp>
 include <glm/gtc/quaternion.hpp>
 ```
 
+## `engine/include/kke/ShellTets.h`
+
+```text
+pragma once
+ShellTets: a hollow thing's wall as tetrahedra, cut into flat pieces along its surface (a cardboard box, a vase, a
+plastic barrel), for kke::makeRigidFracture. Physics research 8.2: shell fracture is a pattern on the surface pushed
+through the wall, not a block of voxels (whose 3 cm steps showed on cardboard as slats).
+
+The surface is cut into small triangles (about a third of a piece wide), each pushed inward by the wall thickness
+along the surface's normal into a prism of three tets (split the same way on both sides of every shared face, after
+Dompierre, Labbe, Vallet and Camarero 1999, "How to Subdivide Pyramids, Prisms and Hexahedra into Tetrahedra",
+8th International Meshing Roundtable, https://dblp1.uni-trier.de/rec/conf/imr/DompierreLVC99.html), so neighbours
+share faces and makeRigidFracture bonds them.
+The pieces are Voronoi cells on the surface: seeds spread by farthest-point sampling, each small triangle to its
+nearest seed, borders smoothed so they don't zig-zag.
+
+  kke::ShellCut cut = kke::shellTets(points, indices, 0.005f, 0.15f, 60, 1);
+  auto fracture = kke::makeRigidFracture(cut.mesh, cut.chunkOfTet, 400.0f, 0.001f);
+include "kke/TetMeshAsset.h"
+```
+
 ## `engine/include/kke/Sky.h`
 
 ```text
@@ -3533,6 +3554,13 @@ https://docs.godotengine.org/en/stable/contributing/documentation/updating_the_c
 setting with its default and range follows Godot's ProjectSettings page and Unity's Quality settings manual
 (https://docs.unity3d.com/Manual/class-QualitySettings.html).
 include "kke/SettingsCatalog.h"
+```
+
+## `engine/src/ShellTets.cpp`
+
+```text
+Each fine triangle a prism of three tets, split the same way on every shared face (Dompierre et al. 1999:
+turn the prism so its lowest-numbered corner is first, then the quad facing it picks the split).
 ```
 
 ## `engine/src/SoftBodyLab.cpp`
