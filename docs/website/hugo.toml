@@ -36,6 +36,10 @@ disableKinds = ["taxonomy", "term"]
     url = "/features/"
     weight = 10
   [[menus.main]]
+    name = "Demos"
+    url = "/demos/"
+    weight = 15
+  [[menus.main]]
     name = "Showcase"
     url = "/showcase/"
     weight = 20

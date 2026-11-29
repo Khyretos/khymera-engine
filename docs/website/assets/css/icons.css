@@ -23,6 +23,7 @@
 .ti-coffee::before { content: "\ef0e"; }
 .ti-compass::before { content: "\ea79"; }
 .ti-database::before { content: "\ea88"; }
+.ti-device-desktop::before { content: "\ea89"; }
 .ti-device-gamepad::before { content: "\eb63"; }
 .ti-device-gamepad-2::before { content: "\f1d2"; }
 .ti-download::before { content: "\ea96"; }

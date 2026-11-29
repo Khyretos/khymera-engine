@@ -1,0 +1,3051 @@
+[
+ {
+  "id": "template",
+  "folder": "template",
+  "kind": "game",
+  "title": "Starter Game",
+  "summary": "A character to walk, run, jump, vault and climb with, a small level and crates to push, built from the Khymera starter template.",
+  "intro": "The starting point for your own game: a character you walk, run, jump, vault and climb with, a third-person camera that never goes through walls, and a small level built in Lua: a walled floor, stairs up to a platform, a fence to vault, a block to climb and a pile of crates to push. The level and the rules live in `scripts/game.lua`, which reloads while the game runs.",
+  "try": [],
+  "controls": {
+   "head": [
+    "Action",
+    "Keyboard and mouse",
+    "Controller"
+   ],
+   "rows": [
+    [
+     "Move (relative to the camera)",
+     "WASD",
+     "left stick"
+    ],
+    [
+     "Look",
+     "mouse",
+     "right stick"
+    ],
+    [
+     "Jump (vault a fence, climb a block in front of you)",
+     "Space",
+     "A"
+    ],
+    [
+     "Sprint",
+     "Left Shift (hold)",
+     "click the left stick (toggle)"
+    ],
+    [
+     "Walk",
+     "Left Alt (hold)",
+     "push the left stick part of the way (the speed follows the stick)"
+    ],
+    [
+     "First or third person",
+     "V",
+     "click the right stick"
+    ],
+    [
+     "Show or hide the guide card",
+     "H",
+     "d-pad down"
+    ],
+    [
+     "Developer panels (Scripts panel and console, stats)",
+     "F1",
+     "none: a developer tool, keyboard only"
+    ],
+    [
+     "Let go of the mouse",
+     "Esc",
+     "(not needed)"
+    ]
+   ]
+  },
+  "packs": [],
+  "program": "starter_game",
+  "web": "play/"
+ },
+ {
+  "id": "showcase",
+  "folder": "showcase",
+  "kind": "game",
+  "title": "Khymera Showcase",
+  "summary": "Walk around a small level with an animated character and try every engine system: Jolt collision and rigid bodies, the camera rig, animation blending, FEMFX breakables, lighting.",
+  "intro": "A walkable course where every spot shows one part of the engine. You run an animated character around a 60 x 60 m yard: push and shoot crates, break glass, wood and stone, vault fences, climb blocks, hang from ledges, run along a wall, wade through a pool where props float on waves, and watch lava melt a block. Up to four people can play on one machine in split screen, and others can join over the network. Near each station the HUD tells you what to try there.",
+  "try": [],
+  "controls": {
+   "head": [
+    "Action",
+    "Keyboard and mouse",
+    "Controller"
+   ],
+   "rows": [
+    [
+     "Move",
+     "W A S D",
+     "Left stick"
+    ],
+    [
+     "Look",
+     "Mouse (click the view first to capture it)",
+     "Right stick"
+    ],
+    [
+     "Sprint",
+     "Left Shift (hold)",
+     "L3 (toggle)"
+    ],
+    [
+     "Walk",
+     "Left Alt (hold)",
+     "Tilt the stick a little (analog speed); no button"
+    ],
+    [
+     "Jump, vault, climb, grab a ledge",
+     "Space",
+     "A"
+    ],
+    [
+     "Crouch, or let go of a ledge",
+     "C (toggle)",
+     "B (toggle)"
+    ],
+    [
+     "Shoot (or throw what you hold); with a gun in your right hand, fire it (the rifle is automatic), with a grenade, throw it",
+     "Left click (hold for 4 shots a second)",
+     "RT"
+    ],
+    [
+     "Aim down the sights (the camera comes in over the shoulder, a crosshair shows)",
+     "Right mouse (hold)",
+     "LT (hold)"
+    ],
+    [
+     "Push what you look at",
+     "E",
+     "Y"
+    ],
+    [
+     "Pick up / put down the crate, barrel or ball in front of you; an item goes in your bag. Next to a car or the plane: get in (and out)",
+     "F",
+     "X"
+    ],
+    [
+     "Bag (inventory and equipment)",
+     "Tab or I",
+     "View"
+    ],
+    [
+     "World map: the zones, travel there",
+     "M",
+     "the pause menu's World map"
+    ],
+    [
+     "Spawn menu: crates, barrels, balls, a tower, a ragdoll dummy; clear, reset the world",
+     "G",
+     "RB"
+    ],
+    [
+     "First / third person",
+     "V",
+     "R3"
+    ],
+    [
+     "Camera distance",
+     "Mouse wheel (while captured)",
+     "D-pad up / down (hold)"
+    ],
+    [
+     "Reset the world (also in the spawn menu)",
+     "R",
+     "none (spawn menu)"
+    ],
+    [
+     "Pause menu: settings, button remapping, quit",
+     "Esc",
+     "Start"
+    ],
+    [
+     "Engine panels (ImGui, developer tools)",
+     "F1",
+     "none"
+    ],
+    [
+     "Ping the surroundings (hear the walls)",
+     "Q",
+     "D-pad left"
+    ],
+    [
+     "Push to talk (voice builds)",
+     "P (B is a toy)",
+     "LB"
+    ]
+   ]
+  },
+  "packs": [
+   "POLYGON_Town",
+   "POLYGON_Nature"
+  ],
+  "program": "kke_demo",
+  "web": ""
+ },
+ {
+  "id": "kreative-destruction",
+  "folder": "kreative_destruction",
+  "kind": "game",
+  "title": "Kreative Destruction",
+  "summary": "Tear houses down, carry the pieces to the skip and get paid. Better tools, more strength, bigger chaos: from a claw hammer to a sledgehammer that flattens a house in one swing.",
+  "intro": "",
+  "try": [],
+  "controls": null,
+  "packs": [],
+  "program": "kreative_destruction",
+  "web": ""
+ },
+ {
+  "id": "chaos-buddies",
+  "folder": "chaos_buddies",
+  "kind": "game",
+  "title": "Chaos Buddies",
+  "summary": "A goofy base-destruction party game: fetch parachuted crates, build tools and explosives at your pad, and tear down the other team's base.",
+  "intro": "",
+  "try": [],
+  "controls": null,
+  "packs": [],
+  "program": "chaos_buddies",
+  "web": ""
+ },
+ {
+  "id": "first-lua-game",
+  "folder": "first_lua_game",
+  "kind": "game",
+  "title": "Break the Targets",
+  "summary": "A complete little game written only in Lua that runs inside kke_demo: eight targets, 45 seconds, a score, a HUD and a results screen.",
+  "intro": "A complete little game, written only in Lua, that runs inside kke_demo: eight breakable targets on posts, started and stopped at a stand in the world, 45 seconds, a score, a HUD and a results screen with a \"Play again\" button. No C++ and no rebuild.",
+  "try": [
+   "Go to the firing range (the map, M) and walk up to the green stand behind the bench's south end; press E when the prompt shows. Eight targets appear in two rows down the range, 8 to 14 m out, each on a post. The stand turns red: E there stops the round.",
+   "Shoot them. Each broken target scores its points plus 5 for every whole second left, and adds 2 seconds to the clock.",
+   "The round ends when the clock reaches 0 (\"Time!\") or every target is down (\"All targets down!\"). The results show the score, how many targets for how many shots (accuracy), and your best score."
+  ],
+  "controls": {
+   "head": [
+    "Action",
+    "Keyboard and mouse",
+    "Controller"
+   ],
+   "rows": [
+    [
+     "Start a round: walk up to the green stand at the firing range",
+     "E",
+     "Y"
+    ],
+    [
+     "Stop the round (the stand is red while it runs)",
+     "E at the stand, or walk 40 m away",
+     "Y"
+    ],
+    [
+     "Shoot",
+     "left mouse button (a gun from the bench, or the demo's own shot)",
+     "RT"
+    ],
+    [
+     "Close the results",
+     "they close by themselves after 8 s, or click Close",
+     "-"
+    ],
+    [
+     "Reload a gun",
+     "F (nothing to pick up in reach)",
+     "X"
+    ]
+   ]
+  },
+  "packs": [],
+  "program": "first_lua_game",
+  "web": ""
+ },
+ {
+  "id": "climb-race",
+  "folder": "climb_race",
+  "kind": "game",
+  "title": "Climb Race",
+  "summary": "Race your friends and CPU climbers up a tour of six generated mountains, on one screen or online. Pick every hold yourself: triggers move your hands, bumpers your feet, hold jump to lunge; keep your feet on to save your stamina. Medals, a ghost of your best run, and party modes: Rockfall, Elimination, Time trial.",
+  "intro": "A speed-climbing race up a generated mountain face. Every climber starts on the ground in front of their own copy of the wall, side by side, like a speed-climbing final. You walk to the rock, grab it and choose every hold yourself: a trigger moves that hand, a bumper steps that foot, and jump held and let go lunges. Stamina only comes back with both feet on holds and runs out twice as fast on the arms alone, so keep your feet on and rest on ledges. The first to mantle over the summit wins. There are six mountains on a tour with medal times, four party modes, up to four players in split screen, 0 to 5 CPU climbers, and online races with several players per screen.",
+  "try": [
+   "**CPU players**: 0 to 5, and the difficulty of each:",
+   "**Mountain**: the open mountains of the tour, then Random.",
+   "**Mode**: Race, Rockfall, Elimination, Time trial.",
+   "**Online**: Off, Join, Host (and, while joining, **Game** and **Join**).",
+   "**Start**. Start on player 1's controller starts from any row.",
+   "**Stamina** is the only thing on the HUD you manage. It drains faster on one hand, on crimps and slopers and on overhangs. With no feet on holds everything costs double. It comes back slowly but steadily with both feet planted and both hands on holds (faster on good holds, faster still with both hands on one hold), and fast when you stand on a ledge or the ground. At zero your grip goes and you fall.",
+   "**Feet**: two small flat marks show where each foot can go (cyan left, magenta right). The bumpers step onto them. A foot left too far below as you climb comes off by itself. Small pale chips on the rock are footholds only."
+  ],
+  "controls": {
+   "head": [
+    "On foot",
+    "Controller",
+    "Mouse and keyboard"
+   ],
+   "rows": [
+    [
+     "Walk / run",
+     "left stick",
+     "WASD"
+    ],
+    [
+     "Look",
+     "right stick",
+     "mouse (click the view first to capture it)"
+    ],
+    [
+     "Sprint",
+     "click the left stick (toggle)",
+     "Left Shift (hold)"
+    ],
+    [
+     "Walk slowly",
+     "click the right stick (toggle)",
+     "Left Alt (hold)"
+    ],
+    [
+     "Jump",
+     "A",
+     "Space"
+    ],
+    [
+     "Grab the rock",
+     "LT / RT",
+     "Q / E, or a mouse button"
+    ]
+   ]
+  },
+  "packs": [],
+  "program": "climb_race",
+  "web": ""
+ },
+ {
+  "id": "duel",
+  "folder": "duel",
+  "kind": "game",
+  "title": "Duel",
+  "summary": "A one-on-one fist fight in a ring, best of three. Jab, uppercut, knee, block (parry it just in time) and dodge; watch your stamina. Against a sparring bot or a friend on the same screen.",
+  "intro": "A one-on-one fist fight in a boxing ring under gym lights. You are the blue corner; the red corner is a sparring bot, or a second player on the same machine. It is best of three rounds. A round ends on a knockout, or after 90 seconds, when the healthier fighter takes it. You jab, throw a slow uppercut, knee through a guard, block (a block raised just in time is a parry) and dodge, and every one of those costs stamina.",
+  "try": [
+   "**Rounds.** Each round opens with a 2 second intro (\"Round N\", then \"Fight!\" after 1.2 s). A knockout (health to zero) ends the round at once. At 90 s (`kRoundTime`) the fighter with more health takes it; a tie goes to blue (`h0 >= h1`). The first to two round wins takes the match. Between rounds the next one starts after 3.5 s, or after 1 s if player 1 presses `duel.again`. After the match, `duel.again` starts a new one; with `KKE_DUEL_BOTS=1` it restarts by itself after 4 s.",
+   "**Stamina.** Every attack and every dodge spends stamina up front; with too little, it does not start. Stamina comes back after a short pause, slower while blocking.",
+   "**Blocking.** A block facing the punch takes a little chip damage and costs stamina. At zero stamina the guard breaks and the blocker is stunned for long. The knee has no chip damage but costs a blocker 45 stamina, so it is the guard breaker.",
+   "**Parry.** A block raised within 0.15 s of the hit (`parryWindow`) parries it: no damage, and the attacker is stunned for 0.8 s.",
+   "**Poise and knockdowns.** Every hit wears down poise (45 for a fighter). At zero the fighter goes down as a ragdoll and gets back up about 2.2 s later. The uppercut does 40 poise damage, so two landed uppercuts in a row floor anyone.",
+   "**Two players.** F2 (or Two players in the pause menu) gives the red corner to a second player. With two controllers each player gets one; with one controller it goes to player 2 and player 1 keeps the keyboard; with none, both share the keyboard on different keys. Press it again to hand red back to the bot."
+  ],
+  "controls": {
+   "head": [
+    "Action",
+    "Player 1 keyboard / mouse",
+    "Player 2 keyboard",
+    "Controller (either player)"
+   ],
+   "rows": [
+    [
+     "Move (you always face the opponent)",
+     "WASD",
+     "arrow keys",
+     "left stick"
+    ],
+    [
+     "Punch: jab, then cross, then hook when pressed again within about a second (`duel.light`)",
+     "J / left mouse",
+     "numpad 1",
+     "X (west)"
+    ],
+    [
+     "Uppercut: slow, knocks down (`duel.heavy`)",
+     "K / right mouse",
+     "numpad 2",
+     "Y (north)"
+    ],
+    [
+     "Knee up close, front kick from further; breaks a guard (`duel.kick`)",
+     "L",
+     "numpad 3",
+     "B (east)"
+    ],
+    [
+     "Block, held; just before the hit it parries (`duel.block`)",
+     "Left Shift",
+     "numpad 0",
+     "RB or LT"
+    ],
+    [
+     "Dodge (`duel.dodge`)",
+     "Space",
+     "numpad Enter",
+     "A (south)"
+    ],
+    [
+     "Next round / rematch (`duel.again`)",
+     "R",
+     "none",
+     "Start"
+    ],
+    [
+     "Second player takes the red corner, or hands it back (`duel.two`)",
+     "F2",
+     "none",
+     "the pause menu (Select)"
+    ],
+    [
+     "Pause menu: settings, controls, quit",
+     "Esc",
+     "none",
+     "Start (during a round) or Select"
+    ],
+    [
+     "Developer panels (`panels`)",
+     "F1",
+     "none",
+     "no controller binding yet"
+    ],
+    [
+     "Hitbox view (`duel.hitboxes`, off at the start; `KKE_DUEL_HITBOXES=1` starts it on); while it shows, F4 pauses and F5 steps one frame",
+     "F3",
+     "none",
+     "none"
+    ]
+   ]
+  },
+  "packs": [],
+  "program": "duel",
+  "web": ""
+ },
+ {
+  "id": "goblin-horde",
+  "folder": "goblin_horde",
+  "kind": "game",
+  "title": "Goblin Horde",
+  "summary": "Hold the old fort against waves of goblins, alone, split screen or online. Pick your character and weapon: sword and great axe combos and spins, a bow that rewards a full draw and a headshot, a slow but steady crossbow. Five goblin types and giant bosses, every big blow marked on the ground first.",
+  "intro": "Hold the old fort on the hill against waves of goblins, alone, with friends on one screen, online, or both at once. Pick a hero and a main weapon in the lobby: a sword, a great axe, a bow or a crossbow. Five kinds of goblin come through the four gateways: grunts with clubs and swords, archers, battle shamans throwing fire, war shamans who heal and buff the others, and brutes with two-handed axes. Every fifth wave a giant comes with them. The nearest few go at each hero while the rest circle and jeer, waiting their turn. Each kill shakes the wave's nerve, and when it breaks the last of them run for the trees.",
+  "try": [
+   "**Lobby.** Each player presses a button on their device to take a seat (up to four on one screen) and picks a name, character, skin, accessory, main weapon and colour. The `Online` row hosts or joins a game; local seats and online players mix freely (up to 16).",
+   "**Waves.** data/waves.yml lists the waves: how many goblins, how many at once, speed, health, and the `mix` of types. After the last, it repeats the last wave with more goblins each time. Waves grow by `perPlayer` (60%) for every hero after the first.",
+   "**Taking turns.** Only `attackers` goblins (4) go at each hero; the rest wait in rings and step in as the ones in front fall.",
+   "**Morale.** Kills lower the wave's morale; below 0.15 they break and run. Clearing a wave heals every standing hero 40% and gives a `breather`.",
+   "**Bosses.** Every `bossEvery` (5) waves a giant comes with the wave. Its health grows by half for each extra hero. The boss bar shows its name and health.",
+   "**Down and out.** A hero at zero health is down; when every hero is down, the fort is overrun and `horde.again` starts over."
+  ],
+  "controls": {
+   "head": [
+    "Action",
+    "Keyboard / mouse",
+    "Controller"
+   ],
+   "rows": [
+    [
+     "Move (relative to the camera)",
+     "WASD",
+     "left stick"
+    ],
+    [
+     "Look",
+     "mouse, once the view has the mouse",
+     "right stick"
+    ],
+    [
+     "Attack: a three-hit combo; with a bow, hold to draw and let go to shoot (`horde.attack`)",
+     "left mouse / J",
+     "X (west), or RT"
+    ],
+    [
+     "Heavy swing; hold to charge a 360° spin; a kick with a bow (`horde.heavy`)",
+     "F / K / middle mouse",
+     "Y (north)"
+    ],
+    [
+     "Aim a bow or crossbow (`horde.aim`)",
+     "right mouse",
+     "LT"
+    ],
+    [
+     "Block, held; just before a blow lands it parries (`horde.block`)",
+     "Left Shift",
+     "RB"
+    ],
+    [
+     "Roll (`horde.roll`)",
+     "Space",
+     "A (south)"
+    ],
+    [
+     "Next weapon (`horde.swap`)",
+     "Q",
+     "d-pad right"
+    ],
+    [
+     "Inventory: choose a weapon (`horde.inventory`)",
+     "Tab / I",
+     "d-pad up"
+    ],
+    [
+     "Pause menu (`shell.pause`, from the game shell)",
+     "Esc",
+     "Start"
+    ],
+    [
+     "Try again after being overrun (`horde.again`)",
+     "R",
+     "Start"
+    ]
+   ]
+  },
+  "packs": [
+   "POLYGON_Goblin_War_Camp",
+   "POLYGON_Dungeon_Pack",
+   "POLYGON_Fantasy_Rivals",
+   "POLYGON_Fantasy_Characters"
+  ],
+  "program": "goblin_horde",
+  "web": ""
+ },
+ {
+  "id": "biomes",
+  "folder": "biomes",
+  "kind": "game",
+  "title": "Khymera Biomes",
+  "summary": "Three landscapes flown through by the camera: a meadow forest with a river, an alpine valley with a lake, and an arid desert canyon. The land is the engine's terrain, worn by erosion, cut by rivers and painted by biome rules; the trees, rocks and flowers are Synty's NatureBiomes packs (MeadowForest, AlpineMountain, AridDesert) in assets/synty/ (never committed). Keys 1-3 jump to a biome.",
+  "intro": "A camera flies through three landscapes, one after another:",
+  "try": [],
+  "controls": null,
+  "packs": [
+   "POLYGON_NatureBiomes_MeadowForest",
+   "POLYGON_NatureBiomes_AlpineMountain",
+   "POLYGON_NatureBiomes_AridDesert"
+  ],
+  "program": "biomes",
+  "web": ""
+ },
+ {
+  "id": "character-creator",
+  "folder": "character_creator",
+  "kind": "game",
+  "title": "Khymera Character Creator",
+  "summary": "Make a realistic person with about 300 sliders, from body type and age to the shape of the nose, on MakeHuman's CC0 human. Save it, and share it with other players as a short code: only the slider values travel, and every machine builds the same body.",
+  "intro": "Make a realistic person with sliders: a woman or a man (an archetype, two buttons, not a slider), a body type (Average, Petite, Model, Slim, Athletic, Strong, Curvy, Heavy), then age, ancestry, muscle, weight, height, proportions, then the shape of the torso, arms and legs, head and neck, eyes, nose, mouth, jaw and ears, about 300 sliders in all, a skin tone, and hair: 14 hairstyles from short and long to an afro, box braids, cornrows and locs, 11 colours and a length, as real strands grown from this head's own scalp and moved by the engine's hair physics, and clothes: 113 garments in 7 slots (tops, outerwear, bottoms, dresses, socks, shoes, gloves) in 12 colours, fitted to any body, the skirts swinging as the engine's cloth, browsed as a scrolling grid of pictures, on the realistic body and on the anime one. The person is MakeHuman's CC0 human (docs/HUMANS.md), so every slider is a morph sculpted by artists, and the sliders blend the way MakeHuman's do.",
+  "try": [],
+  "controls": null,
+  "packs": [],
+  "program": "character_creator",
+  "web": ""
+ },
+ {
+  "id": "sandbox",
+  "folder": "sandbox",
+  "kind": "game",
+  "title": "Khymera Sandbox",
+  "summary": "A toy box over your own asset packs: browse every model it finds, place and stack pieces on a grid, move/rotate/duplicate/delete, save and load layouts, ragdoll characters, turn props into breakable physics objects and throw balls at them. Needs packs in assets/synty/ or a folder you pick (never committed).",
+  "intro": "The sandbox is a toy box over your own asset packs. It opens in **Play mode**: a row of big pictures along the bottom of the screen. Drag a person, a box or a sheep into the world, pick up the bat and bonk the person: they ragdoll with a wooden sound. Press **Look**, then the bat, and you see the node graph that makes the bat work. Change it and the bat changes while the game keeps running. Press **Build** (or F2) and the same world becomes a level editor: an asset browser with thumbnails, a move/rotate/scale gizmo, undo/redo, lights, breakable props, and save and load as a `kke.scene` that other games can load.",
+  "try": [
+   "People turn to face the camera as you drag them out, and every person looks different (the Person block picks a random character from the ones on disk).",
+   "Animals live their own lives on the AI core in Play mode: they wander, graze and may run from a bat swing, which is a noise they hear. In Build mode they stand still where they were put.",
+   "Clear empties the world and Ctrl+Z brings it back. Nothing asks \"are you sure?\" (rule 3 of \"What makes Simple mode simple\" in PLAY_TO_MAKE.md).",
+   "**Hit anything, anywhere.** The bat, the gun, fire and melt all aim with the same ray (`aimAt()` in Toys.cpp): body parts of people and animals, the box of every prop, breakables through FEMFX's own ray, and the ground. A hit lands on the exact point: a bat on the head knocks the person over from the head.",
+   "Small props (at most 3 m, not floors, walls or buildings) become Jolt bodies the moment something hits them, so they roll and topple (\"Props roll in Play\" in Settings, Sandbox). Breakables shatter. Animals become quadruped ragdolls and stand up after 5 seconds.",
+   "Fire spreads to flammable things nearby (wood, cloth, hay, plants by their names), chars them darker and slowly melts them down into a heap. Melt heats a prop until it glows and sags into a puddle.",
+   "There is no win or lose. If a graph adds points (`play.addScore`), a score appears top right; `play.say` shows its words in a big bubble at the top of the screen for 4 seconds."
+  ],
+  "controls": {
+   "head": [
+    "Action",
+    "Mouse / keyboard",
+    "Finger",
+    "Controller"
+   ],
+   "rows": [
+    [
+     "Point",
+     "mouse",
+     "where you touch",
+     "left stick moves a big ring cursor"
+    ],
+    [
+     "Drag a picture into the world",
+     "press the picture, drag, let go",
+     "touch, slide, let go",
+     "hold A on the picture, move the stick, let go"
+    ],
+    [
+     "Tap a picture, then place",
+     "click the picture, then click the spot",
+     "tap, tap",
+     "A, move, A"
+    ],
+    [
+     "Pick up and move a placed thing",
+     "press on it (Grab tool) and drag",
+     "same",
+     "hold A on it and move"
+    ],
+    [
+     "Tap a thing (fires \"When tapped\")",
+     "click it without moving (under 8 px)",
+     "tap",
+     "A"
+    ],
+    [
+     "Swing the bat (Bat picture in hand)",
+     "click a person or the ground, or Space",
+     "tap",
+     "A"
+    ],
+    [
+     "Next / previous picture",
+     "",
+     "",
+     "RB / LB, or D-pad right / left"
+    ],
+    [
+     "Put it back, drop the tool",
+     "Esc",
+     "",
+     "B"
+    ],
+    [
+     "Turn the view",
+     "right-drag",
+     "two fingers drag or twist",
+     "right stick"
+    ],
+    [
+     "Zoom",
+     "wheel",
+     "pinch",
+     "triggers (right in, left out)"
+    ],
+    [
+     "Pan the view",
+     "middle-drag, WASD, Q/E down/up, Shift faster",
+     "",
+     "no controller binding yet"
+    ],
+    [
+     "Get everyone up",
+     "the Get up picture",
+     "same",
+     "Y"
+    ],
+    [
+     "Undo",
+     "Ctrl+Z",
+     "",
+     "no controller binding yet"
+    ],
+    [
+     "Shoot, set alight, melt",
+     "the Gun, Fire or Melt picture, then click a thing",
+     "tap the picture, tap the thing",
+     "A on the picture, A on the thing"
+    ],
+    [
+     "Pause menu (Walk around, Fly around, Build mode, Everyone up, Clear everything, Settings, Quit)",
+     "Esc (when not placing)",
+     "",
+     "Start or Select"
+    ],
+    [
+     "Open the editor (Build)",
+     "the Build picture, F2, or Build mode in the pause menu",
+     "the Build picture",
+     "the pause menu"
+    ],
+    [
+     "Engine debug panels",
+     "F1",
+     "",
+     ""
+    ]
+   ]
+  },
+  "packs": [
+   "POLYGON_Town"
+  ],
+  "program": "sandbox",
+  "web": ""
+ },
+ {
+  "id": "party",
+  "folder": "party",
+  "kind": "game",
+  "title": "Party",
+  "summary": "A party game show for friends: up to four on one screen, CPU beans and friends online. Dress your jelly bean, then race, jump, guess and shove through rounds of minigames (Obstacle Dash, Flaming Jump Rope, Glass Bridge, Mash Tug of War, Red Light Green Light, Falling Tiles, Sumo Ring, Hot Potato) for points and a place on the podium. Voice chat included.",
+  "intro": "A friendslop party game: a show of short minigames for friends on one couch and online, in the spirit of Fall Guys, Mario Party and Squid Game. Everyone is a wobbly jelly bean you dress up in the start menu (or, with the Synty City pack, one of eleven everyday people). Each round is a random (or voted-for) minigame with its own level, mood and rules; places give points (10, 8, 6, 5, 4, 3, 2, 1), and after the last round the top three climb the podium. There are eight minigames: an obstacle course, a flaming jump rope, a glass bridge you really fall through, a button-mash tug of war, red light green light, falling hex floors, sumo and hot potato. Up to four people play on one screen in split screen, with CPU beans filling the show; one machine hosts and others join over the network, with voice chat anyone can turn off or mute. One game mode plays a single minigame on its own, to practise or to try it out.",
+  "try": [
+   "**The round card** (5 s): the title, one line on what to do, the controls. Everyone stands at their start.",
+   "**The countdown** (3 s), then **GO**.",
+   "**Play** until the minigame says it's over or its clock runs out.",
+   "**Round over** (2.5 s), then **the results** (7 s): each bean's place and points, and the total so far.",
+   "**Jumping** always lifts off when you're on the ground: a press counts for 0.15 s before you land, and for a little while after you run off an edge. A jump straight after landing goes less high (85%, then 72%..., never under 60%), so bunny hopping doesn't build speed.",
+   "**Stamina** (the bar on your panel): jumping, diving and pushing use it; standing on the ground fills it back up. On an empty tank jumps are lower and you can't dive or push.",
+   "**Dive** has a cooldown of 1.1 s after the slide."
+  ],
+  "controls": {
+   "head": [
+    "",
+    "Controller",
+    "Keyboard and mouse"
+   ],
+   "rows": [
+    [
+     "Run",
+     "Left stick",
+     "WASD"
+    ],
+    [
+     "Turn the camera",
+     "Right stick",
+     "Mouse"
+    ],
+    [
+     "Jump (and mash)",
+     "A",
+     "Space"
+    ],
+    [
+     "Dive (Sumo: hold to wind up, let go to dive)",
+     "X or RB",
+     "E or right mouse"
+    ],
+    [
+     "Push whoever is in front of you",
+     "B",
+     "F"
+    ],
+    [
+     "Watch someone else when you're out",
+     "A / X",
+     "Space / E"
+    ],
+    [
+     "Pause menu (settings, controls, back to the start menu, quit)",
+     "Start or Select",
+     "Esc"
+    ],
+    [
+     "Party and voice panel (voice, mutes)",
+     "the pause menu's Demo settings",
+     "F3, or the pause menu"
+    ],
+    [
+     "Back to the start menu",
+     "",
+     "M"
+    ],
+    [
+     "Vote for a game (between rounds, with Vote)",
+     "Left stick left/right, A",
+     "A/D, Space"
+    ],
+    [
+     "Developer panels",
+     "",
+     "F1"
+    ]
+   ]
+  },
+  "packs": [
+   "POLYGON_City_Characters"
+  ],
+  "program": "party",
+  "web": ""
+ },
+ {
+  "id": "pet-companion",
+  "folder": "pet_companion",
+  "kind": "game",
+  "title": "Pet Companion",
+  "summary": "You and your dog in a garden. Pick the breed, feed it, water it, clean up after it and keep it happy; throw its toys, pet it, tell it to come, sit, stay or fetch, and run the agility course together, with a mouse, a controller or a finger.",
+  "intro": "You and your dog in a fenced garden. Pick the pet (any POLYGON Dogs breed in three coats, or Quaternius' pug), look after it, play with its toys and run the agility course next to the garden together, with a mouse and keyboard, a controller or a finger. Feed it and keep its water bowl full, clean up after it, pat it and play with it, and it is happy; neglect it and it gets ill, and in the end it dies (adopt a new pet from the pause menu). Leave it alone and it lives its own life: it sniffs about, eats, drinks, naps in its bed and goes to a quiet corner for its business. Walk off and it trots along; look at a toy and it goes to have a look; walk up to it and it waits for a pat; throw a toy and it fetches without being told, round the fence through the gate if it has to.",
+  "try": [
+   "**Order**: the dog's current order, or none.",
+   "**Doing**: what it is doing in words (\"chasing it\", \"eating\", \"begging: its bowl is empty\"), from `PetModule::doing()`.",
+   "**Mood**: hungry, thirsty, sleepy, feeling poorly, dying, sad, content, happy, excited or over the moon.",
+   "**Toy**: on the grass, in your hand, or in the dog's mouth.",
+   "**Agility** (on the course): the next obstacle, the clock and the faults.",
+   "Five bars: **Food**, **Water**, **Energy**, **Happy** and **Health**."
+  ],
+  "controls": {
+   "head": [
+    "Action",
+    "Mouse and keyboard",
+    "Controller",
+    "Touch"
+   ],
+   "rows": [
+    [
+     "Move",
+     "WASD (Left Shift runs, Left Alt walks)",
+     "left stick (click it to toggle running)",
+     "no touch binding yet"
+    ],
+    [
+     "Jump",
+     "Space",
+     "A",
+     "no touch binding yet"
+    ],
+    [
+     "Look",
+     "the mouse, once Tab has captured it",
+     "right stick",
+     "no touch binding yet"
+    ],
+    [
+     "Capture / free the mouse",
+     "Tab",
+     "none needed",
+     "a finger frees it"
+    ],
+    [
+     "Pause menu (pet and coat, agility, settings, controls, quit)",
+     "Esc",
+     "Start or Select",
+     "none"
+    ],
+    [
+     "Order at the pointer (the context order)",
+     "left click while the mouse is free; right click any time",
+     "RB (at the reticle)",
+     "tap"
+    ],
+    [
+     "Pet, or what is next to you: clean up a poo, fill a bowl",
+     "click or right click the dog, or E",
+     "Y",
+     "tap the dog, or the button (it says what it does)"
+    ],
+    [
+     "Send it over an obstacle",
+     "point at it (the context order), or run past it",
+     "RB at it, or run past it",
+     "tap it"
+    ],
+    [
+     "Order wheel",
+     "hold Tab or the middle button, or hold the left button half a second; the mouse picks",
+     "hold LB, the right stick picks, B cancels",
+     "hold a finger, drag to pick"
+    ],
+    [
+     "Force modifier (ground: stay there)",
+     "hold Left Ctrl",
+     "hold LT",
+     "none"
+    ],
+    [
+     "Come / Sit / Stay / Fetch",
+     "1 / 2 / 3 / 4",
+     "D-pad up / down / left / right",
+     "the buttons"
+    ],
+    [
+     "Drop it",
+     "5",
+     "X",
+     "the Drop it button"
+    ],
+    [
+     "Pick up / throw a toy",
+     "left click while the mouse is captured",
+     "RT",
+     "the Throw button"
+    ],
+    [
+     "Navigation ping (hear the walls)",
+     "Q",
+     "none",
+     "none"
+    ],
+    [
+     "Developer panels",
+     "F1",
+     "none (developer tools)",
+     "none"
+    ],
+    [
+     "Every button on the HUD bar",
+     "click it",
+     "its button: the prompt under it (Pet is Y, Throw is RT)",
+     "tap it"
+    ]
+   ]
+  },
+  "packs": [
+   "POLYGON_Dogs",
+   "POLYGON_Town"
+  ],
+  "program": "pet_companion",
+  "web": ""
+ },
+ {
+  "id": "platoon",
+  "folder": "platoon",
+  "kind": "game",
+  "title": "Platoon",
+  "summary": "Command a squad of six across a training ground: formations, hold position, take cover, attack a target, focus fire and regroup, for everyone or one soldier at a time, with a mouse, a controller or a finger.",
+  "intro": "A squad of six on a training ground, five enemies dug in behind barriers across it. Select soldiers and order them, all together or one at a time, with a mouse and keyboard, a controller or a finger: go there in a line, wedge, column or circle, hold position, take cover, attack a target, focus fire, follow a soldier, regroup, and queue orders with Shift. Without orders your soldiers fight whatever they see; the enemy holds its line.",
+  "try": [],
+  "controls": {
+   "head": [
+    "Action",
+    "Mouse and keyboard",
+    "Controller",
+    "Touch"
+   ],
+   "rows": [
+    [
+     "Select one soldier",
+     "left click it",
+     "tap A with the reticle on it",
+     "tap it (each tap adds or removes)"
+    ],
+    [
+     "Add or remove from the selection",
+     "Shift + click",
+     "none",
+     "tap"
+    ],
+    [
+     "Select by box",
+     "drag with the left button (Shift adds)",
+     "hold A: a box grows around the reticle, let go to select",
+     "drag"
+    ],
+    [
+     "Select everyone",
+     "Space, or the Everyone button",
+     "D-pad up",
+     "the Everyone button"
+    ],
+    [
+     "Next / previous soldier (the camera jumps there)",
+     ". / ,",
+     "D-pad right / left",
+     "none"
+    ],
+    [
+     "Recall group 1 to 9 (1 = all, 2 = Alpha, 3 = Bravo)",
+     "1 to 9",
+     "groups 1 to 4: hold RT, then d-pad up, right, down, left",
+     "none"
+    ],
+    [
+     "Store the selection as a group",
+     "Ctrl + 1 to 9",
+     "hold LT and RT, then the d-pad",
+     "none"
+    ],
+    [
+     "Context order at the pointer",
+     "right click",
+     "RB (at the reticle)",
+     "tap the ground or an enemy with soldiers selected"
+    ],
+    [
+     "Take cover behind a crate or barrier",
+     "right click on the ground next to it",
+     "RB next to it",
+     "tap next to it"
+    ],
+    [
+     "Focus fire (on an enemy) / hold there (on the ground)",
+     "Ctrl + right click",
+     "hold LT + RB",
+     "the Focus fire button, then tap an enemy"
+    ],
+    [
+     "Queue after the current order",
+     "Shift + right click",
+     "none",
+     "none"
+    ],
+    [
+     "Order wheel",
+     "hold Tab, or hold the right or left button still for a moment",
+     "hold LB, the right stick picks, B cancels",
+     "hold a finger, drag to pick"
+    ],
+    [
+     "Hold position",
+     "H",
+     "X",
+     "the Hold button"
+    ],
+    [
+     "Take cover",
+     "C",
+     "Y",
+     "the Cover button"
+    ],
+    [
+     "Regroup",
+     "R",
+     "D-pad down",
+     "the Regroup button"
+    ],
+    [
+     "Next formation",
+     "G",
+     "Right stick click",
+     "the formation button"
+    ],
+    [
+     "Attack an enemy",
+     "right click it",
+     "RB on it",
+     "the Attack button, then tap the enemy"
+    ],
+    [
+     "Move the view",
+     "WASD / arrows, drag with the middle button, the window's edge (Settings > Camera)",
+     "left stick",
+     "no touch binding yet"
+    ],
+    [
+     "Turn and tilt the view",
+     "drag with the right button; Q / E turn",
+     "right stick left / right",
+     "the right touch stick"
+    ],
+    [
+     "Zoom",
+     "mouse wheel",
+     "right stick up / down",
+     "no touch binding yet"
+    ],
+    [
+     "Centre on the selected",
+     "F, or double-click a soldier",
+     "left stick click",
+     "none"
+    ],
+    [
+     "Pause menu (settings, controls, quit)",
+     "Esc",
+     "Start or Select",
+     "none"
+    ],
+    [
+     "Settings panel (formation, the HUD's orders)",
+     "F3, or the pause menu",
+     "the pause menu",
+     "none"
+    ],
+    [
+     "Developer panels",
+     "F1",
+     "none (developer tools)",
+     "none"
+    ],
+    [
+     "Quit",
+     "Esc, then Quit",
+     "Start, then Quit",
+     "none"
+    ]
+   ]
+  },
+  "packs": [
+   "POLYGON_Prototype"
+  ],
+  "program": "platoon",
+  "web": ""
+ },
+ {
+  "id": "racing",
+  "folder": "racing",
+  "kind": "game",
+  "title": "Racing",
+  "summary": "Up to 24 cars on Jolt's vehicle physics: NASCAR-style oval races where hits dent the body, bend the wheels and hurt the engine (pit to repair), drifting for points round the docks, and a quarter-mile drag strip with a Christmas tree and a manual gearbox. Split screen for four, online with Host / Join. Tyre smoke, skid marks, sparks and flying bodywork.",
+  "intro": "Five kinds of race on Jolt's vehicle physics, from a start menu where players join locally or online:",
+  "try": [],
+  "controls": {
+   "head": [
+    "",
+    "Gamepad",
+    "Keyboard",
+    "Flight stick"
+   ],
+   "rows": [
+    [
+     "Steer",
+     "left stick",
+     "A / D or the arrows",
+     "the stick left / right"
+    ],
+    [
+     "Gas / brake",
+     "right / left trigger",
+     "W / S (S reverses once stopped)",
+     "push forward / pull back"
+    ],
+    [
+     "Handbrake (start a slide)",
+     "A",
+     "Space",
+     "trigger"
+    ],
+    [
+     "Gear up / down (drag strip)",
+     "B / X",
+     "E / Q",
+     "button 6 / 5"
+    ],
+    [
+     "Look back",
+     "LB",
+     "B",
+     "button 3"
+    ],
+    [
+     "Back on the track",
+     "D-pad up",
+     "T",
+     "button 4"
+    ],
+    [
+     "Camera (each player their own)",
+     "Y",
+     "C",
+     "button 2"
+    ],
+    [
+     "Look round",
+     "right stick",
+     "hold the right mouse button and move",
+     "the hat"
+    ],
+    [
+     "Race again / next track",
+     "Start / D-pad right",
+     "R / N",
+     "trigger, once the race is over"
+    ],
+    [
+     "Send your time (race over, played here alone)",
+     "D-pad left",
+     "L",
+     ""
+    ],
+    [
+     "Pause menu (settings, controls, main menu, quit)",
+     "Start while driving, or Select",
+     "Esc"
+    ],
+    [
+     "Start menu (players, cars, track)",
+     "the pause menu's Main menu",
+     "M, or the pause menu"
+    ],
+    [
+     "How to play",
+     "D-pad down",
+     "H"
+    ],
+    [
+     "Developer panels",
+     "",
+     "F1"
+    ]
+   ]
+  },
+  "packs": [
+   "POLYGON_Street_Racer",
+   "POLYGON_Nature"
+  ],
+  "program": "racing",
+  "web": ""
+ },
+ {
+  "id": "rollback-fight",
+  "folder": "rollback_fight",
+  "kind": "game",
+  "title": "Rollback Fight",
+  "summary": "One on one with punches, kicks, sweeps and blocks, over the internet with rollback netcode: host, join by address or join code, find a match, or watch. Also against a bot, two on one machine, and through a simulated laggy connection.",
+  "intro": "A one-on-one fight on a side-on stage: walk, jump, crouch, punch, kick, sweep, flying kick and block, best of three rounds of 60 seconds. It is the engine's rollback netcode demo (ENG-F55): two machines over the internet play it with no input delay you can feel, and anyone can watch. The fighters are boxes on purpose: everything they do is plain integers in Sim.cpp, so the same inputs give the same bytes on every machine, and that is all rollback needs.",
+  "try": [],
+  "controls": null,
+  "packs": [],
+  "program": "rollback_fight",
+  "web": ""
+ },
+ {
+  "id": "scribble-dungeon",
+  "folder": "scribble_dungeon",
+  "kind": "game",
+  "title": "Scribble Dungeon",
+  "summary": "In progress: the game of manual lesson 5, one dungeon in three views. Only its project folder so far; nothing to play yet.",
+  "intro": "The game of Lesson 5: one dungeon game in three views.",
+  "try": [],
+  "controls": null,
+  "packs": [],
+  "program": "scribble_dungeon",
+  "web": ""
+ },
+ {
+  "id": "tennis",
+  "folder": "tennis",
+  "kind": "game",
+  "title": "Tennis",
+  "summary": "Singles and doubles with a soft rubber ball simulated by FEMFX: it squashes on the racket, skids and kicks off the court. Play the CPU, friends on one screen, or online. Topspin, flat, slice and lob, a helping hand for beginners, real tennis scoring with tiebreaks.",
+  "intro": "Singles and doubles on a hard court, in a sport center of ten courts. You play the CPU, or up to four people play on one screen, split in two or four, or online with people on other PCs (and their friends on the same screen as them). The ball is a FEMFX soft body, and so are the racket's strings: the ball flattens on them and on the court and wobbles back, and the strings give a pocket and ring. Every swing is made on the spot, with no animation clips: you hold a shot button to take the racket back (the longer, the harder, if your legs have it) and let go to swing; when you let go decides whether you meet the ball dead on, early or late. Fourteen strokes, from topspin drives and slices to volleys, smashes and three serves, each with its own path, speed and timing window, picked from where the ball is. Running flat out and hitting hard tire you: tired players run slower, hit softer and time worse. The score is real tennis: deuce and advantage, tiebreaks, lets, double faults, changing ends.",
+  "try": [
+   "**The menu.** Controllers press A to join, up to four players, each with a name, a colour for their top, a skin tone, and trousers and shoes colours (docs/OUTFITS.md), and with the POLYGON City Characters pack a Body (one of eleven City people); online, everyone sees the clothes each player picked. Player 1 picks one match or the sport center (with its crowd and whether CPU players take the free courts), the CPU players (0 to 3, Easy to Expert), the match length (a short set to 4 games, a set to 6, best of three short sets, or quick: to 2), the teams (across the net, or all the people at this screen on one side against the CPU) and the helping hand, and the swing timing. Two players make singles; three or four make doubles (filled up with CPU players).",
+   "**The sport center** (the menu's Play row). Everyone at this screen walks the promenade between the courts (split screen for two or more, the camera behind each). A court's gate is at its end by the promenade: stand there and press Topspin to play on it. A second person at the gate is your opponent (a few seconds' countdown lets a third and fourth join for doubles); Lob plays the CPU now, Slice leaves. CPU players take any court nobody wants and hand it over at the end of a point when someone waits (the two middle courts stay free while anyone here plays). The crowd (the Crowd row) strolls, picks a court with a match on, sits on a bench or stands beside it, and cheers or groans at every point. After a match its players walk off at the gate, and every match won goes on the board top right, \"Matches won here\".",
+   "**Scoring.** Real tennis (Rules.cpp): 15, 30, 40, game; deuce and advantage (or no-ad); a tiebreak to 7, two clear, at 6 games all (or 4 all, or 2 all); the serve changes every game and every two points of a tiebreak; ends change after every odd game and every 6 tiebreak points; in doubles the partners take turns serving.",
+   "**The umpire.** A serve must land in the box diagonally across; out is a fault, two are a double fault; one that clips the net and lands in is a let. The return waits for the serve's bounce. In a rally the ball may be taken out of the air or after one bounce, never after two, and nobody hits it twice. Out, the fence or the roof before it bounces: the hitter loses the point. A ball that stops dead counts as bounced twice where it lies.",
+   "**The helping hand** (on by default): when you let go of the stick while the ball is coming to you, you walk to meet it, your reach is 0.45 m longer and a hit is never worse than fairly good. Off, it's all you.",
+   "**Replays** (the menu's Replays row, on by default). A winner or an ace is shown again at a quarter speed from a camera flying beside the ball: the hit, the flight and the landing, the ball and the strings squashing again. Any shot button skips it. Only in one match played at this screen: slowing the game down would slow every court with it. The pause menu's **Watch the last shot slowly** shows the latest hit the same way at a tenth of the speed, any time (the ball's squash up close, also on a phone); it's there while Replays is on and the hit is in the last five seconds kept.",
+   "**The CPU players** read your shot after a reaction time, run to where the ball can be met, pick a shot (lobs when you're at the net, drop shots when brave, slices, flats, topspin) and aim away from you. Their levels differ in speed (3.6 to 6.2 m/s), reaction time (0.45 to 0.1 s), how straight they aim, how hard they hit and how close to the lines they go (Bot.cpp `BotSkill::forLevel`)."
+  ],
+  "controls": {
+   "head": [
+    "Action",
+    "Keyboard / mouse",
+    "Controller"
+   ],
+   "rows": [
+    [
+     "Run (`move`, relative to the camera)",
+     "WASD",
+     "left stick"
+    ],
+    [
+     "Look around (`look.rate`; the camera settles back behind you, facing the net, when you let go)",
+     "none",
+     "right stick"
+    ],
+    [
+     "Topspin, the all-round shot; also the toss and the serve (`tennis.topspin`)",
+     "Space / left mouse",
+     "A (south)"
+    ],
+    [
+     "Flat: hard and fast (`tennis.flat`)",
+     "J",
+     "X (west)"
+    ],
+    [
+     "Slice: low and slow (`tennis.slice`)",
+     "K / right mouse",
+     "B (east)"
+    ],
+    [
+     "Lob: over their head (`tennis.lob`)",
+     "L",
+     "Y (north)"
+    ],
+    [
+     "Pause menu: settings, controls, quit",
+     "Esc",
+     "Start or Select"
+    ],
+    [
+     "Back to the menu (`tennis.menu`; online, a client leaves the game; in the sport center, leave the court, the other side winning)",
+     "M, or the pause menu",
+     "the pause menu"
+    ],
+    [
+     "Talk to the people near you (`voice.talk`, online)",
+     "V",
+     "LB"
+    ],
+    [
+     "Developer panels (`panels`)",
+     "F1",
+     "none"
+    ]
+   ]
+  },
+  "packs": [
+   "POLYGON_Shops"
+  ],
+  "program": "tennis",
+  "web": ""
+ },
+ {
+  "id": "cookbook",
+  "folder": "cookbook",
+  "kind": "game",
+  "title": "The Cookbook Game",
+  "summary": "The C++ half of the cookbook: the starter level with eight switchable camera types, screen shake and procedural animation on a real skeleton.",
+  "intro": "The C++ half of the cookbook. It is the starter template's setup (the same level, the same character) plus the eight camera types most games use, switchable while you play, screen shake, and two animated UAL mannequins: one walking round a circle on a blend space, one standing with a head that looks at you, a hand that reaches for a floating yellow ball and feet planted on a step. The player is the same mannequin, animated (the starter game's `PlayerBody`).",
+  "try": [],
+  "controls": {
+   "head": [
+    "Action",
+    "Keyboard and mouse",
+    "Controller"
+   ],
+   "rows": [
+    [
+     "Move (forward depends on the camera, see below)",
+     "WASD",
+     "left stick"
+    ],
+    [
+     "Look",
+     "mouse",
+     "right stick"
+    ],
+    [
+     "Jump / vault / climb",
+     "Space",
+     "A"
+    ],
+    [
+     "Sprint",
+     "Left Shift (hold)",
+     "click the left stick (toggle)"
+    ],
+    [
+     "Walk",
+     "Left Alt (hold)",
+     "push the left stick part of the way (the speed follows the stick)"
+    ],
+    [
+     "Pick a camera",
+     "1 to 8",
+     "D-pad right cycles through them"
+    ],
+    [
+     "Next camera",
+     "Tab",
+     "D-pad right"
+    ],
+    [
+     "First or third person",
+     "V",
+     "click the right stick"
+    ],
+    [
+     "Zoom the camera arm in / out",
+     "X / Z",
+     "RT / LT (analog)"
+    ],
+    [
+     "Play a camera path over the stairs",
+     "P",
+     "d-pad up"
+    ],
+    [
+     "Shake the camera",
+     "K",
+     "d-pad left"
+    ],
+    [
+     "Show or hide the guide card",
+     "H",
+     "d-pad down"
+    ],
+    [
+     "Pause: settings, button remapping, quit",
+     "Esc",
+     "Start or View / Back"
+    ],
+    [
+     "Developer panels",
+     "F1",
+     "none: a developer tool, keyboard only"
+    ]
+   ]
+  },
+  "packs": [],
+  "program": "cookbook",
+  "web": ""
+ },
+ {
+  "id": "destruction-demo",
+  "folder": "destruction_demo",
+  "kind": "demo",
+  "title": "Destruction Demo",
+  "summary": "Throw a steel ball at walls of brick, concrete, wood and glass, or shoot them with bullets that really fly: holes, chips, dust, dents in steel, walls that carry their weight and come down.",
+  "intro": "Break things the way they really break. You walk round in third person (V: first person) with the tool in your hands; the bar at the bottom says what each button does with it. Scenes and settings: the panel (F3).",
+  "try": [],
+  "controls": {
+   "head": [
+    "What",
+    "Keyboard / mouse",
+    "Controller"
+   ],
+   "rows": [
+    [
+     "Walk",
+     "W A S D",
+     "left stick"
+    ],
+    [
+     "Camera",
+     "mouse",
+     "right stick"
+    ],
+    [
+     "Sprint",
+     "hold Shift",
+     "click the left stick"
+    ],
+    [
+     "Camera closer / further",
+     "wheel",
+     "d-pad up / down"
+    ],
+    [
+     "Tool: steel ball, pistol, rifle, jackhammer, .50 rifle, grenade, C4, impact grenade, sledgehammer",
+     "X or Q / Z, keys 1-9",
+     "d-pad right / left"
+    ],
+    [
+     "Next / previous scene",
+     "Tab / ` (left of 1)",
+     "RB / LB"
+    ],
+    [
+     "Use the tool: one throw or one shot a press; hold for the jackhammer; stick a C4 charge",
+     "left click",
+     "R2"
+    ],
+    [
+     "Aim (closer, narrower view; the throw's arc for the ball and the grenade)",
+     "right mouse",
+     "L2"
+    ],
+    [
+     "Set the charges off (C4: the detonator beeps, then they go; implosion)",
+     "F",
+     "X"
+    ],
+    [
+     "Get in / out of the crane cab (crane scene); in the cab the left stick (WASD) moves the ball the way the camera looks, the mouse turns the camera round the crane, R2 / left click lowers, L2 / right mouse raises",
+     "E",
+     "Y (a quick press)"
+    ],
+    [
+     "Jump",
+     "Space",
+     "A"
+    ],
+    [
+     "Rebuild",
+     "R",
+     "hold Y"
+    ],
+    [
+     "Settings panel",
+     "F3",
+     "View"
+    ],
+    [
+     "Pause menu (Controls page: rebind, Reset)",
+     "Esc",
+     "Start"
+    ],
+    [
+     "Controls bar big / small",
+     "H",
+     "-"
+    ]
+   ]
+  },
+  "packs": [],
+  "program": "destruction_demo",
+  "web": ""
+ },
+ {
+  "id": "flying-demo",
+  "folder": "flying_demo",
+  "kind": "demo",
+  "title": "Flying",
+  "summary": "Stunt planes over a generated island. Race through the rings, score loops, rolls and low passes, or take off from the runway and fly anywhere. Up to four on one screen and more online, each with a gamepad, the keyboard and mouse, or a flight stick: change controller any time from the pause menu.",
+  "intro": "Stunt planes over a generated island, down a desert canyon or between the towers of a mega city. Race through a course of rings, score loops, rolls, inverted flight and low passes against the clock, shoot each other down over a town in a dogfight, or fly wherever you like. Every flight starts on the runway: open the throttle, roll, and the plane lifts off once it is fast enough. Up to four people play on one screen (split screen), more online, with up to five CPU pilots. Every player flies with the device they picked: a gamepad, the keyboard and mouse, or a flight stick, and can move to any other free one from the pause menu at any time.",
+  "try": [],
+  "controls": {
+   "head": [
+    "",
+    "Gamepad",
+    "Keyboard and mouse",
+    "Flight stick"
+   ],
+   "rows": [
+    [
+     "Pitch (pull back: nose up)",
+     "left stick up/down",
+     "S / W (or the arrows), or move the mouse",
+     "stick back/forward"
+    ],
+    [
+     "Roll",
+     "left stick left/right",
+     "A / D (or the arrows), or move the mouse",
+     "stick left/right"
+    ],
+    [
+     "Rudder",
+     "LB / RB",
+     "Q / E",
+     "twist the stick"
+    ],
+    [
+     "Throttle",
+     "RT up, LT down",
+     "Left Shift up, Left Ctrl down",
+     "the throttle lever"
+    ],
+    [
+     "Smoke on/off (Dogfight: fire)",
+     "A or B",
+     "Space or F, left mouse button",
+     "trigger (button 1)"
+    ],
+    [
+     "Camera: chase, cockpit, far",
+     "Y",
+     "C",
+     "button 2"
+    ],
+    [
+     "Wheel brakes (on the ground)",
+     "X",
+     "B",
+     "button 3"
+    ],
+    [
+     "Look around",
+     "right stick",
+     "hold the right mouse button and move",
+     "the hat"
+    ],
+    [
+     "Pause, change controller, settings",
+     "Start or Back",
+     "Esc",
+     "button 4"
+    ],
+    [
+     "After a flight: again / start menu",
+     "A / Back",
+     "Enter or R / M",
+     "trigger / -"
+    ]
+   ]
+  },
+  "packs": [
+   "POLYGON_StuntPlane",
+   "POLYGON_Town"
+  ],
+  "program": "flying_demo",
+  "web": ""
+ },
+ {
+  "id": "two-d-demo",
+  "folder": "two_d_demo",
+  "kind": "demo",
+  "title": "Khymera 2D Cave",
+  "summary": "A 2D night scene written only in Lua: a Tiled level, a hero on ramps, Box2D crates, and lamps that light and shadow every pixel through normal maps.",
+  "intro": "A small scene that shows the 2D toolkit (docs/TWO_D.md) working together, written only in Lua with no C++:",
+  "try": [],
+  "controls": null,
+  "packs": [],
+  "program": "two_d_demo",
+  "web": ""
+ },
+ {
+  "id": "anim-demo",
+  "folder": "anim_demo",
+  "kind": "demo",
+  "title": "Khymera Animation Demo",
+  "summary": "The engine's animation tools side by side: a mannequin steered through a 2D blend space of walk and run in eight directions, two A-pose copies playing its pose with rest matching off and on, and two tentacles reaching for its head, FABRIK against CCD with bend limits. Needs the Universal Animation Library in assets/animations/.",
+  "intro": "The engine's animation tools side by side on one floor:",
+  "try": [],
+  "controls": {
+   "head": [
+    "What",
+    "Keyboard / mouse",
+    "Controller"
+   ],
+   "rows": [
+    [
+     "Walk the mannequin (the camera follows)",
+     "W A S D",
+     "left stick"
+    ],
+    [
+     "Turn the camera",
+     "right-drag",
+     "right stick"
+    ],
+    [
+     "Camera closer / further",
+     "wheel",
+     "d-pad up / down"
+    ],
+    [
+     "Settings panel",
+     "F3",
+     "View"
+    ],
+    [
+     "Pause menu (Controls page: rebind, Reset)",
+     "Esc",
+     "Start"
+    ],
+    [
+     "Controls bar big / small",
+     "H",
+     "-"
+    ]
+   ]
+  },
+  "packs": [],
+  "program": "anim_demo",
+  "web": ""
+ },
+ {
+  "id": "audio-demo",
+  "folder": "audio_demo",
+  "kind": "demo",
+  "title": "Khymera Audio Demo",
+  "summary": "Every case the audio engine handles, one station each: open field, small stone room, great hall, padded room, sounds through wood/glass/stone walls, a sound coming round through a door, falling crates of six materials, footsteps on six grounds, a tick circling your head (binaural) and navigation pings. Turning the camera turns your ears.",
+  "intro": "Ten listening stations stand in a row on a long dirt field, one for each case the audio engine handles: an open field, a small stone room, a great hall, a padded room, the same knock behind wood, glass and stone walls, a sound that reaches you round through a door, crates of six materials falling on stone, footsteps over six grounds, a tick circling your head, and navigation pings. You stand at the station's listening spot (a small red block). Turning the camera turns your head, so you can hear a sound move from one ear to the other. A panel on the right says what to listen for, shows what the engine measured, and has switches to turn reverb, wall muffling and sound through openings on and off. Wear headphones.",
+  "try": [
+   "The controls line (`hint()`): on a keyboard it names the keys and says \"left-drag turns your head, the wheel zooms\"; on a controller it shows the button prompts, including the right stick and the d-pad.",
+   "**Station**: a choice of the ten; changing it moves you there.",
+   "**Again**: restarts the station (same as R).",
+   "**Tour**: a toggle for the automatic tour.",
+   "**Listen for:** the station's text.",
+   "**Ping now** and the ping prompt, shown only at the Pings station.",
+   "The emitters: each label with its material name."
+  ],
+  "controls": {
+   "head": [
+    "What",
+    "Keyboard / mouse",
+    "Controller"
+   ],
+   "rows": [
+    [
+     "Move the view",
+     "W A S D",
+     "left stick"
+    ],
+    [
+     "Turn the camera",
+     "right-drag",
+     "right stick"
+    ],
+    [
+     "Move faster",
+     "hold Shift",
+     "click the left stick"
+    ],
+    [
+     "Camera closer / further",
+     "wheel",
+     "d-pad up / down"
+    ],
+    [
+     "Next / previous station",
+     "Tab / ` (left of 1)",
+     "RB / LB"
+    ],
+    [
+     "Ping (on the Pings station)",
+     "left click",
+     "R2"
+    ],
+    [
+     "Start the station again",
+     "R",
+     "hold Y"
+    ],
+    [
+     "Settings panel",
+     "F3",
+     "View"
+    ],
+    [
+     "Pause menu (Controls page: rebind, Reset)",
+     "Esc",
+     "Start"
+    ],
+    [
+     "Controls bar big / small",
+     "H",
+     "-"
+    ]
+   ]
+  },
+  "packs": [],
+  "program": "audio_demo",
+  "web": ""
+ },
+ {
+  "id": "cloth-demo",
+  "folder": "cloth_demo",
+  "kind": "demo",
+  "title": "Khymera Cloth and Hair Demo",
+  "summary": "Cloth and hair on Jolt soft bodies with the engine's clipping protection: silk, cotton, denim, wool, leather and satin draped and blowing in the wind, a blanket, sheet and throw piled on a bed, a hammock and a tennis net catching balls, a runner's cape and a curtain, four heads of long, wavy, curly and short hair turning in the wind, and a stress scene that measures what cloth costs.",
+  "intro": "Six scenes of things that are soft and thin:",
+  "try": [],
+  "controls": {
+   "head": [
+    "What",
+    "Keyboard / mouse",
+    "Controller"
+   ],
+   "rows": [
+    [
+     "Move the view",
+     "W A S D",
+     "left stick"
+    ],
+    [
+     "Turn the camera",
+     "right-drag",
+     "right stick"
+    ],
+    [
+     "Move faster",
+     "hold Shift",
+     "click the left stick"
+    ],
+    [
+     "Camera closer / further",
+     "wheel",
+     "d-pad up / down"
+    ],
+    [
+     "Next / previous scene",
+     "Tab / ` (left of 1)",
+     "RB / LB"
+    ],
+    [
+     "Drop the cloth again",
+     "left click",
+     "R2"
+    ],
+    [
+     "Start the scene again",
+     "R",
+     "hold Y"
+    ],
+    [
+     "Clipping protection: Full, Basic, Off",
+     "F",
+     "X"
+    ],
+    [
+     "Gusts on / off",
+     "E",
+     "Y (a quick press)"
+    ],
+    [
+     "Settings panel",
+     "F3",
+     "View"
+    ],
+    [
+     "Pause menu (Controls page: rebind, Reset)",
+     "Esc",
+     "Start"
+    ],
+    [
+     "Controls bar big / small",
+     "H",
+     "-"
+    ]
+   ]
+  },
+  "packs": [],
+  "program": "cloth_demo",
+  "web": ""
+ },
+ {
+  "id": "crowd-demo",
+  "folder": "crowd_demo",
+  "kind": "demo",
+  "title": "Khymera Crowds",
+  "summary": "Thousands of POLYGON City people living in a small town (pavements, crossings with lights, benches, a busker, a hot dog stand, chats), and a plane of up to two million people the GPU moves itself, with or without collision. Both on an island with mountains, the open sea, weather and 3D clouds. A fly-over camera, a street-level walk, a drone over the crowd and a free camera; every cost on a slider; frame times against the 16.7 ms a 60 fps frame has.",
+  "intro": "Thousands of POLYGON City people living in a small town, and a plane of up to two million that the GPU moves itself, with or without collision. Built on `kke::BigCrowdModule` (docs/BIG_CROWDS.md).",
+  "try": [],
+  "controls": {
+   "head": [
+    "What",
+    "Keyboard / mouse",
+    "Controller"
+   ],
+   "rows": [
+    [
+     "Move the view",
+     "W A S D",
+     "left stick"
+    ],
+    [
+     "Turn the camera",
+     "right-drag",
+     "right stick"
+    ],
+    [
+     "Move faster",
+     "hold Shift",
+     "click the left stick"
+    ],
+    [
+     "Camera closer / further",
+     "wheel",
+     "d-pad up / down"
+    ],
+    [
+     "Town / Plane (stress)",
+     "Tab / ` (left of 1)",
+     "RB / LB"
+    ],
+    [
+     "Camera view (moving or turning makes it Free)",
+     "X or Q / Z, keys 1-9",
+     "d-pad right / left"
+    ],
+    [
+     "Settings panel",
+     "F3",
+     "View"
+    ],
+    [
+     "Pause menu (Controls page: rebind, Reset)",
+     "Esc",
+     "Start"
+    ],
+    [
+     "Controls bar big / small",
+     "H",
+     "-"
+    ]
+   ]
+  },
+  "packs": [],
+  "program": "crowd_demo",
+  "web": ""
+ },
+ {
+  "id": "dungeon-demo",
+  "folder": "dungeon_demo",
+  "kind": "demo",
+  "title": "Khymera Dungeon by Torchlight",
+  "summary": "A cellar and a cave hall built from Synty's POLYGON Dungeon pieces, in near-total darkness. Take the torch off the wall and walk through: its flame is the light, with ray-traced shadows, light bounced off the walls and a little haze round the flame. Light the wall torches and the brazier on the way, alone, with a friend on the same screen, or online with up to three friends.",
+  "intro": "A cellar corridor and a cave hall built from Synty's **POLYGON Dungeon** pieces, in near-total darkness. You start looking into the dark; one torch burns on the wall behind you. Turn round, take it (the same torch as the ones on the walls, burning just as bright in your hand as on the wall), carry it through the corridor, light the wall torches and the brazier on the way, and see what the light does:",
+  "try": [],
+  "controls": {
+   "head": [
+    "What",
+    "Controller",
+    "Keyboard and mouse"
+   ],
+   "rows": [
+    [
+     "walk, camera, sprint",
+     "left stick, right stick, click left stick",
+     "WASD, mouse, Shift"
+    ],
+    [
+     "take the torch, light a wall torch or the brazier",
+     "Y",
+     "E"
+    ],
+    [
+     "put the torch away / take it out",
+     "X",
+     "F"
+    ],
+    [
+     "strike with the torch (breaks the crates)",
+     "R2",
+     "left click"
+    ],
+    [
+     "torch shadows: ray-traced, shadow map, off",
+     "RB / LB",
+     "Tab / `"
+    ],
+    [
+     "start again (all lamps out)",
+     "hold Y",
+     "R"
+    ]
+   ]
+  },
+  "packs": [],
+  "program": "dungeon_demo",
+  "web": ""
+ },
+ {
+  "id": "farm-demo",
+  "folder": "farm_demo",
+  "kind": "demo",
+  "title": "Khymera Farm",
+  "summary": "You are a dog on a farm. Sheep graze and bolt as a flock when you run at them, cows come to have a look, pigs root in their pen, horses spook and a fox keeps its distance: every animal runs on the AI core (senses, needs, utility decisions, navmesh). Needs POLYGON Farm, POLYGON Dogs and Quaternius' Farm Animals in assets/synty/ (never committed).",
+  "intro": "You play a German Shepherd on a farm. Every other animal lives its own life on the engine's AI core (docs/AI.md):",
+  "try": [],
+  "controls": {
+   "head": [
+    "What",
+    "Keyboard / mouse",
+    "Controller"
+   ],
+   "rows": [
+    [
+     "Walk",
+     "W A S D",
+     "left stick"
+    ],
+    [
+     "Camera",
+     "mouse",
+     "right stick"
+    ],
+    [
+     "Sprint",
+     "hold Shift",
+     "click the left stick"
+    ],
+    [
+     "Camera closer / further",
+     "wheel",
+     "d-pad up / down"
+    ],
+    [
+     "Lesson to teach",
+     "X or Q / Z, keys 1-9",
+     "d-pad right / left"
+    ],
+    [
+     "Bark (also Jump)",
+     "left click",
+     "R2"
+    ],
+    [
+     "Show the lesson to the nearest animal",
+     "E",
+     "Y (a quick press)"
+    ],
+    [
+     "Let them learn",
+     "F",
+     "X"
+    ],
+    [
+     "Settings panel",
+     "F3",
+     "View"
+    ],
+    [
+     "Pause menu (Controls page: rebind, Reset)",
+     "Esc",
+     "Start"
+    ],
+    [
+     "Controls bar big / small",
+     "H",
+     "-"
+    ]
+   ]
+  },
+  "packs": [
+   "POLYGON_Farm",
+   "POLYGON_Dogs"
+  ],
+  "program": "farm_demo",
+  "web": ""
+ },
+ {
+  "id": "imgui-demo",
+  "folder": "imgui_demo",
+  "kind": "demo",
+  "title": "Khymera ImGui Demo",
+  "summary": "A dedicated demo for Dear ImGui: wraps ImGui's own built-in ShowDemoWindow(), the library's canonical showcase of every widget type it supports (buttons, sliders, color pickers, drag/drop, tables, trees, tabs, menus, popups, text editing, plotting, and more), against a minimal grid + orbit-camera backdrop.",
+  "intro": "A grid on the ground, an orbit camera, and Dear ImGui's own demo window: every widget the library has (buttons, sliders, colour pickers, drag and drop, tables, trees, tabs, menus, popups, text input, plots) in one big window, plus a small \"ImGui Showcase\" note that tells you the big window is the showcase. The engine's own developer panels (\"Performance\", \"Debug Control\", \"Camera\") sit next to it.",
+  "try": [],
+  "controls": {
+   "head": [
+    "Action",
+    "Keyboard / mouse",
+    "Controller"
+   ],
+   "rows": [
+    [
+     "Use any widget",
+     "Mouse (click, drag, scroll inside windows), keyboard to type in text fields",
+     "no controller binding yet"
+    ],
+    [
+     "Move / resize / collapse a window",
+     "Drag the title bar / drag the corner / click the arrow",
+     "no controller binding yet"
+    ],
+    [
+     "Orbit the camera",
+     "Left-drag on empty space",
+     "no controller binding yet"
+    ],
+    [
+     "Pan the camera",
+     "Right-drag on empty space",
+     "no controller binding yet"
+    ],
+    [
+     "Zoom",
+     "Scroll wheel on empty space",
+     "no controller binding yet"
+    ],
+    [
+     "Auto-orbit on/off, speed",
+     "\"Camera\" panel",
+     "no controller binding yet"
+    ],
+    [
+     "Pause / step one frame",
+     "\"Debug Control\" panel",
+     "no controller binding yet"
+    ],
+    [
+     "Quit",
+     "Esc (the window's default) or close the window",
+     ""
+    ]
+   ]
+  },
+  "packs": [],
+  "program": "imgui_demo",
+  "web": ""
+ },
+ {
+  "id": "jiggle-demo",
+  "folder": "jiggle_demo",
+  "kind": "demo",
+  "title": "Khymera Jiggle Demo",
+  "summary": "Jiggle physics: a jelly on a plate with balls bouncing off it (lattice shape matching), and a full-figured woman (our own CC0 Vitruvian body), auto-rigged at load, with soft-tissue bones that jiggle and strand hair that swings as she jogs, jumps and stops.",
+  "intro": "Two scenes about secondary motion: things that lag, overshoot and settle when what they are attached to moves.",
+  "try": [],
+  "controls": {
+   "head": [
+    "What",
+    "Keyboard / mouse",
+    "Controller"
+   ],
+   "rows": [
+    [
+     "Move the view",
+     "W A S D",
+     "left stick"
+    ],
+    [
+     "Turn the camera",
+     "right-drag",
+     "right stick"
+    ],
+    [
+     "Move faster",
+     "hold Shift",
+     "click the left stick"
+    ],
+    [
+     "Camera closer / further",
+     "wheel",
+     "d-pad up / down"
+    ],
+    [
+     "Jelly / Body",
+     "Tab / ` (left of 1)",
+     "RB / LB"
+    ],
+    [
+     "Move (Body): idle, walk, jog, sprint, tour",
+     "X or Q / Z, keys 1-9",
+     "d-pad right / left"
+    ],
+    [
+     "Jelly: rain balls on / off. Body: jump",
+     "left click",
+     "R2"
+    ],
+    [
+     "Drop a big ball (Jelly)",
+     "F",
+     "X"
+    ],
+    [
+     "Squish it (Jelly)",
+     "E",
+     "Y (a quick press)"
+    ],
+    [
+     "Reset the jelly",
+     "R",
+     "hold Y"
+    ],
+    [
+     "Settings panel",
+     "F3",
+     "View"
+    ],
+    [
+     "Pause menu (Controls page: rebind, Reset)",
+     "Esc",
+     "Start"
+    ],
+    [
+     "Controls bar big / small",
+     "H",
+     "-"
+    ]
+   ]
+  },
+  "packs": [
+   "POLYGON_Prototype",
+   "POLYGON_City_Characters",
+   "POLYGON_Fantasy_Characters"
+  ],
+  "program": "jiggle_demo",
+  "web": ""
+ },
+ {
+  "id": "melt-demo",
+  "folder": "melt_demo",
+  "kind": "demo",
+  "title": "Khymera Melt Demo",
+  "summary": "Pour lava onto a block and watch it melt: ice runs off as water and chills the lava into crust, wax and chocolate slump and harden again, aluminium glows before it goes. Particle liquid (Position Based Fluids) plus a meltable voxel solid.",
+  "intro": "Lava pours from a spout onto a half-metre block standing on dark stone. The block's material decides what happens: ice melts into water that runs off and chills the lava into black crust; wax and chocolate soften, slump and harden again as they cool; aluminium soaks up heat, glows, and only then melts. The liquid is drawn as one smooth, glowing surface, and one button switches back to the raw particles underneath.",
+  "try": [],
+  "controls": {
+   "head": [
+    "What",
+    "Keyboard / mouse",
+    "Controller"
+   ],
+   "rows": [
+    [
+     "Move the view",
+     "W A S D",
+     "left stick"
+    ],
+    [
+     "Turn the camera",
+     "right-drag",
+     "right stick"
+    ],
+    [
+     "Move faster",
+     "hold Shift",
+     "click the left stick"
+    ],
+    [
+     "Camera closer / further",
+     "wheel",
+     "d-pad up / down"
+    ],
+    [
+     "Block material",
+     "X or Q / Z, keys 1-9",
+     "d-pad right / left"
+    ],
+    [
+     "Next / previous shape",
+     "Tab / ` (left of 1)",
+     "RB / LB"
+    ],
+    [
+     "Pour lava on / off",
+     "left click",
+     "R2"
+    ],
+    [
+     "Smooth liquid surface on / off",
+     "E",
+     "Y (a quick press)"
+    ],
+    [
+     "Start again",
+     "R",
+     "hold Y"
+    ],
+    [
+     "Settings panel",
+     "F3",
+     "View"
+    ],
+    [
+     "Pause menu (Controls page: rebind, Reset)",
+     "Esc",
+     "Start"
+    ],
+    [
+     "Controls bar big / small",
+     "H",
+     "-"
+    ]
+   ]
+  },
+  "packs": [],
+  "program": "melt_demo",
+  "web": ""
+ },
+ {
+  "id": "particles-demo",
+  "folder": "particles_demo",
+  "kind": "demo",
+  "title": "Khymera Particles Demo",
+  "summary": "Every ready-made particle effect in the engine's library, one at a time or all at once: fire, explosions, smoke, dust, sparks, wood and stone chips, glass, splashes, rain, snow, leaves, confetti, fireworks, magic and more. Each one is a few lines of YAML to copy and change.",
+  "intro": "A dark stone floor at dusk with a stone in the middle, and every effect in the engine's particle library playing on it: fire, a campfire, a torch, explosions, smoke, steam, dust, dirt, sparks, welding, a muzzle flash, wood and stone chips, glass, a splash, rain, snow, leaves, confetti, fireworks, magic, healing, a shockwave and coins. Pick one and it plays on the stone (bursts again every few seconds, streams keep going), or turn on \"All at once\" to see the whole library round a circle.",
+  "try": [],
+  "controls": {
+   "head": [
+    "What",
+    "Keyboard / mouse",
+    "Controller"
+   ],
+   "rows": [
+    [
+     "Move the view",
+     "W A S D",
+     "left stick"
+    ],
+    [
+     "Turn the camera",
+     "right-drag",
+     "right stick"
+    ],
+    [
+     "Move faster",
+     "hold Shift",
+     "click the left stick"
+    ],
+    [
+     "Camera closer / further",
+     "wheel",
+     "d-pad up / down"
+    ],
+    [
+     "Effect",
+     "X or Q / Z, keys 1-9",
+     "d-pad right / left"
+    ],
+    [
+     "Play the effect again",
+     "left click",
+     "R2"
+    ],
+    [
+     "All effects at once / one at a time",
+     "F",
+     "X"
+    ],
+    [
+     "Settings panel",
+     "F3",
+     "View"
+    ],
+    [
+     "Pause menu (Controls page: rebind, Reset)",
+     "Esc",
+     "Start"
+    ],
+    [
+     "Controls bar big / small",
+     "H",
+     "-"
+    ]
+   ]
+  },
+  "packs": [],
+  "program": "particles_demo",
+  "web": ""
+ },
+ {
+  "id": "physics-demo",
+  "folder": "physics_demo",
+  "kind": "demo",
+  "title": "Khymera Physics Demo",
+  "summary": "A dedicated demo for AMD FEMFX deformable-material physics: several tetrahedral objects fall from varied heights onto a real-world-scale floor, and you walk the starter game's character among them with a camera that follows him. Drop more in front of him with R2, a left click or the touch button.",
+  "intro": "Soft and breakable objects on a studio floor, simulated with AMD FEMFX, a finite element method (FEM) library for deformable solids. Six wooden tetrahedra fall from staggered heights when it starts, and you walk among them as the starter game's character, with a camera that follows him (on a PC, a controller or a phone's touch controls). From the panel, the buttons or the touch buttons you drop more tetrahedra of wood, stone, iron, rubber or glass, and drop in prepared scenes: a glass pane that shatters in a star, a stone brick that breaks into irregular chunks, a rubber ball that squashes and bounces, a car that dents as it drives into a wall that cracks, a cube that shatters in the material you chose, a cube that dents and stays dented, and a \"break test\" where iron balls hit glass, a wooden plank and a stone wall. Every impact and every break makes a sound of the materials involved.",
+  "try": [
+   "The controls line, with button prompts.",
+   "**Material**: Wood, Stone, Iron, Rubber, Glass (`MaterialGridModule::presetLabel`).",
+   "**Spawn tetrahedron**.",
+   "**Scene**: Break test, Glass sheet, Brick, Rubber ball, Car crash, Fracturable cube, Plastic cube.",
+   "**Spawn scene**, **Clear all**.",
+   "**Debris budget**: 0..500 pieces (starts at the module's 200).",
+   "**Fracture seed**: a slider, 1..999 (`PhysicsModule::fractureWorldSeed`, 1 by default), and **New fracture seed**, which picks a random one in that range. The seed is read when a breakable spawns, so a change shows on the next thing you spawn. Spawn the same scene with the same seed and it breaks the same way again (HW-014)."
+  ],
+  "controls": {
+   "head": [
+    "Action",
+    "Keyboard / mouse",
+    "Controller",
+    "Phone"
+   ],
+   "rows": [
+    [
+     "Walk",
+     "W A S D",
+     "left stick",
+     "the stick, bottom left"
+    ],
+    [
+     "Camera",
+     "mouse (click the view first; Esc lets go)",
+     "right stick",
+     "drag anywhere free"
+    ],
+    [
+     "Sprint",
+     "hold Shift",
+     "click the left stick",
+     "-"
+    ],
+    [
+     "Jump, vault, climb",
+     "Space",
+     "A (south)",
+     "Jump"
+    ],
+    [
+     "Drop a tetrahedron in front of you (`fire`)",
+     "left click",
+     "R2",
+     "Drop a tetrahedron"
+    ],
+    [
+     "Drop the chosen scene (`use`)",
+     "F",
+     "X (west)",
+     "Drop the chosen scene"
+    ],
+    [
+     "Next / previous material (`item.next`, `item.prev`)",
+     "X or Q / Z, keys 1-5",
+     "d-pad right / left",
+     "Next item"
+    ],
+    [
+     "Next / previous scene (`scene.next`, `scene.prev`)",
+     "Tab / ` (left of 1)",
+     "RB / LB",
+     "Next scene"
+    ],
+    [
+     "Clear everything (`reset`)",
+     "R",
+     "hold Y",
+     "Clear everything"
+    ],
+    [
+     "First / third person",
+     "V",
+     "click the right stick",
+     "-"
+    ],
+    [
+     "Settings panel (`panel.toggle`)",
+     "F3, or click the panel",
+     "View (Back)",
+     "tap the panel's title"
+    ],
+    [
+     "In the panel: choose a row / change it / press / leave",
+     "arrows, Enter, Esc",
+     "d-pad or left stick, A, B",
+     "tap"
+    ],
+    [
+     "Pause menu (Controls page: rebind, Reset)",
+     "Esc",
+     "Start",
+     "the pause button, top right"
+    ],
+    [
+     "Controls bar big / small",
+     "H",
+     "-",
+     "-"
+    ],
+    [
+     "Developer panels (ImGui)",
+     "F1 (developer builds only)",
+     "no controller binding",
+     "-"
+    ]
+   ]
+  },
+  "packs": [],
+  "program": "physics_demo",
+  "web": ""
+ },
+ {
+  "id": "ragdoll-demo",
+  "folder": "ragdoll_demo",
+  "kind": "demo",
+  "title": "Khymera Ragdoll Demo",
+  "summary": "One body, five scenes: a fall down stairs, an explosion that throws it into a wall, a run into a wall, a light hit, a heavy hit and a knockdown that gets up, and a slide down a slope. Arms flail and slap the wall without passing through it. Every number is a setting; R plays the scene again, T slows time, F4 flies the camera.",
+  "intro": "Seven short scenes where a person is a powered ragdoll: muscles hold the pose while the body is animated, and the physics takes over when something hits it. No clip plays any of the falls, the knocks or the get-ups.",
+  "try": [],
+  "controls": null,
+  "packs": [],
+  "program": "ragdoll_demo",
+  "web": ""
+ },
+ {
+  "id": "retarget-proof",
+  "folder": "retarget_proof",
+  "kind": "demo",
+  "title": "Khymera Retarget Proof",
+  "summary": "One clip each from UAL2, Mixamo and Mesh2Motion played on the Vitruvian body and the Synty mannequin, side by side, through retargetBySlots (the bones mapped by name, then by shape). Whatever packs are missing are left out and said so.",
+  "intro": "One clip each from UAL2, Mixamo and Mesh2Motion, played on the Vitruvian body and the Synty mannequin side by side, through `kke::retargetBySlots` (both rigs mapped to the humanoid slots by name, then by shape). Made so a screen recording shows the auto-mapper working on real clips.",
+  "try": [],
+  "controls": null,
+  "packs": [],
+  "program": "retarget_proof",
+  "web": ""
+ },
+ {
+  "id": "rmlui-demo",
+  "folder": "rmlui_demo",
+  "kind": "demo",
+  "title": "Khymera RmlUi Demo",
+  "summary": "A dedicated demo for RmlUi: real <input> (text/checkbox/radio/range), <select>, <textarea>, <tabset>, and <progress> elements -- all confirmed part of RmlUi 6.3's Core library directly, styled via RCSS, rendered through this engine's real Vulkan text pipeline.",
+  "intro": "A set of real game screens drawn over a small, slowly turning 3D scene: a main menu, a settings screen that really changes the engine, a live input tester and bindings editor, an inventory with drag and drop, an in-game HUD, an NPC dialogue with a chat box, and a loading screen. A nav bar at the top switches between them. Every screen is a plain `.rml` (markup) and `.rcss` (style) file in ui/; C++ only owns the data and reacts to events.",
+  "try": [
+   "**Main menu.** Staggered slide-in animations, hover effects, a \"What's new\" panel, and two modal boxes: Credits (click outside to close) and Quit (really quits). \"New game\" goes to the loading screen and then the HUD. \"Continue\" is greyed out on purpose (there is no save).",
+   "**Settings.** Four tabs (Graphics, Audio, Controls, Gameplay). Every control changes the engine the moment you touch it (fullscreen, VSync, frame-rate limit, field of view, shadows, brightness, UI scale, developer overlay, mouse sensitivity, invert Y, difficulty, damage numbers, physics catch-up steps). \"Apply & save\" writes `settings.json`, \"Revert\" goes back to the last saved state, \"Defaults\" resets. The footer says \"Unsaved changes\" until you save. Controls also holds the simple key list: one row per action with its key and its controller button, shown as glyphs. Pick a cell, press the new key or button, and it is saved for every player at once (the rebinding helpers are the game shell's, `GameShellModule::rebind`, so it behaves like the menus in every game). \"Reset keys\" restores the defaults; \"Advanced...\" opens the Input screen below, which is the full editor.",
+   "**Input** (the advanced editor). Left: every connected keyboard, mouse, gamepad and joystick. The card of the device you touch lights up; select one to see its buttons, axes, hats, gyro, accelerometer and touchpad live. Identical devices (a pair of flight sticks) are numbered, can be named and swapped. Right: every action with its bindings. Add as many bindings per action as you like, click a binding's trigger word to cycle it (press, hold, tap, double tap, toggle, release, while held), remove it with \"x\". A red binding means the same input does two things. \"Left-handed keys\" mirrors the keyboard, \"Save\" writes `input.json`.",
+   "**Inventory.** A 30-slot bag with 18 starting items and six equipment slots. Drag items between slots, or pick one (click or pad A) and then the slot to put it in; equipment slots refuse the wrong item type; stackable items with the same name merge. Filter chips dim the other categories, \"Sort by rarity\" reorders the bag, double-click a consumable (or U, or pad X on the focused one) to use one. The details follow the mouse and the focus. The weight bar turns red above 80% of 80 kg.",
+   "**HUD.** Health, mana, stamina and XP bars; health has a pale \"ghost\" bar that lingers after a hit, then catches up. A hotbar with cooldown sweeps, floating damage numbers (25% crits, shown only when \"Show damage numbers\" is on), a hit flash, a minimap with a radar sweep and moving blips, a compass, a quest tracker, and toasts. You take a hit by yourself every 5 to 10 seconds; the damage depends on the difficulty setting. At 0 health you respawn at full health.",
+   "**Dialogue and chat.** Brunhild the blacksmith talks with a typewriter effect; seven conversation nodes with numbered answers. Answers that end the talk take you to the HUD. The chat box on the left takes typed messages and she replies 1.2 seconds later.",
+   "**Loading.** A spinner, a progress bar, a checklist of six fake steps, a tip that changes every 5 seconds, then \"Press any key to continue\" (goes to the HUD)."
+  ],
+  "controls": {
+   "head": [
+    "Action",
+    "Keyboard / mouse",
+    "Controller"
+   ],
+   "rows": [
+    [
+     "Switch screen",
+     "Click a tab in the nav bar",
+     "LB / RB (previous / next screen, wraps around)"
+    ],
+    [
+     "Back to the main menu, or close the Credits / Quit box",
+     "Esc",
+     "B"
+    ],
+    [
+     "Move the focus between controls",
+     "Arrow keys, Tab (RmlUi handles them directly)",
+     "D-pad or left stick (repeats after 0.4 s, then every 0.11 s)"
+    ],
+    [
+     "Press the focused control",
+     "Enter, or click it",
+     "A"
+    ],
+    [
+     "Show / hide the ImGui developer panels",
+     "F1",
+     "none: a developer tool, keyboard only"
+    ],
+    [
+     "Reload every stylesheet from disk",
+     "F5 or Ctrl+R",
+     "none: a developer tool, keyboard only"
+    ],
+    [
+     "Turn the 3D view behind the menus",
+     "Left-drag orbit, right-drag pan, scroll zoom (it also turns by itself)",
+     "Right stick turns, RT closer, LT further"
+    ]
+   ]
+  },
+  "packs": [],
+  "program": "rmlui_demo",
+  "web": ""
+ },
+ {
+  "id": "sea-demo",
+  "folder": "sea_demo",
+  "kind": "demo",
+  "title": "Khymera Sea Demo",
+  "summary": "Pirate ships on an open sea: pick a ship with its own handling, fire arcing broadsides, dent and sink ships, splinter a wooden fort (FEMFX), on split screen or online with a friend.",
+  "intro": "Pirate ships on an open sea. Pick a ship from Synty's POLYGON Pirate Pack, from a rowing boat up to a three-masted man-o'-war, each with its own speed, turning and guns. Set the sails, steer with the wind, hold the aim button to see where a broadside will fall, and fire. Cannonballs fly in a real arc, splash, punch dents and splinters into hulls, snap masts and sink ships; wrecks, masts and splinters float on the same waves you see. An island fort's wooden palisade splinters for real with FEMFX in builds that have it. Up to four people share one screen (split screen), and a friend can sail along online.",
+  "try": [
+   "**Battle**: enemy ships approach, turn broadside-on and fire back. Sunk enemies come back unless that row is off; a sunk player gets a new ship after a few seconds.",
+   "**Target practice**: enemies lie at anchor closer in, waiting to be sunk.",
+   "**Free sail**: no enemies; throw things overboard and watch the sea."
+  ],
+  "controls": {
+   "head": [
+    "Action",
+    "Keyboard / mouse",
+    "Controller"
+   ],
+   "rows": [
+    [
+     "Steer",
+     "A / D or Left / Right",
+     "left stick, sideways"
+    ],
+    [
+     "Sails: up a step / down a step (oars: row)",
+     "W / S or Up / Down",
+     "left stick, up / down"
+    ],
+    [
+     "Aim the guns (shows the arc and where it lands)",
+     "hold right mouse button",
+     "hold LT"
+    ],
+    [
+     "Fire a broadside",
+     "left click or Space",
+     "RT"
+    ],
+    [
+     "Turn the camera",
+     "drag with the right or middle button",
+     "right stick"
+    ],
+    [
+     "Camera closer / further",
+     "mouse wheel",
+     "d-pad up / down"
+    ],
+    [
+     "Next ship",
+     "Tab",
+     "RB"
+    ],
+    [
+     "Throw something overboard",
+     "F",
+     "X"
+    ],
+    [
+     "Next / previous thing to throw",
+     "X or Q / Z (or keys 1-5)",
+     "d-pad right / left"
+    ],
+    [
+     "Pause menu (Change ship, Restart, Settings)",
+     "Esc",
+     "Start"
+    ],
+    [
+     "Controls bar big / small",
+     "H",
+     "-"
+    ]
+   ]
+  },
+  "packs": [],
+  "program": "sea_demo",
+  "web": ""
+ },
+ {
+  "id": "unity-import-demo",
+  "folder": "unity_import_demo",
+  "kind": "demo",
+  "title": "Khymera Unity Import Demo",
+  "summary": "Unity Asset Store packs as the engine reads them, in one world with four places: a pack's clip on its own skeleton beside our mannequin playing it retargeted, every model of a pack textured from the pack's own materials, the animal packs roaming a meadow, and the packs' particle systems rebuilt as our effects with how each one translated. Needs the packs unpacked in assets/unity-store/ (or KKE_UNITY_STORE_DIR).",
+  "intro": "Unity Asset Store packs as the engine reads them, in one world with four places. Nothing here runs Unity code: models and clips come straight from the FBX files (ufbx), and what the packs' Unity import settings and materials say is read by our own tools into small JSON files beside them. What only Unity can run (C# scripts, its shaders, scenes, prefab logic) does not come over; where an idea is worth having, it is rebuilt in the engine instead (RayFire's ideas went to the destruction work, for one).",
+  "try": [],
+  "controls": {
+   "head": [
+    "What",
+    "Keyboard / mouse",
+    "Controller"
+   ],
+   "rows": [
+    [
+     "Move the view",
+     "W A S D",
+     "left stick"
+    ],
+    [
+     "Turn the camera",
+     "right-drag",
+     "right stick"
+    ],
+    [
+     "Move faster",
+     "hold Shift",
+     "click the left stick"
+    ],
+    [
+     "Camera closer / further",
+     "wheel",
+     "d-pad up / down"
+    ],
+    [
+     "Next / previous place",
+     "Tab / ` (left of 1)",
+     "RB / LB"
+    ],
+    [
+     "Next / previous clip, model, animal or effect",
+     "X or Q / Z",
+     "d-pad right / left"
+    ],
+    [
+     "Next file or pack ([ goes back)",
+     "F",
+     "X"
+    ],
+    [
+     "Play it again",
+     "left click",
+     "R2"
+    ],
+    [
+     "Browse files (tree)",
+     "E",
+     "Y (a quick press)"
+    ],
+    [
+     "Drone camera on / off (the drone: left stick flies, right stick turns, Space / RT up, Ctrl / LT down, = / - speed)",
+     "V",
+     "click the right stick"
+    ],
+    [
+     "Settings panel",
+     "F3",
+     "View"
+    ],
+    [
+     "Pause menu (Controls page: rebind, Reset)",
+     "Esc",
+     "Start"
+    ],
+    [
+     "Controls bar big / small",
+     "H",
+     "-"
+    ]
+   ]
+  },
+  "packs": [],
+  "program": "unity_import_demo",
+  "web": ""
+ },
+ {
+  "id": "voxel-demo",
+  "folder": "voxel_demo",
+  "kind": "demo",
+  "title": "Khymera Voxels",
+  "summary": "Dig and build in voxel worlds next to the heightfield terrain: a hill with caves and ledges in a hole cut in the land, a cut-stone ruin kept sharp by dual contouring, a block plot, and the same hill at 0.5 m and 0.25 m cells side by side with what each costs. Every world is made at the start on worker threads; after that only digs and builds change it, and only where it is marked deformable.",
+  "intro": "",
+  "try": [],
+  "controls": {
+   "head": [
+    "What",
+    "Controller",
+    "Keyboard and mouse"
+   ],
+   "rows": [
+    [
+     "walk, camera, sprint, jump",
+     "left stick, right stick, click left stick, A",
+     "WASD, mouse, Shift, Space"
+    ],
+    [
+     "use the tool where you look (hold to keep digging)",
+     "R2",
+     "left click"
+    ],
+    [
+     "build with the picked material",
+     "X",
+     "F"
+    ],
+    [
+     "pick the material",
+     "d-pad right / left",
+     "X or Q / Z"
+    ],
+    [
+     "dig ball, dig cube, smooth, paint",
+     "",
+     "1, 2, 3, 4"
+    ],
+    [
+     "swap the mesher of the world you look at",
+     "Y",
+     "E"
+    ],
+    [
+     "the next / previous place",
+     "RB / LB",
+     "Tab / `"
+    ],
+    [
+     "make every world again, without the digs",
+     "hold Y",
+     "R"
+    ]
+   ]
+  },
+  "packs": [],
+  "program": "voxel_demo",
+  "web": ""
+ },
+ {
+  "id": "walk-demo",
+  "folder": "walk_demo",
+  "kind": "demo",
+  "title": "Khymera Walking Tour",
+  "summary": "A walk over sand dunes, up stone stairs, through ruins, sideways down a hallway too tight for the shoulders and along a narrow wall top. The body reacts to all of it with no clip made for it: it leans into the hill, puts a hand on the wall, turns its shoulders, holds its arms out for balance, reaches up to ring a bell and bends down to pick up a lantern.",
+  "intro": "A character walks a tour where the world decides what the body does. No clip was made for any of it: the walk is the same Universal Animation Library walk the starter game plays, and the starter player's procedural layer (`games/template/animation/PlayerGestures.h`) puts the rest on top, every frame, from what rays find round the body.",
+  "try": [],
+  "controls": {
+   "head": [
+    "What",
+    "Keyboard / mouse",
+    "Controller"
+   ],
+   "rows": [
+    [
+     "Walk (the camera follows)",
+     "W A S D",
+     "left stick"
+    ],
+    [
+     "Turn the camera",
+     "mouse",
+     "right stick"
+    ],
+    [
+     "Camera closer / further",
+     "mouse wheel",
+     "d-pad up / down"
+    ],
+    [
+     "Autoplay on / off (walks the route from where you are)",
+     "T",
+     "(pause menu: Game, Autoplay)"
+    ],
+    [
+     "Jump, vault, climb",
+     "Space",
+     "A"
+    ],
+    [
+     "Ring the bell, pick up the lantern, light the brazier (when they are in reach)",
+     "E",
+     "Y (a quick press)"
+    ],
+    [
+     "Crouch (a toggle; under something low it crouches or crawls by itself)",
+     "C",
+     "B"
+    ],
+    [
+     "Throw a stone where the camera looks (a real stone: it flies, bounces and breaks the vases)",
+     "left click",
+     "R2"
+    ],
+    [
+     "Start again (the stones, the vases, the lantern and the brazier too)",
+     "R",
+     "hold Y"
+    ],
+    [
+     "Settings panel",
+     "F3",
+     "View"
+    ],
+    [
+     "Pause menu (settings: the body's reactions)",
+     "Esc",
+     "Start"
+    ]
+   ]
+  },
+  "packs": [],
+  "program": "walk_demo",
+  "web": ""
+ },
+ {
+  "id": "water-demo",
+  "folder": "water_demo",
+  "kind": "demo",
+  "title": "Khymera Water Demo",
+  "summary": "Break a dam in a tank of water and watch it slosh from wall to wall. Wooden crates float and get carried along, a stone block sinks, a paddle makes waves. MLS-MPM water (on the GPU when there is one) with two-way Jolt coupling, drawn as clear water.",
+  "intro": "A tank of water with an open front to look in. At the start a dam breaks: a metre of water 80 cm deep falls over, races across the floor, climbs the far wall and sloshes back and forth until it settles. Three wooden crates drop into it, get carried along by the wave and end up floating about half under; a stone block sinks. A paddle at the right wall makes waves on demand.",
+  "try": [],
+  "controls": {
+   "head": [
+    "What",
+    "Keyboard / mouse",
+    "Controller"
+   ],
+   "rows": [
+    [
+     "Move the view",
+     "W A S D",
+     "left stick"
+    ],
+    [
+     "Turn the camera",
+     "right-drag",
+     "right stick"
+    ],
+    [
+     "Move faster",
+     "hold Shift",
+     "click the left stick"
+    ],
+    [
+     "Camera closer / further",
+     "wheel",
+     "d-pad up / down"
+    ],
+    [
+     "Water: clear water or particles",
+     "X or Q / Z, keys 1-9",
+     "d-pad right / left"
+    ],
+    [
+     "Make a wave",
+     "left click",
+     "R2"
+    ],
+    [
+     "Drop a crate",
+     "F",
+     "X"
+    ],
+    [
+     "Drop a stone block",
+     "E",
+     "Y (a quick press)"
+    ],
+    [
+     "The dam breaks again",
+     "R",
+     "hold Y"
+    ],
+    [
+     "Settings panel",
+     "F3",
+     "View"
+    ],
+    [
+     "Pause menu (Controls page: rebind, Reset)",
+     "Esc",
+     "Start"
+    ],
+    [
+     "Controls bar big / small",
+     "H",
+     "-"
+    ]
+   ]
+  },
+  "packs": [],
+  "program": "water_demo",
+  "web": ""
+ },
+ {
+  "id": "worlds-demo",
+  "folder": "worlds_demo",
+  "kind": "demo",
+  "title": "Khymera World Algorithms",
+  "summary": "Every way the engine builds worlds, one scene per algorithm and several small demos in each: heightfield land (noise, erosion, a river, biomes), the voxel field (dig and build, blocks, chunks, 0.5 m vs 0.25 m), marching cubes, dual contouring, far land streamed round the camera, Wave Function Collapse from tiles and from a drawn sample (2D, hex, 3D), dual-grid kit pieces, the dungeon generator stage by stage, the building grammar and city, and the zones that may change in play. Each scene is one Lua file that doubles as its docs example.",
+  "intro": "One demo with a scene for each world-building algorithm and a few small demos inside each scene. Each scene is one Lua file in `scripts/`, written to be read: it is the worked example for its part of the engine, and the docs point at it. The plan behind it, which technique goes where and why, is docs/PROCEDURAL_WORLDS.md.",
+  "try": [],
+  "controls": {
+   "head": [
+    "What",
+    "Controller",
+    "Keyboard and mouse"
+   ],
+   "rows": [
+    [
+     "the next / previous algorithm",
+     "RB / LB",
+     "Tab / `"
+    ],
+    [
+     "the next / previous small demo, or pick one",
+     "d-pad right / left",
+     "X or Q / Z, 1-9"
+    ],
+    [
+     "the same seed again",
+     "",
+     "the demo's number key"
+    ],
+    [
+     "a new seed",
+     "hold Y",
+     "R"
+    ],
+    [
+     "the demo's own action (the bar names it)",
+     "X",
+     "F"
+    ],
+    [
+     "overview camera / walk",
+     "Y",
+     "E"
+    ],
+    [
+     "dig where you look (voxel scenes); with aim: build",
+     "R2 (L2 + R2)",
+     "left click (right + left)"
+    ],
+    [
+     "walk, camera, sprint, jump",
+     "left stick, right stick, click left stick, A",
+     "WASD, mouse, Shift, Space"
+    ]
+   ]
+  },
+  "packs": [],
+  "program": "worlds_demo",
+  "web": ""
+ },
+ {
+  "id": "wfc-demo",
+  "folder": "wfc_demo",
+  "kind": "demo",
+  "title": "Khymera World Builder (Wave Function Collapse)",
+  "summary": "Wave Function Collapse builds a dungeon from Synty's POLYGON Dungeon pieces and a town block from POLYGON City pieces, on a worker thread so the game never waits. Watch the grid collapse piece by piece, walk through what it made, and ask for a new seed.",
+  "intro": "",
+  "try": [],
+  "controls": {
+   "head": [
+    "What",
+    "Controller",
+    "Keyboard and mouse"
+   ],
+   "rows": [
+    [
+     "walk, camera, sprint",
+     "left stick, right stick, click left stick",
+     "WASD, mouse, Shift"
+    ],
+    [
+     "a new seed",
+     "Y",
+     "E"
+    ],
+    [
+     "the dungeon / the town block",
+     "RB / LB",
+     "Tab / `"
+    ],
+    [
+     "the same seed again",
+     "hold Y",
+     "R"
+    ],
+    [
+     "look from above / walk in it",
+     "X",
+     "F"
+    ]
+   ]
+  },
+  "packs": [],
+  "program": "wfc_demo",
+  "web": ""
+ },
+ {
+  "id": "procedural-demo",
+  "folder": "procedural_demo",
+  "kind": "demo",
+  "title": "Procedural Animation",
+  "summary": "A spider, a beetle, a dog and a person with no animation clips: every step is planned on the ground under them. Call them over, watch them look at you, and give them a shove.",
+  "intro": "Four creatures with no animation clips at all: a spider (8 legs), a beetle (6), a dog and a person. Each is a skeleton generated in code and moved every frame by the procedural animation blocks (docs/PROCEDURAL_ANIMATION.md): `kke::ProceduralGait` places the feet on the hills and the steps, `kke::LookAt` turns the heads toward the camera, FABRIK wags the dog's tail, and `kke::ActiveRagdoll` (Jolt joint motors) makes the dog and the person stagger when hit, fall when hit hard, and get up again. Creatures are drawn from their bones as capsules and ellipsoids, so no art packs are needed.",
+  "try": [],
+  "controls": {
+   "head": [
+    "What",
+    "Keyboard / mouse",
+    "Controller"
+   ],
+   "rows": [
+    [
+     "Move the view",
+     "W A S D",
+     "left stick"
+    ],
+    [
+     "Turn the camera",
+     "right-drag",
+     "right stick"
+    ],
+    [
+     "Move faster",
+     "hold Shift",
+     "click the left stick"
+    ],
+    [
+     "Camera closer / further",
+     "wheel",
+     "d-pad up / down"
+    ],
+    [
+     "Tour: next / back",
+     "Tab / ` (left of 1)",
+     "RB / LB"
+    ],
+    [
+     "Dog gait",
+     "X or Q / Z, keys 1-9",
+     "d-pad right / left"
+    ],
+    [
+     "Call to it, or hit what is there (at the mouse; on a controller at the middle of the screen)",
+     "left click",
+     "R2"
+    ],
+    [
+     "Hit it hard",
+     "F",
+     "X"
+    ],
+    [
+     "Call everyone there",
+     "E",
+     "Y (a quick press)"
+    ],
+    [
+     "Settings panel",
+     "F3",
+     "View"
+    ],
+    [
+     "Pause menu (Controls page: rebind, Reset)",
+     "Esc",
+     "Start"
+    ],
+    [
+     "Controls bar big / small",
+     "H",
+     "-"
+    ]
+   ]
+  },
+  "packs": [],
+  "program": "procedural_demo",
+  "web": ""
+ }
+]

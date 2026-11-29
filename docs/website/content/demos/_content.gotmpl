@@ -1,0 +1,5 @@
+{{/* A page per demo (/demos/ID/), made from data/demos.json (tools/website/make_demos_data.py). */}}
+{{ range $i, $d := hugo.Data.demos }}
+  {{ $.AddPage (dict "path" $d.id "title" $d.title "kind" "page" "weight" (add $i 1)
+    "params" (dict "demo" $d.id "description" $d.summary)) }}
+{{ end }}

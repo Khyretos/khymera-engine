@@ -420,3 +420,14 @@ html.dark .theme-toggle .ti-moon, html:not(.dark) .theme-toggle .ti-sun { displa
 .signature { border-top: 4px solid var(--accent-brand); border-bottom: 4px solid var(--accent-brand); }
 .signature .gallery { margin-top: 32px; }
 .card.ours:hover { transform: none; }
+
+/* Demos */
+.demo-card .card-body p { font-size: 0.95rem; }
+.demo-card .where { margin-top: 8px; }
+.tag { display: inline-flex; gap: 6px; align-items: center; font-size: 0.82rem; font-weight: 700; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--border); color: var(--muted); }
+.tag.play { background: var(--accent-brand); border-color: var(--accent-brand); color: var(--on-accent); }
+.no-shot { display: grid; place-items: center; aspect-ratio: 16 / 9; font-size: 3rem; color: var(--accent-brand); background: var(--bg-alt); }
+.demo-banner { margin: 0; border-radius: var(--radius); overflow: hidden; border: 1px solid var(--border); box-shadow: var(--shadow); background: #000; }
+.demo-banner img, .demo-banner video { width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: contain; }
+.demo-banner figcaption { padding: 10px 16px; background: var(--surface); color: var(--muted); }
+.feature-text h2 { margin-top: 1.4em; }
