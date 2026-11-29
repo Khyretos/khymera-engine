@@ -145,7 +145,6 @@ private:
     float m_swingSeenAt = -1.0f;   // when it saw the target's swing begin (mode time of the brain, m_clock)
     bool m_reacted = false;        // it has answered this swing
     float m_clock = 0.0f;
-    Decision::Action m_comboNext = Decision::Action::None;
     int m_comboLeft = 0;
     bool m_swung = false;          // in Attack: the swing was pressed
     SwingFrom m_guardSide = SwingFrom::Any;

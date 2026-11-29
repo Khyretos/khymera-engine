@@ -80,9 +80,11 @@ void RollbackFightModule::init(khy::Application& app) {
         shell->addMode({ "bot", "Against the bot", "You on the left, the sparring bot on the right" });
         shell->addMode({ "local", "Two players", "Both on this machine: keyboard halves or two controllers" });
         shell->addMode({ "lag", "Rollback test", "Against the bot through a simulated 100 ms connection: feel what rollback hides" });
+#if KHY_NET_UDP // a browser has no UDP: it offers the matches played on one machine
         shell->addMode({ "host", "Host online", "Wait for a friend: your address, or a join code when a relay is set" });
         shell->addMode({ "match", "Find a match", "The relay's matchmaker finds someone of your level" });
         shell->addMode({ "join", "Join online", "Type an address or a join code, to play or to watch" });
+#endif
         shell->onPlay = [this](const std::string& mode) {
             if (mode == "local") start(Mode::Local);
             else if (mode == "lag") start(Mode::Lag);

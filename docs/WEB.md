@@ -191,6 +191,11 @@ python3 tools/web_net_probe/run_probe.py build-web --voice send --name Talker --
 # PROBE OK ... heard=212 level=0.103           the other tab decoded the beep
 ```
 
+The demos that always have networking (Climb Race, Racing, Party, Rollback
+Fight, Tennis, Flying) build for the web too: on their own, split screen, or
+joining over WebSocket. Rollback Fight's online matches need UDP, so a browser
+offers its matches against the bot, for two players and the rollback test.
+
 ## Soft bodies (FEMFX)
 
 A web build with `-DKHY_ENABLE_FEMFX=ON` compiles AMD FEMFX to WebAssembly:
