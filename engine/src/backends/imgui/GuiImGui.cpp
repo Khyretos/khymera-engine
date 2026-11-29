@@ -161,6 +161,38 @@ bool beginViewportSideBar(const char* name, int dir, float size, int windowFlags
 Id dockSpace(Id id, Vec2 size, int flags) { return ImGui::DockSpace(id, iv(size), flags); }
 Id dockSpaceOverViewport(Id id, int flags) { return ImGui::DockSpaceOverViewport(id, ImGui::GetMainViewport(), flags); }
 
+void dockSplitterGrips(uint32_t colour, uint32_t hovered) {
+    // Three dots in the middle of each gap between two docked panels (E6, Kees's b68 review: a visible splitter grip),
+    // brighter while the mouse is on the gap; the gap itself is ImGui's docking separator, where the edge is dragged.
+    ImGuiContext& g = *GImGui;
+    const ImVec2 mouse = ImGui::GetIO().MousePos;
+    const float dot = std::max(1.0f, ImGui::GetStyle().DockingSeparatorSize * 0.18f), step = dot * 3.2f;
+    for (int i = 0; i < g.DockContext.Nodes.Data.Size; ++i) {
+        auto* n = static_cast<ImGuiDockNode*>(g.DockContext.Nodes.Data[i].val_p);
+        if (!n || !n->IsSplitNode() || !n->HostWindow) continue;
+        ImGuiDockNode* a = n->ChildNodes[0];
+        ImGuiDockNode* b = n->ChildNodes[1];
+        if (!a || !b || !a->IsVisible || !b->IsVisible) continue;
+        ImVec2 lo, hi;
+        const bool across = n->SplitAxis == ImGuiAxis_X; // side by side: the gap is upright
+        if (across) {
+            lo = ImVec2(a->Pos.x + a->Size.x, std::max(a->Pos.y, b->Pos.y));
+            hi = ImVec2(b->Pos.x, std::min(a->Pos.y + a->Size.y, b->Pos.y + b->Size.y));
+        } else {
+            lo = ImVec2(std::max(a->Pos.x, b->Pos.x), a->Pos.y + a->Size.y);
+            hi = ImVec2(std::min(a->Pos.x + a->Size.x, b->Pos.x + b->Size.x), b->Pos.y);
+        }
+        if (hi.x - lo.x < 1.0f || hi.y - lo.y < 1.0f) continue;
+        const bool hot = mouse.x >= lo.x && mouse.x <= hi.x && mouse.y >= lo.y && mouse.y <= hi.y;
+        const ImVec2 mid((lo.x + hi.x) * 0.5f, (lo.y + hi.y) * 0.5f);
+        ImDrawList* dl = n->HostWindow->DrawList;
+        for (int k = -1; k <= 1; ++k) {
+            const ImVec2 c = across ? ImVec2(mid.x, mid.y + float(k) * step) : ImVec2(mid.x + float(k) * step, mid.y);
+            dl->AddCircleFilled(c, dot, hot ? hovered : colour, 8);
+        }
+    }
+}
+
 // ---- style
 
 void pushStyleColor(int c, uint32_t colour) { ImGui::PushStyleColor(c, colour); }
