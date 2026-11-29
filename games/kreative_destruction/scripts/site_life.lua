@@ -30,8 +30,13 @@ if M and decal and decal.place then
     return seed / 2147483648
   end
   local function patch(pos, size)
-    local id = decal.place(M.decal or "puddle", pos, { size = size, angle = rnd() * 6.28, color = M.color, opacity = M.opacity,
+    local angle = rnd() * 6.28
+    local id = decal.place(M.decal or "puddle", pos, { size = size, angle = angle, color = M.tint or M.color, opacity = M.opacity,
                                              roughness = M.roughness, depth = 0.4 })
+    if not id and M.fallback then -- the game's own mud.png isn't there (tools/toon_textures.py makes it): the engine's
+      id = decal.place(M.fallback, pos, { size = size, angle = angle, color = M.color, opacity = M.opacity,
+                                          roughness = M.roughness, depth = 0.4 })
+    end
     if id then life.mud[#life.mud + 1] = { id = id, pos = pos, size = size } end
   end
   for _, b in ipairs(dirt) do

@@ -294,21 +294,19 @@
       ],
       "yaw": 0.0,
       "props": {
-        "model": "SM_Prop_Floodlights_01",
-        "light_height": "2.6"
+        "model": "SM_Prop_Floodlights_01"
       }
     },
     {
       "class": "light_post",
       "pos": [
-        13.0,
+        10.5,
         0.0,
         -11.0
       ],
       "yaw": 0.0,
       "props": {
-        "model": "SM_Prop_Floodlights_01",
-        "light_height": "2.6"
+        "model": "SM_Prop_Floodlights_01"
       }
     },
     {
@@ -440,21 +438,21 @@
     {
       "class": "light_post",
       "pos": [
-        -13.5,
+        -13.0,
         0.0,
-        4.5
+        4.8
       ],
-      "yaw": 0.0,
+      "yaw": 90.0,
       "props": {}
     },
     {
       "class": "light_post",
       "pos": [
-        13.5,
+        13.0,
         0.0,
-        4.5
+        4.8
       ],
-      "yaw": 0.0,
+      "yaw": 270.0,
       "props": {}
     }
   ]

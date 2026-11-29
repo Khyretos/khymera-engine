@@ -30,7 +30,7 @@ local function copy(t)
 end
 local N = B.nails
 local base = {
-  pull = N and copy(N.pull), lever = N and copy(N.lever), pay = N and N.pay,
+  pull = N and copy(N.pull), pry = B.pry and copy(B.pry), pay = N and N.pay,
   charges = {}, carryLimit = B.carryLimit, payFor = B.payFor,
 }
 for _, t in ipairs(B.tools) do if t.charge then base.charges[t.id] = copy(t.charge.sweet) end end
@@ -41,22 +41,23 @@ end
 
 local function apply()
   if N then
-    N.pull, N.lever, N.pay = copy(base.pull), copy(base.lever), base.pay
+    N.pull, N.pay = copy(base.pull), base.pay
     N.unscrewScale = has("quick_hands") and K.quickHands or 1 -- the impact driver too
     if has("quick_hands") then
       N.pull.max_s = N.pull.max_s * K.quickHands
-      N.lever.max_s = N.lever.max_s * K.quickHands
     end
     if has("wide_sweet") then
       N.pull.sweet = widen(N.pull.sweet, K.wideSweet)
-      N.lever.sweet = widen(N.lever.sweet, K.wideSweet)
-    end
-    if has("lever_master") then
-      N.lever.reach = 2.5 -- a whole plank
-      N.lever.farShare = 1
     end
     if has("nail_collector") then N.pay = base.pay * K.nailPay end
     N.oneClick = has("strong_pull")
+  end
+  -- the crowbar's pry (pry.lua reads B.pry each time; Lever master is read there: every pry takes the plank)
+  local R = B.pry
+  if R and base.pry then
+    R.max_s, R.sweet = base.pry.max_s, copy(base.pry.sweet)
+    if has("quick_hands") then R.max_s = R.max_s * K.quickHands end
+    if has("wide_sweet") then R.sweet = widen(R.sweet, K.wideSweet) end
   end
   for _, t in ipairs(B.tools) do
     if t.charge and base.charges[t.id] then

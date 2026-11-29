@@ -318,7 +318,7 @@ end
 -- The nails (Kees 2026-11-29): where each is in the world, the plank it holds (a part index) and the way its head
 -- faces. The claw hammer's pull (next) works from this list.
 for _, nl in ipairs(nails) do nl.pos = site.hut + nl.pos end
-shared.hut = { id = hutId, parts = #parts, size = Vec(W, H, D), nails = nails }
+shared.hut = { id = hutId, pos = site.hut, parts = #parts, size = Vec(W, H, D), nails = nails }
 -- The same hut again elsewhere (town.lua builds the town's huts from these parts).
 shared.hutParts = parts
 -- What each part is made of and where it stood, so a hit knows wood from steel (tools.lua; the

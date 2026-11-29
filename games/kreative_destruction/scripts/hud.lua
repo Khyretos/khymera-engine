@@ -115,7 +115,7 @@ hook.Add("Think", "hud", function()
     text("carry", ("Carrying %s %.0f / %.0f kg"):format(held.material, held.mass, limit))
   end
   prop("points", "display", (S.points > 0 and not open) and "block" or "none")
-  if S.points > 0 then text("points", ("%d points to spend: press L"):format(S.points)) end
+  if S.points > 0 then text("points", ("%d stat point%s: press L"):format(S.points, S.points == 1 and "" or "s")) end
 
   if input.pressed("hud.levels") and (open or S.points > 0) then open = not open end
   if open and S.points <= 0 then open = false end

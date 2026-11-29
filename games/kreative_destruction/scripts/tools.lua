@@ -378,6 +378,8 @@ hook.Add("Think", "tools.input", function(dt)
     end
     if pressed("fire") then
       if swing("side") and t and t.charge then startCharge("fire") end
+    elseif pressed("aim") and t and t.pries and shared.pry then -- the crowbar into a joint (pry.lua)
+      shared.pry.start(t, aim(t))
     elseif pressed("aim") and t and t.twoHands then -- alt fire (right mouse, LT)
       if swing("overhead") and t.charge then startCharge("aim") end
     elseif pressed("aim") and t and t.pullsNails and shared.nails then -- the claw on a nail (nails.lua)

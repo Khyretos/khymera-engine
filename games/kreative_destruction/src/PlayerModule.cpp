@@ -728,6 +728,41 @@ void PlayerModule::registerLua() {
         if (m_mannequin) m_mannequin->setHeldAdjust(m);
         return 0;
     });
+    // player.pin({pos, point, forward, up, seconds}) | player.pin(nil [, seconds]): Kees 2026-11-29 (the crowbar wedged
+    // in a joint, "socketed grips so the hands stay stuck to it"): the two-handed tool held still with its own point
+    // `point` (item space, m) at `pos`, its +Z along `forward` and its +Y toward `up` (as models.aim), eased in over
+    // `seconds` (0.25); both hands stay on its grips. nil lets it go back to the hold. player.pinned() -> true once in.
+    vm.registerFunction("player", "pin", [this](lua_State* L) {
+        if (!m_mannequin) return 0;
+        if (!lua_istable(L, 1)) {
+            m_mannequin->pinItem(std::nullopt, static_cast<float>(luaL_optnumber(L, 2, 0.25)));
+            return 0;
+        }
+        const glm::vec3 pos = kke::ScriptVM::fieldVec3(L, 1, "pos", glm::vec3(NAN));
+        const glm::vec3 point = kke::ScriptVM::fieldVec3(L, 1, "point", glm::vec3(0.0f));
+        glm::vec3 fwd = kke::ScriptVM::fieldVec3(L, 1, "forward", glm::vec3(0.0f, 0.0f, 1.0f));
+        const glm::vec3 up = kke::ScriptVM::fieldVec3(L, 1, "up", glm::vec3(0.0f, 1.0f, 0.0f));
+        const float seconds = static_cast<float>(kke::ScriptVM::fieldNumber(L, 1, "seconds", 0.25));
+        if (!std::isfinite(pos.x + pos.y + pos.z) || !std::isfinite(point.x + point.y + point.z) || glm::length(fwd) < 1e-5f || !std::isfinite(seconds))
+            return luaL_error(L, "player.pin: pos (Vec), forward (not zero), point and seconds must be numbers");
+        fwd = glm::normalize(fwd);
+        glm::vec3 x = glm::cross(up, fwd);
+        if (glm::length(x) < 1e-5f) x = glm::cross(glm::vec3(0.0f, 1.0f, 0.0f), fwd);
+        if (glm::length(x) < 1e-5f) x = glm::vec3(1.0f, 0.0f, 0.0f);
+        x = glm::normalize(x);
+        const glm::vec3 y = glm::cross(fwd, x);
+        glm::mat4 m(1.0f);
+        m[0] = glm::vec4(x, 0.0f);
+        m[1] = glm::vec4(y, 0.0f);
+        m[2] = glm::vec4(fwd, 0.0f);
+        m[3] = glm::vec4(pos - glm::mat3(m) * point, 1.0f);
+        m_mannequin->pinItem(m, seconds);
+        return 0;
+    });
+    vm.registerFunction("player", "pinned", [this](lua_State* L) {
+        lua_pushboolean(L, m_mannequin && m_mannequin->itemPinned());
+        return 1;
+    });
     vm.registerFunction("player", "heldItem", [this](lua_State* L) {
         if (m_mannequin && m_mannequin->heldInstance()) lua_pushinteger(L, static_cast<lua_Integer>(m_mannequin->heldInstance()));
         else lua_pushnil(L);

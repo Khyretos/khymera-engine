@@ -71,6 +71,11 @@ struct TwoHandFrame {
     // palm off the handle); 0 = the old hint, below the hand and out to its side. kke::forearmInHand measures it.
     glm::vec3 forearmInHand[2]{};
     float forearmLength[2] = { 0.0f, 0.0f };
+    // A script holds the tool still (Kees 2026-11-29: a crowbar wedged in a joint, "socketed grips so the hands stay
+    // stuck to it"): when set, the tool goes to this world transform, blended in by pinWeight (0..1, eased by the
+    // game), and the reach guard leaves it there; the hands go to its grips as far as the arms reach. nullptr = the swing.
+    const glm::mat4* itemPin = nullptr;
+    float pinWeight = 1.0f;
 };
 // The forearm as the hand bone sees it at rest (TwoHandFrame::forearmInHand): `rest` the rest pose in model space,
 // `elbow` and `hand` the bones. Returns the length (m, 0 if a bone is missing) and sets `dirInHand`.
