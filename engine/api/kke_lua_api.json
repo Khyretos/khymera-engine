@@ -7206,7 +7206,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/hud.lua",
-       "line": 230
+       "line": 235
       },
       {
        "path": "games/chaos_buddies/scripts/zz_proof.lua",
@@ -7240,7 +7240,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/lobby_room.lua",
-       "line": 185
+       "line": 190
       }
      ]
     },
@@ -16943,7 +16943,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/lobby_room.lua",
-       "line": 214
+       "line": 222
       }
      ]
     },
@@ -19292,7 +19292,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/hud.lua",
-       "line": 124
+       "line": 129
       },
       {
        "path": "games/kreative_destruction/scripts/tools_bar.lua",
@@ -34212,7 +34212,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/lobby_room.lua",
-       "line": 212
+       "line": 220
       }
      ]
     }
@@ -36334,7 +36334,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/lobby_room.lua",
-       "line": 197
+       "line": 203
       }
      ]
     },
@@ -36511,7 +36511,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/lobby_room.lua",
-       "line": 201
+       "line": 209
       }
      ]
     },
@@ -36764,7 +36764,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/lobby_room.lua",
-       "line": 200
+       "line": 208
       }
      ]
     },
@@ -37074,7 +37074,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/lobby_room.lua",
-       "line": 195
+       "line": 201
       }
      ]
     }
@@ -39858,7 +39858,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/hud.lua",
-       "line": 230
+       "line": 235
       },
       {
        "path": "games/chaos_buddies/scripts/items.lua",
@@ -40041,7 +40041,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/hud.lua",
-       "line": 91
+       "line": 96
       },
       {
        "path": "games/chaos_buddies/scripts/items.lua",
@@ -40111,7 +40111,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/hud.lua",
-       "line": 203
+       "line": 208
       },
       {
        "path": "games/chaos_buddies/scripts/items.lua",
@@ -40207,7 +40207,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/hud.lua",
-       "line": 75
+       "line": 78
       },
       {
        "path": "games/cookbook/scripts/guide.lua",
