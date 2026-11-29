@@ -74,6 +74,7 @@ layout(set = 0, binding = 0) uniform LightingUBO {
     vec4 cutout;            // the see-through circle round the player (camera_cutout.glsl, kke::Lighting::cutouts): xyz = their middle, w = radius m (0 = none)
     vec4 mistSlab;          // x = the lowest ground under the map, y = the highest top the mist can reach (world y)
     vec4 cutoutView;        // the wide see-through circle (camera_cutout.glsl): x = the share of the screen it clears (0 = none), y = how see-through the rest of the wall in the way is (0 solid .. 1 gone)
+    vec4 toon;              // toon light (kke::Lighting::Toon, pbr_common.glsl toonLight): x = bands (0 = off), y = band edge softness, z = kinds (1 terrain, 2 boxes and breakables, 4 models and the rest), w = strength (0 smooth .. 1 banded)
 } lighting;
 
 // 0..1 value noise on a plane (smooth, cheap): the weather's patches and clouds.

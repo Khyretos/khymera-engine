@@ -23,7 +23,9 @@ its layer).
 
 Built in, made in code (no assets needed): `scorch`, `splat` (white: its
 `color` gives it its colour), `crack`, `hole`, `puddle`, `footprint`. Any
-other name loads `assets/decals/<name>.png` the first time a decal uses it:
+other name loads `assets/decals/<name>.png` the first time a decal uses it,
+looked for in the game's folder (`games/<game>/assets/decals/`) first, then
+the packs, as model textures are:
 RGBA, alpha the coverage, any size (it is resampled to 256 x 256). 32
 textures at most.
 

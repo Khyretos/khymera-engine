@@ -19,6 +19,7 @@ layout(location = 4) in vec2 fragMetallicRoughness;
 layout(location = 5) in vec2 fragUV;
 layout(location = 0) out vec4 outColor;
 
+#define KKE_TOON_KIND 1
 #include "pbr_common.glsl"
 
 // Set 2: terrain.frag's control map and layers (for steep ground), then the

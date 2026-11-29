@@ -16,6 +16,7 @@ layout(location = 0) out vec4 outColor;
 // into the vertex color: white * color = color.
 layout(set = 2, binding = 0) uniform sampler2D albedoTexture;
 
+#define KKE_TOON_KIND 2
 #include "pbr_common.glsl"
 #include "camera_cutout.glsl"
 

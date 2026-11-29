@@ -18,6 +18,11 @@ void composeShared(LightingUBOData& data, const Lighting& lighting, const glm::v
     // The camera cutout: the player's whose middle is nearest this view's camera (split screen: each view its own).
     data.cutout = glm::vec4(0.0f);
     data.cutoutView = glm::vec4(0.0f);
+    {
+        const Lighting::Toon& t = lighting.toon;
+        const float bands = t.bands >= 2 ? float(std::min(t.bands, 16)) : 0.0f;
+        data.toon = glm::vec4(bands, std::clamp(t.softness, 0.0f, 1.0f), float(t.kinds & 7u), std::clamp(t.strength, 0.0f, 1.0f));
+    }
     float nearest = 1e30f;
     for (const Lighting::CameraCutout& c : lighting.cutouts) {
         if (!(c.radius > 0.0f)) continue;

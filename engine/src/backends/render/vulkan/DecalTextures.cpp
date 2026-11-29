@@ -128,9 +128,11 @@ int DecalTextures::layerOf(const std::string& name) {
     if (const auto it = m_layers.find(name); it != m_layers.end()) return it->second;
     std::vector<uint8_t> rgba = decalTexture(name, static_cast<int>(kSize));
     if (rgba.empty()) {
-        // assets/decals/<name>.png (through kke::cooked, so cooked art works too).
+        // assets/decals/<name>.png (through kke::cooked, so cooked art works too), or a file path the game's scripts
+        // already found (decal.place looks in the game's folder, then the packs: ScriptModule::resolveTexture).
         std::vector<uint8_t> bytes;
-        const std::string path = "assets/decals/" + name + ".png";
+        const bool isPath = name.size() > 4 && name.compare(name.size() - 4, 4, ".png") == 0;
+        const std::string path = isPath ? name : "assets/decals/" + name + ".png";
         if (!cooked::readAssetFile(path, bytes, nullptr)) {
             log::get("Decals")->warn("no decal texture '{}' (a built-in or {})", name, path);
             m_layers[name] = -1;

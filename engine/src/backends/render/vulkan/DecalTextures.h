@@ -14,8 +14,8 @@ class VulkanDevice;
 
 // The decals' textures (ENG-F12, kke/Decals.h): one array of kSize-square
 // RGBA8 sRGB layers with mips, the built-ins made in code at the start and
-// assets/decals/<name>.png loaded into the next layer the first time a
-// decal names it. The lit shaders sample it at kke::LightingBuffer binding 15.
+// assets/decals/<name>.png (or a .png path given whole) loaded into the
+// next layer the first time a decal names it. The lit shaders sample it at kke::LightingBuffer binding 15.
 class DecalTextures {
 public:
     static constexpr uint32_t kSize = 256;

@@ -1,4 +1,5 @@
 #include "kke/Texture.h"
+#include "kke/TextureStyle.h"
 #include "kke/CookedFile.h"
 #include "kke/Hash.h"
 #include "kke/Ktx2.h"
@@ -106,10 +107,12 @@ void Texture::createFromKtx2(const ktx2::Image& image, uint32_t firstLevel, bool
 }
 
 void Texture::loadFile(const std::string& filePath, bool srgb) {
+    // A stylised colour picture (kke/TextureStyle.h) is made from the decoded pixels: no cooked twin, no cache.
+    const TextureStyle* style = srgb ? TextureStyles::shared().find(filePath) : nullptr;
     // A cooked twin (kke_texcook) first: smaller on disk and in VRAM, and
     // its mips are already made.
     // The ASTC twin first where the GPU samples ASTC (phones), else the BC7 one.
-    if (const std::string twin = compressedTwin(filePath, m_device.astcSupported()); !twin.empty()) {
+    if (const std::string twin = style ? std::string() : compressedTwin(filePath, m_device.astcSupported()); !twin.empty()) {
         std::string why;
         if (loadKtx2(twin, srgb, why)) return;
         if (twin == filePath) throw std::runtime_error("kke::Texture: '" + filePath + "': " + why);
@@ -124,7 +127,7 @@ void Texture::loadFile(const std::string& filePath, bool srgb) {
     std::string readError;
     if (!cooked::readAssetFile(filePath, bytes, &readError)) throw std::runtime_error("kke::Texture: " + readError);
     // The texture cache (kke/TextureCache.h): this image cooked on an earlier start.
-    const std::string cached = cachePath(filePath, bytes, srgb);
+    const std::string cached = style ? std::string() : cachePath(filePath, bytes, srgb);
     if (!cached.empty()) {
         std::error_code ec;
         if (std::filesystem::is_regular_file(cached, ec)) {
@@ -139,6 +142,7 @@ void Texture::loadFile(const std::string& filePath, bool srgb) {
         throw std::runtime_error("kke::Texture: failed to load '" + filePath + "' (" +
                                   (stbi_failure_reason() ? stbi_failure_reason() : "unknown reason") + ")");
     }
+    if (style) stylizeImage(pixels, static_cast<uint32_t>(width), static_cast<uint32_t>(height), *style);
     createFromPixels(pixels, static_cast<uint32_t>(width), static_cast<uint32_t>(height), srgb);
     if (!cached.empty())
         texcache::cookLater(cached, std::vector<uint8_t>(pixels, pixels + size_t(width) * size_t(height) * 4), static_cast<uint32_t>(width),

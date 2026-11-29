@@ -2849,6 +2849,39 @@ void ScriptModule::bindWindow() {
         lua_setfield(L, -2, "ms");
         return 1;
     });
+    // shading.toon{bands = 3, softness = 0.15, strength = 1, terrain = true, boxes = true, models = true} or
+    // shading.toon(false): each light's direct light in flat bands (kke::Lighting::Toon, cel shading), per kind of
+    // draw. Returns what is set now: {bands, softness, strength, terrain, boxes, models}.
+    vm.registerFunction("shading", "toon", [this](lua_State* L) {
+        Lighting::Toon& t = m_app->lighting().toon;
+        if (lua_isboolean(L, 1) && !lua_toboolean(L, 1)) t.bands = 0;
+        else if (lua_istable(L, 1)) {
+            t.bands = std::clamp(int(ScriptVM::fieldNumber(L, 1, "bands", float(t.bands >= 2 ? t.bands : 3))), 0, 16);
+            t.softness = std::clamp(ScriptVM::fieldNumber(L, 1, "softness", t.softness), 0.0f, 1.0f);
+            t.strength = std::clamp(ScriptVM::fieldNumber(L, 1, "strength", t.strength), 0.0f, 1.0f);
+            auto kind = [&](const char* key, uint32_t bit) {
+                if (ScriptVM::fieldBool(L, 1, key, (t.kinds & bit) != 0)) t.kinds |= bit;
+                else t.kinds &= ~bit;
+            };
+            kind("terrain", 1u);
+            kind("boxes", 2u);
+            kind("models", 4u);
+        }
+        lua_createtable(L, 0, 6);
+        lua_pushinteger(L, t.bands);
+        lua_setfield(L, -2, "bands");
+        lua_pushnumber(L, t.softness);
+        lua_setfield(L, -2, "softness");
+        lua_pushnumber(L, t.strength);
+        lua_setfield(L, -2, "strength");
+        lua_pushboolean(L, (t.kinds & 1u) != 0);
+        lua_setfield(L, -2, "terrain");
+        lua_pushboolean(L, (t.kinds & 2u) != 0);
+        lua_setfield(L, -2, "boxes");
+        lua_pushboolean(L, (t.kinds & 4u) != 0);
+        lua_setfield(L, -2, "models");
+        return 1;
+    });
     // shading.rate([{mode=, strength=, gaze={x, y}, stats=}]) -> {available, mode, strength, gaze={x, y}[, shaded, full, half,
     // quarter]}: variable-rate shading (ENG-F06, kke/ShadingRate.h). Sets the game's request (fields left out keep their value):
     // mode "off" | "foveated" | "adaptive" | "both", strength 0..1, gaze 0..1 in each view (where the player looks), stats = true

@@ -146,6 +146,23 @@ vec4 shadowPosNormalOffset(vec3 worldPos, vec3 N, vec3 L) {
 // Concentrated (small denominator growth) for low roughness -> a
 // tight, bright highlight; spread out for high roughness -> a broad,
 // dim one. Standard formulation, e.g. https://learnopengl.com/PBR/Theory
+// Toon light (kke::Lighting::Toon): a light's share on a surface (its angle times its shadow, 0..1) in flat bands
+// with soft edges, for the kinds of draw it is on for. A shader says its kind before including this file
+// (KKE_TOON_KIND 1 terrain, 2 boxes and breakables; everything else 4).
+#ifndef KKE_TOON_KIND
+#define KKE_TOON_KIND 4
+#endif
+float toonLight(float lit) {
+    float bands = lighting.toon.x;
+    if (bands < 1.5 || (int(lighting.toon.z + 0.5) & KKE_TOON_KIND) == 0) return lit;
+    // bands steps from none (the sky's light alone) to full, each edge `softness` wide.
+    float f = clamp(lit, 0.0, 1.0) * (bands - 1.0);
+    float base = floor(f);
+    float half_ = 0.5 * max(lighting.toon.y, 0.001);
+    float level = (base + smoothstep(0.5 - half_, 0.5 + half_, f - base)) / (bands - 1.0);
+    return mix(lit, level, lighting.toon.w);
+}
+
 float distributionGGX(vec3 N, vec3 H, float roughness) {
     float a = roughness * roughness;
     float a2 = a * a;
@@ -406,7 +423,7 @@ vec3 shadeSurfaceAA(vec3 albedo, vec2 metallicRoughness, vec3 normalWorld, vec3 
             if (pointRay >= 0.0) thisLightShadow = pointRay;
         }
 
-        Lo += (kD * albedo / PI + specular) * radiance * NdotL * thisLightShadow;
+        Lo += (kD * albedo / PI + specular) * radiance * toonLight(NdotL * thisLightShadow);
     }
 
     // Many lights (ENG-F08): only the ones this pixel's cell lists (kke::clusterIndex).

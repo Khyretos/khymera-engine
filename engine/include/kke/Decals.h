@@ -22,7 +22,7 @@ namespace kke {
 //   auto id = app.decals().place({ .texture = "scorch", .position = hit.point, .normal = hit.normal, .size = 2.0f }, app.time());
 //   app.decals().remove(id);
 struct Decal {
-    std::string texture = "scorch"; // a built-in (decalBuiltIns()) or assets/decals/<name>.png
+    std::string texture = "scorch"; // a built-in (decalBuiltIns()), assets/decals/<name>.png (the game's folder, then the packs) or a .png path
     glm::vec3 position{0.0f};
     glm::vec3 normal{0.0f, 1.0f, 0.0f}; // out of the surface: the box is projected against it
     float size = 1.0f;     // width and length (m)

@@ -8,6 +8,8 @@
 // copies with the same texture still draw together.
 #include "kke/modules/ScriptModule.h"
 
+#include "kke/Decals.h"
+
 #include "kke/Application.h"
 #include "kke/AssetCatalog.h"
 #include "kke/DataFile.h"
@@ -17,12 +19,14 @@
 #include "kke/Log.h"
 #include "kke/MaterialLibrary.h"
 #include "kke/PropMaterials.h"
+#include "kke/TextureStyle.h"
 #include "kke/RuntimeFolder.h"
 #include "kke/ScriptVM.h"
 #include "kke/modules/ModelModule.h"
 
 #include <nlohmann/json.hpp>
 
+#include <algorithm>
 #include <filesystem>
 #include <fstream>
 #include <string>
@@ -56,6 +60,11 @@ std::string ScriptModule::materialLooksFile() const {
     return folder.empty() ? std::string() : (std::filesystem::path(folder) / "material_looks.json").string();
 }
 
+bool ScriptModule::setPropTuning(const std::string& asset, const MaterialTuning& tuning, std::string* why) {
+    PropMaterials::shared().setTuning(asset, tuning);
+    return setPropMaterial(asset, PropMaterials::shared().chosen(asset), why); // saves both
+}
+
 bool ScriptModule::setPropMaterial(const std::string& asset, const std::string& material, std::string* why) {
     PropMaterials& props = PropMaterials::shared();
     props.set(asset, material);
@@ -84,6 +93,15 @@ void ScriptModule::loadMaterialLooks() {
             std::string why;
             if (!datafile::loadFile(props, choices, &why) || !PropMaterials::shared().add(choices, &why))
                 log::get(name())->warn("{} not used: {}", props.string(), why);
+        }
+        // Stylised pictures (kke/TextureStyle.h): {pattern: style}, before any of the game's pictures load.
+        const std::filesystem::path styles = std::filesystem::path(looks).parent_path() / "texture_styles.json";
+        TextureStyles::shared().clear();
+        if (std::filesystem::is_regular_file(styles, ec)) {
+            nlohmann::json rules;
+            std::string why;
+            if (!datafile::loadFile(styles, rules, &why) || !TextureStyles::shared().fromJson(rules, &why))
+                log::get(name())->warn("{} not used: {}", styles.string(), why);
         }
     }
     const std::string file = materialLooksFile();
@@ -133,6 +151,14 @@ std::string ScriptModule::resolveTexture(const std::string& stored) {
         if (std::filesystem::is_regular_file(f, ec)) return f.string();
     }
     return {};
+}
+
+std::string ScriptModule::decalTexturePath(const std::string& name) {
+    const std::vector<std::string>& builtIn = decalBuiltIns();
+    if (name.empty() || std::find(builtIn.begin(), builtIn.end(), name) != builtIn.end()) return name;
+    if (name.size() > 4 && name.compare(name.size() - 4, 4, ".png") == 0) return name; // a path already
+    const std::string found = resolveTexture("assets/decals/" + name + ".png");
+    return found.empty() ? name : found;
 }
 
 void ScriptModule::applySurface(ModelModule::InstanceId instance, const std::string& key) {
