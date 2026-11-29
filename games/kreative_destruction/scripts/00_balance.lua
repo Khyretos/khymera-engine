@@ -214,8 +214,9 @@ B.nails = {
   -- hand was 0.9 m from the shoulder, out of reach). You crouch when the hand would be over armReach m from a standing
   -- shoulder (shoulder m over the feet). pinSeconds: s the tool takes to go on the nail.
   clawPoint = Vec(0, 0.105, 0.305), handOnHandle = -0.04, startTilt = 60, shoulder = 1.4, armReach = 0.62, crouchHand = 0.6,
+  reverseGrip = true, -- the hand turns round the handle for the claw (Kees: "using the back of the hammer you hold it in reverse")
   bowReach = 0.52, maxBow = 30, -- the body bows in when the hand's grip is over bowReach m from the shoulder, at most maxBow degrees
-  pinSeconds = 0.25,
+  pinSeconds = 0.25, releaseSeconds = 0.45, -- s onto the nail; s back to the hold after the pull
   oneClickStrength = 40, -- strength at which a click pulls a nail at once (a skill, later the skill tree)
   pay = 0.02,         -- $ a nail you pull (they go in the toolbelt)
   freeSpeed = 1.0,    -- m/s a plank comes away with when its last nail is out

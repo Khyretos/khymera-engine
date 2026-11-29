@@ -2088,6 +2088,12 @@ void PlayerBody::carryFingers(kke::Pose& pose) {
 // back and down, as a person carrying a box holds them; the hands stay out of the piece (handKeepOut)
 // and the body leans against its weight (holdSteady). Only with the hands free: nothing held, or the
 // tool on the back.
+glm::mat4 PlayerBody::reverseGrip(float t) const {
+    if (t <= 0.0f || m_held->item.grips.empty()) return glm::mat4(1.0f);
+    const glm::mat4& g = m_held->item.grips[0].frame;
+    return g * glm::rotate(glm::mat4(1.0f), glm::radians(180.0f) * std::min(t, 1.0f), glm::vec3(0.0f, 1.0f, 0.0f)) * glm::inverse(g);
+}
+
 void PlayerBody::poseCarry(const kke::Locomotion& loco) {
     m_carryContact = false;
     if (!m_carryBox) return;
@@ -2288,20 +2294,26 @@ void PlayerBody::poseHeld(const kke::Locomotion& loco, kke::Pose& pose) {
     // pinItem (Kees 2026-11-29, the claw on a nail: "the claw hovers a few cm off the wall"): the tool held still where
     // the script put it, eased in and out; the hand goes to its grip on it, so the claw is where the script said.
     m_pinWeight = std::clamp(m_pinWeight + (m_pinOn ? 1.0f : -1.0f) * m_pinRate * dt, 0.0f, 1.0f);
+    // The hand goes from its hold to its grip on the pinned tool (and back), carrying the tool (Kees 2026-11-29: "the
+    // hammer suddenly gets removed from the hand and placed"; easing the tool itself between the two took the hand up
+    // past the face on the way back). With `reverse` the grip turns round the handle on the way (placeHeld draws the
+    // tool turned in the hand as far).
+    const glm::mat4 itemModel = glm::inverse(toWorld) * itemWorld;
+    glm::mat4 handWorld = toWorld * m_held->equip.handFor(m_holdSide, m_held->item, 0, itemModel);
     if (m_pinWeight > 0.0f) {
         const float w = m_pinWeight * m_pinWeight * (3.0f - 2.0f * m_pinWeight);
-        const glm::mat4 pin = oneHandPin();
-        glm::mat3 a(itemWorld), b(pin);
+        const glm::mat4 pin = pinNow(toWorld);
+        const float flip = m_pinReverse && m_held->support < 0 ? 1.0f : 0.0f;
+        const glm::mat4 onPin = toWorld * m_held->equip.handFor(m_holdSide, m_held->item, 0, glm::inverse(toWorld) * pin * reverseGrip(flip));
+        glm::mat3 a(handWorld), b(onPin);
         for (int k = 0; k < 3; ++k) {
             a[k] = glm::normalize(a[k]);
             b[k] = glm::normalize(b[k]);
         }
         const glm::mat3 r = glm::mat3_cast(glm::slerp(glm::normalize(glm::quat_cast(a)), glm::normalize(glm::quat_cast(b)), w));
-        itemWorld = glm::mat4(glm::vec4(r[0], 0.0f), glm::vec4(r[1], 0.0f), glm::vec4(r[2], 0.0f),
-                              glm::vec4(glm::mix(glm::vec3(itemWorld[3]), glm::vec3(pin[3]), w), 1.0f));
+        handWorld = glm::mat4(glm::vec4(r[0], 0.0f), glm::vec4(r[1], 0.0f), glm::vec4(r[2], 0.0f),
+                              glm::vec4(glm::mix(glm::vec3(handWorld[3]), glm::vec3(onPin[3]), w), 1.0f));
     }
-    const glm::mat4 itemModel = glm::inverse(toWorld) * itemWorld;
-    const glm::mat4 handWorld = toWorld * m_held->equip.handFor(m_holdSide, m_held->item, 0, itemModel);
     glm::mat3 r(handWorld);
     for (int k = 0; k < 3; ++k) r[k] = glm::normalize(r[k]);
     const glm::vec3 elbow = glm::mix(feet + up * 0.95f + right * 0.5f - fwd * 0.08f, feet + up * 1.05f + right * 0.34f - fwd * 0.12f, lw);
@@ -2496,9 +2508,15 @@ void PlayerBody::placeHeld(const kke::Pose& pose) {
     // A tool pinned in one hand (player.pin: the claw on a nail) is drawn where the script put it: the arm takes the hand
     // to its grip (poseHeld) but the wrist's range leaves the hand 30-40 degrees off the grip's turn, which drawn off the
     // hand put the claw 75-110 mm off the nail (KKE_PIN_LOG). The contact the eye reads is the claw on the nail.
+    if (m_pinReverse && m_held->support < 0 && m_pinWeight > 0.0f) {
+        const float flip = m_pinWeight * m_pinWeight * (3.0f - 2.0f * m_pinWeight);
+        m_held->world = m_held->world * glm::inverse(reverseGrip(flip)); // in the hand turned round the handle
+    }
+    // Kees 2026-11-29 (the clip: "the hammer is suddenly removed from the hand and placed on the location"): the tool
+    // goes with the hand; only with the hand on its grip (within 4 cm) is it drawn at the pin itself.
     if (m_pinWeight > 0.0f && m_held->support < 0) {
-        const float w = m_pinWeight * m_pinWeight * (3.0f - 2.0f * m_pinWeight);
-        const glm::mat4 pin = oneHandPin();
+        const float w = m_pinWeight * m_pinWeight * (3.0f - 2.0f * m_pinWeight) * std::clamp(1.0f - m_pinHandErr / 0.04f, 0.0f, 1.0f);
+        const glm::mat4 pin = pinNow(m_models->transform(m_instance));
         glm::mat3 a(m_held->world), b(pin);
         for (int k = 0; k < 3; ++k) {
             a[k] = glm::normalize(a[k]);
@@ -2539,6 +2557,9 @@ void PlayerBody::placeHeld(const kke::Pose& pose) {
     // KKE_PIN_LOG=1: a pinned one-handed tool, where it is drawn against where the script put it (player.pin).
     static const bool pinLog = std::getenv("KKE_PIN_LOG") != nullptr;
     m_pinExcess = 0.0f;
+    m_pinHandErr = 1.0f;
+    if (m_pinWeight > 0.0f && hb >= 0)
+        m_pinHandErr = glm::length(glm::vec3(m_models->transform(m_instance) * world[static_cast<size_t>(hb)][3]) - m_pinHandTarget);
     if (m_pinWeight > 0.0f) {
         const int ub = boneNamed(m_rig, m_holdSide == 0 ? "upperarm_l" : "upperarm_r");
         if (ub >= 0) m_pinExcess = glm::length(m_pinHandTarget - glm::vec3(m_models->transform(m_instance) * world[static_cast<size_t>(ub)][3])) - m_pinReach;
@@ -2557,7 +2578,7 @@ void PlayerBody::placeHeld(const kke::Pose& pose) {
         }
     }
     if (pinLog && m_pinWeight > 0.0f) {
-        const glm::vec3 d(m_held->world[3] - oneHandPin()[3]);
+        const glm::vec3 d(m_held->world[3] - pinNow(m_models->transform(m_instance))[3]);
         const float turn = glm::degrees(std::acos(std::clamp(glm::dot(glm::normalize(glm::vec3(m_held->world[2])), glm::normalize(glm::vec3(m_itemPin[2]))), -1.0f, 1.0f)));
         const glm::vec3 handNow(m_models->transform(m_instance) * world[static_cast<size_t>(hb)][3]);
         const int ub = boneNamed(m_rig, m_holdSide == 0 ? "upperarm_l" : "upperarm_r");

@@ -190,7 +190,8 @@ local function pinOn(p, deg, seconds)
   local headUp = v * math.cos(a) + into * math.sin(a)         -- the handle's line, toward the head
   local clawIn = into * math.cos(a) - v * math.sin(a)         -- the claw's side, into the wall
   player.pin { pos = n.pos + n.out * (n.pulled * F(n, "length")), point = N.clawPoint, forward = headUp, up = clawIn,
-               seconds = seconds or N.pinSeconds, reach = N.bowReach, bow = N.maxBow }
+               seconds = seconds or N.pinSeconds, reach = N.bowReach, bow = N.maxBow,
+               reverse = N.reverseGrip }
 end
 
 -- The claw on a nail: alt fire with the claw hammer (tools.lua calls start). While held, the hand stays on the nail,
@@ -238,7 +239,7 @@ local function begin(p)
   pinOn(p, p.driver and 0 or (N.startTilt or 0))
 end
 local function finish(p)
-  if player.pin then player.pin(nil, N.pinSeconds) end
+  if player.pin then player.pin(nil, N.releaseSeconds or N.pinSeconds) end -- back to the hold, nothing more
   if p and p.crouched and player.crouch then player.crouch(false) end
 end
 

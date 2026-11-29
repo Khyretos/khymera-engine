@@ -732,7 +732,8 @@ void PlayerModule::registerLua() {
     // in a joint, "socketed grips so the hands stay stuck to it"): the two-handed tool held still with its own point
     // `point` (item space, m) at `pos`, its +Z along `forward` and its +Y toward `up` (as models.aim), eased in over
     // `seconds` (0.25); both hands stay on its grips. nil lets it go back to the hold. player.pinned() -> true once in.
-    // One-handed: the hand on its grip; past `reach` m (0.5) from the shoulder the body bows in, at most `bow` degrees (40).
+    // One-handed: the hand on its grip; past `reach` m (0.5) from the shoulder the body bows in, at most `bow` degrees (40);
+    // `reverse` = true turns the hand 180 degrees round the handle (the back of a hammer: the claw on a nail).
     vm.registerFunction("player", "pin", [this](lua_State* L) {
         if (!m_mannequin) return 0;
         if (!lua_istable(L, 1)) {
@@ -759,7 +760,8 @@ void PlayerModule::registerLua() {
         m[3] = glm::vec4(pos - glm::mat3(m) * point, 1.0f);
         const float reach = static_cast<float>(kke::ScriptVM::fieldNumber(L, 1, "reach", 0.5));
         const float bow = static_cast<float>(kke::ScriptVM::fieldNumber(L, 1, "bow", 40.0));
-        m_mannequin->pinItem(m, seconds, std::isfinite(reach) ? reach : 0.5f, std::isfinite(bow) ? bow : 40.0f, pos);
+        m_mannequin->pinItem(m, seconds, std::isfinite(reach) ? reach : 0.5f, std::isfinite(bow) ? bow : 40.0f, pos,
+                               kke::ScriptVM::fieldBool(L, 1, "reverse", false));
         return 0;
     });
     vm.registerFunction("player", "pinned", [this](lua_State* L) {

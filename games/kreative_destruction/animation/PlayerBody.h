@@ -117,12 +117,15 @@ public:
     // at most `maxBow` degrees (leaning in to a nail low on a wall).
     // `pivot` (world): the point the tool is pinned by (the claw on the nail); one-handed, the tool turns about it as
     // far as the wrist needs (at most 45 degrees), so the hand's turn on the grip is one the wrist reaches.
+    // `reverse` (Kees 2026-11-29: "using the back of the hammer you hold it in reverse ... the grip rotates 180 degrees"):
+    // one-handed, the hand turns 180 degrees round the handle as the tool goes to the pin, and back as it lets go.
     void pinItem(const std::optional<glm::mat4>& world, float seconds, float reach = 0.5f, float maxBow = 40.0f,
-                 const glm::vec3& pivot = glm::vec3(0.0f)) {
+                 const glm::vec3& pivot = glm::vec3(0.0f), bool reverse = false) {
+        if (world) m_pinReverse = reverse;
         m_pinReach = reach;
         m_pinMaxBow = maxBow;
         if (world && !m_pinOn && m_pinWeight <= 0.0f) m_pinFix = glm::quat(1.0f, 0.0f, 0.0f, 0.0f);
-        m_pinPivot = pivot;
+        if (world) m_pinPivot = pivot;
         if (world) m_itemPin = *world;
         m_pinOn = world.has_value();
         m_pinRate = seconds > 1e-3f ? 1.0f / seconds : 1000.0f;
@@ -665,6 +668,25 @@ private:
     float m_pinReach = 0.5f, m_pinMaxBow = 40.0f; // pinItem: the reach the body bows forward past, at most this far (degrees)
     glm::quat m_pinFix{ 1.0f, 0.0f, 0.0f, 0.0f };   // one-handed: the tool turned about the pivot to where the wrist reaches
     glm::vec3 m_pinPivot{ 0.0f };
+    // Letting go (pinItem(nullopt)): the pin kept in the body's frame from then on, so the hand eases back to the hold as
+    // the body walks off (Kees 2026-11-29: the hammer flailing after the pull: it was eased toward a place left behind).
+    bool m_pinLetGo = false;
+    glm::mat4 m_pinLetGoLocal{ 1.0f };
+    glm::mat4 pinNow(const glm::mat4& toWorld) {
+        if (m_pinOn) {
+            m_pinLetGo = false;
+            return oneHandPin();
+        }
+        if (!m_pinLetGo) {
+            m_pinLetGoLocal = glm::inverse(toWorld) * oneHandPin();
+            m_pinLetGo = true;
+        }
+        return toWorld * m_pinLetGoLocal;
+    }
+    bool m_pinReverse = false;   // pinItem's reverse: the grip turned round the handle while pinned
+    float m_pinHandErr = 1.0f;   // m the hand bone was off its grip last frame (the tool is drawn at the pin only when on it)
+    // The item turned `t` x 180 degrees about its grip's handle axis (the reverse grip, pinItem).
+    glm::mat4 reverseGrip(float t) const;
     // The one-handed pin as drawn: m_itemPin turned by m_pinFix about the pivot.
     glm::mat4 oneHandPin() const {
         glm::mat4 m = glm::mat4_cast(m_pinFix) * glm::mat4(glm::mat3(m_itemPin));
