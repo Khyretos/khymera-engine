@@ -680,7 +680,7 @@ void EditorModule::applyPlacement(const std::string& key, const PlacedOverride& 
     if (!models || !scripts) return;
     // Whatever instance the key has now: the script may have reloaded since.
     if (const ModelModule::InstanceId inst = scripts->placedInstance(key)) {
-        models->setTransform(inst, composePlacement(p));
+        scripts->moveWithChildren(inst, composePlacement(p), true); // E10: its children come along (and back on undo)
         models->setTint(inst, p.tint);
         models->setVisible(inst, p.visible);
     }
@@ -724,6 +724,27 @@ void EditorModule::setModelGroup(uint32_t instance, const std::string& group) {
     };
     apply(group);
     m_undo.push({ group.empty() ? "Take out of group" : "Put in group " + group, [apply, before] { apply(before); }, [apply, group] { apply(group); } });
+}
+
+bool EditorModule::setModelParent(uint32_t child, uint32_t parent) {
+    auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
+    if (!scripts) return false;
+    const std::string ck = scripts->placedKey(child);
+    const std::string pk = parent ? scripts->placedKey(parent) : std::string();
+    auto say = [this](std::string s) {
+        m_status = std::move(s);
+        m_statusUntil = float(gui::time()) + 6.0f;
+        return false;
+    };
+    if (ck.empty() || (parent && pk.empty())) return say("Only models a script or the editor placed can be nested (the game's C++ places the others each run).");
+    const std::string before = scripts->placedParent(ck);
+    if (before == pk) return true;
+    if (!scripts->setPlacedParent(ck, pk)) return say("Can't: that would make a loop (the new parent hangs under the one moved).");
+    auto apply = [this, ck](const std::string& p) {
+        if (auto* s = m_app->getModule<ScriptModule>()) s->setPlacedParent(ck, p);
+    };
+    m_undo.push({ pk.empty() ? "Unparent" : "Make a child", [apply, before] { apply(before); }, [apply, pk] { apply(pk); } });
+    return true;
 }
 
 void EditorModule::setModelName(uint32_t instance, const std::string& name) {
@@ -1374,6 +1395,7 @@ void EditorModule::inspectorPanel() {
         // not an engine setting on the Camera page.
         if (m_selected.kind == Item::Kind::Body) bodyInspectorExtras(m_selected); // Made by, View source, Save as prefab
         watchInspectorExtras(m_selected); // an effect's Play again and Stop, a script's Open and Reload
+        sceneCameraExtras(m_selected); // E9: a scene camera's Look through it, Move it to the view; the game camera's Make a scene camera here
     }
     ui::setFieldLabelColumn(0.0f);
     gui::end();

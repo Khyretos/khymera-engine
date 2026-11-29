@@ -219,6 +219,18 @@ Scene tree shows instead of its file's (`""` takes it off; F2 in the tree does t
 name)`, `editor.renameGroup(from, to)` and `editor.groupInfo(path[, {icon = "tree"}])` -> `{id, icon, script}`, each one
 undo step.
 
+Nesting (Godot's node tree): `models.setParent(child, parent)` hangs one placed model under another (`nil` takes it off;
+it returns `false, why` for a loop). The child stays where it is and follows from then on: `models.move` and `models.aim`
+on the parent carry every model under it by the same change, at any depth. `models.parent(inst)` -> its parent or nil,
+`models.children(inst)` -> the models right under it, `models.child(inst, "Door")` -> the child with that name (as
+Godot's `get_node`). The editor's Scene tree shows the nesting (drag a row onto a row, right-click > Add Child). Kept in
+`editor_placed.json` by the editor's Save.
+
+Scene cameras: `camera.use(inst)` (or a placed model's name, or `nil` for the game's own camera again) makes the game look
+from that model: its `"view"` part when it has one (+ Add > Camera), along its +z, tipped by the pitch the editor's
+Inspector gives it, as wide as its field of view there. `camera.using()` -> that model or nil. A cutscene (`camera.path`,
+`camera.hold`) still wins while it plays.
+
 Prefabs (docs/EDITOR.md "Prefabs"): a model with its own lights, effects, sounds, models, named points and other
 prefabs (a `"kind": "prefab"` part: scenes in scenes), one file per prefab in the game's `prefabs/`. `prefab.spawn(name, {pos=, yaw=, scale=})` places a copy and returns its model (the parts move with
 it), `prefab.point(inst, part)` gives that part's world position and forward (where a torch's `fire` starts, a sword's `grip`),

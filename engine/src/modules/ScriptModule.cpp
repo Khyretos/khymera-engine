@@ -1043,6 +1043,7 @@ void ScriptModule::bindAll() {
     }
 
     bindCamera(); // camera.*: ScriptCamera.cpp
+    bindNesting(); // nesting and scene cameras: ScriptNesting.cpp
     bindProfile(*m_vm); // profile.*: ScriptProfile.cpp
     bindLocale(); // loc.*, subtitles.*, accessibility.*: ScriptLocale.cpp
     bindSettings(); // settings.*: ScriptSettings.cpp

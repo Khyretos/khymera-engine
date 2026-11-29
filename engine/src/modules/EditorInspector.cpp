@@ -757,6 +757,46 @@ std::vector<Prop> EditorModule::props(const Item& item) const {
                                [edit](const PropValue& v) { edit([&](PlacedOverride& p) { p.visible = asBool(v); }); }, kPlacedKept));
             out.push_back(readOnly("Model", "Saved as", "Its stable name for saved edits: the script and which of its models.spawn calls made it.",
                                    PropKind::Text, [key] { return PropValue(key); }, "Made from where the script placed it."));
+            // E10: what it hangs under (drag it onto another model in the Scene tree, or right-click > Unparent).
+            if (const std::string parent = scripts->placedParent(key); !parent.empty())
+                out.push_back(readOnly("Model", "Child of", "The model it hangs under: it moves with that one. Drag it onto Models in the Scene tree, or "
+                                       "right-click > Unparent, to take it off.", PropKind::Text,
+                                       [scripts, models, parent] {
+                                           const uint32_t at = scripts->placedInstance(parent);
+                                           const std::string n = at ? models->name(at) : std::string();
+                                           return PropValue(n.empty() ? parent : n);
+                                       },
+                                       "Set in the Scene tree (drag onto a model) or with models.setParent."));
+            // E9: a camera of the scene (+ Add > Camera, or any model the game looks from): Godot's Camera3D.current.
+            if (self->isSceneCamera(id)) {
+                out.push_back(prop("Scene camera", "The game looks from here", "On: the game shows what this camera sees (a cutscene still wins while it "
+                                   "plays). Off: the game's own camera, as its code sets it. One camera at a time; camera.use does it from a script.",
+                                   PropKind::Bool, [scripts, key] { return PropValue(scripts->viewCamera() == key); },
+                                   [scripts, key](const PropValue& v) {
+                                       if (asBool(v)) scripts->setViewCamera(key);
+                                       else if (scripts->viewCamera() == key) scripts->setViewCamera({});
+                                   },
+                                   kPlacedKept));
+                out.push_back(prop("Scene camera", "Field of view", "How wide it sees, top to bottom. 0: as wide as the game's own camera.",
+                                   PropKind::Angle, [scripts, key] { return PropValue(scripts->sceneCamera(key).fovDegrees); },
+                                   [scripts, key](const PropValue& v) {
+                                       EditorOverrides::SceneCamera c = scripts->sceneCamera(key);
+                                       c.fovDegrees = std::clamp(asFloat(v), 0.0f, 150.0f);
+                                       if (c.fovDegrees > 0.0f && c.fovDegrees < 5.0f) c.fovDegrees = 5.0f;
+                                       scripts->setSceneCamera(key, c);
+                                   },
+                                   kPlacedKept, "", 0.0f, 150.0f, 0.2f));
+                out.back().reset = PropValue(0.0f);
+                out.push_back(prop("Scene camera", "Pitch", "How far it looks up (more) or down (less), in degrees; Turn under Placement turns it around.",
+                                   PropKind::Angle, [scripts, key] { return PropValue(scripts->sceneCamera(key).pitchDegrees); },
+                                   [scripts, key](const PropValue& v) {
+                                       EditorOverrides::SceneCamera c = scripts->sceneCamera(key);
+                                       c.pitchDegrees = std::clamp(asFloat(v), -89.0f, 89.0f);
+                                       scripts->setSceneCamera(key, c);
+                                   },
+                                   kPlacedKept, "", -89.0f, 89.0f, 0.2f));
+                out.back().reset = PropValue(0.0f);
+            }
         } else {
             // Placed by C++ code: every value can still be tried live.
             auto set = [models, id](const glm::vec3& pos, const glm::vec3& euler, const glm::vec3& scale) { models->setTransform(id, trs(pos, euler, scale)); };
@@ -1401,6 +1441,98 @@ bool EditorModule::propertyGrid(const std::vector<Prop>& list, const std::string
         gui::popId();
     }
     return changedAny;
+}
+
+// ---------------------------------------------------------------- E9 scene cameras
+
+bool EditorModule::isSceneCamera(uint32_t instance) const {
+    auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
+    if (!scripts) return false;
+    const std::string key = scripts->placedKey(instance);
+    if (key.empty()) return false;
+    if (scripts->viewCamera() == key) return true;
+    const std::string* name = scripts->prefabOf(instance);
+    const prefab::Prefab* p = name ? scripts->prefabs().get(*name) : nullptr;
+    return p && p->find("view") >= 0;
+}
+
+void EditorModule::aimSceneCamera(uint32_t instance, const glm::vec3& eye, const glm::vec3& forwardIn, float fovDegrees, const char* what) {
+    auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
+    auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
+    if (!scripts || !models) return;
+    const std::string key = scripts->placedKey(instance);
+    if (key.empty()) return;
+    const glm::vec3 f = glm::length(forwardIn) > 1e-6f ? glm::normalize(forwardIn) : glm::vec3(0.0f, 0.0f, 1.0f);
+    // Its view part in its own axes, so the view (not the model's foot) lands on the eye.
+    const glm::mat4 m = models->transform(instance);
+    glm::mat4 view;
+    if (!scripts->prefabPartWorld(instance, "view", view)) view = m;
+    const glm::vec3 local = glm::vec3(glm::inverse(m) * glm::vec4(glm::vec3(view[3]), 1.0f));
+    PlacedOverride before = decomposePlacement(m);
+    before.tint = models->instanceTint(instance);
+    before.visible = models->instanceVisible(instance);
+    PlacedOverride after = before;
+    after.yawDegrees = glm::degrees(std::atan2(f.x, f.z));
+    after.position = glm::vec3(0.0f);
+    after.position = eye - glm::vec3(composePlacement(after) * glm::vec4(local, 1.0f));
+    const EditorOverrides::SceneCamera camBefore = scripts->sceneCamera(key);
+    EditorOverrides::SceneCamera camAfter = camBefore;
+    // The view part's own tip (none for + Add > Camera) is kept: pitch makes up the rest.
+    const glm::vec3 vf = glm::vec3(view[2]);
+    const float partPitch = glm::dot(vf, vf) > 1e-8f ? glm::degrees(std::asin(std::clamp(glm::normalize(vf).y, -1.0f, 1.0f))) : 0.0f;
+    camAfter.pitchDegrees = std::clamp(glm::degrees(std::asin(std::clamp(f.y, -1.0f, 1.0f))) - partPitch, -89.0f, 89.0f);
+    if (fovDegrees > 0.0f) camAfter.fovDegrees = fovDegrees;
+    auto apply = [this, key](const PlacedOverride& p, const EditorOverrides::SceneCamera& c) {
+        applyPlacement(key, p);
+        if (auto* s = m_app->getModule<ScriptModule>()) s->setSceneCamera(key, c);
+    };
+    apply(after, camAfter);
+    m_undo.push({ what, [apply, before, camBefore] { apply(before, camBefore); }, [apply, after, camAfter] { apply(after, camAfter); } });
+}
+
+void EditorModule::sceneCameraExtras(const Item& item) {
+    auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
+    auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
+    if (!scripts || !models) return;
+    if (item.kind == Item::Kind::Camera) {
+        // The game's own camera is set by its code each frame: a scene camera made here is one to place and edit.
+        gui::separator();
+        if (const std::string& using_ = scripts->viewCamera(); !using_.empty()) {
+            const uint32_t at = scripts->placedInstance(using_);
+            const std::string n = at ? models->name(at) : std::string();
+            ui::hintf("The game looks from the scene camera %s now: pick it in the Scene tree to move it.", (n.empty() ? using_ : n).c_str());
+        }
+        if (ui::button(tb::CameraPlus, "Make a scene camera here",
+                       "Places a camera (as + Add > Camera) where the game's camera is now, looking the same way and as wide, and the game looks "
+                       "from it from now on: move it, turn it and set its field of view like any node. Save keeps it; untick \"The game looks from "
+                       "here\" for the game's own camera again.")) {
+            const Camera cam = m_app->gameCamera();
+            if (const uint32_t made = placeAsset("add:camera", cam.position, 0.0f)) {
+                aimSceneCamera(made, cam.position, cam.target - cam.position, cam.fovDegrees, "Make a scene camera here");
+                scripts->setViewCamera(scripts->placedKey(made));
+                pickModelItem(made);
+            }
+        }
+        return;
+    }
+    if (item.kind != Item::Kind::Model || !isSceneCamera(item.id)) return;
+    const std::string key = scripts->placedKey(item.id);
+    gui::separator();
+    if (ui::button(tb::Eye, "Look through it", "The scene view looks from this camera, as the game will (the free camera moves there: fly on from it).")) {
+        glm::vec3 pos, look;
+        float fov = 0.0f;
+        if (scripts->sceneCameraShot(key, pos, look, fov)) {
+            setFreeCamera(true);
+            Camera c = m_app->gameCamera();
+            c.position = pos;
+            c.target = look;
+            m_fly = editor::FlyCamera::from(c);
+            m_fly.speed = m_prefs.flySpeed;
+        }
+    }
+    gui::sameLine();
+    if (ui::button(tb::Target, "Move it to the view", "Puts this camera where the scene view looks from now, looking the same way (one undo step, kept by Save)."))
+        aimSceneCamera(item.id, m_fly.position, m_fly.forward(), 0.0f, "Move camera to the view");
 }
 
 } // namespace kke

@@ -618,15 +618,15 @@ void ScriptModule::bindModels() {
         lua_pushboolean(L, found);
         return 1;
     });
-    vm.registerFunction("models", "move", [models, owned](lua_State* L) {
+    vm.registerFunction("models", "move", [this, owned](lua_State* L) {
         const auto inst = owned(L, 1, "models.move");
-        models->setTransform(inst, placement(ScriptVM::toVec3(L, 2), float(luaL_optnumber(L, 3, 0.0)),
-                                             lua_istable(L, 4) ? ScriptVM::toVec3(L, 4, glm::vec3(1.0f)) : glm::vec3(float(luaL_optnumber(L, 4, 1.0)))));
+        moveWithChildren(inst, placement(ScriptVM::toVec3(L, 2), float(luaL_optnumber(L, 3, 0.0)),
+                                         lua_istable(L, 4) ? ScriptVM::toVec3(L, 4, glm::vec3(1.0f)) : glm::vec3(float(luaL_optnumber(L, 4, 1.0))))); // E10: its children come along
         return 0;
     });
     // models.aim(inst, pos, forward, up?, scale?): placed at pos with the model's +Z along `forward` and its +Y toward
     // `up` (default straight up), any way round, not only a yaw: a chain link along its chain, a rope, a spear in flight.
-    vm.registerFunction("models", "aim", [models, owned](lua_State* L) {
+    vm.registerFunction("models", "aim", [this, owned](lua_State* L) {
         const auto inst = owned(L, 1, "models.aim");
         const glm::vec3 pos = ScriptVM::toVec3(L, 2);
         glm::vec3 fwd = ScriptVM::toVec3(L, 3, glm::vec3(0.0f, 0.0f, 1.0f));
@@ -642,7 +642,7 @@ void ScriptModule::bindModels() {
         m[1] = glm::vec4(up * scale.y, 0.0f);
         m[2] = glm::vec4(fwd * scale.z, 0.0f);
         m[3] = glm::vec4(pos, 1.0f);
-        models->setTransform(inst, m);
+        moveWithChildren(inst, m); // E10: its children come along
         return 0;
     });
     // models.position(inst) -> pos, yaw (degrees): where it is now (an ai.* creature moves itself).

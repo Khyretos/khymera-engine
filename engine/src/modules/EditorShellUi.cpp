@@ -2722,6 +2722,18 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
         rowsItems.push_back(&it);
         rows.push_back({ kindGroup(it.kind), it.label, it.kind == Kind::Camera || it.kind == Kind::Look || it.kind == Kind::Probes, std::move(folder) });
     }
+    // E10: a model hung under another (models.setParent, or dragged onto it here) shows under it, at any depth.
+    auto* nestScripts = app.getModule<ScriptModule>();
+    if (nestScripts && !nestScripts->placedOverrides().parents.empty()) {
+        std::unordered_map<uint32_t, int> rowOfModel;
+        for (size_t r = 0; r < rowsItems.size(); ++r)
+            if (rowsItems[r]->kind == Kind::Model) rowOfModel[rowsItems[r]->id] = int(r);
+        for (const auto& [childKey, parentKey] : nestScripts->placedOverrides().parents) {
+            const auto c = rowOfModel.find(nestScripts->placedInstance(childKey));
+            const auto pr = rowOfModel.find(nestScripts->placedInstance(parentKey));
+            if (c != rowOfModel.end() && pr != rowOfModel.end()) rows[size_t(c->second)].parentRow = pr->second;
+        }
+    }
     const std::vector<editor::TreeNode> nodes = editor::buildTree(gameName(app), rows);
     const std::string filter = lowerCase(m_filter);
     auto matches = [&](const editor::TreeNode& n) { return filter.empty() || lowerCase(n.label).find(filter) != std::string::npos; };
@@ -2840,7 +2852,8 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
             uiprobe::noteTip(whole.c_str());
         }
         const glm::vec2 rowLo = gui::itemRectMin(), rowHi = gui::itemRectMax();
-        // Drag a model onto a group to put it in, onto Models to take it out (Godot's and Unity's drag to re-parent).
+        // Drag a model onto a group to put it in, onto Models to take it out (Godot's and Unity's drag to re-parent);
+        // onto another model to hang it under that one (E10), and onto Models or a group to take it off its parent.
         if (item && item->kind == Kind::Model && models && gui::beginDragDropSource()) {
             const uint32_t dragged = item->id;
             gui::setDragDropPayload("KKE_TREE_MODEL", &dragged, sizeof dragged);
@@ -2856,9 +2869,19 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
                     uint32_t dropped = 0;
                     std::memcpy(&dropped, p.data, sizeof dropped);
                     if (models->group(dropped) != target) setModelGroup(dropped, target);
+                    if (nestScripts && !nestScripts->placedParent(nestScripts->placedKey(dropped)).empty()) setModelParent(dropped, 0);
                 }
                 gui::endDragDropTarget();
             }
+        }
+        if (item && item->kind == Kind::Model && models && gui::beginDragDropTarget()) {
+            gui::Payload p;
+            if (gui::acceptDragDropPayload("KKE_TREE_MODEL", p) && p.size == int(sizeof(uint32_t))) {
+                uint32_t dropped = 0;
+                std::memcpy(&dropped, p.data, sizeof dropped);
+                if (dropped != item->id && setModelParent(dropped, item->id)) m_collapsed.erase(path); // open, so the child shows
+            }
+            gui::endDragDropTarget();
         }
         if (i == revealNode) {
             // In the middle of the list (Kees: "show it in the center of the list").
@@ -3021,7 +3044,11 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
         // Double-click opens, it never renames (Kees 2026-11-26: "double click as like something to open something");
         // a model opens in the Assets view, as a double-click in the scene does. Renaming is F2 or right-click > Rename.
         const bool openIt = clicked && item && item->kind == Kind::Model && gui::isMouseDoubleClicked(kke::MouseButton::Left);
-        if (clicked) {
+        // A model with children folds by its arrow (E10); a click elsewhere on the row picks it.
+        const bool onArrow = clicked && item && hasKids && gui::mousePos().x < x + fs * kArrowW;
+        if (onArrow) {
+            if (!m_collapsed.erase(path)) m_collapsed.insert(path);
+        } else if (clicked) {
             m_inspectGroup.clear();
             if (item) {
                 m_selected = *item;
@@ -3055,6 +3082,16 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
                 addMenuItems();
                 gui::endMenu();
             }
+            // E10 (Godot's Add Child Node): a new thing hung under this model, on top of it; it follows when this one moves.
+            const bool nestable = item && item->kind == Kind::Model && nestScripts && !nestScripts->placedKey(item->id).empty();
+            if (nestable && ui::beginMenu(tb::Subtask, "Add Child", "Put something new under this model: it is made on top of it and moves with it, "
+                                                                   "as a child in Godot. Drag any model onto another to nest it too.")) {
+                addMenuItems(item->id);
+                gui::endMenu();
+            }
+            if (nestable && !nestScripts->placedParent(nestScripts->placedKey(item->id)).empty() &&
+                ui::menuItem(tb::ArrowBarUp, "Unparent", nullptr, false, "Take it off the model it hangs under: it stays where it is and no longer follows. One undo step."))
+                setModelParent(item->id, 0);
             gui::separator();
             if (item && ui::menuItem(tb::PointerSearch, "Show in Inspector", nullptr, false, "Pick it, so the inspector shows its values.")) {
                 m_selected = *item;

@@ -814,6 +814,12 @@ private:
     void watchOverlay(gui::DrawList dl, const glm::mat4& viewProj, const glm::vec4& rect);
     const Item* watchPick(const std::vector<Item>& items, const glm::mat4& viewProj, const glm::vec4& rect, float x, float y, float radius) const;
     void watchInspectorExtras(const Item& item); // buttons under the properties: stop, play again, open the script
+    // E9 scene cameras (EditorInspector.cpp): a placed model made by + Add > Camera (its prefab has a "view" part), or the one
+    // the game looks from now; its Look through it / Move it to the view buttons; the game camera's "Make a scene camera here".
+    bool isSceneCamera(uint32_t instance) const;
+    void sceneCameraExtras(const Item& item);
+    // Puts camera `instance` so its view is at `eye` looking along `forward` (turn + pitch), one undo step.
+    void aimSceneCamera(uint32_t instance, const glm::vec3& eye, const glm::vec3& forward, float fovDegrees, const char* what);
     void demoSettingsPanel();                    // the demo's own settings panel (DemoPanelModule), as editor rows
     // Writes the effects changed in the inspector to `file` (ParticleLibrary::setEdits' form), merged with what it has.
     bool saveEffectEdits(const std::filesystem::path& file, std::string* message = nullptr);
@@ -1003,6 +1009,9 @@ private:
     // Files a model under a group in the scene tree (ModelModule::setGroup), one
     // undo step; for a model a script placed it is kept by Save.
     void setModelGroup(uint32_t instance, const std::string& group);
+    // E10: hangs `child` under `parent` (0 takes it off), one undo step, kept by Save. False (with m_status saying why)
+    // for a model C++ placed or a loop.
+    bool setModelParent(uint32_t child, uint32_t parent);
     // The Scene tree's own names and groups (Kees 2026-11-24): F2 or double-click renames, groups get an id, an icon
     // and a script. Each is one undo step; Save keeps them in editor_placed.json for models a script or the editor placed.
     void setModelName(uint32_t instance, const std::string& name);
@@ -1110,7 +1119,7 @@ private:
     // + Add and components (EditorAddUi.cpp): the scene tree's + button and right-click > Add, a new shape, light,
     // camera or empty as a prefab of its own, the Inspector's Components with + Add component, their wireframes.
     void addButton();
-    void addMenuItems(); // the + Add menu: shapes, lights, models, prefabs
+    void addMenuItems(uint32_t childOf = 0); // the + Add menu: shapes, lights, models, prefabs; childOf: made as its child (E10)
     uint32_t addThing(const std::string& what);                         // "cube" ... "viewport"
     std::string makeAddPrefab(const std::string& what, std::string* why); // "prefab:<name>", "" (and why) when it can't
     void componentsInspector(const Item& item); // the Inspector's components and + Add component

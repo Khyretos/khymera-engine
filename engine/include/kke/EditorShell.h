@@ -175,6 +175,9 @@ struct TreeRow {
     // A folder inside the group, "" for none: "Trees", or nested with
     // slashes ("Town/Shop 3"). Folders sit where their first row would.
     std::string folder;
+    // Another row of the same group this one hangs under (E10, Godot's node nesting), -1 for none. It then sits under
+    // that row, at any depth, whatever its folder; a parent that is missing or would make a loop leaves it in its group.
+    int parentRow = -1;
 };
 // Nodes in drawing order (a parent before its children). Node 0 is the root.
 std::vector<TreeNode> buildTree(const std::string& rootName, const std::vector<TreeRow>& rows);
