@@ -11,7 +11,11 @@
 --
 -- What you can edit, and where: B.nails in scripts/00_balance.lua (the model, how far the claw finds a nail, the pull's
 -- bar and force, the strength for one click, the pay, the pop). Hooks: "NailPulled" (nail, plankFree) when one is out.
--- Tests: shared.nails.list, shared.nails.at(pos), shared.nails.pullNow(nail, charge).
+-- Other fastenings (Kees 2026-11-29): each one has a kind (B.fasteners; hut.lua says which goes where). The roof is
+-- screwed down: a screw hardly pulls (the claw and the crowbar get a share of a nail's pull out of it), but the impact
+-- driver's alt fire, held on a screw, backs it out with a buzz in B.fasteners.screw.unscrew_s.
+--
+-- Tests: shared.nails.list, shared.nails.at(pos), shared.nails.pullNow(nail, charge), shared.nails.unscrew(nail, s).
 
 local B, S = shared.balance, shared.state
 local N = B.nails
@@ -21,27 +25,46 @@ if not N or not hut or not hut.nails or not breakable or not breakable.pin then
   return
 end
 
-local model = models.load(N.model)
+-- A kind's numbers: B.fasteners[kind] over B.nails (read each time: the skills change B.nails).
+local KINDS = B.fasteners or {}
+local function F(nail, key)
+  local k = KINDS[nail.kind]
+  if k and k[key] ~= nil then return k[key] end
+  return N[key]
+end
+local modelOf = {}
+local function modelFor(kind)
+  local file = (KINDS[kind] and KINDS[kind].model) or N.model
+  if modelOf[file] == nil then modelOf[file] = models.load(file) or false end
+  return modelOf[file] or nil
+end
+local model = modelFor("nail")
 local list = {}
 local byPlank = {}
+local count = {}
 for i, n in ipairs(hut.nails) do
-  local nail = { id = i, pos = n.pos, out = n.out, plank = n.plank, pulled = 0 }
+  local nail = { id = i, pos = n.pos, out = n.out, plank = n.plank, pulled = 0, kind = n.kind or "nail" }
+  count[nail.kind] = (count[nail.kind] or 0) + 1
+  local model = modelFor(nail.kind)
   -- pinned a little inside the plank, so the piece under it is the plank (not the stud behind it)
   nail.pin = breakable.pin(n.pos - n.out * 0.01, n.out, 0.08)
   if model then
-    nail.inst = models.spawn(model, { pos = n.pos, tint = N.tint, group = "hut/nails" })
+    nail.inst = models.spawn(model, { pos = n.pos, tint = F(nail, "tint"), group = "hut/nails" })
     models.aim(nail.inst, n.pos, n.out * -1)
   end
   list[#list + 1] = nail
   byPlank[n.plank] = byPlank[n.plank] or {}
   table.insert(byPlank[n.plank], nail)
 end
-print(("nails.lua: %d nails on the hut%s"):format(#list, model and "" or " (no nail model: not drawn)"))
+local kinds = {}
+for k, c in pairs(count) do kinds[#kinds + 1] = ("%d %ss"):format(c, k) end
+table.sort(kinds)
+print(("nails.lua: %s on the hut%s"):format(table.concat(kinds, ", "), model and "" or " (no nail model: not drawn)"))
 
 -- Where a nail's head is now: on its piece, pulled out `pulled` of its length.
 local function place(nail)
   if not nail.inst then return end
-  models.aim(nail.inst, nail.pos + nail.out * (nail.pulled * N.length), nail.out * -1)
+  models.aim(nail.inst, nail.pos + nail.out * (nail.pulled * F(nail, "length")), nail.out * -1)
 end
 
 -- Each frame some nails look where their piece went (round robin), and the ones on a moving piece every frame.
@@ -63,11 +86,11 @@ local function follow(nail)
   end
 end
 
--- The nail nearest a point, within the claw's snap, not pulled yet.
-local function at(pos, snap)
+-- The nail nearest a point, within the claw's snap, not pulled yet (of `kind`, when given).
+local function at(pos, snap, kind)
   local best, bestD
   for _, nail in ipairs(list) do
-    if not nail.gone and nail.pulled < 1 then
+    if not nail.gone and nail.pulled < 1 and (not kind or nail.kind == kind) then
       local d = (nail.pos - pos):length()
       if d <= (snap or N.snap) and (not bestD or d < bestD) then best, bestD = nail, d end
     end
@@ -82,12 +105,13 @@ local function pop(nail)
   if nail.pin then breakable.unpin(nail.pin) end
   local side = Vec(math.random() - 0.5, 0, math.random() - 0.5)
   if nail.inst then
-    flying[#flying + 1] = { inst = nail.inst, pos = nail.pos + nail.out * N.length, vel = nail.out * N.pop.out + Vec(0, N.pop.up, 0) + side,
+    flying[#flying + 1] = { inst = nail.inst, pos = nail.pos + nail.out * F(nail, "length"), vel = nail.out * N.pop.out + Vec(0, N.pop.up, 0) + side,
                             dir = nail.out * -1, t = 0 }
     nail.inst = nil
   end
   audio.event("impact.metal", { pos = nail.pos, intensity = 0.35 })
-  S.money = (S.money or 0) + (N.pay or 0)
+  -- a nail pays B.nails.pay (the Nail collector skill raises it); another kind its own pay
+  S.money = (S.money or 0) + ((nail.kind == "nail" and N.pay or F(nail, "pay")) or 0)
   -- the plank comes away when its last nail is out
   local free = true
   for _, other in ipairs(byPlank[nail.plank] or {}) do
@@ -102,7 +126,7 @@ local function pop(nail)
     end
     nail.freedBonds = broken
   end
-  print(("nails.lua: nail %d pulled%s"):format(nail.id, free and (", its plank is free (%d bonds let go)"):format(nail.freedBonds) or ""))
+  print(("nails.lua: %s %d pulled%s"):format(nail.kind, nail.id, free and (", its plank is free (%d bonds let go)"):format(nail.freedBonds) or ""))
   hook.Run("NailPulled", nail, free)
 end
 
@@ -115,6 +139,12 @@ local function apply(nail, amount)
   end
 end
 
+-- The driver backs a screw out `amount` of its length more.
+local function unscrew(nail, amount)
+  nail.pulled = math.min(1, nail.pulled + amount)
+  if nail.pulled >= 1 then pop(nail) else place(nail) end
+end
+
 -- One pull at `charge` (0..1) of the bar, times `share` of the force (the lever's far nails get less).
 local function pullNow(nail, charge, how, share)
   how = how or N.pull
@@ -122,6 +152,9 @@ local function pullNow(nail, charge, how, share)
   local sweet = charge >= sw[1] and charge <= sw[2]
   local strong = (N.oneClick or (S.strength or 0) >= (N.oneClickStrength or math.huge))
   local amount = (sweet or strong) and 1 or (how.offSweet * charge * (share or 1))
+  if nail.kind ~= "nail" then -- a screw only gives a share of it to a pull
+    amount = (sweet or strong) and (F(nail, "clawSweet") or 1) or amount * (F(nail, "claw") or 1)
+  end
   apply(nail, amount)
   return sweet, amount
 end
@@ -148,6 +181,16 @@ local function start(t, aimHit)
   if pulling or not aimHit then return false end
   local chest = player.position() + Vec(0, 1.2, 0)
   if (aimHit.pos - chest):length() > N.reach then return false end
+  if t.pullsNails == "driver" then -- the impact driver: on a screw only
+    local screw = at(aimHit.pos, N.snap, "screw")
+    if not screw then
+      if at(aimHit.pos) then print("nails.lua: the driver backs screws out; a nail wants the claw or the crowbar") end
+      return false
+    end
+    pulling = { nail = screw, t = 0, tool = t, driver = true, buzz = 0 }
+    if player.reach then player.reach(screw.pos + screw.out * 0.06, { hand = "right", hold = 0.5, weight = 1 }) end
+    return true
+  end
   local lever = t.pullsNails == "lever"
   local nail = at(aimHit.pos, lever and N.lever.snap or nil)
   if not nail then return false end
@@ -177,7 +220,7 @@ end
 -- The heads' colour (the Salvage eye skill makes them gold); nil: B.nails.tint.
 local function tint(color)
   for _, nail in ipairs(list) do
-    if nail.inst then models.tint(nail.inst, color or N.tint) end
+    if nail.inst then models.tint(nail.inst, color or F(nail, "tint")) end
   end
 end
 
@@ -224,6 +267,24 @@ think = function(dt)
   if not p then return end
   local tools = shared.tools or {}
   local held = tools.held and tools.held("aim") or input.held("aim")
+  if p.driver then
+    local screw = p.nail
+    if held and not screw.gone then
+      unscrew(screw, dt / (F(screw, "unscrew_s") * (N.unscrewScale or 1))) -- Quick hands: faster
+      p.buzz = p.buzz - dt
+      if p.buzz <= 0 and not screw.gone then
+        p.buzz = F(screw, "buzz")
+        audio.event("impact.metal", { pos = screw.pos, intensity = 0.12 })
+      end
+      tools.pullMeter = { st = { charging = true, windBack = 1, charge = screw.gone and 1 or screw.pulled, sweet = false },
+                          t = { charge = { sweet = { 2, 2 } } } }
+      if player.reach and not screw.gone then player.reach(screw.pos + screw.out * 0.06, { hand = "right", hold = 0.3, weight = 1 }) end
+      if not screw.gone then return end
+    end
+    pulling = nil
+    tools.pullMeter = nil
+    return
+  end
   local how = p.how
   local charge = math.min(1, p.t / how.max_s)
   local sw = how.sweet
@@ -260,5 +321,5 @@ think = function(dt)
   end
 end
 
-shared.nails = { list = list, at = at, pullNow = pullNow, start = start, leverNails = leverNails, tint = tint,
+shared.nails = { list = list, at = at, pullNow = pullNow, start = start, leverNails = leverNails, tint = tint, unscrew = unscrew,
                  pulling = function() return pulling end }

@@ -44,6 +44,9 @@ local HUT = {
   stud = { 0.06, 0.1 }, -- m: an upright stud's width and depth, behind the planks
   studEvery = 0.6,    -- m between studs
   nailsPerCrossing = 2, -- nails where a plank crosses a stud, post or beam (shared.hut.nails, for the claw hammer)
+  -- Kees 2026-11-29 ("other fastenings"): what holds the walls and what holds the roof (a kind in B.fasteners): the roof
+  -- is screwed down, so the impact driver (or a lot of crowbar) takes it apart. Level props: wall_fastening, roof_fastening.
+  fastenings = { walls = "nail", roof = "screw" },
 }
 
 -- The level's wood_hut entity (its props are text: a missing or wrong one keeps the default above).
@@ -64,6 +67,8 @@ for _, e in ipairs(level.entities or {}) do
     if pr.lamp then HUT.lamp = pr.lamp ~= "false" end
     if pr.planks then HUT.planks = pr.planks ~= "false" end
     HUT.plankWidth, HUT.plankThick = n("plank_width", HUT.plankWidth), n("plank_thick", HUT.plankThick)
+    local function kind(key, default) return (pr[key] and pr[key] ~= "") and pr[key] or default end
+    HUT.fastenings = { walls = kind("wall_fastening", HUT.fastenings.walls), roof = kind("roof_fastening", HUT.fastenings.roof) }
     if (e.yaw or 0) % 360 ~= 0 then print("hut.lua: the hut can't be turned yet (its Turn is left at 0)") end
   elseif e.class == "structure_box" and (pr.structure or "hut") == "hut" then
     extraBoxes[#extraBoxes + 1] = e
@@ -190,7 +195,8 @@ local function plankWall(axis, at, a0, a1, holes, outward)
             for k = 1, HUT.nailsPerCrossing do
               local y = ylo + h * k / (HUT.nailsPerCrossing + 1)
               local pos = axis == "x" and Vec(st.a, y0 + y, at + outward * pt) or Vec(at + outward * pt, y0 + y, st.a)
-              nails[#nails + 1] = { pos = pos, plank = id, out = axis == "x" and Vec(0, 0, outward) or Vec(outward, 0, 0) }
+              nails[#nails + 1] = { pos = pos, plank = id, out = axis == "x" and Vec(0, 0, outward) or Vec(outward, 0, 0),
+                                    kind = HUT.fastenings.walls }
             end
           end
         end
@@ -257,7 +263,7 @@ if HUT.planks then
     for _, bz in ipairs(beamsZ) do
       for k = 1, HUT.nailsPerCrossing do
         local off = (k - (HUT.nailsPerCrossing + 1) / 2) * (w * 0.5)
-        nails[#nails + 1] = { pos = Vec(x + off, y + th / 2, bz), plank = id, out = Vec(0, 1, 0) }
+        nails[#nails + 1] = { pos = Vec(x + off, y + th / 2, bz), plank = id, out = Vec(0, 1, 0), kind = HUT.fastenings.roof }
       end
     end
   end

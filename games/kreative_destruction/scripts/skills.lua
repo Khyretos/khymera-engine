@@ -42,6 +42,7 @@ end
 local function apply()
   if N then
     N.pull, N.lever, N.pay = copy(base.pull), copy(base.lever), base.pay
+    N.unscrewScale = has("quick_hands") and K.quickHands or 1 -- the impact driver too
     if has("quick_hands") then
       N.pull.max_s = N.pull.max_s * K.quickHands
       N.lever.max_s = N.lever.max_s * K.quickHands

@@ -14,6 +14,7 @@ local function fresh(s)
   s.skills = {}             -- skills.lua
   s.skillPoints = B.skillStart or 0
   s.tutorial = 1            -- foreman.lua
+  s.hotbar = {}             -- tools_bar.lua: the tool in each slot
   return s
 end
 shared.freshState = fresh

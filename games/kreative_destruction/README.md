@@ -97,6 +97,11 @@ pays more). Business: Nail collector (nails pay 5x), Haggler (+15% on everything
 night, the wind always (sound library events; silent without the library). A real sand and mud layer that dents and
 piles up is asked of ENGINE.
 
+**Screws** (other fastenings: `B.fasteners`, which goes where in hut.lua's `HUT.fastenings`, level props
+`wall_fastening` / `roof_fastening`): the roof is screwed down (brass heads). The claw and the crowbar only get a share
+of a nail's pull out of a screw (half in the sweet spot); the **Impact driver** (shop, $90) backs one out while you hold
+alt fire on it, with a buzz (0.9 s; Quick hands makes it faster).
+
 **Saving** (`scripts/save.lua`, what is kept in `B.save`): your money, level, stats, tools, skills and the tutorial's
 step go into the save slot "progress" (`saves.*`, docs/SAVING.md) when you get paid, level up, buy a tool, learn a skill
 or finish a job, and every 60 s; `scripts/01_state.lua` loads it when the game starts. Play > **New game** in the main
