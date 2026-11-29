@@ -140,7 +140,7 @@
     - Speed and direction handled separately, no instant 180s
     - Three floor tiers, so kerbs don't trigger a fall animation
     - Animation blending, foot and hand IK, ragdolls
-    - Weight: clip switches without pops (inertialization), feet that stay planted
+    - "Weight: clip switches without pops (inertialization), feet that stay planted"
   media:
     - { src: media/clips/motion-matching.webp, video: media/clips/motion-matching.mp4, caption: "A blend tree (left) and motion matching (right) asked for the same speeds" }
     - { src: media/vault-climb.webp, caption: "Vaulting and climbing on the parkour lane" }
@@ -165,10 +165,10 @@
     Voronoi, shard, splinter and radial patterns. Jolt handles thousands of
     rigid bodies, and the two meet so shards knock crates about.
   points:
-    - Plasticity: metal dents and stays dented
+    - "Plasticity: metal dents and stays dented"
     - Fracture patterns per material, pieces that keep their interior colour
-    - Real fracture: a hard hit cuts walls where it lands, not along lines made beforehand
-    - Weight and supports: columns, frames and collapse; a jackhammer street at 60 fps
+    - "Real fracture: a hard hit cuts walls where it lands, not along lines made beforehand"
+    - "Weight and supports: columns, frames and collapse; a jackhammer street at 60 fps"
     - Jolt rigid bodies, world collision and a character controller
     - A bridge between deformable pieces and rigid bodies
   media:
@@ -264,7 +264,7 @@
     hit dents the car where it lands, costs power and grip, and enough of
     them total it, so you drive carefully to finish.
   points:
-    - Jolt vehicles with a friction circle: a handbrake or a burnout steps the rear out
+    - "Jolt vehicles with a friction circle: a handbrake or a burnout steps the rear out"
     - Dents in the mesh where each hit lands, bent wheels, flying bodywork, engine smoke and fire
     - Tyre smoke, sparks off metal and skid marks that stay on the road
     - CPU drivers that pick lanes, overtake, pit when hurt, drift and launch on green
@@ -378,7 +378,7 @@
   points:
     - Seeded rock faces with ledges and a line that can always be climbed
     - Hands and feet placed on the holds with IK
-    - A start menu: controllers press A to join, up to four players in split screen, 0 to 5 CPU climbers from Easy to Expert
+    - "A start menu: controllers press A to join, up to four players in split screen, 0 to 5 CPU climbers from Easy to Expert"
     - Loose holds fall on Jolt and land on the ledges below
     - "The flagship game: a tour of six mountains from Pebble Hill to Cloud Spire, each opening the next, with bronze, silver and gold times"
     - "Party modes: Race, Rockfall, Elimination and a Time trial against the ghost of your best run"
@@ -456,7 +456,7 @@
   points:
     - Procedural gaits for two, four, six or eight legs
     - Look-at, FABRIK chains, layers on top of any clip
-    - Active ragdolls on Jolt motors: stagger, fall, get up
+    - "Active ragdolls on Jolt motors: stagger, fall, get up"
     - Shove, Look at and Look away blocks for Lua and nodes
   media:
     - { src: media/procedural-creatures.webp, caption: "A spider, a beetle, a dog and a person, not one animation clip" }
