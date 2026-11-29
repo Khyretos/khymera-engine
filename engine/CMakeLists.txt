@@ -83,6 +83,7 @@ set(ENGINE_SOURCES
     src/GitRepo.cpp
     src/BodyClipping.cpp
     src/ProjectHealth.cpp
+    src/ProjectConvert.cpp
     src/TriangleBvh.cpp
     src/ProbeMeshScene.cpp
     src/backends/render/vulkan/ShaderUtils.cpp

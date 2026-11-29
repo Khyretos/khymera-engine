@@ -1270,6 +1270,10 @@ void EditorModule::registerCommands() {
                                               " warning(s); see Problems. The report is in .khy/health.md.";
             if (const std::filesystem::path md = project::khyDir(folder) / "health.md"; std::filesystem::exists(md)) openCode(md.string());
         });
+    add("project.convertkhy", "File", "Convert to Khymera (khy)...", "", tb::Wand,
+        "For a project made before the engine was renamed: shows where its scripts and data still say kke (kke.*, KKE_*) and offers to "
+        "change them to khy. Nothing changes until you press Convert; the originals are kept and Edit > Undo puts them back.",
+        [this] { m_oldNameAsked = true; });
     add("run.play", "Run", "Play the Game", "F5", tb::PlayerPlay, "The game on its own: the editor steps aside and the game gets the whole window, mouse and keys. F2 brings the editor back.",
         [this] { playGame(); });
     add("editor.close", "View", "Close Editor", "F2", tb::X, "Hide the editor; the game keeps running. F2 brings it back.", [this] { setOpen(false); });
@@ -1799,7 +1803,16 @@ void EditorModule::startPlaying() {
 
 void EditorModule::playGame() {
     if (!m_app) return;
-    startPlaying();
+    // Play from the title menu (the default, as a player starts the game; Unreal's "Play from: Default Player Start",
+    // Godot's "Run Project" against "Run Current Scene"): the game's title shows, with its Play, Settings and Quit.
+    // A game with no title menu (no GameShellModule) has nothing to show, so it simply runs.
+    auto* shell = m_app->getModule<GameShellModule>();
+    if (m_prefs.playFromTitle && shell) {
+        if (!shell->onTitle()) shell->showTitle();
+        if (!shell->menuOpen()) m_app->setPaused(false);
+    } else {
+        startPlaying();
+    }
     setOpen(false);
     m_playHintUntil = platform::ticksMs() + 5000; // determinism: ok (how long the editor's on-screen hint stays; nothing in the game reads it)
 }
@@ -1827,8 +1840,31 @@ void EditorModule::playControls() {
         // The big one: the game on its own, as a player sees it.
         const Tint t(ui::Colour::Good);
         const bool words = m_tab != Tab::Scene || m_barLevel < 2;
-        if (ui::button(tb::PlayerPlay, words ? "Play" : "##playGame", "Play the game on its own (F5): the editor steps aside and the game gets the whole window, the mouse and the keys. F2 brings the editor back."))
-            playGame();
+        const char* playTip = m_prefs.playFromTitle
+                                  ? "Play the game on its own (F5), from its title menu as a player starts it: the editor steps aside and the game gets the whole window, the mouse and the keys. F2 brings the editor back. The arrow beside it picks where Play starts."
+                                  : "Play the game on its own (F5), straight into the scene as it is now (past the title menu): the editor steps aside and the game gets the whole window, the mouse and the keys. F2 brings the editor back. The arrow beside it picks where Play starts.";
+        if (ui::button(tb::PlayerPlay, words ? "Play" : "##playGame", playTip)) playGame();
+    }
+    gui::sameLine(0.0f, 1.0f);
+    {
+        // Where Play starts, as other engines offer it (Godot: Run Project / Run Current Scene; Unreal: Play from).
+        const Tint t(ui::Colour::Good);
+        if (ui::iconButton(tb::ChevronDown, "playFrom", m_prefs.playFromTitle ? "Play starts at the title menu. Click to choose." : "Play starts in the current scene. Click to choose."))
+            gui::openPopup("##playFromMenu");
+        if (gui::beginPopup("##playFromMenu")) {
+            gui::textDisabled("Play starts");
+            if (ui::selectable(tb::LayoutList, "From the title menu", m_prefs.playFromTitle,
+                               "The game's own title menu first (Play, Settings, Quit), as a player sees it when they start the game.")) {
+                m_prefs.playFromTitle = true;
+                editor::savePrefs(m_prefs);
+            }
+            if (ui::selectable(tb::PlayerPlay, "In the current scene", !m_prefs.playFromTitle,
+                               "Straight into the game as it is now, past the title menu (its Play pressed for you).")) {
+                m_prefs.playFromTitle = false;
+                editor::savePrefs(m_prefs);
+            }
+            gui::endPopup();
+        }
     }
     gui::sameLine();
     if (app.isPaused()) {
@@ -1852,6 +1888,7 @@ void EditorModule::chrome() {
     menuBar();
     scenePopups();
     aboutPopup();
+    oldNamePopup();
     statusBar();
     activityBar();
 }
@@ -2039,6 +2076,7 @@ void EditorModule::menuBar() {
         item("file.save");
         item("file.export");
         item("project.analyze");
+        item("project.convertkhy");
         gui::separator();
         item("view.settings");
         gui::separator();

@@ -52,6 +52,7 @@ struct Prefs {
     int assistantSpendCap = 0;      // dollars one task may cost before it stops; 0 = no cap
     std::string assistantMic;       // the microphone the assistant listens with, by name; empty: the system's default (G146)
     std::string assistantOff;       // the pills switched off, comma separated: engine, manual, skills, MCP server names
+    bool playFromTitle = true;      // Play (F5) starts at the game's title menu, as a player starts it; false: straight into the scene as it is now
     bool seeThroughInEditor = false; // the game's see-through walls in the editor's free camera too
     bool sceneView = true;      // the game draws in its own view between the panels (false: the whole window, under them)
     int activity = 0;           // the side bar's view (EditorModule's Activity)

@@ -91,3 +91,72 @@ TEST(GitRepo, TurningGitOnCommitsTheProjectAndKeepsTheEnginesFolderOut) {
     EXPECT_EQ(s.branches.size(), 2u);
     fs::remove_all(dir);
 }
+
+TEST(GitRepo, StatusInsideABiggerRepositoryKeepsToTheFoldersOwnFiles) {
+    git::State s;
+    git::parseStatus("## main\n M games/duel/scripts/main.lua\n?? games/duel/new.lua\n M games/tennis/x.lua\n", s, "games/duel/");
+    ASSERT_EQ(s.changes.size(), 2u);
+    EXPECT_EQ(s.changes[0].path, "scripts/main.lua");
+    EXPECT_EQ(s.changes[1].path, "new.lua");
+}
+
+// A game inside the engine's repository (games/<name>): its changes, diffs, history and commits are its folder's only.
+TEST(GitRepo, AGameInsideTheEnginesRepositoryHasGitOnItsOwnFolder) {
+    if (!git::available()) GTEST_SKIP() << "no git program here";
+    const fs::path repo = fs::temp_directory_path() / "khy_git_inside_test";
+    fs::remove_all(repo);
+    fs::create_directories(repo / "games" / "duel" / "scripts");
+    fs::create_directories(repo / "games" / "tennis");
+    std::ofstream(repo / "engine.txt") << "engine\n";
+    std::ofstream(repo / "games" / "duel" / "scripts" / "main.lua") << "print('duel')\n";
+    std::ofstream(repo / "games" / "tennis" / "main.lua") << "print('tennis')\n";
+    std::string why;
+    ASSERT_TRUE(git::init(repo, &why)) << why;
+    const fs::path duel = repo / "games" / "duel";
+    EXPECT_TRUE(git::isRepo(duel));
+    EXPECT_EQ(git::prefixOf(duel), "games/duel/");
+
+    std::ofstream(duel / "scripts" / "main.lua", std::ios::app) << "print('round two')\n";
+    std::ofstream(duel / "new.lua") << "a\n";
+    std::ofstream(repo / "games" / "tennis" / "main.lua", std::ios::app) << "print('not mine')\n";
+    git::State s = git::read(duel);
+    EXPECT_TRUE(s.repo);
+    EXPECT_EQ(s.prefix, "games/duel/");
+    ASSERT_EQ(s.changes.size(), 2u); // tennis's change is not the duel's
+    EXPECT_EQ(s.added, 2);
+    EXPECT_NE(git::diff(duel, "scripts/main.lua").find("+print('round two')"), std::string::npos);
+    EXPECT_NE(git::diff(duel, "new.lua").find("+a"), std::string::npos);
+
+    ASSERT_TRUE(git::commitAll(duel, "Duel round two", &why)) << why;
+    s = git::read(duel);
+    EXPECT_TRUE(s.changes.empty());
+    ASSERT_EQ(s.log.size(), 2u);
+    EXPECT_EQ(s.log[0].message, "Duel round two");
+    EXPECT_EQ(git::read(repo / "games" / "tennis").changes.size(), 1u); // still not committed
+    EXPECT_EQ(git::read(repo / "games" / "tennis").log.size(), 1u);    // and the duel's commit is not in its history
+
+    // Branch and merge are the repository's.
+    const std::string main = s.branch;
+    ASSERT_TRUE(git::newBranch(duel, "duel-work", &why)) << why;
+    std::ofstream(duel / "scripts" / "main.lua", std::ios::app) << "print('from the branch')\n";
+    ASSERT_TRUE(git::commitAll(duel, "On the branch", &why)) << why;
+    ASSERT_TRUE(git::switchBranch(duel, main, &why)) << why;
+    ASSERT_TRUE(git::merge(duel, "duel-work", &why)) << why;
+    EXPECT_EQ(git::read(duel).log[0].message, "On the branch");
+
+    // A conflict: Stop the merge puts everything back.
+    std::ofstream(duel / "scripts" / "main.lua", std::ios::trunc) << "main side\n";
+    ASSERT_TRUE(git::commitAll(duel, "Main side", &why)) << why;
+    ASSERT_TRUE(git::switchBranch(duel, "duel-work", &why)) << why;
+    std::ofstream(duel / "scripts" / "main.lua", std::ios::trunc) << "branch side\n";
+    ASSERT_TRUE(git::commitAll(duel, "Branch side", &why)) << why;
+    ASSERT_TRUE(git::switchBranch(duel, main, &why)) << why;
+    EXPECT_FALSE(git::merge(duel, "duel-work", &why));
+    s = git::read(duel);
+    EXPECT_TRUE(s.merging);
+    ASSERT_FALSE(s.changes.empty());
+    EXPECT_EQ(s.changes[0].kind, 'U');
+    ASSERT_TRUE(git::abortMerge(duel, &why)) << why;
+    EXPECT_FALSE(git::read(duel).merging);
+    fs::remove_all(repo);
+}

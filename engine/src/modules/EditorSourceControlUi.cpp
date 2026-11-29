@@ -70,6 +70,10 @@ struct ScState {
     double nextRead = 0.0;
     std::string message;                     // the commit message, or the restore point's name
     std::string branchName;                  // New branch
+    std::string mergeFrom;                   // the branch Merge takes in
+    std::string diffPath;                    // the change whose diff shows under its row ("" = none)
+    std::future<std::string> diffReading;
+    std::string diffText;
     std::future<std::string> action;         // a commit, branch switch or Git turned on: "" or what went wrong
     std::string actionWhat;
     std::string note;                        // the last action's outcome, in words
@@ -121,7 +125,9 @@ ScRead readNow(const std::string& folder) {
     r.kept = readKept(folder);
     r.gitThere = git::available();
     std::error_code ec;
-    if (r.gitThere && fs::exists(fs::path(folder) / ".git", ec)) r.git = git::read(folder, 50);
+    // Its own .git, or a repository around it: a game or demo inside the engine's repository has full Git too, on its
+    // own folder (git::read keeps to it). Turning Git on inside a repository would nest one in it, so that is not offered.
+    if (r.gitThere && (fs::exists(fs::path(folder) / ".git", ec) || git::isRepo(folder))) r.git = git::read(folder, 50);
     if (!r.git.repo) {
         std::vector<project::snapshots::Point> points = project::snapshots::points(folder);
         if (!points.empty()) {
@@ -172,6 +178,7 @@ void EditorModule::sourceControlTick() {
         s.last = s.reading.get();
         s.haveLast = s.last.folder == s.folder;
     }
+    if (s.diffReading.valid() && s.diffReading.wait_for(0s) == std::future_status::ready) s.diffText = s.diffReading.get();
     if (s.action.valid() && s.action.wait_for(0s) == std::future_status::ready) {
         const std::string why = s.action.get();
         s.note = why.empty() ? s.actionWhat : why;
@@ -280,6 +287,27 @@ void EditorModule::sourceControlPanel() {
         ui::endSection();
     }
     gui::beginDisabled(busy);
+    if (r.git.repo && !r.git.prefix.empty()) {
+        // A game or demo inside a bigger repository (the engine's): everything below is this folder's part of it.
+        const std::string repoName = fs::path(r.git.root).filename().string();
+        gui::pushTextWrapPos(0.0f);
+        ui::icon(tb::GitMerge, ui::colour(ui::Colour::Info));
+        gui::sameLine();
+        gui::textWrapped("Part of the %s repository, in %s. Changes, diffs, history and commits here are this folder's only; "
+                         "branches and merges are the whole repository's.",
+                         repoName.c_str(), r.git.prefix.c_str());
+        gui::popTextWrapPos();
+    }
+    if (r.git.repo && r.git.merging) {
+        ui::message(ui::Colour::Warn, "A merge stopped on a conflict: fix the files marked U (both sides changed them), then Commit all finishes it.");
+        if (ui::button(tb::ArrowBackUp, "Stop the merge", "Go back to how everything was before the merge started (git merge --abort).")) {
+            s.actionWhat = "Stopped the merge: everything is as it was before it.";
+            s.action = std::async(std::launch::async, [folder = s.folder] {
+                std::string why;
+                return git::abortMerge(folder, &why) ? std::string() : why;
+            });
+        }
+    }
     if (r.git.repo) {
         // The branch: switch, or make a new one from here.
         ui::fieldLabel("Branch");
@@ -309,12 +337,34 @@ void EditorModule::sourceControlPanel() {
             s.branchName.clear();
         }
         gui::endDisabled();
+        // Merge: take another branch's work into this one (GitHub Desktop's "Merge into current branch").
+        if (r.git.branches.size() > 1) {
+            if (s.mergeFrom == r.git.branch || std::find(r.git.branches.begin(), r.git.branches.end(), s.mergeFrom) == r.git.branches.end()) s.mergeFrom.clear();
+            gui::setNextItemWidth(-(gui::calcTextSize("Merge in").x + fs * 3.2f));
+            if (gui::beginCombo("##mergefrom", s.mergeFrom.empty() ? "branch to merge in" : s.mergeFrom.c_str())) {
+                for (const std::string& b : r.git.branches)
+                    if (b != r.git.branch && gui::selectable(b.c_str(), b == s.mergeFrom)) s.mergeFrom = b;
+                gui::endCombo();
+            }
+            ui::explain("Merge", "Pick a branch whose work should come into the one you are on.");
+            gui::sameLine();
+            gui::beginDisabled(s.mergeFrom.empty() || r.git.merging);
+            if (ui::button(tb::GitMerge, "Merge in", "Take the picked branch's commits into this branch. When both changed the same lines, the files "
+                                                      "are marked U: fix them and Commit all, or Stop the merge.")) {
+                s.actionWhat = "Merged " + s.mergeFrom + " into " + r.git.branch + ".";
+                s.action = std::async(std::launch::async, [folder = s.folder, b = s.mergeFrom] {
+                    std::string why;
+                    return git::merge(folder, b, &why) ? std::string() : why;
+                });
+            }
+            gui::endDisabled();
+        }
         gui::separator();
         // Commit: everything, with a message (as GitHub Desktop's one box).
         gui::setNextItemWidth(-1.0f);
         gui::inputTextWithHint("##message", "What did you change? (the commit message)", s.message);
-        const std::string commitLabel = "Commit all (" + std::to_string(r.git.changes.size()) + ")";
-        gui::beginDisabled(r.git.changes.empty());
+        const std::string commitLabel = r.git.merging ? std::string("Commit all (finish the merge)") : "Commit all (" + std::to_string(r.git.changes.size()) + ")";
+        gui::beginDisabled(r.git.changes.empty() && !r.git.merging);
         if (ui::button(tb::GitCommit, commitLabel.c_str(), "Keep every change below in the history as one commit, with your message.")) {
             s.actionWhat = "Committed " + std::to_string(r.git.changes.size()) + " file(s).";
             s.action = std::async(std::launch::async, [folder = s.folder, msg = s.message] {
@@ -332,8 +382,18 @@ void EditorModule::sourceControlPanel() {
                 gui::textColored(gui::toVec4(ui::colour(kindColour(c.kind))), "%c", c.kind == '?' ? 'U' : c.kind);
                 ui::tip(kindWord(c.kind));
                 gui::sameLine();
-                if (gui::selectable(c.path.c_str(), false, 0, glm::vec2(gui::contentRegionAvail().x - fs * 6.0f, 0.0f)) && c.kind != 'D')
+                if (gui::selectable(c.path.c_str(), false, 0, glm::vec2(gui::contentRegionAvail().x - fs * 7.6f, 0.0f)) && c.kind != 'D')
                     openCode((fs::path(s.folder) / c.path).string());
+                gui::sameLine();
+                const bool open = s.diffPath == c.path;
+                if (ui::iconButton(open ? tb::ChevronUp : tb::FileDiff, "diff", open ? "Hide the diff." : "Show what changed in this file (its diff): lines added in green, removed in red.")) {
+                    if (open) s.diffPath.clear();
+                    else {
+                        s.diffPath = c.path;
+                        s.diffText = "Reading the diff...";
+                        s.diffReading = std::async(std::launch::async, [folder = s.folder, path = c.path] { return git::diff(folder, path); });
+                    }
+                }
                 gui::sameLine();
                 if (c.added < 0) gui::textDisabled("binary");
                 else {
@@ -341,11 +401,29 @@ void EditorModule::sourceControlPanel() {
                     gui::sameLine();
                     gui::textColored(gui::toVec4(ui::colour(ui::Colour::Bad)), "-%d", c.removed);
                 }
+                if (s.diffPath == c.path) {
+                    const long n = std::count(s.diffText.begin(), s.diffText.end(), '\n');
+                    gui::beginChild("##diff", glm::vec2(0.0f, std::clamp(float(n), 3.0f, 18.0f) * gui::textLineHeightWithSpacing() + fs * 0.6f), gui::ChildFlags::Borders,
+                                    gui::WindowFlags::HorizontalScrollbar);
+                    size_t at = 0;
+                    while (at < s.diffText.size()) {
+                        size_t end = s.diffText.find('\n', at);
+                        if (end == std::string::npos) end = s.diffText.size();
+                        const std::string line = s.diffText.substr(at, end - at);
+                        at = end + 1;
+                        // The header lines of git's diff say what the file is; the panel already does.
+                        if (line.rfind("diff --git", 0) == 0 || line.rfind("index ", 0) == 0 || line.rfind("--- ", 0) == 0 || line.rfind("+++ ", 0) == 0) continue;
+                        const ui::Colour colour = line.rfind("@@", 0) == 0 ? ui::Colour::Info : !line.empty() && line[0] == '+' ? ui::Colour::Good
+                                                : !line.empty() && line[0] == '-' ? ui::Colour::Bad : ui::Colour::Muted;
+                        gui::textColored(gui::toVec4(ui::colour(colour)), "%s", line.c_str());
+                    }
+                    gui::endChild();
+                }
                 gui::popId();
             }
             ui::endSection();
         }
-        if (ui::section(tb::History, "History", false, "The commits on this branch, newest first.")) {
+        if (ui::section(tb::History, "History", false, r.git.prefix.empty() ? "The commits on this branch, newest first." : "The commits on this branch that changed this folder, newest first.")) {
             for (const git::Commit& c : r.git.log) {
                 gui::textUnformatted(c.message.c_str());
                 gui::textDisabled("%s  %s  %.8s", c.when.c_str(), c.author.c_str(), c.id.c_str());
