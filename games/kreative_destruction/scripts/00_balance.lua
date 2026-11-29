@@ -126,6 +126,9 @@ end
 B.look = {
   clock = { hour = 16.5, dayLength = 900 },    -- the hour a game starts at; real seconds for a whole day (900 = 15 min)
   weather = "partly_cloudy",                  -- engine weather (clear, partly_cloudy, overcast, ...): the clouds
+  -- Kees 2026-11-29 ("a bit more of a cartoony look"): true = the flattened copies of the textures (color_toon.png
+  -- next to each color file, made by tools/toon_textures.py: fewer colours, softer detail, stronger colour).
+  toon = true,
   -- The land round the site: flat where the level is (plain, as a share of half the size), hills beyond.
   terrain = { size = 400, resolution = 257, height = 22, seed = 7, plain = 0.34, rim = 0.4,
     -- Up to four layers (engine terrain; 1 grass, 2 rock on steep slopes, then dirt and asphalt). `texture` =
