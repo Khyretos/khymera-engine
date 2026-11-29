@@ -528,6 +528,12 @@ void Locomotion::updateGround(const Input& in, float dt, bool grounded) {
         const bool sprinting = in.fast && m_speed > s.runSpeed * 0.9f;
         if (tryTraversal(in, sprinting ? s.sprintSensor : s.walkSensor, false)) return;
         if (tryWallClimb(in)) return;
+        if (s.windup && s.quickJumpSpeed > 0.0f && m_speed >= s.quickJumpSpeed) {
+            // On the move: off the ground this frame (no wind-up wait); at a sprint, the long jump.
+            m_buffer = 0.0f;
+            jump(in, m_speed >= s.longJumpMinSpeed ? JumpKind::Long : JumpKind::Skip, 1.0f);
+            return;
+        }
         if (s.windup) {
             // Task 241: wind up first (a tap: the skip; held: a squat or a long jump's brace, decided in updateWindup).
             m_windup = Windup{ JumpKind::Skip, 0.0f, 0.0f, s.skipWindup };
@@ -625,6 +631,8 @@ void Locomotion::updateAir(const Input& in, float dt, bool grounded) {
     RigidWorld::CharacterInput ci;
     ci.move = h;
     ci.airSteer = 1e6f;
+    // Falling: heavier; still rising from a jump whose button is let go: a lower hop.
+    ci.gravityScale = vel.y < 0.0f ? s.fallGravity : (m_inJump && !in.upHeld ? s.shortHopGravity : 1.0f);
     m_world.setCharacterInput(m_id, ci);
 }
 

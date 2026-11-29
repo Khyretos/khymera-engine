@@ -65,14 +65,20 @@ public:
         float maxReach = 0.96f;   // share of legLength a landing may need from the hip
         float stepCrouch = 0.12f; // m the hips may go down for a step (more is a lunge: a nearer tread instead)
         bool cadenceFromClip = false; // CharacterIk: the steps a second are the clip's own (its foot landings), not `cadence`
-        float maxCadence = 3.2f;  // the most steps a second a person takes on stairs (speedLimit)
+        float maxCadence = 3.4f;  // the most steps a second a person takes on stairs (speedLimit)
+        float maxCadenceSingle = 4.4f; // up a flight one tread a step (maxStepRise), the most steps a second: short quick steps (speedLimit)
         float maxCadenceDown = 2.5f; // the most steps a second the gait follows down stairs, a tread a step; faster is a jog (the clip's legs). At 3.4 the feet fell 0.5 m behind the body (walk16 film: the trailing foot flicked to hip height)
+        // m a step may rise at most going up: two treads a step only where two risers are no higher (2026-11-29, Kees on
+        // the starter's 25 cm risers: two at a time was a 50 cm lunge, the hips low behind the front foot, "it doesn't look
+        // for the balance"). A person runs up 17 cm stairs two at a time (34 cm), steep ones one at a time.
+        float maxStepRise = 0.4f;
         float cadence = 2.6f;     // steps a second up or down stairs: a step covers as many treads as that pace needs (1 or 2)
         float stepToSpeed = 0.35f; // m/s: under it both feet stand on each tread
         float swingShare = 0.8f;  // the swing lasts this share of the body's time over the step
         float minSwing = 0.22f, maxSwing = 0.7f; // s
         float maxFootSpeed = 4.5f; // m/s a foot covers along the walk in its swing, at most
         float flatStep = 0.5f;    // m: a step's length on ground with no riser in it (the floors at the ends)
+        float maxFlatStep = 0.6f; // m: and at most this long, however fast the body comes in (longer steps crouch the hips)
         float lookBehind = 1.2f, lookAhead = 2.4f; // m of ground sampled along the walk
         float sample = 0.02f;     // m between ground samples
         int coarseEvery = 5;      // off the stairs, every this many samples first: flat ground under them is one tread (1: every sample)
@@ -137,6 +143,8 @@ public:
     // The quickest body speed (m/s) the legs can follow on these stairs (steps a second x the treads a step x the tread's depth); 0 when
     // not known. A game's controller keeps the body under it: faster than the feet can step, the legs stretch past their range.
     float speedLimit() const { return m_speedLimit; }
+    // Treads a step going up a flight with risers this high: 2 where two risers stay within maxStepRise, else 1.
+    int treadsUp(float riser) const { return riser > 0.0f && 2.0f * riser > m_s.maxStepRise + 1e-3f ? 1 : 2; }
     // True while a jog down has the stair gait stand aside (the clip's legs and the foot probes carry it).
     bool jogging() const { return m_jog; }
     bool active() const { return m_active; }

@@ -1643,7 +1643,7 @@ void JoltWorld::Impl::stepCharacter(Character& c, float dt) {
         const JPH::Vec3 n = ch.GetGroundNormal();
         v += n * n.Dot(gravity) * dt;
     } else {
-        v += gravity * dt;
+        v += gravity * (grounded ? 1.0f : std::max(0.0f, c.input.gravityScale)) * dt;
     }
     ch.SetLinearVelocity(v);
     if (grounded) kickLoosePieces(c, move);

@@ -141,6 +141,13 @@ public:
         // one's speed (never below repeatJumpMin of jumpSpeed). Waiting
         // a moment on the ground gives a full jump again.
         float repeatJumpWindow = 0.3f, repeatJumpFactor = 0.82f, repeatJumpMin = 0.6f;
+        // A weighty jump (Kees 2026-11-29: "as if it's floating"): past the top of the arc gravity is fallGravity
+        // times the world's, and rising with the jump button already let go it is shortHopGravity times (a tap
+        // hops lower, a hold goes the full height). The rise with the button held stays at 1, so the full jump's
+        // top, and with it every vault and ledge it reaches, is unchanged. 1 and 1: plain gravity, as before.
+        // After K. Pittman, "Math for Game Programmers: Building a Better Jump", GDC 2016.
+        float fallGravity = 1.0f;
+        float shortHopGravity = 1.0f;
         // Task 241: the wind-up before a jump (off: it takes off the frame "go up" is pressed, as before task 241).
         // Defaults from a person's jump: a skip's push about 0.15 s, a counter-movement squat at most half a second
         // (a deeper, longer squat adds little height: Bobbert et al., "Why is countermovement jump height greater than
@@ -148,6 +155,10 @@ public:
         bool windup = false;
         float skipWindup = 0.15f;      // s: a tap: the weight onto the back foot and the push
         float holdAfter = 0.12f;       // s: held this long, the tap becomes a hold jump
+        // Moving at least this fast (m/s), "go up" takes off the same frame instead of winding up (a running skip
+        // needs no wait, and the wait read as lag); at longJumpMinSpeed or faster that take-off is the long jump.
+        // Standing (slower) it still squats first. 0: every jump winds up (task 241 as it was).
+        float quickJumpSpeed = 0.0f;
         float squatTime = 0.45f;       // s: a standing hold loads fully in this long (let go to jump; at most squatHold)
         float squatHold = 1.5f;        // s: held past this, it jumps by itself
         float squatBoost = 0.3f;       // a full squat goes up this much faster (share of jumpSpeed): about 1.7x as high

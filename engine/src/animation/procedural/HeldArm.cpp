@@ -76,10 +76,14 @@ void CharacterIk::steadyArms(const ModelData& rig, Pose& pose, float dt) {
     std::vector<glm::mat4> world = poseToModel(rig, pose);
     for (int i = 0; i < 2; ++i) {
         SteadyHand& h = m_steady[i];
-        const bool holding = s.on && h.kg >= 0.0f && m_arm[i].valid() && !m_hand[i].set && m_handW[i] <= 0.0f;
+        const float turning = s.turnFull > s.turnFrom ? std::clamp((m_turnRate - s.turnFrom) / (s.turnFull - s.turnFrom), 0.0f, 1.0f) : 0.0f;
+        const bool free = s.on && m_arm[i].valid() && !m_hand[i].set && m_handW[i] <= 0.0f;
+        const bool holding = free && h.kg >= 0.0f;
         if (holding) h.heldKg = h.kg;
-        h.w += ((holding ? 1.0f : 0.0f) - h.w) * fade(dt, s.blendIn);
-        if (!holding && h.w < 1e-3f) {
+        else if (free && turning > 0.0f) h.heldKg = 0.0f; // (steadied for the turn: weightless)
+        const float want = holding ? 1.0f : free ? turning : 0.0f;
+        h.w += (want - h.w) * fade(dt, s.blendIn);
+        if (want <= 0.0f && h.w < 1e-3f) {
             h.w = 0.0f;
             h.have = false;
             continue;

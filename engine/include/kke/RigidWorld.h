@@ -212,6 +212,9 @@ public:
         // hands air control to the caller, who then sends the exact
         // horizontal velocity it wants (kke::Locomotion does).
         float airSteer = 10.0f;
+        // In the air, gravity times this (1 = the world's): a jump that falls faster than it rises
+        // feels weighty (kke::Locomotion::Settings::fallGravity). On the ground it does nothing.
+        float gravityScale = 1.0f;
     };
 
     RigidWorld();

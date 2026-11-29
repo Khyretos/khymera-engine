@@ -178,6 +178,12 @@ void PlayerModule::start(const glm::vec3& at, float yaw) {
     kke::Locomotion::Settings& ls = m_loco->settings();
     ls.traversal = kke::Locomotion::TraversalStyle::Als;
     ls.windup = true; // task 241: a tap skips, a hold squats (standing) or braces (running) before the jump
+    // Kees 2026-11-29 (web demo: "goes down a little bit and up as if it's floating, and it's not very responsive"):
+    // on the move a jump leaves the ground the frame it is pressed (at a sprint as the long jump), and it falls
+    // faster than it rises. Standing still, a jump still squats first.
+    ls.quickJumpSpeed = 0.5f;
+    ls.fallGravity = 1.7f;
+    ls.jumpSpeed = 4.6f; // the top 1.08 m over the ground (was 1.38 at 5.2): still up to the hang walls' edges (0.95 m)
     if (m_mannequin) {
         ls.mantles = m_mannequin->mantles();
         ls.vaultWarp = m_mannequin->vaultWarp(); // the vault follows SafetyVault, warped onto each fence
@@ -398,7 +404,8 @@ void PlayerModule::registerLua() {
         m_onHeldSource = scripts->vm().currentSource();
         return 0;
     });
-    // player.steer(dir [, {slow = true}]): walks him that way while the stick is idle; player.steer(nil) stops.
+    // player.steer(dir [, {slow = true} or {fast = true}]): walks (or sprints, fast) him that way while the stick is idle;
+    // player.steer(nil) stops.
     vm.registerFunction("player", "steer", [this](lua_State* L) {
         if (lua_isnoneornil(L, 1)) {
             steer(std::nullopt);
@@ -406,13 +413,16 @@ void PlayerModule::registerLua() {
         }
         const glm::vec3 dir = kke::ScriptVM::toVec3(L, 1, glm::vec3(0.0f));
         if (!std::isfinite(dir.x) || !std::isfinite(dir.y) || !std::isfinite(dir.z)) return luaL_error(L, "player.steer: dir must be a Vec");
-        bool slow = false;
+        bool slow = false, fast = false;
         if (lua_istable(L, 2)) {
             lua_getfield(L, 2, "slow");
             slow = lua_toboolean(L, -1);
             lua_pop(L, 1);
+            lua_getfield(L, 2, "fast");
+            fast = lua_toboolean(L, -1);
+            lua_pop(L, 1);
         }
-        steer(dir, slow);
+        steer(dir, slow, fast);
         return 0;
     });
     // player.jump(): jumps (or vaults or climbs, whatever the way ahead offers) as the jump button does (task 122d's tour).
@@ -435,7 +445,7 @@ void PlayerModule::registerLua() {
     registerGesturesLua();
 }
 
-void PlayerModule::steer(std::optional<glm::vec3> dir, bool slow) {
+void PlayerModule::steer(std::optional<glm::vec3> dir, bool slow, bool fast) {
     if (dir) {
         dir->y = 0.0f;
         const float len = glm::length(*dir);
@@ -443,6 +453,7 @@ void PlayerModule::steer(std::optional<glm::vec3> dir, bool slow) {
     }
     m_steer = dir;
     m_steerSlow = slow;
+    m_steerFast = fast && !slow;
 }
 
 glm::vec3 PlayerModule::position() const { return m_loco ? m_rigid->world().characterPosition(m_player) : spawn; }
@@ -604,6 +615,7 @@ void PlayerModule::update(const kke::UpdateContext& ctx) {
     if (m_steer && glm::length(move) < 0.1f && glm::length(*m_steer) > 1e-3f) {
         li.move = *m_steer;
         li.slow = li.slow || m_steerSlow;
+        li.fast = li.fast || m_steerFast;
         if (m_sinceLook > m_steerCameraWait) {
             const float want = glm::degrees(std::atan2(m_steer->x, -m_steer->z));
             const float diff = std::remainder(want - m_rig.yaw, 360.0f);

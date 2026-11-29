@@ -4,11 +4,11 @@
  "areas": {
   "feel": {
    "about": "cross-cutting rules for how every game looks, feels and runs",
-   "count": 12
+   "count": 13
   },
   "animation": {
    "about": "bodies, weight, IK, hands and feet, clips",
-   "count": 56
+   "count": 58
   },
   "camera": {
    "about": "framing, follow cameras, close-ups",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 433,
+ "count": 436,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -234,6 +234,10 @@
    "animation/fingers-on-the-ledge-lip",
    "animation/hands-stop-at-surfaces",
    "animation/ledge-hang-hands-on-the-edge"
+  ],
+  "122": [
+   "animation/a-fast-turn-steadies-the-swinging-arms",
+   "animation/steep-stairs-step-one-tread-at-a-time"
   ],
   "122b": [
    "animation/hands-stop-at-surfaces",
@@ -909,7 +913,8 @@
   ],
   "241": [
    "animation/a-jump-clip-holds-its-arms-out-so-they-come-down",
-   "animation/a-jump-winds-up-first"
+   "animation/a-jump-winds-up-first",
+   "feel/a-moving-jump-leaves-at-once-and-falls-heavier"
   ],
   "B14": [
    "animation/carry-in-both-hands-keeps-the-chest-square"
@@ -1258,6 +1263,32 @@
    ],
    "path": "animation/a-fast-spin-steps-round-after-the-hips.md",
    "words": 145
+  },
+  {
+   "id": "animation/a-fast-turn-steadies-the-swinging-arms",
+   "title": "A fast turn steadies the clip's swinging arms against the chest",
+   "area": "animation",
+   "kind": "fix",
+   "status": "open",
+   "date": "2026-11-29",
+   "tasks": [
+    "122"
+   ],
+   "tags": [
+    "turn",
+    "arms",
+    "sprint",
+    "steady",
+    "starter",
+    "theory"
+   ],
+   "what": "Kees on the web demo: turning while holding Shift makes the arms flail.",
+   "why": "A sprint turn blends clips whose arms swing wide; at a fast yaw the blend jumps between them and the hands fly out. With every procedural layer off the arms still flew out, so it comes from the clips.",
+   "how": "CharacterIk measures the body's yaw rate (smoothed); HeldArm::steadyArms steadies the hands against the chest from Steady::turnFrom (120 deg/s) to full at turnFull (300 deg/s), weightless (nothing held). [theory]: small visible change in the cloud frames, to be checked on the PC.",
+   "purpose": "Turning hard while sprinting does not make the arms flail.",
+   "source": "the starter game, a 180 degree sprint reversal and a 150 deg/s circle (scratch repro)",
+   "path": "animation/a-fast-turn-steadies-the-swinging-arms.md",
+   "words": 71
   },
   {
    "id": "animation/a-held-foot-settles-onto-the-ground",
@@ -3472,6 +3503,33 @@
    "source": "thread lesson file lessons/state-machines-data-driven-and-hfsm2.md",
    "path": "animation/state-machines-from-data.md",
    "words": 683
+  },
+  {
+   "id": "animation/steep-stairs-step-one-tread-at-a-time",
+   "title": "Every flight gets the stair gait, steep risers one tread a step, never the clip going up",
+   "area": "animation",
+   "kind": "fix",
+   "status": "open",
+   "date": "2026-11-29",
+   "tasks": [
+    "122"
+   ],
+   "tags": [
+    "stairs",
+    "stair-gait",
+    "sprint",
+    "run",
+    "clipping",
+    "lunge",
+    "starter"
+   ],
+   "what": "Kees on the web demo (starter, 25 cm risers): the feet clip through the steps, he struggles up them sprinting, the body sits back between two treads. Traced: the stair gait never came on there; the clip feet went 18-24 cm into the steps.",
+   "why": "(1) The ground ahead is sampled to lookAhead; the last tread it reached, cut off there, was read as the flight's tread depth (0.18 m), which put the pace the gait can follow at 1.3 m/s, so a 1.6 m/s walk was taken for a jog and handed to the clip's legs. (2) Up a flight a jog was always the clip's legs (2026-11-25), and they run through risers. (3) Two 25 cm risers a step is a 50 cm lunge: the hips sit low behind the front foot.",
+   "how": "StairGait reads the flight's depth from whole treads only; up a flight it always steps (the jog hand-off is for going down only) and the controller holds the pace to speedLimit; maxStepRise 0.4 m (two treads a step only where two risers fit in it, else one, at up to maxCadenceSingle 4.4 steps a second); a step up is timed for the pace kept on the flight (not the run it came in at); flat steps before the flight at most maxFlatStep 0.6 m.",
+   "purpose": "Feet stand on the treads (never through them) at a walk, a run and a sprint, and the body stays over its feet instead of lunging.",
+   "source": "tests/test_stair_gait.cpp TheStarterStairsAreWalkedTreadByTreadAtEveryPace; the starter game traced with KKE_STAIR_TRACE=1 + tools/anim_weight/stair_trace.py --z0 -1.8 --depth 0.4 --rise 0.25 --count 8",
+   "path": "animation/steep-stairs-step-one-tread-at-a-time.md",
+   "words": 68
   },
   {
    "id": "animation/the-racket-meets-the-ball",
@@ -8617,6 +8675,32 @@
    ],
    "path": "feel/a-gun-shoots-along-its-barrel.md",
    "words": 38
+  },
+  {
+   "id": "feel/a-moving-jump-leaves-at-once-and-falls-heavier",
+   "title": "A jump on the move leaves the ground at once and falls faster than it rises",
+   "area": "feel",
+   "kind": "fix",
+   "status": "open",
+   "date": "2026-11-29",
+   "tasks": [
+    "241"
+   ],
+   "tags": [
+    "jump",
+    "responsive",
+    "floaty",
+    "gravity",
+    "windup",
+    "starter"
+   ],
+   "what": "Kees on the web demo: he goes down a little and up as if floating, and it is not very responsive.",
+   "why": "Every jump wound up first (task 241: 0.15 s crouching even for a tap, to tell a tap from a hold), and it went 1.38 m high under plain gravity both ways (1.06 s in the air).",
+   "how": "Locomotion::Settings::quickJumpSpeed (moving at least this fast a jump takes off at once; at longJumpMinSpeed the long jump), fallGravity (gravity times this past the top; CharacterInput::gravityScale), shortHopGravity (rising with the button let go). The starter: quickJumpSpeed 0.5, fallGravity 1.7, jumpSpeed 4.6. Standing still a jump still squats first.",
+   "purpose": "Jumping feels responsive and weighty, not delayed and floating.",
+   "source": "the starter game, a run and a tap (scratch repro): up 4 frames after the press, top 1.04 m (was 1.34), down after 0.80 s (was 0.93 with the old take-off)",
+   "path": "feel/a-moving-jump-leaves-at-once-and-falls-heavier.md",
+   "words": 24
   },
   {
    "id": "feel/doors-you-open-on-purpose",

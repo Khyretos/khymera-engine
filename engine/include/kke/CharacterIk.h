@@ -253,6 +253,11 @@ public:
             float shiftMax = 0.06f;      // m the pelvis moves against the items at most
             float shiftHalfLife = 0.2f;  // s: the shift eases this fast
             float blendIn = 6.0f;        // 1/s: a hand starting or stopping to hold eases this fast
+            // Turning fast (Kees 2026-11-29: "his arms flail around for no apparent reason when you turn around" at a sprint):
+            // the arms are held steady the same way, weightless, from turnFrom degrees a second, fully at turnFull. The
+            // swing between the sprint's and the jog's arms as the turn slows the run, whipped round with the body, settles.
+            float turnFrom = 120.0f;
+            float turnFull = 300.0f;
         } steady;
         // Measure foot slide (footSlide()): costs one pass over the bones a frame.
         bool measure = false;
@@ -526,6 +531,9 @@ private:
         glm::quat rot[2]{};
     };
     SteadyHand m_steady[2];
+    float m_turnRate = 0.0f;  // degrees a second the body turns (smoothed), for Steady::turnFrom
+    float m_lastYaw = 0.0f;
+    bool m_yawOk = false;
     glm::vec3 m_steadyShift{0.0f}; // model m: the pelvis's shift against the held weight
     float m_tallSupport = 0.0f; // model m: the supporting foot's floor over the origin (bug 218-34)
     bool m_tallFloorOk = false; // last frame's supporting floor (world y) and origin height, for the rise to follow the origin

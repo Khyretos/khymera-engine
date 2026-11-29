@@ -13651,6 +13651,7 @@ constexpr ApiEntry kEntries[] = {
     { "Tread", "struct kke::Tread", "The ground along the walk cut into treads (exposed for tests and the trace).", "kke/StairGait.h" },
     { "treadAt", "int treadAt(float s) const", "", "kke/StairGait.h" },
     { "treads", "const std::vector<Tread>& treads() const { return m_treads; }", "The treads found.", "kke/StairGait.h" },
+    { "treadsUp", "int treadsUp(float riser) const { return riser > 0.0f && 2.0f * riser > m_s.maxStepRise + 1e-3f ? 1 : 2; }", "Treads a step going up a flight with risers this high: 2 where two risers stay within maxStepRise, else 1.", "kke/StairGait.h" },
     { "tree", "ai::BehaviorTree* tree(int id)", "A tree by id, or null.", "kke/ScriptBehavior.h" },
     { "Tree", "struct kke::Tree", "", "kke/ScriptBehavior.h" },
     { "treeCount", "size_t treeCount() const { return m_trees.size(); }", "How many trees there are.", "kke/ScriptBehavior.h" },
