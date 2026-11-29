@@ -2082,7 +2082,7 @@ void GameShellModule::onInput(const khy::InputEvent& e) {
     // first, Delete empties the picked key box.
     if (bindingsView()) {
         const khy::Key k = e.key;
-        const bool plain = (e.mods & ~static_cast<uint16_t>(khy::Mod::Shift)) == 0; // no Ctrl, Alt or Super
+        const bool plain = (khy::heldMods(e.mods) & ~static_cast<uint16_t>(khy::Mod::Shift)) == 0; // no Ctrl, Alt or Super (locks are fine)
         const bool letter = k >= khy::Key::A && k <= khy::Key::Z, digit = k >= khy::Key::Num1 && k <= khy::Key::Num0;
         if (plain && (letter || digit)) {
             if (m_search.size() < 32) {

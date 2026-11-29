@@ -507,6 +507,7 @@ private:
     static void idAtRight(const std::string& shown, const std::string& what, const char* copyTip, const std::string& copied);
     // The Inspector's icon: a right-click (or a click) on it opens the icon picker.
     void inspectorIcon(ui::Icon icon, uint32_t tint, bool exact, bool group, const std::string& key);
+    float inspectorIconSize() const; // the Inspector's big icon beside the name, in pixels
     static std::string hexColour(const glm::vec3& c); // 0-1 RGB to "#rrggbb"
     void menuBar();
     // The shell (EditorShellUi.cpp).
@@ -1347,6 +1348,7 @@ private:
     void studioPlayCheck();
     // Hides everything but the copy (on) or shows it again (off).
     void studioIsolate(bool on);
+    void studioStage(bool on); // the plain stage: the posed thing and the copy away from the level, the rest hidden
     // Puts a copy of `data` on the stage at `place`; false without a skeleton.
     bool studioStage(const ModelData& data, const std::string& label, const std::string& source, const glm::mat4& place);
     // The same for a file (loaded in the background) or a character in the scene.
