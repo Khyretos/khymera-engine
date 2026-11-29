@@ -1341,10 +1341,15 @@ const rhi::BindGroupLayout& Application::refractionRayLayout() {
     return *m_refractionRayLayout;
 }
 
-void Application::setSmaa(bool on) { m_renderer->setSmaa(m_smaaEnv ? *m_smaaEnv : on); }
+// The setters below are asked for by settings, games and scripts on every tier: without a Vulkan renderer (the OpenGL tier,
+// m_renderer is null) they keep what was asked and do nothing.
+void Application::setSmaa(bool on) {
+    if (m_renderer) m_renderer->setSmaa(m_smaaEnv ? *m_smaaEnv : on);
+}
 
 void Application::setShadowRays(ShadowRays mode, bool software) {
     m_shadowRays = m_shadowRaysEnv ? *m_shadowRaysEnv : mode;
+    if (!m_renderer) return;
     const VulkanDevice& device = m_renderer->device();
     const bool wanted = device.softwareRays() || ((m_shadowRaysSoftwareEnv ? *m_shadowRaysSoftwareEnv : software) && device.bufferAddresses());
     if (wanted != m_raysSoftware) {
@@ -1387,6 +1392,10 @@ void Application::setContactShadows(bool on) {
 
 void Application::setLightProbes(LightProbeGrid grid) {
     joinLiveLightProbes();
+    if (!m_renderer) {
+        m_lightProbeGrid = std::move(grid);
+        return;
+    }
     if (m_lightProbeTextures) m_renderer->retire(std::move(m_lightProbeTextures)); // frames in flight may still read them
     m_lightProbeGrid = std::move(grid);
     m_lightProbeGrid.setUseVisibility(m_probeVisibility);
@@ -1400,56 +1409,74 @@ void Application::setUpscaler(const std::string& name, float sharpness) {
                                  : use == "fsr2"   ? Renderer::Upscaler::Fsr2
                                  : use == "fsr3"   ? Renderer::Upscaler::Fsr3
                                                    : Renderer::Upscaler::Auto;
+    if (!m_renderer) return;
     m_renderer->setUpscaler(u, std::clamp(sharpness, 0.0f, 2.0f));
     updateSceneDepthReadable(); // FSR 2 reads the depth
 }
 
-void Application::setFrameGeneration(bool on) { m_renderer->setFrameGeneration(m_frameGenEnv ? *m_frameGenEnv : on); }
+void Application::setFrameGeneration(bool on) {
+    if (m_renderer) m_renderer->setFrameGeneration(m_frameGenEnv ? *m_frameGenEnv : on);
+}
 
-void Application::setBloom(bool on) { m_renderer->setBloom(m_bloomEnv ? *m_bloomEnv : on); }
+void Application::setBloom(bool on) {
+    if (m_renderer) m_renderer->setBloom(m_bloomEnv ? *m_bloomEnv : on);
+}
 
 void Application::setTaa(bool on) {
     m_taaOn = m_taaEnv ? *m_taaEnv : on;
-    m_renderer->setTaa(m_taaOn);
+    if (m_renderer) m_renderer->setTaa(m_taaOn);
     updateSceneDepthReadable();
 }
 
 void Application::setDepthOfField(bool on) {
     m_dofOn = m_dofEnv ? *m_dofEnv : on;
-    m_renderer->setDepthOfField(m_dofOn);
+    if (m_renderer) m_renderer->setDepthOfField(m_dofOn);
     updateSceneDepthReadable();
 }
 
-DofSettings& Application::depthOfFieldSettings() { return m_renderer->depthOfFieldSettings(); }
+DofSettings& Application::depthOfFieldSettings() {
+    static DofSettings unused; // no Vulkan renderer: changed, never read
+    return m_renderer ? m_renderer->depthOfFieldSettings() : unused;
+}
 
 void Application::setMotionBlur(bool on) {
     m_motionBlurRequested = on;
     // "Reduce motion" (docs/ACCESSIBILITY.md) wins over the setting, not over a developer's KKE_MOTION_BLUR.
     m_motionBlurOn = m_motionBlurEnv ? *m_motionBlurEnv : (on && !Accessibility::get().reduceMotion());
-    m_renderer->setMotionBlur(m_motionBlurOn);
+    if (m_renderer) m_renderer->setMotionBlur(m_motionBlurOn);
     updateSceneDepthReadable();
 }
 
-MotionBlurSettings& Application::motionBlurSettings() { return m_renderer->motionBlurSettings(); }
+MotionBlurSettings& Application::motionBlurSettings() {
+    static MotionBlurSettings unused;
+    return m_renderer ? m_renderer->motionBlurSettings() : unused;
+}
 
 void Application::setOcclusionCulling(bool on) {
     m_occlusionOn = m_occlusionEnv ? *m_occlusionEnv : on;
-    m_renderer->setOcclusionCulling(m_occlusionOn);
+    if (m_renderer) m_renderer->setOcclusionCulling(m_occlusionOn);
     updateSceneDepthReadable();
 }
 
 void Application::prepareDecals() {
-    if (!m_decalTextures) m_decalTextures = std::make_unique<DecalTextures>(m_renderer->device());
+    if (m_renderer && !m_decalTextures) m_decalTextures = std::make_unique<DecalTextures>(m_renderer->device());
 }
 
 DecalId Application::placeDecal(const Decal& decal) {
     prepareDecals();
+    if (!m_decalTextures) { // the OpenGL tier draws no decals
+        static bool said = false;
+        if (!said) log::get("Application")->info("decals need the Vulkan renderer: none are drawn on this one");
+        said = true;
+        return 0;
+    }
     const int layer = m_decalTextures->layerOf(decal.texture);
     if (layer < 0) return 0;
     return m_decals.place(decal, m_now, static_cast<uint16_t>(layer));
 }
 
 void Application::updateSceneDepthReadable() {
+    if (!m_renderer) return;
     m_renderer->setSceneDepthReadable(m_screenGiOn || m_reflections != Reflections::Off || m_taaOn || m_shadowRays != ShadowRays::Off || m_contactShadowsOn || m_renderer->fsr2Wanted() || m_dofOn ||
                                       m_motionBlurOn || m_occlusionOn || !m_depthWanted.empty());
 }
@@ -1672,6 +1699,7 @@ void Application::setLightProbesLive(bool on, const ProbeBakeSettings& settings,
         m_liveProbes.reset();
         return;
     }
+    if (!m_renderer) return; // relit inside a Vulkan frame
     if (!m_liveProbes) m_liveProbes = std::make_unique<LiveLightProbes>();
     LiveLightProbes& live = *m_liveProbes;
     live.settings = settings;

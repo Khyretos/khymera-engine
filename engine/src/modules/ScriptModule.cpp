@@ -1275,7 +1275,8 @@ void ScriptModule::bindAll() {
         const DecalId id = m_app->placeDecal(d);
         if (!id) {
             lua_pushnil(L);
-            lua_pushfstring(L, "no decal texture '%s' (a built-in or assets/decals/%s.png)", d.texture.c_str(), d.texture.c_str());
+            if (m_app->glTier()) lua_pushstring(L, "decals need the Vulkan renderer (this one is OpenGL)");
+            else lua_pushfstring(L, "no decal texture '%s' (a built-in or assets/decals/%s.png)", d.texture.c_str(), d.texture.c_str());
             return 2;
         }
         lua_pushinteger(L, static_cast<lua_Integer>(id));
