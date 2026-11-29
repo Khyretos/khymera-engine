@@ -1,0 +1,31 @@
+{{ define "main" }}
+<section class="page-hero">
+  <div class="blobs" aria-hidden="true"></div>
+  <div class="wrap">
+    <h1 class="reveal"><span class="gradient-text">{{ .Title }}</span></h1>
+    <div class="section-lead reveal">{{ .Content }}</div>
+    <p class="legend reveal"><span class="stage shipped">works today</span> <span class="stage building">being built</span> <span class="stage planned">planned</span> <span class="stage licence">needs a licence or funding</span></p>
+  </div>
+</section>
+<section class="section">
+  <div class="wrap narrow">
+    <ol class="road">
+      {{ range hugo.Data.roadmap.steps }}
+      <li class="reveal">
+        <h2>{{ .title }}</h2>
+        <p class="muted">{{ .text }}</p>
+        <ul>
+          {{ range .items }}
+          <li><span class="stage {{ .status }}">{{ if eq .status "shipped" }}works today{{ else if eq .status "building" }}being built{{ else if eq .status "licence" }}needs a licence or funding{{ else }}planned{{ end }}</span>
+            <strong>{{ if .link }}<a href="{{ if hasPrefix .link "http" }}{{ .link }}{{ else if hasPrefix .link "#" }}{{ .link }}{{ else }}{{ .link | relURL }}{{ end }}">{{ .name }}</a>{{ else }}{{ .name }}{{ end }}</strong>
+            <span>{{ .text }}</span></li>
+          {{ end }}
+        </ul>
+      </li>
+      {{ end }}
+    </ol>
+    <p class="muted center">The detailed status of every system is in the <a href="{{ "docs/ROADMAP.html" | relURL }}">engine's roadmap</a>.</p>
+  </div>
+</section>
+{{ partial "potato.html" . }}
+{{ end }}

@@ -439,3 +439,17 @@ html.dark .theme-toggle .ti-moon, html:not(.dark) .theme-toggle .ti-sun { displa
 .editor-band .hero-tagline { margin-top: 0; }
 .editor-band img { width: 100%; height: auto; border-radius: var(--radius); box-shadow: var(--shadow); border: 1px solid var(--border); }
 @media (max-width: 860px) { .editor-band { grid-template-columns: 1fr; } }
+
+/* Roadmap */
+.legend { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+.stage { display: inline-block; font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; padding: 2px 9px; border-radius: 999px; border: 1px solid var(--accent-brand); white-space: nowrap; }
+.stage.shipped { background: var(--accent-brand); color: var(--on-accent); }
+.stage.planned { border-style: dashed; border-color: var(--muted); color: var(--muted); }
+.stage.licence { border-color: var(--text); color: var(--text); }
+.road { list-style: none; padding: 0; margin: 0; border-left: 3px solid var(--accent-brand); }
+.road > li { position: relative; padding: 0 0 26px 26px; }
+.road > li::before { content: ""; position: absolute; left: -10px; top: 8px; width: 17px; height: 17px; border-radius: 50%; background: var(--accent-brand); }
+.road h2 { margin: 0 0 4px; font-size: 1.5rem; }
+.road ul { list-style: none; padding: 0; display: grid; gap: 10px; }
+.road ul li { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px 16px; display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: baseline; }
+.road ul li > span:last-child { flex-basis: 100%; color: var(--muted); }
