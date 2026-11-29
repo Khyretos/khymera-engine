@@ -11,6 +11,7 @@
 #include "kke/Random.h"
 #include "kke/Log.h"
 #include "kke/ModelAsset.h"
+#include "kke/Platform.h"
 #include "kke/Printf.h"
 #include "kke/Profiler.h"
 #include "kke/SaveSlots.h"
@@ -213,7 +214,7 @@ void CrowdDemoModule::bakeBodies() {
     std::vector<kke::CrowdBodyBake> bakes(sources.size());
     std::vector<std::string> errors(sources.size());
     {
-        kke::TaskPool pool(std::max(1, static_cast<int>(std::thread::hardware_concurrency()) - 2));
+        kke::TaskPool pool(std::max(1, static_cast<int>(kke::platform::usableCpuCount()) - 2));
         pool.run(sources.size(), [&](size_t i) {
             try {
                 bakes[i] = kke::bakeCrowdBody(sources[i], ual);
@@ -261,7 +262,7 @@ void CrowdDemoModule::bakeAnimals() {
     std::vector<std::vector<std::string>> clipErrors(n);
     std::vector<size_t> clipFiles(n, 0);
     {
-        kke::TaskPool pool(std::max(1, static_cast<int>(std::thread::hardware_concurrency()) - 2));
+        kke::TaskPool pool(std::max(1, static_cast<int>(kke::platform::usableCpuCount()) - 2));
         pool.run(n, [&](size_t i) {
             const WildSpeciesDef& d = m_wildManifest.species[i];
             const std::string model = (fs::path(m_wildDir) / d.model).string();
@@ -733,7 +734,7 @@ void CrowdDemoModule::buildTown() {
         }
         std::vector<kke::ModelData> parsed(assets.size());
         std::vector<char> ok(assets.size(), 0);
-        kke::TaskPool pool(static_cast<int>(std::clamp(std::thread::hardware_concurrency() / 2u, 1u, 6u)));
+        kke::TaskPool pool(static_cast<int>(std::clamp(kke::platform::usableCpuCount() / 2u, 1u, 6u)));
         pool.run(assets.size(), [&](size_t i) {
             try {
                 parsed[i] = kke::loadModel(assets[i]->path, kke::packLoadOptions(*catalog, *assets[i]));
@@ -1391,7 +1392,7 @@ void CrowdDemoModule::init(kke::Application& app) {
             else if (!flying && m_view == View::Free) setView(View::FlyOver);
         };
     }
-    m_pool = std::make_unique<kke::TaskPool>(std::max(1, static_cast<int>(std::thread::hardware_concurrency()) - 2));
+    m_pool = std::make_unique<kke::TaskPool>(std::max(1, static_cast<int>(kke::platform::usableCpuCount()) - 2));
     findAssets();
     bakeBodies();
     if (const char* v = std::getenv("KKE_WILD"); v && *v) m_wildOn = kke::toInt(v) != 0;
