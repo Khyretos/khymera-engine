@@ -18,7 +18,7 @@
   <a href="https://ko-fi.com/khyretos"><img src="https://img.shields.io/badge/Ko--fi-support%20KKE-FF5E5B?logo=ko-fi&logoColor=white" alt="Support KKE on Ko-fi"></a>
 </p>
 
-# <img src="../assets/branding/logo-128.png" alt="" height="40" align="top"> Kreative Kompas Engine (KKE)
+# <img src="../assets/branding/generated/app-128.png" alt="" height="40" align="top"> Kreative Kompas Engine (KKE)
 
 A bare-bones, modular Vulkan game engine built from "lego pieces" — each
 library does one job, and every gameplay/rendering system beyond the core
