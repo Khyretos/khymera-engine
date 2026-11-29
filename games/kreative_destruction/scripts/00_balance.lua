@@ -28,6 +28,7 @@ B.tools = {
   { id = "claw", name = "Claw hammer", model = "SM_Tool_Hammer_Claw", price = 0, power = 1,
     headMass = 0.57, headSpeed = 6.0, impulse = 800, radius = 0.22, push = 1, every = 0.6, hitAt = 0.35, reach = 1.6, stamina = 2,
     steel = false, clip = "Sword_Attack", grip = 0.12, shake = 0.0,
+    pullsNails = true, -- alt fire: the claw on a nail (nails.lua, B.nails)
     low = true, restTilt = 110, -- at rest: the arm hanging, the head forward and down (Kees G124); the swing is the clip's, unchanged
     holster = { slot = "hip", swing = true, spring = 22, damping = 2.5, maxAngle = 40, out = 0.09, tiltOut = 10 },
     -- The charged swing (Kees 2026-11-28, kke/ChargedStrike.h): hold fire to wind up further, let go to strike. force,
@@ -158,6 +159,24 @@ B.look = {
   -- A light post's lamp, unless the entity says otherwise (props light_height, color "r g b", intensity, range).
   post = { model = "SM_Prop_Light_Portable_01", height = 4.2, color = Vec(1.0, 0.85, 0.62), intensity = 4, range = 16,
            shadows = false, stand = Vec(1.2, 4.5, 1.2) },
+}
+
+-- Kees 2026-11-29: the nails (scripts/nails.lua). The hut's planks are nailed to its posts, studs and beams
+-- (hut.lua lists them); a nail head rides its plank's piece. The claw hammer's alt fire puts the claw on the nail under
+-- the crosshair and pulls while you hold it, a bar like the swing's: let go in the sweet spot and the nail comes out at
+-- once; elsewhere it comes out by the force, full force half of it (a second pull finishes it).
+B.nails = {
+  model = "models/nail.obj", tint = Vec(0.62, 0.63, 0.66), -- the game's own nail (or a pack's, e.g. "SM_Item_Nail_01")
+  length = 0.06,      -- m, how far a nail comes out before it is free
+  snap = 0.12,        -- m from where the crosshair lands that the claw finds a nail
+  reach = 1.7,        -- m from the chest
+  pull = { max_s = 0.8, sweet = { 0.72, 0.9 }, offSweet = 0.5, tilt = 40 }, -- s to full force; the bar's sweet band; full force off it pulls this share; degrees the hammer tips back
+  oneClickStrength = 40, -- strength at which a click pulls a nail at once (a skill, later the skill tree)
+  pay = 0.02,         -- $ a nail you pull (they go in the toolbelt)
+  freeSpeed = 1.0,    -- m/s a plank comes away with when its last nail is out
+  free = { radius = 0.12, impulse = 800, depth = 0.04 }, -- until the engine frees a plank whole: a small break where each nail was
+  pop = { up = 2.2, out = 1.6, spin = 720, life = 1.2 }, -- the pulled nail flies off: m/s up and out, deg/s, s
+  updatePerFrame = 40, -- nail heads that look where their piece went each frame (round robin; moving ones every frame)
 }
 
 shared.balance = B

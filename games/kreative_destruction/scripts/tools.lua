@@ -317,6 +317,10 @@ hook.Add("HudShown", "tools.meter", function(on) ui.show(meter, on) end)
 local chargeButton
 local function held(a) local f = shared.tools.fakeInput; if f and f.held and f.held(a) then return true end return input.held(a) end
 local function pressed(a) local f = shared.tools.fakeInput; if f and f.pressed and f.pressed(a) then return true end return input.pressed(a) end
+-- nails.lua's pull uses the same buttons and bar: it sets shared.tools.pullMeter = {st, t} while it pulls (a UI
+-- document belongs to the script that opened it, so this script draws it).
+shared.tools.held = held
+local pullShown = false
 hook.Add("Think", "tools.input", function(dt)
   ready = math.max(0, ready - dt)
   local st
@@ -376,7 +380,14 @@ hook.Add("Think", "tools.input", function(dt)
       if swing("side") and t and t.charge then startCharge("fire") end
     elseif pressed("aim") and t and t.twoHands then -- alt fire (right mouse, LT)
       if swing("overhead") and t.charge then startCharge("aim") end
+    elseif pressed("aim") and t and t.pullsNails and shared.nails then -- the claw on a nail (nails.lua)
+      shared.nails.start(t, aim(t))
     end
+  end
+  local pm = shared.tools.pullMeter
+  if pm or pullShown then
+    showMeter(pm and pm.st, pm and pm.t)
+    pullShown = pm ~= nil
   end
   if input.pressed("tool.next") then cycle(1) end
   if input.pressed("tool.prev") then cycle(-1) end
