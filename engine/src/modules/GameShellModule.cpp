@@ -838,6 +838,8 @@ void GameShellModule::init(Application& app) {
     if (ui && ui->running()) {
         m_doc = ui->loadText(uipages::text("game_shell"), uipages::url("game_shell"));
         if (!m_doc) log::get(name())->error("could not build the menu document");
+        else if (!m_style.empty() && !m_doc.addStyle(m_style)) log::get(name())->warn("the game's menu style did not parse");
+        if (m_doc && !m_theme.empty()) m_doc.setClass(m_theme, true);
     }
     if (m_doc) {
         for (const char* event : { "click", "mousedown", "mouseover" }) // mouseover: the hint follows the mouse
@@ -2269,6 +2271,18 @@ void GameShellModule::frameStart(const UpdateContext& ctx) {
     input(ctx.dt);
     if (m_dirty) buildPage();
     refresh();
+}
+
+void GameShellModule::setStyle(std::string rcss) {
+    m_style = std::move(rcss);
+    if (m_doc && !m_style.empty() && !m_doc.addStyle(m_style)) log::get(name())->warn("the game's menu style did not parse");
+}
+
+void GameShellModule::setTheme(std::string theme) {
+    if (theme == m_theme) return;
+    if (m_doc && !m_theme.empty()) m_doc.setClass(m_theme, false);
+    m_theme = std::move(theme);
+    if (m_doc && !m_theme.empty()) m_doc.setClass(m_theme, true);
 }
 
 } // namespace kke

@@ -3,16 +3,19 @@
 #include "TeamColor.h"
 
 #include "kke/Application.h"
+#include "kke/DataFile.h"
 #include "kke/DevTools.h"
 #include "kke/Lobby.h"
 #include "kke/Log.h"
 #include "kke/LuaAux.h"
 #include "kke/Parse.h"
 #include "kke/Viewports.h"
+#include "kke/modules/GameShellModule.h"
 #include "kke/modules/InputModule.h"
 #include "kke/modules/LobbyModule.h"
 #include "kke/modules/ModelModule.h"
 #include "kke/modules/ScriptModule.h"
+#include "kke/modules/UiModule.h"
 
 #include <algorithm>
 #include <cmath>
@@ -92,11 +95,26 @@ void VersusModule::update(const kke::UpdateContext&) {
     if (m_firstFrame) {
         m_firstFrame = false;
         m_lobby->close(); // no lobby menu: it only takes joins and shows its toasts
+        loadLobbyLook();
+        // KKE_OPTION_LOBBY_ROOM=0|1|2: that room picked (pictures of each room's look)
+        if (const char* r = kke::dev::env("KKE_OPTION_LOBBY_ROOM"))
+            if (kke::Lobby::Option* room = m_lobby->lobby().option("room")) room->value = std::clamp(kke::toInt(r), 0, 2);
         if (const char* c = kke::dev::env("KKE_OPTION_COOP"); c && kke::toInt(c) >= 2) m_forcedJoinIn = 30;
         // KKE_OPTION_LOBBY=1: the lobby at the start, as Play opens it (pictures); =start: and Start pressed 3 s later
         if (const char* lo = kke::dev::env("KKE_OPTION_LOBBY"); lo && *lo && std::string_view(lo) != "0") {
             openLobby();
             if (std::string_view(lo) == "start") m_lobbyStartIn = 60;
+        }
+    }
+    // the card's look follows the room picked (data/lobby.rcss: site, garage, treehouse)
+    if (const kke::Lobby::Option* room = m_lobby->lobby().option("room")) {
+        static const char* const kThemes[] = { "site", "garage", "treehouse" };
+        const int r = std::clamp(room->value, 0, 2);
+        if (m_lobby->theme() != kThemes[r]) {
+            m_lobby->setTheme(kThemes[r]);
+            if (auto* shell = m_app->getModule<kke::GameShellModule>()) shell->setTheme(kThemes[r]); // the title and pause menu too
+            if (m_lobby->isOpen())
+                if (auto* sm = m_app->getModule<kke::ScriptModule>()) sm->vm().callHook("CbLobbyRoom", room->choices[static_cast<size_t>(r)]);
         }
     }
     if (m_lobby->isOpen() && (m_lobby->lobby().takeStart() || (m_lobbyStartIn > 0 && --m_lobbyStartIn == 0))) startFromLobby();
@@ -118,6 +136,23 @@ void VersusModule::update(const kke::UpdateContext&) {
         if (m_fromLobby) paintPlayers();
     }
     updateViews();
+}
+
+// G153 (Kees 2026-11-29 03:33, "each room brings its own"): the rooms' faces and data/lobby.rcss, the card's look per room.
+void VersusModule::loadLobbyLook() {
+    auto* ui = m_app->getModule<kke::UiModule>();
+    auto* scripts = m_app->getModule<kke::ScriptModule>();
+    if (!ui || !scripts) return;
+    const std::filesystem::path game = scripts->gameFolder();
+    for (const char* f : { "BlackOpsOne-Regular.ttf", "PermanentMarker-Regular.ttf", "PatrickHand-Regular.ttf", "LilitaOne-Regular.ttf", "Fredoka.ttf" })
+        ui->loadFont((game / "fonts" / f).string());
+    std::string rcss;
+    if (kke::datafile::readText(game / "data" / "lobby.rcss", rcss)) m_lobby->setStyle(std::move(rcss));
+    else kke::log::get(name())->warn("lobby: no data/lobby.rcss, the lobby keeps the engine's look");
+    if (auto* shell = m_app->getModule<kke::GameShellModule>()) {
+        std::string menu;
+        if (kke::datafile::readText(game / "data" / "menu.rcss", menu)) shell->setStyle(std::move(menu));
+    }
 }
 
 void VersusModule::openLobby() {

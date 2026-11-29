@@ -96,6 +96,9 @@ public:
     // (Lua ui.crosshair(true)); its look is the player's, from Settings > Controls > CROSSHAIR
     // (EngineSettings::crosshair: a cross or a dot, its width and line thickness in pixels).
     void setCrosshair(bool shown);
+    // A game's own typeface for its menus and HUD (a .ttf/.otf path from the game's working folder); RCSS picks it by
+    // its family name (font-family). Loaded once; false (and a warning) when the file is missing or no font.
+    bool loadFont(const std::string& path);
     // Whether the game asked for the crosshair (setCrosshair).
     bool crosshairShown() const { return m_crosshairOn; }
     // Hides the crosshair for a while without changing what the game asked for (setCrosshair):
@@ -226,6 +229,7 @@ private:
     std::string m_crosshairStyle = "cross";
     float m_crosshairSize = 14.0f, m_crosshairThickness = 2.0f;
     std::set<std::string> m_languageFonts; // font files already loaded as fallback faces
+    std::set<std::string> m_gameFonts;     // loadFont: a game's own faces, loaded once
     std::set<std::string> m_worldFonts;    // CJK/Thai/Indic faces already loaded ("path#face")
     bool m_emojiLoaded = false;
     unsigned m_lateFiles = 0;              // kke::lateFilesArrived() when fonts were last loaded

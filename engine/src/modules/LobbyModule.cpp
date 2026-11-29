@@ -48,6 +48,7 @@ const char* kLobbyRml = R"(
     <style>
         body { font-family: Noto Sans; color: #ffffff; pointer-events: none; width: 100%; height: 100%; }
         div { display: block; }
+        #lobby { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
         #shade { position: absolute; left: 0; right: 0; bottom: 0; height: 58%;
                  decorator: vertical-gradient(#05070f00 #05070fe0); }
         #title { position: absolute; top: 5%; left: 4%; right: 4%; text-align: center; }
@@ -102,6 +103,7 @@ const char* kLobbyRml = R"(
     </style>
 </head>
 <body data-model="kke_lobby">
+<div id="lobby" data-attr-class="theme">
     <div data-if="open">
         <div id="shade"></div>
         <div id="title">
@@ -147,6 +149,7 @@ const char* kLobbyRml = R"(
     <div id="toasts">
         <div class="toast" data-for="t : toasts" data-rml="t"></div>
     </div>
+</div>
 </body>
 </rml>
 )";
@@ -209,6 +212,23 @@ bool LobbyModule::tapAt(float x, float y) {
 void LobbyModule::setTitle(std::string title, std::string subtitle) {
     m_title = std::move(title);
     m_subtitle = std::move(subtitle);
+    m_shownRevision = 0;
+}
+
+void LobbyModule::setStyle(std::string rcss) {
+    if (rcss == m_style) return;
+    m_style = std::move(rcss);
+    if (m_page) {
+        m_page.reset();
+        m_doc = nullptr;
+        buildUi();
+    }
+    m_shownRevision = 0;
+}
+
+void LobbyModule::setTheme(std::string theme) {
+    if (theme == m_theme) return;
+    m_theme = std::move(theme);
     m_shownRevision = 0;
 }
 
@@ -544,9 +564,11 @@ void LobbyModule::buildUi() {
     if (auto* ui = m_app->getModule<UiModule>(); !ui || !ui->running()) return;
     m_page = std::make_unique<ui::Page>(*m_app, "kke_lobby");
     for (const char* name : { "typing", "open" }) m_page->declare(name, false);
-    for (const char* name : { "typing_label", "typing_text", "typing_hint", "title", "subtitle", "hint" }) m_page->declare(name, "");
+    for (const char* name : { "typing_label", "typing_text", "typing_hint", "title", "subtitle", "hint", "theme" }) m_page->declare(name, "");
     for (const char* name : { "keys", "seats", "online", "toasts" }) m_page->declare(name, ui::Value::list());
-    if (!m_page->loadText(kLobbyRml, "kke_lobby.rml")) {
+    std::string rml = kLobbyRml;
+    if (!m_style.empty()) rml.insert(rml.find("</style>"), m_style + "\n"); // the game's sheet after ours: its rules win
+    if (!m_page->loadText(rml, "kke_lobby.rml")) {
         log::get(name())->warn("the lobby document did not load");
         m_page.reset();
         return;
@@ -706,6 +728,7 @@ void LobbyModule::refreshUi() {
     m_page->set("title", w.title);
     m_page->set("subtitle", w.subtitle);
     m_page->set("hint", w.hint);
+    m_page->set("theme", m_theme);
     m_page->set("keys", listOf(w.keys, [](const KeyRowView& row) {
         ui::Value r = ui::Value::object();
         r["keys"] = listOf(row.keys, [](const KeyView& k) {

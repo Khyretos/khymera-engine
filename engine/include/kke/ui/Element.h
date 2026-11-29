@@ -252,6 +252,10 @@ public:
     void close();
     // Lays it out now instead of before the frame draws (to read box() right after a change).
     void update() const;
+    // Adds RCSS after the document's own sheets, so its rules win (a game's look for an engine page,
+    // like a Godot Theme or a Unity USS file). False when the text does not parse. A style sheet hot
+    // reload (UiModule::reloadStyleSheets) drops it: add it again then.
+    bool addStyle(const std::string& rcss) const;
 
     // The document's root element.
     Element root() const;

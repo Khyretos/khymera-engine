@@ -22,7 +22,8 @@ endforeach()
 # subfolders): models.load, scene.load and mood.set find them by name, and
 # the F4 scene editor and the live editor (F2) save into them here while
 # you develop. Copied next to the executable like the scripts. The saved state machines (animation/*.fsm.json, the rival's plan) go too.
-file(GLOB_RECURSE GAME_DATA_FILES CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/data/* ${CMAKE_CURRENT_SOURCE_DIR}/models/* ${CMAKE_CURRENT_SOURCE_DIR}/scenes/* ${CMAKE_CURRENT_SOURCE_DIR}/moods/* ${CMAKE_CURRENT_SOURCE_DIR}/interactions.json ${CMAKE_CURRENT_SOURCE_DIR}/animation/*.fsm.json)
+# fonts/: the menu faces of each lobby room's look (Versus.cpp, OFL/Apache, their licences beside them).
+file(GLOB_RECURSE GAME_DATA_FILES CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/data/* ${CMAKE_CURRENT_SOURCE_DIR}/models/* ${CMAKE_CURRENT_SOURCE_DIR}/scenes/* ${CMAKE_CURRENT_SOURCE_DIR}/moods/* ${CMAKE_CURRENT_SOURCE_DIR}/interactions.json ${CMAKE_CURRENT_SOURCE_DIR}/animation/*.fsm.json ${CMAKE_CURRENT_SOURCE_DIR}/fonts/*)
 foreach(f ${GAME_DATA_FILES})
     file(RELATIVE_PATH rel ${CMAKE_CURRENT_SOURCE_DIR} ${f})
     engine_copy_runtime_file(${GAME_NAME} ${f} games/${GAME_NAME}/${rel})

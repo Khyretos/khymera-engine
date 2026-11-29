@@ -69,9 +69,13 @@ if ui.crosshair then ui.crosshair(true) end
 -- Proof switch: KKE_OPTION_VIEW=first (KKE_OPTION_PITCH=-60 looks down) starts in first person.
 if kke.option("view") and player.view then player.view(kke.option("view"), tonumber(kke.option("pitch") or "")) end
 
--- The lobby (G153) covers the match: the HUD hides while it is up and comes back on Start.
-hook.Add("CbLobbyOpen", "cb.hud", function() ui.show(hud, false) end)
-hook.Add("CbLobbyStart", "cb.hud", function() ui.show(hud, true) end)
+-- The title or pause menu (engine hook "Menu") and the lobby (G153) cover the match: the HUD hides while
+-- either is up and comes back when both are gone.
+local menuOpen, lobbyOpen = false, false
+local function showHud() ui.show(hud, not menuOpen and not lobbyOpen) end
+hook.Add("Menu", "cb.hud", function(open) menuOpen = open and true or false; showHud() end)
+hook.Add("CbLobbyOpen", "cb.hud", function() lobbyOpen = true; showHud() end)
+hook.Add("CbLobbyStart", "cb.hud", function() lobbyOpen = false; showHud() end)
 
 local function pct(v) return math.floor(v * 100 + 0.5) end
 

@@ -837,6 +837,16 @@ void UiModule::onSettingsChanged(const EngineSettings& settings) {
     }
 }
 
+bool UiModule::loadFont(const std::string& path) {
+    if (m_gameFonts.count(path)) return true;
+    if (!Rml::LoadFontFace(path)) {
+        log::get(name())->warn("font '{}' not loaded: text asking for it uses Noto Sans", path);
+        return false;
+    }
+    m_gameFonts.insert(path);
+    return true;
+}
+
 void UiModule::loadLanguageFonts() {
     // Chinese, Japanese, Korean, Thai and the Indian scripts (kke/WorldFonts.h): the CJK face
     // follows the language, so a Japanese UI gets Japanese glyph shapes.
