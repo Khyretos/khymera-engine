@@ -27511,14 +27511,21 @@
      "id": "lua:player.pin",
      "name": "pin",
      "qualified": "player.pin",
-     "signature": "player.pin(opts)",
+     "signature": "player.pin(opts, seconds?)",
      "tip": "Holds the two-handed tool still at a place (a crowbar wedged in a joint); nil lets it go.",
      "doc": "Kreative Destruction (Kees 2026-11-29: the crowbar wedged between two pieces, \"socketed grips so the hands stay\nstuck to it\"): the tool's own point `point` (item space, metres) goes to `pos`, its +Z along `forward`, its +Y\ntoward `up` (as models.aim), eased in over `seconds`. Both hands stay on its grips as far as the arms reach\n(kke::TwoHandFrame::itemPin). player.pin(nil [, seconds]) eases it back to the hold; player.pinned() is true once\nit is all the way in.\n",
      "params": [
       {
        "name": "opts",
-       "type": "table",
+       "type": "table|nil",
        "doc": "{pos, point = Vec(0, 0, 0), forward = Vec(0, 0, 1), up = Vec(0, 1, 0), seconds = 0.25}; nil lets go"
+      },
+      {
+       "name": "seconds",
+       "type": "number",
+       "optional": true,
+       "default": "0.25",
+       "doc": "With nil: how long it eases back to the hold"
       }
      ],
      "returns": [],

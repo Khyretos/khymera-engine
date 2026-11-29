@@ -532,8 +532,13 @@ functions:
     it is all the way in.
   params:
   - name: opts
-    type: table
+    type: table|nil
     doc: "{pos, point = Vec(0, 0, 0), forward = Vec(0, 0, 1), up = Vec(0, 1, 0), seconds = 0.25}; nil lets go"
+  - name: seconds
+    type: number
+    optional: true
+    default: "0.25"
+    doc: "With nil: how long it eases back to the hold"
   returns: []
   errors_seen:
   - 'player.pin: pos (Vec), forward (not zero), point and seconds must be numbers'

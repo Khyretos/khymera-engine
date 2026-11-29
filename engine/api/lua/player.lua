@@ -158,8 +158,9 @@ function player.pickUp(pos, opts) end
 --- toward `up` (as models.aim), eased in over `seconds`. Both hands stay on its grips as far as the arms reach
 --- (kke::TwoHandFrame::itemPin). player.pin(nil [, seconds]) eases it back to the hold; player.pinned() is true once
 --- it is all the way in.
----@param opts table {pos, point = Vec(0, 0, 0), forward = Vec(0, 0, 1), up = Vec(0, 1, 0), seconds = 0.25}; nil lets go
-function player.pin(opts) end
+---@param opts table|nil {pos, point = Vec(0, 0, 0), forward = Vec(0, 0, 1), up = Vec(0, 1, 0), seconds = 0.25}; nil lets go
+---@param seconds? number With nil: how long it eases back to the hold (default 0.25)
+function player.pin(opts, seconds) end
 
 --- True once player.pin has eased the tool all the way to its place; false while easing or let go.
 ---@return boolean pinned Held still
