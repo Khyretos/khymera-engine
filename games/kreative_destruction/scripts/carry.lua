@@ -32,9 +32,21 @@ local function letGo()
   hook.Run("CarryDropped")
 end
 
-local function pickUp()
+local pending = nil -- walking up to a piece to take it
+local function take(p)
+  pending = nil
+  if player.stand then player.stand(nil) end
+  if carry.pickUp(p.body) then
+    held = true
+    hook.Run("CarryPicked", p)
+  else
+    letGo()
+  end
+end
+
+local function pickUp(given)
   if not carry then return end
-  local p = reachable(carry.aim(camera.position(), camera.forward(), 6))
+  local p = given or reachable(carry.aim(camera.position(), camera.forward(), 6))
   if not p then return end
   local limit = B.carryLimit(S.strength)
   if p.mass > limit then
@@ -44,13 +56,26 @@ local function pickUp()
     return
   end
   if player.stow then player.stow(true) end -- the hands free first (Kees 15:11)
-  if carry.pickUp(p.body) then
-    held = true
-    hook.Run("CarryPicked", p)
-  else
-    letGo()
+  -- BUILD 2026-11-29 ("bend down to pick up, no jump into the hands"): a piece out of the arms' reach is walked up to
+  -- first (player.stand), then taken; carry.pickUp bends to a low one and brings it up with the hands.
+  local me = player.position()
+  local flat = Vec(p.pos.x - me.x, 0, p.pos.z - me.z)
+  local d = flat:length()
+  local reach = B.carryReach or 0.55
+  -- A long piece is walked up to from its side, so it is already across the body (picked up end-on it swung round
+  -- through the head as it came up: the pick-up clip).
+  local dir = d > 1e-3 and flat * (1 / d) or player.facing()
+  if p.size.x > p.size.z * 1.5 then dir = Vec(0, 0, flat.z >= 0 and 1 or -1)
+  elseif p.size.z > p.size.x * 1.5 then dir = Vec(flat.x >= 0 and 1 or -1, 0, 0) end
+  local side = math.abs(flat.x * dir.z - flat.z * dir.x) -- off the line it is taken along
+  if (d > reach + 0.1 or side > 0.35) and player.stand then
+    player.stand(Vec(p.pos.x, me.y, p.pos.z) - dir * reach, dir, { seconds = 1.2 })
+    pending = { body = p.body, piece = p, clock = 0 }
+    return
   end
+  take(p)
 end
+shared.carryPickUp = pickUp -- tests: the whole pick-up, as E does it
 
 shared.carrying = function() return held end
 
@@ -98,6 +123,12 @@ end
 
 hook.Add("Think", "carry.input", function(dt)
   showTip(dt or 0.016)
+  if pending then -- walking up to it: taken once there (or given up after 3 s, or when the stick moves him off)
+    pending.clock = pending.clock + (dt or 0.016)
+    local st = player.standing and player.standing()
+    if st == "there" then take(pending.piece)
+    elseif pending.clock > 3 or st == nil then pending = nil; if player.stand then player.stand(nil) end; letGo() end
+  end
   if held and not (carry and carry.held()) then letGo() end -- split by a hit, or taken
   if input.pressed("interact") then
     if held then

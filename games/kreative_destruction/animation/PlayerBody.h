@@ -558,6 +558,9 @@ private:
     std::optional<glm::mat4> m_pickBox;
     std::optional<glm::mat4> m_carryBox;   // carryBox(): the piece carried in both arms
     glm::vec3 m_carryHalf{0.0f};
+    float m_carryBow = 0.0f;       // degrees the back bows to a carried piece that is still low (the pick-up)
+    float m_carryBowFrom = 0.75f;  // m: its middle under this over the feet starts the bow
+    float m_carryBowMax = 45.0f;   // degrees with it on the ground
     float m_carryKg = 0.0f;
     glm::vec3 m_carryHandAt[2]{};
     std::optional<glm::mat4> m_carryBoxLocal; // G163: the box in the body's frame (carryBox)
@@ -585,6 +588,9 @@ private:
     bool m_faceOutSet[2]{ false, false };
     std::vector<kke::GripSurface::Hull> m_carryHulls;
     CarryClearance m_carryClear;
+    // Kees 2026-11-29 ("the thumbs are still pointing up, they're not really aligning themselves"): a carrying hand's
+    // thumb is brought in beside the index finger, this many degrees off the fingers, before it closes on the piece.
+    float m_carryThumbAlong = 25.0f;
     float m_palmLift = 30.0f; // degrees a carrying wrist may bend back to take its open fingers out of the piece (wrist extension is about 70)
     kke::GripSurface carrySurface() const; // the carried piece's solids, model space
     bool m_carryUnder = false;                // held from under (the slots may slide along the piece)

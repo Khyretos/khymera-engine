@@ -98,6 +98,8 @@ B.speedBonus = function(speed) return 1 + speed / 150 end
 -- A two-handed swing at a stance this close (m) and this square (degrees) to how you stand is swung from where you stand:
 -- no step or turn between hits (BUILD 29: the sledge stepped and turned on its own between hits). 0 = always step.
 B.swingStay = { stay = 0.4, turn = 25 }
+-- carry.lua: a piece further than this (m, flat from the feet to its middle) is walked up to before it is picked up.
+B.carryReach = 0.55
 B.start = { money = 0, xp = 0, level = 1, strength = 10, speed = 10, stamina = 10 }
 B.staminaMax = function(stamina) return 50 + 5 * stamina end
 B.staminaRefill = 12 -- per second while you don't swing (1 s after the last swing)

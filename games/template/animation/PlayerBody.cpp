@@ -2012,6 +2012,10 @@ void PlayerBody::animate(const kke::Locomotion& loco, kke::RigidWorld& world, fl
             m_climbStandIn->setNormalizedTime(0.35f);
         }
         break;
+    case State::Ladder:
+        // On a ladder (Locomotion::mountLadder): the standing clip, the limbs put on the rungs after it (KD: poseLadder).
+        if (m_move && cur != m_move) play(m_move, 0.15f);
+        break;
     case State::WallRun: {
         kke::AnimState* w = loco.wallRunSide() > 0.0f ? m_wallRunR : m_wallRunL;
         if (!w) w = m_move;

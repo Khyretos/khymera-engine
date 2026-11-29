@@ -179,7 +179,8 @@ functions:
     doc: "The structure"
     fields:
     - {name: pos, type: Vec, optional: true, default: "Vec(0, 0, 0)", doc: "Where its parts' positions start from"}
-    - {name: parts, type: table, doc: "A list of boxes: {pos = Vec, size = Vec, material = \"stone\", chunk = 0, anchor = false, seed, grain = \"y\"}. material: any id from materials.names(); chunk: piece size in metres (0 = one piece); anchor: held by the world; grain: \"x\", \"y\" or \"z\", the way a wooden part's grain runs (it splits along it)"}
+    - {name: parts, type: table, doc: "A list of boxes: {pos = Vec, size = Vec, material = \"stone\", chunk = 0, anchor = false, seed, grain = \"y\"}. material: any id from materials.names(); chunk: piece size in metres (0 = one piece); anchor: held by the world; grain: \"x\", \"y\" or \"z\", the way a wooden part's grain runs (it splits along it). Turned: right + up (its own axes, size.x along right, size.y along up; models.islands gives them) or rotation = Vec(pitch, yaw, roll) degrees; a turned part bonds where its faces lie on another's. joins = {k, ...}: also joined to those parts (1-based) where they come nearest, by joinArea m^2 (default 0.004; a sloping roof sheet on a wall's top edge)"}
+    - {name: model, type: ModelId, optional: true, doc: "Drawn as this model while whole; the parts are in its own space (models.islands), and each piece wears the model's picture on its outer faces (a Synty shed rebuilt piece by piece)"}
     - {name: ground, type: boolean, optional: true, default: "true", doc: "The pieces at its foot stand on the ground (held)"}
     - {name: layers, type: integer, optional: true, default: "1", doc: "Collision layers for the camera's see-through: physics.layer(\"Walls\") lets it be hidden between camera and player (breakable.setLayers)"}
     - {name: arm, type: number, optional: true, default: "1", doc: "Seconds before it can break"}

@@ -47,6 +47,12 @@ function carry.materialOf(body) end
 ---@return boolean ok true when it was picked up
 function carry.pickUp(body) end
 
+--- The same table carry.held gives, for any loose piece's body: where it lies, its size and mass, so a script can
+--- walk the player up to it before carry.pickUp (KD carry.lua: up to its side, then bend down to it).
+---@param body Handle The piece's body (a hit's body, breakable.release's bodies)
+---@return table piece A piece: {body, object, mass (kg), material, size (Vec, m), pos (Vec, centre of mass)}; nil when it is not a loose piece
+function carry.piece(body) end
+
 --- Takes the piece out of its breakable (a pick-up that keeps the wood or stone in your pocket). Drops it from your hands first when held. Gives nothing when the body is not a loose piece.
 ---@param body integer A physics body id
 ---@return number mass Mass in kg

@@ -46,6 +46,19 @@ functions:
     doc: 'A piece: {body, object, mass (kg), material, size (Vec, m), pos (Vec, centre of mass)}; nil when empty'
   source: games/kreative_destruction/src/CarryModule.cpp:145
   stability: experimental
+- name: piece
+  tip: A loose piece described as carry.held does, without picking it up.
+  doc: |
+    The same table carry.held gives, for any loose piece's body: where it lies, its size and mass, so a script can
+    walk the player up to it before carry.pickUp (KD carry.lua: up to its side, then bend down to it).
+  params:
+  - {name: body, type: Handle, doc: "The piece's body (a hit's body, breakable.release's bodies)"}
+  returns:
+  - name: piece
+    type: table
+    doc: 'A piece: {body, object, mass (kg), material, size (Vec, m), pos (Vec, centre of mass)}; nil when it is not a loose piece'
+  source: games/kreative_destruction/src/CarryModule.cpp
+  stability: experimental
 - name: lift
   tip: Raises the held piece above the chest by m metres, 0 to 1 (0 puts it back).
   doc: |

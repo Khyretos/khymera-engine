@@ -72,6 +72,7 @@ for _, e in ipairs(level.entities or {}) do
     if pr.ridge and pr.ridge ~= "" then HUT.ridge = pr.ridge end
     if pr.lamp then HUT.lamp = pr.lamp ~= "false" end
     if pr.planks then HUT.planks = pr.planks ~= "false" end
+    if pr.model and pr.model ~= "" then HUT.model = pr.model end
     HUT.plankWidth, HUT.plankThick = n("plank_width", HUT.plankWidth), n("plank_thick", HUT.plankThick)
     local function kind(key, default) return (pr[key] and pr[key] ~= "") and pr[key] or default end
     HUT.fastenings = { walls = kind("wall_fastening", HUT.fastenings.walls), roof = kind("roof_fastening", HUT.fastenings.roof) }
@@ -300,8 +301,21 @@ for _, e in ipairs(extraBoxes) do
   part(e.pos - site.hut, size, pr.material or "wood", tonumber(pr.chunk) or HUT.plank, g, { anchor = pr.anchor == "true" })
 end
 
+-- Kees 2026-11-29 ("the hut already existed in the Synty assets ... rebuild it piece by piece"): model = a building's
+-- model (level prop, or KKE_OPTION_HUT_MODEL): the hut is that model cut into its boards, posts, door and roof sheets
+-- (building.lua), drawn as the model while whole. The boxes above are the hut without one.
+HUT.model = (kke.option and kke.option("hut_model")) or HUT.model
+local hutModel = HUT.model and models and models.load and models.load(HUT.model) or nil
+local hutPos = site.hut
+if HUT.model and not hutModel then print("hut.lua: no model " .. tostring(HUT.model) .. ", the box hut instead") end
+if hutModel and shared.buildingParts then
+  parts, nails = shared.buildingParts(hutModel)
+  hutPos = site.hut + Vec(0, y0, 0) -- the model's floor on the slab
+end
+
 local hutId, why = breakable.structure {
-  pos = site.hut,
+  pos = hutPos,
+  model = hutModel,
   parts = parts,
   exact = true,    -- pieces with flat crack faces; wood's come out long along the grain
   fracture = true, -- a hit cuts splinters round it (D-26)
@@ -317,14 +331,14 @@ if HUT.lamp and light and light.point then
 end
 -- The nails (Kees 2026-11-29): where each is in the world, the plank it holds (a part index) and the way its head
 -- faces. The claw hammer's pull (next) works from this list.
-for _, nl in ipairs(nails) do nl.pos = site.hut + nl.pos end
-shared.hut = { id = hutId, pos = site.hut, parts = #parts, size = Vec(W, H, D), nails = nails }
+for _, nl in ipairs(nails) do nl.pos = hutPos + nl.pos end
+shared.hut = { id = hutId, pos = hutPos, parts = #parts, size = Vec(W, H, D), nails = nails }
 -- The same hut again elsewhere (town.lua builds the town's huts from these parts).
 shared.hutParts = parts
 -- What each part is made of and where it stood, so a hit knows wood from steel (tools.lua; the
 -- engine doesn't say yet which material a breakable's piece is: request E4 in TASKS.md).
 shared.structures = shared.structures or {}
-shared.structures.hut = { id = hutId, origin = site.hut, parts = parts }
+shared.structures.hut = { id = hutId, origin = hutPos, parts = parts }
 print(("hut.lua: the wooden hut stands (%d parts, %d pieces, %d nails)"):format(#parts, breakable.pieces(hutId), #nails))
 
 hook.Add("Break", "hut.broke", function(id)

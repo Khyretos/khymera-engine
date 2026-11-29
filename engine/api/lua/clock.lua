@@ -53,7 +53,7 @@ function clock.running() end
 function clock.set(hour) end
 
 --- Every field is optional; ones left out keep what they were.
----@param opts? {hour?: number, dayLength?: number, noon?: number, sunrise?: number, sunset?: number, moon?: number} The day
+---@param opts? {hour?: number, dayLength?: number, noon?: number, sunrise?: number, sunset?: number, moon?: number, warmth?: number} The day
 function clock.start(opts) end
 
 --- Time stops and a mood or a script can light the scene again.

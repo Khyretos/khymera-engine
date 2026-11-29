@@ -41,6 +41,7 @@ class ScriptVM;
 struct BreakableLook {
     std::vector<Vertex> corners;
     glm::vec3 size{1.0f}; // the model's bounds
+    glm::vec3 centre{0.0f}; // the middle of its bounds in the model's own space (corners are around it)
     // With textured pieces (ScriptBreakables::textured): each corner's place on its picture, each triangle's picture
     // (textures index + 1, 0: none) and the tint it is drawn with (sRGB: the material's own colour).
     std::vector<glm::vec2> uv;

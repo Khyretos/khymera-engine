@@ -110,8 +110,9 @@ void ShowcaseModule::updateHud() {
     case State::Hang: move = hudWord(m_loco->shimmySpeed() != 0.0f ? "hud.shimmying" : "hud.hanging"); break;
     case State::Leap: move = hudWord("hud.leaping"); break;
     case State::WallRun: move = hudWord("hud.wallrun"); break;
+    case State::Ladder: move = hudWord("hud.climbing"); break;
     }
-    const bool trick = st == State::Vault || st == State::Climb || st == State::Hang || st == State::Leap || st == State::WallRun;
+    const bool trick = st == State::Vault || st == State::Climb || st == State::Hang || st == State::Leap || st == State::WallRun || st == State::Ladder;
     std::string speedText = st == State::Hang ? "" : metres(speed);
 
     // The station you're at, and what to do there.

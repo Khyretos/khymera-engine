@@ -1182,6 +1182,40 @@ void ScriptModule::bindModels() {
         lua_pushnumber(L, static_cast<lua_Number>(modelWalkTop(*d)));
         return 1;
     });
+    // models.islands(model) -> {{pos, size, right, up, forward, uv, tris}...}: the model's pieces (kke::modelIslands): its
+    // islands of connected triangles, each as its own box (pos its middle, size along its axes, longest first; right, up
+    // and forward those axes as Vecs) and the middle of its texture coordinates (which swatch of an atlas it wears). A
+    // Synty building's planks, trims, sheets and hinges: build it again as a breakable piece by piece (Kees 2026-11-29).
+    vm.registerFunction("models", "islands", [models](lua_State* L) {
+        const ModelData* d = models->model(ModelModule::ModelId(checkId(L, 1, "models.islands")));
+        if (!d) return luaL_error(L, "models.islands: %d is not a loaded model", int(lua_tointeger(L, 1)));
+        const std::vector<ModelIsland> islands = modelIslands(*d);
+        lua_createtable(L, int(islands.size()), 0);
+        for (size_t i = 0; i < islands.size(); ++i) {
+            const ModelIsland& o = islands[i];
+            lua_createtable(L, 0, 7);
+            ScriptVM::pushVec3(L, o.centre);
+            lua_setfield(L, -2, "pos");
+            ScriptVM::pushVec3(L, o.half * 2.0f);
+            lua_setfield(L, -2, "size");
+            ScriptVM::pushVec3(L, o.axes[0]);
+            lua_setfield(L, -2, "right");
+            ScriptVM::pushVec3(L, o.axes[1]);
+            lua_setfield(L, -2, "up");
+            ScriptVM::pushVec3(L, o.axes[2]);
+            lua_setfield(L, -2, "forward");
+            lua_createtable(L, 2, 0);
+            lua_pushnumber(L, double(o.uv.x));
+            lua_rawseti(L, -2, 1);
+            lua_pushnumber(L, double(o.uv.y));
+            lua_rawseti(L, -2, 2);
+            lua_setfield(L, -2, "uv");
+            lua_pushinteger(L, lua_Integer(o.triangles.size()));
+            lua_setfield(L, -2, "tris");
+            lua_rawseti(L, -2, lua_Integer(i + 1));
+        }
+        return 1;
+    });
 }
 
 // ------------------------------------------------------------- breakable.*

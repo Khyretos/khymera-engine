@@ -157,8 +157,10 @@ function player.pickUp(pos, opts) end
 --- stuck to it"): the tool's own point `point` (item space, metres) goes to `pos`, its +Z along `forward`, its +Y
 --- toward `up` (as models.aim), eased in over `seconds`. Both hands stay on its grips as far as the arms reach
 --- (kke::TwoHandFrame::itemPin). player.pin(nil [, seconds]) eases it back to the hold; player.pinned() is true once
---- it is all the way in.
----@param opts table {pos, point = Vec(0, 0, 0), forward = Vec(0, 0, 1), up = Vec(0, 1, 0), seconds = 0.25}; nil lets go
+--- it is all the way in. One-handed (the claw on a nail): the hand on its grip; when the grip is over `reach` m from
+--- the shoulder the body bows in to it (and the knees bend), at most `bow` degrees; `reverse` turns the hand 180 degrees
+--- round the handle (the back of a hammer on a nail).
+---@param opts table {pos, point = Vec(0, 0, 0), forward = Vec(0, 0, 1), up = Vec(0, 1, 0), seconds = 0.25, reach = 0.5, bow = 40, reverse = false}; nil lets go
 function player.pin(opts) end
 
 --- True once player.pin has eased the tool all the way to its place; false while easing or let go.
@@ -253,7 +255,9 @@ function player.strike(clips, opts) end
 function player.superpower(seconds) end
 
 --- With `target` (world, the crosshair's hit) the striking face meets that point looking `face` (into the surface; default: from the player to the target). The body turns to its stance and, in the wind-up, steps there (up to 1 m) so the head reaches.
----@param opts? table {seconds = 1.2, hitAt = 0.6, target = Vec, face = Vec}
+--- A stance closer than `stay` m and turned less than `stayTurn` degrees from how you stand is swung from where you
+--- stand (no step or turn between hits; 0 = always step).
+---@param opts? table {seconds = 1.2, hitAt = 0.6, target = Vec, face = Vec, style = "side", stay = 0, stayTurn = 20}
 ---@return boolean ok true when a swing started
 function player.swing(opts) end
 

@@ -8,6 +8,7 @@
 // --scene shows what the FBX itself says (units, axes, nodes, mirrored
 // nodes, blend shapes) before the engine converts it.
 #include "kke/ModelAsset.h"
+#include "kke/ModelShape.h"
 
 #include <glm/glm.hpp>
 #include <ufbx.h>
@@ -21,7 +22,7 @@
 
 int main(int argc, char** argv) {
     if (argc < 2) {
-        std::printf("usage: kke_model_info <model.fbx|.obj> [--bones] [--parts] [--skin] [--scene]\n");
+        std::printf("usage: kke_model_info <model.fbx|.obj> [--bones] [--parts] [--skin] [--scene] [--islands]\n");
         return 2;
     }
     try {
@@ -35,12 +36,24 @@ int main(int argc, char** argv) {
         std::printf("  bounds (%.2f %.2f %.2f) .. (%.2f %.2f %.2f)\n", static_cast<double>(m.boundsMin.x), static_cast<double>(m.boundsMin.y), static_cast<double>(m.boundsMin.z), static_cast<double>(m.boundsMax.x), static_cast<double>(m.boundsMax.y),
                     static_cast<double>(m.boundsMax.z));
         for (const auto& mat : m.materials) std::printf("  material '%s' texture '%s'\n", mat.name.c_str(), mat.albedoTexture.c_str());
-        bool bones = false, parts = false, skin = false, scene = false;
+        bool bones = false, parts = false, skin = false, scene = false, islands = false;
         for (int a = 2; a < argc; ++a) {
             if (std::strcmp(argv[a], "--parts") == 0) parts = true;
             else if (std::strcmp(argv[a], "--skin") == 0) skin = true;
             else if (std::strcmp(argv[a], "--scene") == 0) scene = true;
+            else if (std::strcmp(argv[a], "--islands") == 0) islands = true;
             else bones = true;
+        }
+        if (islands) { // the model's pieces (kke::modelIslands): a building's planks, trims and sheets
+            const std::vector<kke::ModelIsland> isl = kke::modelIslands(m);
+            std::printf("  %zu islands\n", isl.size());
+            for (size_t i = 0; i < isl.size(); ++i) {
+                const kke::ModelIsland& o = isl[i];
+                std::printf("  island %zu: %zu tris, centre (%.3f %.3f %.3f), size %.3f x %.3f x %.3f, long axis (%.2f %.2f %.2f), thin axis (%.2f %.2f %.2f), uv (%.3f %.3f)\n",
+                            i, o.triangles.size(), double(o.centre.x), double(o.centre.y), double(o.centre.z), double(o.half.x * 2), double(o.half.y * 2),
+                            double(o.half.z * 2), double(o.axes[0].x), double(o.axes[0].y), double(o.axes[0].z), double(o.axes[2].x), double(o.axes[2].y),
+                            double(o.axes[2].z), double(o.uv.x), double(o.uv.y));
+            }
         }
         if (scene) {
             ufbx_load_opts opts{};

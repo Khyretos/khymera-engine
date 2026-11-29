@@ -49,6 +49,12 @@ public:
     float maxTilt = 8.0f;   // degrees the piece tips onto the palms' line at most (more: the hands come to its faces)
     float turnRate = 7.0f;  // rad/s: the piece swings round the body this fast when you turn
     float turnTime = 0.15f; // s: the piece turns into the arms (long side across, flat side down) this fast
+    // The pick-up (BUILD 2026-11-29: "bend down to pick up, no jump into the hands"): a piece whose middle is under pickLow m
+    // over the feet is reached for where it lies: he crouches, the hands go onto it for pickBend s (it stays where it is),
+    // then it comes up with them to the carry over pickRise s. Higher pieces are taken where they are and brought in.
+    float pickLow = 0.8f;
+    float pickBend = 0.45f;
+    float pickRise = 0.5f;
     float lift = 0.0f;     // m over chestUp, set from Lua (carry.lift): skip.lua raises the piece over the skip's rim
 
 private:
@@ -81,6 +87,10 @@ private:
     float m_logClock = 0.0f; // KKE_CARRY_LOG=1
     bool m_armsOn = false; // the player's arms are on the piece (PlayerModule::carryBox)
     float m_pin = 0.0f;              // 0..1: how far the piece is on the palms (G163)
+    float m_pickT = -1.0f;           // s since the pick-up (-1: done); the hands go from where it lay to the carry
+    glm::vec3 m_pickFrom{0.0f};      // its middle where it lay
+    float m_pickBend = 0.0f;         // s this pick-up bends down (0: taken where it is)
+    bool m_pickBent = false;         // this pick-up crouched him (stood up again after)
     bool m_placedSet = false;        // where the piece was put last frame, and how fast it was going then
     glm::vec3 m_placedMid{0.0f}, m_placedVel{0.0f};
     kke::RigidWorld::BodyId m_ghost = kke::RigidWorld::kNoBody; // the held piece made debris (G163), and whether it was before

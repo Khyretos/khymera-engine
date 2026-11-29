@@ -1469,3 +1469,63 @@ TEST(LocomotionJump, WalkingOffAnEdgeWhileWindingUpStillJumps) {
     const JumpRun r = jumpWith(c, loco, forward(true), 0.0f);
     EXPECT_NE(r.kind, Locomotion::JumpKind::None) << "the push was on: off the edge it jumps, it does not just drop";
 }
+
+namespace {
+// A flat roof 3 m up (its front face at z = -2) and a ladder leaned on its edge at the 4:1 lean, its rails 0.9 m over.
+struct LadderCourse : Course {
+    LadderCourse() { box({ 0.0f, 1.5f, -4.0f }, { 3.0f, 1.5f, 2.0f }); }
+    static Locomotion::Ladder ladder() {
+        Locomotion::Ladder l;
+        l.base = { 0.0f, 0.0f, -1.25f };
+        const glm::vec3 edge(0.0f, 3.0f, -2.0f);
+        l.top = edge + glm::normalize(edge - l.base) * 0.9f;
+        l.out = { 0.0f, 0.0f, 1.0f };
+        l.stepOffAt = 0.9f;
+        return l;
+    }
+};
+} // namespace
+
+TEST(Locomotion, ClimbsALadderAndStepsOffOntoTheRoof) {
+    LadderCourse c;
+    c.spawn({ 0.0f, 0.01f, -0.6f });
+    Locomotion loco(c.world, c.player);
+    ASSERT_TRUE(loco.mountLadder(LadderCourse::ladder()));
+    EXPECT_TRUE(loco.onLadder());
+    c.run(loco, forward(), 1.0f);
+    EXPECT_EQ(loco.state(), Locomotion::State::Ladder);
+    EXPECT_GT(loco.ladderHeight(), 0.2f);                    // going up
+    EXPECT_NEAR(loco.ladderSpeed(), loco.settings().ladderClimbSpeed, 0.05f);
+    for (int i = 0; i < 600 && loco.onLadder(); ++i) c.run(loco, forward(), kDt); // to the top, and over onto the roof
+    c.run(loco, Locomotion::Input{}, 0.5f);
+    EXPECT_EQ(loco.state(), Locomotion::State::Ground);
+    EXPECT_NEAR(c.feet().y, 3.0f, 0.06f);
+    EXPECT_LT(c.feet().z, -2.1f);
+}
+
+TEST(Locomotion, ClimbsDownALadderAndJumpsOffIt) {
+    LadderCourse c;
+    c.spawn({ 0.0f, 0.01f, -0.6f });
+    Locomotion loco(c.world, c.player);
+    ASSERT_TRUE(loco.mountLadder(LadderCourse::ladder()));
+    c.run(loco, forward(), 2.0f);
+    const float up = loco.ladderHeight();
+    EXPECT_GT(up, 0.6f);
+    Locomotion::Input back;
+    back.move = glm::vec3(0, 0, 1);
+    for (int i = 0; i < 600 && loco.onLadder(); ++i) c.run(loco, back, kDt); // down, and off at the foot
+    c.run(loco, Locomotion::Input{}, 0.5f);
+    EXPECT_EQ(loco.state(), Locomotion::State::Ground);
+    EXPECT_LT(c.feet().y, 0.1f);
+    // Up again, then "go up": back off it, into the air, away from the ladder.
+    ASSERT_TRUE(loco.mountLadder(LadderCourse::ladder()));
+    c.run(loco, forward(), 2.0f);
+    Locomotion::Input jump;
+    jump.goUp = true;
+    c.run(loco, jump, 0.1f);
+    EXPECT_EQ(loco.state(), Locomotion::State::Air);
+    // Too far from the ladder: no mount.
+    c.run(loco, Locomotion::Input{}, 2.0f);
+    c.world.teleportCharacter(c.player, { 0.0f, 0.01f, 4.0f });
+    EXPECT_FALSE(loco.mountLadder(LadderCourse::ladder()));
+}
