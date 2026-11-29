@@ -14,8 +14,8 @@ class Application;
 
 // The engine's startup intro, from the Khymera brand kit's loading screen
 // (docs/BRANDING.md): on Black Quimera the stripes slide in, the Khymera logo
-// fades in and settles, then "Fuse your ideas" appears under it and Kreative
-// Kompas's own signature (its logo and name) near the bottom. About 4.5 seconds; any key, click or touch skips
+// fades in and settles, then "Fuse your ideas" appears under it and "A product
+// of" Kreative Kompas's own logo near the bottom. About 4.5 seconds; any key, click or touch skips
 // it. Application::run() plays it before any module's init(), so the last
 // frame stays on screen while the game loads, with an orange progress bar.
 //

@@ -1888,10 +1888,10 @@ void engineLogoFull(float width) {
     if (const gui::TextureId id = gui::imageFile(brandImage("logo", ""))) gui::windowDrawList().addImage(id, at, at + glm::vec2(width, height));
 }
 
-// Who makes the engine, as the company shows itself: "A product of", its logo and name (kk-signature-<theme>.png,
+// Who makes the engine, as the company shows itself: "A product of" and its logo (kk-signature-<theme>.png,
 // tools/branding/make_icons.py), `width` wide at the cursor. Falls back to the words when the picture is missing.
 void kompasSignature(float width) {
-    const float height = std::round(width * 104.0f / 811.0f); // the picture's own shape
+    const float height = std::round(width * 150.0f / 688.0f); // the picture's own shape
     const glm::vec2 at = gui::cursorScreenPos();
     if (const gui::TextureId id = gui::imageFile(brandImage("kk-signature", ""))) {
         gui::dummy(glm::vec2(width, height));

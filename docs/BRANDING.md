@@ -34,8 +34,8 @@ Everything is in `assets/branding/`:
 | `khymera/LEEME.md` | The brand kit's own rules (Spanish) |
 | `generated/` | Every size and format made from the sources: never edit by hand |
 | `banner.png` | The README banner |
-| `kreative-kompas/` | The company's own logo files, copied from kreative-kompas.com (its README) |
-| `generated/kk-signature-*.png` | "A product of" with that logo and name, in the company's type and colours: the loading screen, About, the website, the manual and the badges |
+| `kreative-kompas/` | The company's own logo files (its README names the source files): `logo-horizontal.svg` from `Kreative_Kompas_Mesa de trabajo 1 copia 2.svg`, `logo-horizontal-white-text.svg` from `Kreative_Kompas (texto blanco)_Mesa de trabajo 1 copia 2.svg`, `logo.svg` from `Kreative_Kompas_Mesa de trabajo 1.svg` |
+| `generated/kk-signature-*.png` | "A product of" with that logo: the loading screen, About, the manual, the badges and the banner (the website uses the SVGs) |
 | `kreative-kompas-logo.svg` | The company's logo (`kke/LogoMesh.h` builds a 3D mesh from it) |
 
 ### Swapping the app icon

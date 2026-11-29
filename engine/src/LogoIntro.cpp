@@ -57,7 +57,7 @@ constexpr float kLogoCentre = 0.46f;
 constexpr float kArtWidthPx = 1024.0f, kMarginPx = 32.0f;
 constexpr float kClearSpace = 74.0f / 552.0f; // of the logo's width
 constexpr float kTaglineCap = 0.030f; // capital height
-constexpr float kSignature = 0.062f;  // the maker's signature picture's height
+constexpr float kSignature = 0.085f;  // the maker's signature picture's height
 // The brand's heading face (docs/BRANDING.md), next to every program (engine/CMakeLists.txt).
 constexpr const char* kHeadingFont = "assets/fonts/SairaCondensed-BlackItalic.ttf";
 
@@ -224,7 +224,7 @@ void LogoIntro::render(rhi::CommandList& list) {
     auto lineHeight = [textScale](const Art& art, float cap) { return art.capHeight > 0.0f ? cap * textScale * art.size.y / art.capHeight : 0.0f; };
     draw(list, m_tagline, below + kTaglineCap * textScale * 0.5f + 0.008f * (1.0f - a), lineHeight(m_tagline, kTaglineCap), { 1.0f, 1.0f, 1.0f, a });
     // Kreative Kompas's signature, in its own colours (never tinted).
-    draw(list, m_maker, 0.915f, kSignature * textScale, { 1.0f, 1.0f, 1.0f, easeOutCubic(progress(t, 1.7f, 0.7f)) });
+    draw(list, m_maker, 0.905f, kSignature * textScale, { 1.0f, 1.0f, 1.0f, easeOutCubic(progress(t, 1.7f, 0.7f)) });
 
     // The load screen's bar.
     if (m_bar >= 0.0f) {

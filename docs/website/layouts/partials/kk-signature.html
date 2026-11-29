@@ -1,2 +1,4 @@
-{{/* Who makes it, as Kreative Kompas shows itself (its logo and name), linking to its site. */}}
-<a class="kk-signature" href="{{ site.Params.makerSite }}"><img class="on-dark" src="{{ "images/kk-signature-dark.png" | relURL }}" alt="A product of {{ site.Params.maker }}" width="811" height="104"><img class="on-light" src="{{ "images/kk-signature-light.png" | relURL }}" alt="A product of {{ site.Params.maker }}" width="811" height="104"></a>
+{{/* Who makes it: Kreative Kompas's own logo (the version made for the page's background), linking to its site. */}}
+<a class="kk-signature" href="{{ site.Params.makerSite }}"><span>A product of</span>
+  <img class="on-dark" src="{{ "images/kreative-kompas-dark.svg" | relURL }}" alt="{{ site.Params.maker }}" width="824" height="300">
+  <img class="on-light" src="{{ "images/kreative-kompas-light.svg" | relURL }}" alt="{{ site.Params.maker }}" width="824" height="300"></a>

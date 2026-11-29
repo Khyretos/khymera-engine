@@ -169,10 +169,11 @@ html.dark .theme-toggle .ti-moon, html:not(.dark) .theme-toggle .ti-sun { displa
 .hero h1 { font-size: clamp(3rem, 6.6vw, 5.2rem); line-height: 0.98; margin: 0 0 6px; }
 .hero-tagline { font-family: var(--head); font-weight: 700; text-transform: uppercase; letter-spacing: .15em; font-size: 1.45rem; margin: 0; }
 .hero .maker { margin: 4px 0 22px; }
-.kk-signature { display: inline-block; margin: 6px 0 20px; max-width: 100%; }
-.kk-signature img { width: 300px; max-width: 100%; height: auto; }
-.site-footer .kk-signature { margin: 6px 0 4px; }
-.site-footer .kk-signature img { width: 240px; }
+.kk-signature { display: inline-flex; align-items: center; gap: 14px; flex-wrap: wrap; margin: 6px 0 20px; max-width: 100%; color: var(--muted); font-weight: 500; }
+.kk-signature:hover { text-decoration: none; color: var(--text); }
+.kk-signature img { width: 180px; max-width: 100%; height: auto; }
+.site-footer .kk-signature { margin: 6px 0 4px; font-size: 0.9rem; gap: 10px; }
+.site-footer .kk-signature img { width: 150px; }
 .lead { font-size: 1.35rem; margin: 0 0 12px; min-height: 2.2em; }
 .typed { font-weight: 700; color: var(--text); border-bottom: 3px solid var(--accent-brand); }
 .caret { color: var(--accent-brand); animation: blink 1s steps(1) infinite; margin-left: 2px; }
