@@ -8092,7 +8092,7 @@
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/look.lua",
-       "line": 73
+       "line": 81
       }
      ]
     },
@@ -8240,7 +8240,7 @@
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/look.lua",
-       "line": 76
+       "line": 84
       }
      ]
     },
@@ -8308,7 +8308,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/look.lua",
-       "line": 75
+       "line": 83
       }
      ]
     },
@@ -8489,7 +8489,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/look.lua",
-       "line": 80
+       "line": 88
       }
      ]
     }
@@ -17195,7 +17195,13 @@
      "sources": [
       "engine/src/ScriptBreakables.cpp:409"
      ],
-     "stability": "stable"
+     "stability": "stable",
+     "examples": [
+      {
+       "path": "games/kreative_destruction/scripts/look.lua",
+       "line": 45
+      }
+     ]
     },
     {
      "id": "lua:materials.get",
