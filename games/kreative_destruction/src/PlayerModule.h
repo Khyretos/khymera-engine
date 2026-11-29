@@ -172,6 +172,9 @@ private:
         glm::vec3 target{0.0f}; // the aimed point (first person keeps the crosshair on it)
     };
     bool aimedSwing(float seconds, float hitAt, const glm::vec3& target, glm::vec3 face, bool walk);
+    // player.swing's stay / stayTurn (BUILD 29: the sledge stepped and turned on its own between hits): a stance this close
+    // (m) and this square (degrees) to how you stand is swung from where you stand; 0 = always step to it.
+    float m_swingStay = 0.0f, m_swingStayTurn = 0.0f;
     std::optional<SwingStance> m_stance;
     // player.stand (Kees 2026-11-29, the nail clips): a few steps to where the hands reach a job (a nail), then a turn on
     // the spot to face it, eased like the swing stance's; the script starts the hands once it is "there".

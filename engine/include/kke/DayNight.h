@@ -50,6 +50,9 @@ public:
     float sunrise = 6.0f;          // the hour the sun crosses the horizon going up
     float sunset = 18.0f;          // and going down
     float moonPhase = 0.5f;        // 0 new .. 0.5 full .. 1 new again (a game moves it day by day)
+    // How orange the low sun, its light and the horizon are at dawn and dusk: 1 = the engine's look, 0 = the day's colours
+    // at every height, up to 1.5 (Kreative Destruction: warm textures under an orange sun turned the site brown).
+    float warmth = 1.0f;
     // Night light (task 133b, docs/MOODS.md "Moonlight"), each a scale: 0 = none, 1 = the engine's look, up to 3.
     float moonLight = 1.0f;        // the moon's light on the scene (lights[0] at night): its strength follows the phase
     float moonSky = 1.0f;          // the moonlit sky's glow: the soft blue fill in the shadows on a moonlit night

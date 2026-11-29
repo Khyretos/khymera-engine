@@ -95,6 +95,9 @@ B.strengthBonus = function(strength) return 1 + strength / 20 end
 B.speedBonus = function(speed) return 1 + speed / 150 end
 
 -- The stats a new player starts with, and the stamina bar (50 + 5 per point).
+-- A two-handed swing at a stance this close (m) and this square (degrees) to how you stand is swung from where you stand:
+-- no step or turn between hits (BUILD 29: the sledge stepped and turned on its own between hits). 0 = always step.
+B.swingStay = { stay = 0.4, turn = 25 }
 B.start = { money = 0, xp = 0, level = 1, strength = 10, speed = 10, stamina = 10 }
 B.staminaMax = function(stamina) return 50 + 5 * stamina end
 B.staminaRefill = 12 -- per second while you don't swing (1 s after the last swing)
@@ -132,7 +135,8 @@ end
 -- "light_post") switching on at dusk, clouds, and the ground and the land round the site as a textured terrain
 -- (look.lua). Every number is here or on the level's entities; nothing about it lives in the engine.
 B.look = {
-  clock = { hour = 16.5, dayLength = 900 },    -- the hour a game starts at; real seconds for a whole day (900 = 15 min)
+  clock = { hour = 16.5, dayLength = 900,     -- the hour a game starts at; real seconds for a whole day (900 = 15 min)
+            warmth = 0.45 },                  -- how orange dawn and dusk are (1 = engine; BUILD 29: under an orange sun the warm textures went brown)
   weather = "partly_cloudy",                  -- engine weather (clear, partly_cloudy, overcast, ...): the clouds
   -- Kees 2026-11-29 ("a bit more of a cartoony look"): true = the flattened copies of the textures (color_toon.png
   -- next to each color file, made by tools/toon_textures.py: fewer colours, softer detail, stronger colour).

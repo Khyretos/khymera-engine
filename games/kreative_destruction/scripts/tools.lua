@@ -244,7 +244,8 @@ local function swing(style)
     -- no walk-up toward a point in the air).
   end
   local landing = false
-  if t.twoHands and player.swing and player.swing { seconds = t.every / B.speedBonus(S.speed), hitAt = t.hitAt, target = target, face = face, style = style or "side" } then
+  if t.twoHands and player.swing and player.swing { seconds = t.every / B.speedBonus(S.speed), hitAt = t.hitAt, target = target, face = face, style = style or "side",
+                                            stay = (B.swingStay or {}).stay, stayTurn = (B.swingStay or {}).turn } then
     -- a two-handed swing, hips first, the face onto the target (D-43, D-46); it may walk up first,
     -- so the hit lands when the swing itself reaches hitAt (the Think hook below), not on a timer
     if player.swinging then

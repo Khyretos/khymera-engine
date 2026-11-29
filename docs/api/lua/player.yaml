@@ -631,10 +631,12 @@ functions:
   tip: Starts the two-handed tool swing (sledgehammer), optionally aimed at a point.
   doc: |
     With `target` (world, the crosshair's hit) the striking face meets that point looking `face` (into the surface; default: from the player to the target). The body turns to its stance and, in the wind-up, steps there (up to 1 m) so the head reaches.
+    A stance closer than `stay` m and turned less than `stayTurn` degrees from how you stand is swung from where you
+    stand (no step or turn between hits; 0 = always step).
   params:
   - name: opts
     type: table
-    doc: '{seconds = 1.2, hitAt = 0.6, target = Vec, face = Vec}'
+    doc: '{seconds = 1.2, hitAt = 0.6, target = Vec, face = Vec, style = "side", stay = 0, stayTurn = 20}'
     optional: true
   returns:
   - name: ok

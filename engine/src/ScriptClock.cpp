@@ -131,7 +131,7 @@ void ScriptClock::bind(ScriptVM& vm) {
         const float w = std::fmod(float(h), 24.0f);
         return w < 0.0f ? w + 24.0f : w;
     };
-    // clock.start{hour, dayLength, noon, sunrise, sunset, moon}: time passes, the sun moves
+    // clock.start{hour, dayLength, noon, sunrise, sunset, moon, warmth}: time passes, the sun moves
     vm.registerFunction("clock", "start", [this, begin, hourArg](lua_State* L) {
         if (lua_istable(L, 1)) {
             lua_getfield(L, 1, "hour");
@@ -142,6 +142,7 @@ void ScriptClock::bind(ScriptVM& vm) {
             m_clock.sunrise = std::clamp(ScriptVM::fieldNumber(L, 1, "sunrise", m_clock.sunrise), 0.0f, 23.0f);
             m_clock.sunset = std::clamp(ScriptVM::fieldNumber(L, 1, "sunset", m_clock.sunset), m_clock.sunrise + 1.0f, 24.0f);
             m_clock.moonPhase = std::clamp(ScriptVM::fieldNumber(L, 1, "moon", m_clock.moonPhase), 0.0f, 1.0f);
+            m_clock.warmth = std::clamp(ScriptVM::fieldNumber(L, 1, "warmth", m_clock.warmth), 0.0f, 1.5f);
         }
         m_clock.running = true;
         begin();
