@@ -98,7 +98,7 @@
       "yaw": 0.0,
       "props": {
         "name": "hut",
-        "model": "assets/synty/POLYGON_Town/FBX/SM_Bld_GardenShed_01.fbx",
+        "model": "POLYGON_Town/SM_Bld_GardenShed_01",
         "width": "4.0",
         "depth": "3.0",
         "height": "2.4",

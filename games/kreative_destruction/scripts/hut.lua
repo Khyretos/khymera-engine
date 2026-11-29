@@ -267,7 +267,7 @@ end
 HUT.model = (khy.option and khy.option("hut_model")) or HUT.model
 local hutModel = HUT.model and models and models.load and models.load(HUT.model) or nil
 local hutPos = site.hut
-if HUT.model and not hutModel then print("hut.lua: no model " .. tostring(HUT.model) .. ", the box hut instead") end
+if HUT.model and not hutModel then print("hut.lua: WARNING: no model " .. tostring(HUT.model) .. " (is its Synty pack installed?): the plain plank hut instead") end
 if hutModel and shared.buildingParts then
   parts, nails = shared.buildingParts(hutModel)
   hutPos = site.hut + Vec(0, y0, 0) -- the model's floor on the slab

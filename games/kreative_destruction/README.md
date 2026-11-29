@@ -78,7 +78,7 @@ plank it holds, the way its head faces) for the claw hammer's pull. The level's 
 `plank_thick` change it.
 
 **The Synty shed** (`scripts/building.lua`, numbers in `B.building`): with the level's `wood_hut` prop `model` (or
-`KHY_OPTION_HUT_MODEL=assets/synty/POLYGON_Town/FBX/SM_Bld_GardenShed_01.fbx`) the hut is that model cut into its own
+`KHY_OPTION_HUT_MODEL=POLYGON_Town/SM_Bld_GardenShed_01`) the hut is that model cut into its own
 boards, posts, door and roof sheets, each with its material (`cladding` wood boards, `sheet_steel` roof sheets) and
 nailed or screwed where they meet; broken pieces keep the model's own faces. Test: `tests/shed_model.lua`.
 

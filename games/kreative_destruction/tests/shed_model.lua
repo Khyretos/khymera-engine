@@ -1,6 +1,6 @@
 -- shed_model.lua: the Synty garden shed rebuilt piece by piece (building.lua; Kees 2026-11-29 "rebuild it piece by
 -- piece and add the properties of the materials and the nails"). Run with KHY_OPTION_HUT_MODEL=
--- assets/synty/POLYGON_Town/FBX/SM_Bld_GardenShed_01.fbx (the pack's model is not in git). TEST lines: the parts by
+-- POLYGON_Town/SM_Bld_GardenShed_01 (the pack's model is not in git). TEST lines: the parts by
 -- material, the nails and screws, that it stands whole for a while, and that pulling one board's nails frees just it.
 local f, before = 0, nil
 hook.Add("Think", "zz_shed", function()
