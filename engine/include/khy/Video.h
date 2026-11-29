@@ -1,6 +1,6 @@
 #pragma once
 
-// Playing video files (support matrix, /mnt/project-files/import/support-matrix.md): AV1 video in a WebM file, the
+// Playing video files (support matrix, docs/IMPORT_SUPPORT.md): AV1 video in a WebM file, the
 // open video format of the web, with its Opus sound track. khy::video finds the file's frames and reads and
 // decodes them one after another as RGBA pictures a texture can show, and its sound as 48 kHz samples the mixer can
 // play. dav1d (VideoLAN, BSD-2) decodes the AV1, libwebm (WebM Project, BSD-3) reads the WebM; both stay inside

@@ -194,6 +194,7 @@ The idea of one Markdown file for the contents comes from mdBook's SUMMARY.md (h
   - [Anti-cheat](../ANTI_CHEAT.md)
   - [Kreative DRM](../DRM.md)
 - [Assets and baking](../ASSETS.md)
+- [What the editor imports](../IMPORT_SUPPORT.md)
   - [Baking every download](../BAKING.md)
   - [Baked data (.kkb)](../BAKING_DATA.md)
   - [Cooked art](../COOKED_ART.md)

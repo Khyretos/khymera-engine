@@ -77,7 +77,7 @@ bool among(const std::string& e, std::initializer_list<const char*> list) {
 bool convertible(const std::string& e) { return among(e, { ".webp", ".gif", ".psd", ".pnm", ".ppm", ".pgm", ".pic" }); }
 // Pictures nothing here decodes yet: copied as textures, the note says the engine can't draw them yet.
 bool unreadablePicture(const std::string& e) { return among(e, { ".tif", ".tiff", ".exr", ".avif", ".heic", ".heif", ".jxl", ".svg" }); }
-// Model formats ufbx and cgltf read; the others are copied but not read (support matrix, /mnt/project-files/import).
+// Model formats ufbx and cgltf read; the others are copied but not read (support matrix, docs/IMPORT_SUPPORT.md).
 bool readableModel(const std::string& e) { return among(e, { ".fbx", ".glb", ".gltf", ".obj" }); }
 
 bool textByExtension(const std::string& e) {
