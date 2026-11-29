@@ -24,6 +24,16 @@ functions:
   source: games/chaos_buddies/src/ChaosData.cpp:75
   returns_vary: true
   stability: experimental
+- name: setup
+  tip: Keeps the match setup (map seed, teams) across cb.restart, or reads it back.
+  doc: |
+    cb.setup{seed = 42, teams = 4} keeps the table in the game (plain values only); cb.setup() returns it, an empty table before any.
+    The lobby's board sets it on a re-roll and restarts; arena.lua builds the generated map from it (scripts/_mapgen.lua).
+  params:
+  - {name: setup, type: table, optional: true, doc: "The setup to keep; none reads it"}
+  returns:
+  - {name: setup, type: table|nil, doc: "The kept setup, when called with none"}
+  stability: experimental
 - name: restart
   tip: 'Starts a new match: every script reloads at the start of the next frame.'
   doc: |

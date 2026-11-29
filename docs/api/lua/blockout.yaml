@@ -8,6 +8,18 @@ doc: |
   writes the carved mesh); a TrenchBroom .map becomes a level with blockout.importMap.
 page: docs/LEVEL.md
 functions:
+- name: define
+  tip: Keeps a level made by a script (a generated map) in memory under a name.
+  doc: "The level is a table as a .level.json holds it: {grid, brushes = {{name, shape, pos = Vec, size = Vec, yaw, material, cut}}, entities = {{class, pos = Vec, yaw, props}}} (cut = true makes a brush a cut). blockout.read, boxes, problems, bake and func_instance entities then find it by that name before any file, so a generator can place the game's level pieces (instances) and the game reads the result like any level. Nothing is written to disk. blockout.define(name) with no level forgets it."
+  params:
+  - {name: name, type: string, doc: "The name read, boxes and instances use"}
+  - {name: level, type: table, optional: true, doc: "The level; nil forgets the name"}
+  returns: []
+  errors: ["the level is not a table, or not a valid level (a brush without pos and size, an entity without class)"]
+  example: |
+    blockout.define("generated", {brushes = {{name = "field", pos = Vec(0, -0.2, 0), size = Vec(120, 0.5, 120)}},
+      entities = {{class = "func_instance", pos = Vec(-38, 0, 0), props = {file = "base", ["$team"] = "red"}}}})
+    local lv = blockout.read("generated")
 - name: read
   tip: Reads a level file into a table of brushes and entities.
   doc: "A level called arena is <game>/levels/arena.level.json; a name with a slash or an extension is a path from the game's folder. brushes is a list of {name, shape, pos, size, yaw, material, cut} (cut is true for a brush that carves its shape out of the ones before it); entities a list of {class, pos, yaw, props}. Level instances are expanded (kke::expandLevelInstances, as Hammer's func_instance): an entity of class func_instance with prop file places that level at its spot, turned by its yaw, and its $ props replace text in the copy's names (\"$team\" = \"red\": \"$team wall\" becomes \"red wall\"). blockout.boxes, problems and bake see the same expanded level."

@@ -5,6 +5,8 @@
 // cb.restart() starts the match again (every script reloads, next frame).
 #include "kke/Module.h"
 
+#include <nlohmann/json.hpp>
+
 #include <string>
 #include <vector>
 
@@ -25,6 +27,7 @@ private:
     std::string m_folder;
     kke::Application* m_app = nullptr;
     bool m_restart = false;
+    nlohmann::json m_setup; // cb.setup: the match setup kept across restarts
 };
 
 } // namespace chaos
