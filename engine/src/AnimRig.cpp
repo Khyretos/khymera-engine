@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <array>
 #include <cstdint>
+#include <cstdlib>
 #include <cstring>
 #include <cctype>
 #include <cmath>
@@ -651,6 +652,44 @@ std::string bipedBone(const std::string& n) {
 }
 
 } // namespace
+
+namespace {
+std::string keyBase(const ModelData& rig, size_t bone) {
+    std::string canon = canonicalBoneName(rig.bones[bone].name);
+    return canon.empty() ? rig.bones[bone].name : canon;
+}
+} // namespace
+
+std::string boneKey(const ModelData& rig, int bone) {
+    if (bone < 0 || size_t(bone) >= rig.bones.size()) return std::string();
+    const std::string base = keyBase(rig, size_t(bone));
+    int before = 0;
+    for (size_t i = 0; i < size_t(bone); ++i)
+        if (keyBase(rig, i) == base) ++before;
+    return before == 0 ? base : base + "#" + std::to_string(before + 1);
+}
+
+int boneOfKey(const ModelData& rig, const std::string& key) {
+    if (key.empty()) return -1;
+    std::string base = key;
+    int nth = 1;
+    if (const size_t hash = key.rfind('#'); hash != std::string::npos && hash + 1 < key.size() &&
+                                            key.find_first_not_of("0123456789", hash + 1) == std::string::npos) {
+        base = key.substr(0, hash);
+        nth = std::max(1, std::atoi(key.c_str() + hash + 1));
+    }
+    int seen = 0;
+    for (size_t i = 0; i < rig.bones.size(); ++i)
+        if (keyBase(rig, i) == base && ++seen == nth) return int(i);
+    if (nth != 1) return -1;
+    for (size_t i = 0; i < rig.bones.size(); ++i)
+        if (rig.bones[i].name == key) return int(i);
+    const std::string canon = canonicalBoneName(key);
+    if (!canon.empty())
+        for (size_t i = 0; i < rig.bones.size(); ++i)
+            if (canonicalBoneName(rig.bones[i].name) == canon) return int(i);
+    return -1;
+}
 
 std::string canonicalBoneName(const std::string& name) {
     std::string n;

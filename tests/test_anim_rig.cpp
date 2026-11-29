@@ -1353,3 +1353,22 @@ TEST(BendChain, ConformsAndBacksOut) {
     const glm::vec3 tip = glm::vec3(w2[2][3]) + glm::mat3(w2[2]) * glm::vec3(0.1f, 0, 0);
     EXPECT_LT(khy::surfaceDepth({ glm::vec3(w2[2][3]), tip, c.radius }, high), 0.002f);
 }
+
+// Kees 2026-11-29: a bone is picked and saved by itself, never by a name two things can share. Two bones named
+// "hand_l" (a rig with a helper of the same name) get keys "hand_l" and "hand_l#2", each leading back to its own bone.
+TEST(AnimRig, BoneKeysTellSameNamedBonesApart) {
+    ModelData m;
+    m.bones.push_back(bone("Root", -1, glm::mat4(1.0f)));
+    m.bones.push_back(bone("hand_l", 0, at(0.2f, 1.0f, 0.0f)));
+    m.bones.push_back(bone("hand_l", 1, at(0.1f, 0.0f, 0.0f)));
+    m.bones.push_back(bone("Custom_Bit", 0, at(0.0f, 1.5f, 0.0f)));
+    EXPECT_EQ(boneKey(m, 1), "hand_l");
+    EXPECT_EQ(boneKey(m, 2), "hand_l#2");
+    EXPECT_EQ(boneOfKey(m, boneKey(m, 1)), 1);
+    EXPECT_EQ(boneOfKey(m, boneKey(m, 2)), 2);
+    for (int b = 0; b < int(m.bones.size()); ++b) EXPECT_EQ(boneOfKey(m, boneKey(m, b)), b) << m.bones[size_t(b)].name;
+    EXPECT_EQ(boneOfKey(m, "hand_l#3"), -1); // no third one
+    EXPECT_EQ(boneOfKey(m, "Hand_L"), 1);    // any spelling canonicalBoneName knows
+    EXPECT_EQ(boneOfKey(m, "nope"), -1);
+    EXPECT_EQ(boneKey(m, 7), "");
+}
