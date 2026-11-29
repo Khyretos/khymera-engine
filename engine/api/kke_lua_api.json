@@ -3864,6 +3864,10 @@
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
        "line": 647
+      },
+      {
+       "path": "games/kreative_destruction/scripts/site_life.lua",
+       "line": 78
       }
      ]
     },
@@ -8111,6 +8115,10 @@
       {
        "path": "games/kreative_destruction/scripts/look.lua",
        "line": 94
+      },
+      {
+       "path": "games/kreative_destruction/scripts/site_life.lua",
+       "line": 88
       }
      ]
     },
