@@ -4208,6 +4208,11 @@ The editor opens at 1920 x 1080 (less on a smaller screen) whatever the game's o
 saved in settings.json still wins.
 ```
 
+```text
+The size itself, every pump: a maximize whose resize event never arrives (Kees 2026-11-29: the window frame went
+to the whole screen, the picture stayed 1920 x 1080; full screen worked) still gets a swapchain of the new size.
+```
+
 ## `engine/src/modules/EditorAddUi.cpp`
 
 ```text

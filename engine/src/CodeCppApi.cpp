@@ -12849,6 +12849,7 @@ constexpr ApiEntry kEntries[] = {
     { "studioPoseSection", "void studioPoseSection()", "The Studio's \"Pose on a thing\" section.", "khy/modules/EditorModule.h" },
     { "studioPoseTick", "bool studioPoseTick(bool advance = true)", "Each frame while posing: the copy placed and posed by the rider solve (the clip's time moved on when `advance`). False when not posing.", "khy/modules/EditorModule.h" },
     { "studioPut", "void studioPut(const std::string& key, const interact::Entry& before, const interact::Entry& after, const std::string& what)", "Writes the posed-on thing's interactions entry `after` under `key`, with an undo step back to `before`.", "khy/modules/EditorModule.h" },
+    { "studioShowClipping", "bool& studioShowClipping()", "The Studio's red clipping marks on the posed copy, on or off (the scene view's toolbar, beside Hitboxes).", "khy/modules/EditorModule.h" },
     { "studioSitClip", "void studioSitClip(const std::string& clip)", "the seat's own sitting clip (\"\": the defaults), kept as its interactions.json \"clip\"", "khy/modules/EditorModule.h" },
     { "studioStage", "bool studioStage(const ModelData& data, const std::string& label, const std::string& source, const glm::mat4& place)", "Puts a copy of `data` on the stage at `place`; false without a skeleton.", "khy/modules/EditorModule.h" },
     { "studioStageFile", "bool studioStageFile(const std::string& path)", "The same for a file (loaded in the background) or a character in the scene.", "khy/modules/EditorModule.h" },
