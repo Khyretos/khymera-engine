@@ -79,6 +79,8 @@ public:
         float maxFootSpeed = 4.5f; // m/s a foot covers along the walk in its swing, at most
         float flatStep = 0.5f;    // m: a step's length on ground with no riser in it (the floors at the ends)
         float maxFlatStep = 0.6f; // m: and at most this long, however fast the body comes in (longer steps crouch the hips)
+        int maxJogRisers = 2;     // up: a jog onto a rise of at most this many risers is run with the clip's legs, a longer flight is stepped
+        float jogTopFloor = 0.6f; // m: a tread at least this deep ends a rise (the floor on top of it)
         float lookBehind = 1.2f, lookAhead = 2.4f; // m of ground sampled along the walk
         float sample = 0.02f;     // m between ground samples
         int coarseEvery = 5;      // off the stairs, every this many samples first: flat ground under them is one tread (1: every sample)
