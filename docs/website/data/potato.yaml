@@ -1,0 +1,14 @@
+# "Runs on anything": every claim with where it was measured (docs/PERFORMANCE_NOTES.md, docs/PLATFORMS.md).
+title: "Potato computers welcome"
+lead: >-
+  That old laptop in the drawer is still a computer. Khymera Engine is built so a game can start on it, with the
+  settings turned down to what it can manage, instead of telling its owner to buy a new one.
+points:
+  - { icon: "ti ti-cpu", title: "No graphics card? It still draws.", status: shipped, text: "When the only Vulkan driver is the processor (Mesa lavapipe), the engine notices and starts at 75% resolution without shadows. There is an OpenGL path for older graphics chips too." }
+  - { icon: "ti ti-chart-bar", title: "One processor core, measured", status: shipped, text: "The physics demo breaking things, drawn on the processor, on one core: 11 frames a second on average while hundreds of pieces fly, using 194 MB of memory. On four cores: 25.5. A debug build, measured early in development; once the rubble settles, its physics costs 0.2 ms a step." }
+  - { icon: "ti ti-history", title: "Older processors", status: shipped, text: "The ready downloads will need AVX2 (most PCs since 2013). For older ones the engine builds with the low-end preset, which runs on plain 64-bit processors; its 3D physics is about 10 to 20% slower, and the soft-body physics is left out." }
+  - { icon: "ti ti-adjustments", title: "Small machines get small settings", status: shipped, text: "Two cores or less than 6 GB of memory: the engine starts without heavy effects, at a lower resolution that adjusts itself. The player's own settings always win." }
+  - { icon: "ti ti-target", title: "The whole showcase at 30 frames a second on one core", status: goal, text: "Not measured yet. It is on the list of tests for real hardware." }
+sources:
+  - { name: "Platforms and hardware targets", url: "docs/PLATFORMS.html" }
+  - { name: "Performance notes with the measurements", url: "docs/PERFORMANCE_NOTES.html" }

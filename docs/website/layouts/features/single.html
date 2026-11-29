@@ -17,7 +17,8 @@
       <p>{{ $f.summary }}</p>
       {{ range $f.how }}<p>{{ . }}</p>{{ end }}
       <ul class="points">{{ range $f.points }}<li><i class="ti ti-check"></i> {{ . }}</li>{{ end }}</ul>
-      {{ with $f.code }}<pre class="snippet"><code>{{ . }}</code></pre>{{ end }}
+      {{ with $f.code }}{{ transform.Highlight . ($f.lang | default "cpp") }}{{ end }}
+      {{ with $f.page }}<p><a class="btn btn-outline" href="{{ . | relURL }}"><i class="ti ti-arrow-right"></i> {{ if eq . "editor/" }}Everything in the editor{{ else }}How the systems plug together{{ end }}</a></p>{{ end }}
     </div>
     <aside class="feature-aside reveal">
       {{ with $f.demo }}<h2><i class="ti ti-player-play"></i> Try it</h2><p>Demo: <code>{{ . }}</code></p>

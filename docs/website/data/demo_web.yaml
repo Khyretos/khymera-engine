@@ -1,0 +1,30 @@
+# Which demos run in a browser: from the web builds and a start test of each in Firefox. url: playable on the
+# page; blocked: why not. Games and demos not listed have not been tried yet.
+anim-demo:
+  blocked: "its own part draws only with the desktop renderer (Vulkan) for now, so in a browser the engine leaves it out."
+cloth-demo:
+  blocked: "its own part draws only with the desktop renderer (Vulkan) for now, so in a browser the engine leaves it out."
+crowd-demo:
+  blocked: "its own part draws only with the desktop renderer (Vulkan) for now, so in a browser the engine leaves it out."
+destruction-demo:
+  blocked: "its own part draws only with the desktop renderer (Vulkan) for now, so in a browser the engine leaves it out."
+jiggle-demo:
+  blocked: "its own part draws only with the desktop renderer (Vulkan) for now, so in a browser the engine leaves it out."
+kreative-destruction:
+  blocked: "it stops while starting in the browser (an engine fault we know about)."
+melt-demo:
+  blocked: "its own part draws only with the desktop renderer (Vulkan) for now, so in a browser the engine leaves it out."
+particles-demo:
+  blocked: "its own part draws only with the desktop renderer (Vulkan) for now, so in a browser the engine leaves it out."
+physics-demo:
+  url: "play/game/all/physics-demo/index.html"
+  size: "31 MB to start, then about 52 MB of fonts and skies (shared by all the demos) while it runs"
+ragdoll-demo:
+  url: "play/game/all/ragdoll-demo/index.html"
+  size: "34 MB to start, then about 52 MB of fonts and skies (shared by all the demos) while it runs"
+template:
+  url: "play/game/index.html"
+  size: "32 MB to start, then about 52 MB while it runs"
+  note: "In the browser this page runs the playground: the starter player with every move."
+water-demo:
+  blocked: "its own part draws only with the desktop renderer (Vulkan) for now, so in a browser the engine leaves it out."

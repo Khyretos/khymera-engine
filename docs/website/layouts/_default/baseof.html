@@ -25,7 +25,7 @@
   <meta name="twitter:card" content="summary_large_image">
   <link rel="preload" href="{{ "fonts/saira-variable.woff2" | relURL }}" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="{{ "fonts/sairacondensed-blackitalic.woff2" | relURL }}" as="font" type="font/woff2" crossorigin>
-  {{ $css := slice (resources.Get "css/khymera-tokens.css") (resources.Get "css/site.css") (resources.Get "css/icons.css") | resources.Concat "css/bundle.css" | minify | fingerprint }}
+  {{ $css := slice (resources.Get "css/khymera-tokens.css") (resources.Get "css/site.css") (resources.Get "css/icons.css") (resources.Get "css/code.css") | resources.Concat "css/bundle.css" | minify | fingerprint }}
   <link rel="stylesheet" href="{{ $css.RelPermalink }}" integrity="{{ $css.Data.Integrity }}">
 </head>
 <body>

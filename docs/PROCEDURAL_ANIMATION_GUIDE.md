@@ -23,6 +23,16 @@ always hold:
 
 The motion verifier checks those rules on every frame.
 
+### This is the engine's reference animation set
+
+These procedural layers are the animation set every game starts from. The blocks in
+`engine/src/animation/procedural` belong to the engine, and the starter player
+(`games/template/animation`) puts them together: walking and stairs, jumps, vault, climbing, hanging,
+crouching and crawling, a narrow gap, balancing on a beam, reaching, picking up and holding. A new game
+copies that player and keeps its layers; a fix to how a body moves goes into the shared code, so every
+game gets it. Not part of the starter player yet: falling over and getting up, which
+`kke::PoweredRagdoll` does for other characters (the `ragdoll` Lua table, the fighting games).
+
 ## 2. Where each one lives
 
 | What you see | Code | The numbers to change |

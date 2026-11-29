@@ -1,0 +1,30 @@
+# A plain lantern (task 122, walk_demo): a box body on a base, a handle loop on top, about 0.32 m tall.
+# Used when POLYGON_Dungeon's SM_Prop_Lantern_01 is not there. Stands along +Y with its base at 0.
+o lantern
+v -0.07 0.00 -0.07
+v  0.07 0.00 -0.07
+v  0.07 0.00  0.07
+v -0.07 0.00  0.07
+v -0.07 0.22 -0.07
+v  0.07 0.22 -0.07
+v  0.07 0.22  0.07
+v -0.07 0.22  0.07
+v -0.01 0.22 -0.01
+v  0.01 0.22 -0.01
+v  0.01 0.22  0.01
+v -0.01 0.22  0.01
+v -0.01 0.32 -0.01
+v  0.01 0.32 -0.01
+v  0.01 0.32  0.01
+v -0.01 0.32  0.01
+f 1 2 3 4
+f 8 7 6 5
+f 1 5 6 2
+f 2 6 7 3
+f 3 7 8 4
+f 4 8 5 1
+f 9 13 14 10
+f 10 14 15 11
+f 11 15 16 12
+f 12 16 13 9
+f 16 15 14 13

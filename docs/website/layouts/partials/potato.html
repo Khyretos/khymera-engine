@@ -1,0 +1,17 @@
+{{ $p := hugo.Data.potato }}
+<section class="section alt" id="potato">
+  <div class="wrap">
+    <h2 class="section-title reveal">{{ $p.title }}</h2>
+    <p class="section-lead reveal">{{ $p.lead }}</p>
+    <div class="slot-grid">
+      {{ range $p.points }}
+      <article class="slot-card reveal">
+        <h3><i class="{{ .icon }}"></i> {{ .title }}</h3>
+        <p><span class="status {{ if eq .status "goal" }}planned{{ else }}proven{{ end }}">[{{ if eq .status "goal" }}goal{{ else }}measured or tested{{ end }}]</span></p>
+        <p>{{ .text }}</p>
+      </article>
+      {{ end }}
+    </div>
+    <p class="muted center">{{ range $i, $s := $p.sources }}{{ if $i }} · {{ end }}<a href="{{ $s.url | relURL }}">{{ $s.name }}</a>{{ end }}</p>
+  </div>
+</section>

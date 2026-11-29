@@ -1,0 +1,33 @@
+{{ define "main" }}
+<section class="page-hero">
+  <div class="blobs" aria-hidden="true"></div>
+  <div class="wrap">
+    <h1 class="reveal"><span class="gradient-text">{{ .Title }}</span></h1>
+    <div class="section-lead reveal">{{ .Content }}</div>
+    {{ if fileExists "demo/index.html" }}<div class="cta center reveal"><a class="btn btn-primary" href="{{ "play/" | relURL }}"><i class="ti ti-player-play"></i> Play the playground in your browser</a></div>{{ end }}
+  </div>
+</section>
+{{ $synty := false }}
+{{ range slice (dict "kind" "game" "title" "Games") (dict "kind" "demo" "title" "Engine demos") }}
+<section class="section">
+  <div class="wrap">
+    <h2 class="section-title reveal">{{ .title }}</h2>
+    <div class="card-grid">
+      {{ range where hugo.Data.demos "kind" .kind }}
+      {{ $m := index hugo.Data.demo_media .id }}{{ with $m }}{{ if .synty }}{{ $synty = true }}{{ end }}{{ end }}
+      <a class="card demo-card reveal" href="{{ printf "demos/%s/" .id | relURL }}">
+        <div class="card-img">{{ partial "demo-media.html" . }}</div>
+        <div class="card-body">
+          <h3>{{ .title }}</h3>
+          <p>{{ .summary | truncate 130 }}</p>
+          {{ $w := index (hugo.Data.demo_web | default dict) .id }}
+          <p class="where">{{ if and $w $w.url }}<span class="tag play"><i class="ti ti-world"></i> Plays in your browser</span>{{ else }}<span class="tag"><i class="ti ti-device-desktop"></i> Desktop</span>{{ end }}</p>
+        </div>
+      </a>
+      {{ end }}
+    </div>
+  </div>
+</section>
+{{ end }}
+{{ if $synty }}<section class="section"><div class="wrap">{{ partial "synty-credit.html" . }}</div></section>{{ end }}
+{{ end }}

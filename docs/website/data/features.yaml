@@ -16,9 +16,9 @@
 #             media entries with synty: true carry the Synty credit
 
 - id: modules
-  title: Built from lego pieces
+  title: Built with modularity in mind
   icon: ti ti-box-multiple
-  tagline: A game is a list of modules.
+  tagline: Plug in what your game needs; leave the rest out.
   summary: >-
     Every system is a module you plug into an application: rendering,
     physics, audio, UI, networking, your own gameplay. Take only what your
@@ -34,27 +34,31 @@
     - { src: media/basics.webp, caption: "The building blocks: marketplace, lighting and debug panels as independent modules" }
   demo: starter_game
   docs: tutorials/getting-started/
+  lang: cpp
   code: |
     kke::Application app("My Game", 1280, 720);
     app.addModule<kke::RigidBodyModule>();
     app.addModule<kke::ScriptModule>("scripts");
     app.addModule<PlayerModule>();
     app.run();
+  page: modular/
   how:
     - >-
       You start an application, add the modules your game needs, and run it. The starter game is a short main.cpp and one Lua file; copy it with tools/new_game and change it.
   links:
     - { name: "Getting started", url: tutorials/getting-started.html }
     - { name: "C++ modules", url: skills/cpp-module/index.html }
+    - { name: "Backends: swapping libraries", url: BACKENDS.html }
 
 - id: editor
-  title: An editor inside the game
+  title: An editor with everything built in
   icon: ti ti-layout-dashboard
-  tagline: Open a project by playing it.
+  tagline: Everything built in. One window.
   summary: >-
-    The editor runs on top of your running game: a scene tree, an inspector,
-    your files, a code editor that checks Lua as you type, a state machine and
-    node graph editors, and the manual, all in one window.
+    The engine's own editor: scene, inspector and files, a code editor, node graphs,
+    an animation studio, state machines and timelines, materials, terrain and world
+    tools, source control, export and an AI assistant, all in one window. It runs on
+    your game while you play it, and is heading toward feature complete.
   points:
     - "Press F2 in a developer build, or open a project from the launcher"
     - Pick things in the view and change them while the game runs
@@ -65,6 +69,7 @@
     - { src: media/editor-code.webp, caption: "The code editor, with the problems it found listed below" }
   demo: kke_editor
   docs: EDITOR/
+  page: editor/
   how:
     - >-
       There is no separate editor world: you open a project by playing it, and
@@ -92,6 +97,7 @@
     - { src: media/lua-bodies.webp, caption: "Bodies spawned from a script, drawn as one batched mesh" }
   demo: kke_demo (press T)
   docs: SCRIPTING/
+  lang: lua
   code: |
     hook.Add("Think", "coins", function()
       local middle = player.position() + Vec(0, 0.9, 0)
@@ -698,6 +704,7 @@
     - { src: media/cookbook-terrain.webp, caption: "terrain.lua: hills from fractal noise, coloured by height" }
   demo: cookbook
   docs: cookbook/
+  lang: lua
   code: |
     -- The idea of pet.lua: follow the player
     hook.Add("Think", "pet.follow", function(dt)

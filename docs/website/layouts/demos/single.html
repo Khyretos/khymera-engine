@@ -1,0 +1,71 @@
+{{ define "main" }}
+{{ $id := .Params.demo }}
+{{ range $d := hugo.Data.demos }}{{ if eq $d.id $id }}
+{{ $m := index hugo.Data.demo_media $d.id }}
+{{ $w := index (hugo.Data.demo_web | default dict) $d.id }}
+<section class="page-hero">
+  <div class="blobs" aria-hidden="true"></div>
+  <div class="wrap">
+    <p class="eyebrow reveal"><a href="{{ "demos/" | relURL }}"><i class="ti ti-arrow-left"></i> All demos</a></p>
+    <h1 class="reveal"><span class="gradient-text">{{ $d.title }}</span></h1>
+    <div class="section-lead reveal"><p>{{ $d.summary | markdownify }}</p></div>
+  </div>
+</section>
+<section class="section">
+  <div class="wrap">
+    {{ if and $w $w.url (fileExists (printf "demo/%s" (strings.TrimPrefix "play/game/" $w.url))) }}
+    <div class="player" data-player data-src="{{ $w.url | relURL }}" data-title="{{ $d.title }}">
+      <div class="player-start">
+        {{ with $m }}<img class="player-poster" src="{{ .banner | relURL }}" alt="">{{ end }}
+        <button type="button" class="btn btn-primary" data-start><i class="ti ti-player-play"></i> Play in your browser</button>
+        <p class="muted">Nothing downloads until you press Play: {{ $w.size }}. Needs a current browser with WebGL2; best with a keyboard and mouse or a controller. A web build: some desktop graphics features are not in it.{{ with $w.note }} {{ . }}{{ end }}</p>
+      </div>
+      <div class="player-controls" data-help hidden>
+        <h2>Controls</h2>
+        {{ with $d.controls }}<table><tr>{{ range .head }}<th>{{ . | markdownify }}</th>{{ end }}</tr>
+          {{ range .rows }}<tr>{{ range . }}<td>{{ . | markdownify }}</td>{{ end }}</tr>{{ end }}</table>
+        {{ else }}<p>The bar at the bottom of the game shows what each key does.</p>{{ end }}
+        <button type="button" class="btn btn-outline" data-close><i class="ti ti-x"></i> Back to the game</button>
+      </div>
+      <div class="player-bar" data-bar hidden>
+        <button type="button" class="chip" data-show-help><i class="ti ti-help"></i> Controls</button>
+        <button type="button" class="chip" data-full><i class="ti ti-maximize"></i> Full screen</button>
+      </div>
+    </div>
+    {{ else }}
+    <figure class="demo-banner reveal">
+      {{ with $m }}{{ if .clip }}<video src="{{ .clip | relURL }}" poster="{{ .banner | relURL }}" controls muted loop playsinline preload="none"></video>
+      {{ else }}<img class="zoom" src="{{ .banner | relURL }}" alt="{{ $d.title }}" width="1280" height="720">{{ end }}
+      {{ with .caption }}<figcaption>{{ . }}</figcaption>{{ end }}
+      {{ else }}<div class="no-shot" aria-hidden="true"><i class="ti ti-device-gamepad-2"></i></div>{{ end }}
+    </figure>
+    {{ end }}
+    {{ with $m }}{{ if .synty }}{{ partial "synty-credit.html" . }}{{ end }}{{ end }}
+  </div>
+</section>
+<section class="section alt">
+  <div class="wrap feature-page">
+    <div class="feature-text reveal">
+      {{ with $d.intro }}<p>{{ . | markdownify }}</p>{{ end }}
+      {{ with $d.try }}<h2>What to try</h2><ul class="points">{{ range . }}<li><i class="ti ti-check"></i> {{ . | markdownify }}</li>{{ end }}</ul>{{ end }}
+      {{ with $d.controls }}<h2>Controls</h2>
+      <div class="table-wrap"><table class="matrix">
+        <thead><tr>{{ range .head }}<th>{{ . | markdownify }}</th>{{ end }}</tr></thead>
+        <tbody>{{ range .rows }}<tr>{{ range . }}<td>{{ . | markdownify }}</td>{{ end }}</tr>{{ end }}</tbody>
+      </table></div>{{ end }}
+    </div>
+    <aside class="feature-aside reveal">
+      <h2><i class="ti ti-player-play"></i> Play it</h2>
+      {{ if and $w $w.url }}<p class="muted">Press Play above, or on your PC: <code>{{ $d.program }}</code></p>
+      {{ else }}<p><span class="btn btn-disabled" aria-disabled="true"><i class="ti ti-clock"></i> Desktop only: download soon</span></p>
+      {{ with $w }}{{ with .blocked }}<p class="muted">Not in the browser: {{ . }}</p>{{ end }}{{ end }}
+      <p class="muted">Built with the engine's source: <code>{{ $d.program }}</code></p>{{ end }}
+      <h2><i class="ti ti-book"></i> In the manual</h2>
+      <ul><li><a href="{{ printf "docs/demos/%s.html" $d.folder | relURL }}">How it is made</a></li></ul>
+      {{ with $d.packs }}<h2><i class="ti ti-palette"></i> Art</h2>
+      <p class="muted">With the art pictured, it uses packs by Synty Studios that you buy yourself: {{ delimit . ", " }}. Without them it runs with stand-in shapes. The packs are not part of the engine.</p>{{ end }}
+    </aside>
+  </div>
+</section>
+{{ end }}{{ end }}
+{{ end }}

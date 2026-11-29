@@ -1,0 +1,34 @@
+# The Roadmap page (/roadmap/): from docs/PLATFORMS.md, docs/ROADMAP.md and the task list.
+# status: shipped (works today) | building (being made now) | planned | licence (needs a licence, a company or funding)
+steps:
+  - title: "Step one: ship our first games"
+    text: "Two games are being made with the engine to find what it still lacks. Neither is released yet."
+    items:
+      - { name: Kreative Destruction, status: building, text: "Break houses, carry the pieces to the skip, get paid.", link: "demos/kreative-destruction/" }
+      - { name: Chaos Buddies, status: building, text: "A base-destruction party game.", link: "demos/chaos-buddies/" }
+      - { name: First public downloads, status: planned, text: "The engine for Windows and Linux.", link: "download/" }
+  - title: "Today"
+    text: "What you can build and play on now."
+    items:
+      - { name: Linux and Windows, status: shipped, text: "The engine, its editor and every demo." }
+      - { name: Steam Deck and PC handhelds, status: shipped, text: "Their own settings presets." }
+      - { name: Old and low-end PCs, status: shipped, text: "A build for older processors, and drawing on the processor when there is no suitable graphics card." , link: "#potato"}
+      - { name: The editor, status: building, text: "Heading toward feature complete.", link: "editor/" }
+  - title: "Next: more places to play"
+    text: "Started, not finished."
+    items:
+      - { name: Web browser, status: building, text: "A playground and a few demos play in a browser; many demos draw their own parts only on a PC for now.", link: "play/" }
+      - { name: Android, status: building, text: "App packages build automatically, with touch controls." }
+      - { name: macOS, status: building, text: "Builds and tests pass on a build machine; waiting for a run on a real Mac." }
+      - { name: iPhone and iPad, status: building, text: "Builds as an app on a Mac; not run on a device yet." }
+      - { name: Steam Deck Verified, status: planned, text: "Controller glyphs, readable text, checked on a real Deck." }
+  - title: "Later: official everywhere"
+    text: "Becoming an official product on Apple, Windows and consoles takes licences, certification and money. Plans, not promises."
+    items:
+      - { name: Signed Windows downloads, status: licence, text: "A paid code signing certificate, so Windows stops warning on first start." }
+      - { name: Apple platforms in their stores, status: licence, text: "A paid yearly Apple developer membership, signing and a Mac to test on.", link: "https://developer.apple.com/programs/" }
+      - { name: Xbox, status: licence, text: "Apply to ID@Xbox with a game (the programme is free, kits go to approved developers); needs a Direct3D 12 renderer.", link: "https://www.xbox.com/en-US/developers/id" }
+      - { name: PlayStation, status: licence, text: "A registered company, then PlayStation Partners; development kits are bought; needs its own renderer.", link: "https://partners.playstation.net/" }
+      - { name: Nintendo Switch and Switch 2, status: licence, text: "Register and apply with a game; development kits are bought.", link: "https://developer.nintendo.com/" }
+      - { name: Console basics, status: planned, text: "A renderer layer for Direct3D 12 and others, console-style saves, suspend and resume, a certification checklist." }
+      - { name: More upscalers and an own one, status: planned, text: "Further down the task list." }

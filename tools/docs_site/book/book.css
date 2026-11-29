@@ -16,8 +16,8 @@
   --bg:#ffffff;--paper:#ffffff;--text:#0a0a0a;--soft:#2c2c33;--dim:#55555f;--line:#e3dfeb;--line2:#f5f3f9;
   --accent:#5c398e;--on-accent:#ffffff;--accent-soft:#f1ecf8;--link:#5c398e;--link-hover:#7a4fc0;
   --side:#f5f3f9;--side2:#ffffff;--side-text:#1a1a1f;--side-dim:#55555f;--side-here:#0a0a0a;--side-hi:#5c398e;--side-here-bg:rgba(92,57,142,.14);--side-field:rgba(92,57,142,.06);--side-edge:rgba(92,57,142,.22);
-  --code-bg:#f6f5f9;--code-line:#e6e3ee;--code-text:#24292f;--inline-code:#f1eff6;
-  --t-k:#a626a4;--t-s:#3a7d22;--t-c:#8a8f98;--t-n:#b5530b;--t-f:#2463c7;--t-ty:#0f7b8a;--t-p:#a8530b;--t-api:#5c398e;--t-bi:#7c3aed;--t-v:#b5530b;--t-a:#0f7b8a;
+  --code-bg:#1c1329;--code-line:#3a2856;--code-text:#e9e1f7;--inline-code:#f1eff6;
+  --t-k:#f3941f;--t-s:#b5e48c;--t-c:#b3a5d0;--t-n:#e0a3ff;--t-f:#82aaff;--t-ty:#cca9ff;--t-p:#ffcb6b;--t-api:#82aaff;--t-bi:#cca9ff;--t-v:#e9e1f7;--t-a:#f7a8d0;
   --note:#2563eb;--note-bg:#eef4ff;--tip:#15803d;--tip-bg:#ecfaf1;--warn:#b45309;--warn-bg:#fff6e6;--imp:#5c398e;--imp-bg:#f1ecf8;--ex:#7c3aed;--ex-bg:#f5f0ff;
   --shadow:0 1px 2px rgba(20,24,40,.06),0 4px 14px rgba(20,24,40,.06);
   --side-w:300px;--toc-w:230px;--read:820px;
@@ -27,8 +27,8 @@
   --bg:#0a0a0a;--paper:#17171a;--text:#f2f0eb;--soft:#cfcdc8;--dim:#9a9aa3;--line:#2a2a30;--line2:#1f1f24;
   --accent:#f56e0a;--on-accent:#0a0a0a;--accent-soft:#2a1c10;--link:#ff8b33;--link-hover:#ffab6b;
   --side:#0f0f11;--side2:#0a0a0a;--side-text:#d6d4cf;--side-dim:#8a8a93;--side-here:#ffffff;--side-hi:#f56e0a;--side-here-bg:rgba(245,110,10,.16);--side-field:rgba(255,255,255,.06);--side-edge:rgba(255,255,255,.15);
-  --code-bg:#111318;--code-line:#272b36;--code-text:#dde1ea;--inline-code:#262a35;
-  --t-k:#d38cf5;--t-s:#9ad37a;--t-c:#7b8296;--t-n:#f3a35c;--t-f:#7fb0ff;--t-ty:#5ed0d8;--t-p:#f0a860;--t-api:#ffb173;--t-bi:#b99cff;--t-v:#f3a35c;--t-a:#5ed0d8;
+  --code-bg:#1c1329;--code-line:#3a2856;--code-text:#e9e1f7;--inline-code:#262a35;
+  --t-k:#f3941f;--t-s:#b5e48c;--t-c:#b3a5d0;--t-n:#e0a3ff;--t-f:#82aaff;--t-ty:#cca9ff;--t-p:#ffcb6b;--t-api:#82aaff;--t-bi:#cca9ff;--t-v:#e9e1f7;--t-a:#f7a8d0;
   --note:#7fb0ff;--note-bg:#18233a;--tip:#6fd394;--tip-bg:#15281e;--warn:#f5b454;--warn-bg:#2d2414;--imp:#ff9566;--imp-bg:#2f1c15;--ex:#b99cff;--ex-bg:#221b33;
   --shadow:0 1px 2px rgba(0,0,0,.3),0 6px 18px rgba(0,0,0,.25);
   color-scheme:dark;
@@ -37,8 +37,8 @@
   --bg:#0a0a0a;--paper:#17171a;--text:#f2f0eb;--soft:#cfcdc8;--dim:#9a9aa3;--line:#2a2a30;--line2:#1f1f24;
   --accent:#f56e0a;--on-accent:#0a0a0a;--accent-soft:#2a1c10;--link:#ff8b33;--link-hover:#ffab6b;
   --side:#0f0f11;--side2:#0a0a0a;--side-text:#d6d4cf;--side-dim:#8a8a93;--side-here:#ffffff;--side-hi:#f56e0a;--side-here-bg:rgba(245,110,10,.16);--side-field:rgba(255,255,255,.06);--side-edge:rgba(255,255,255,.15);
-  --code-bg:#111318;--code-line:#272b36;--code-text:#dde1ea;--inline-code:#262a35;
-  --t-k:#d38cf5;--t-s:#9ad37a;--t-c:#7b8296;--t-n:#f3a35c;--t-f:#7fb0ff;--t-ty:#5ed0d8;--t-p:#f0a860;--t-api:#ffb173;--t-bi:#b99cff;--t-v:#f3a35c;--t-a:#5ed0d8;
+  --code-bg:#1c1329;--code-line:#3a2856;--code-text:#e9e1f7;--inline-code:#262a35;
+  --t-k:#f3941f;--t-s:#b5e48c;--t-c:#b3a5d0;--t-n:#e0a3ff;--t-f:#82aaff;--t-ty:#cca9ff;--t-p:#ffcb6b;--t-api:#82aaff;--t-bi:#cca9ff;--t-v:#e9e1f7;--t-a:#f7a8d0;
   --note:#7fb0ff;--note-bg:#18233a;--tip:#6fd394;--tip-bg:#15281e;--warn:#f5b454;--warn-bg:#2d2414;--imp:#ff9566;--imp-bg:#2f1c15;--ex:#b99cff;--ex-bg:#221b33;
   --shadow:0 1px 2px rgba(0,0,0,.3),0 6px 18px rgba(0,0,0,.25);color-scheme:dark}}
 
@@ -173,7 +173,7 @@ tbody tr:hover td{background:color-mix(in srgb,var(--accent-soft) 45%,transparen
 /* code blocks */
 .code{margin:1.2em 0 1.5em;border:1px solid var(--code-line);border-radius:10px;background:var(--code-bg);overflow:hidden}
 .code-bar{display:flex;justify-content:space-between;align-items:center;padding:4px 6px 4px 14px;border-bottom:1px solid var(--code-line);
-  font:600 12px "KKE Head",sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--dim)}
+  font:600 12px "KKE Head",sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#b3a5d0;background:#2a1d3e}
 .copy{display:inline-flex;gap:5px;align-items:center;border:0;background:transparent;color:var(--dim);font:500 12.5px "KKE Head",sans-serif;padding:5px 8px;border-radius:6px;cursor:pointer}
 .copy:hover{background:var(--line2);color:var(--text)}
 .copy.done{color:var(--tip)}
@@ -344,3 +344,6 @@ img.kk-sig.on-dark{display:none}
 .brand img.on-dark{display:none}
 :root[data-theme="dark"] .brand img.on-dark{display:block}:root[data-theme="dark"] .brand img.on-light{display:none}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .brand img.on-dark{display:block}:root:not([data-theme="light"]) .brand img.on-light{display:none}}
+/* Code is on the Kreative Kompas theme's plum in both page themes. */
+.code .copy{color:#c3b6de}.code .copy:hover{background:#3a2856;color:#f4eefc}.code .copy.done{color:#b5e48c}
+.code pre,.decl pre,pre.diagram{color:var(--code-text)}

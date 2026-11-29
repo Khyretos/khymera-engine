@@ -1,0 +1,7 @@
+# The Modular page's proof: the same scene on two renderers (captured from the newest build, both on the processor).
+text: "The same starter game, same PC, both drawn on the processor: Vulkan on the left, the OpenGL ES path on the right. The game's code doesn't change; the OpenGL path leaves out some desktop modules, the editor among them."
+shots:
+  - src: media/proof/vulkan.webp
+    caption: "Vulkan"
+  - src: media/proof/gles.webp
+    caption: "OpenGL ES 3.2 (KKE_RENDERER=gles)"

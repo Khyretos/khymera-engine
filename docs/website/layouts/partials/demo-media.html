@@ -1,0 +1,7 @@
+{{/* The picture of a demo (data/demo_media.yaml), or a plain panel with its icon when there is none yet. */}}
+{{ with index hugo.Data.demo_media .id }}
+  <img src="{{ .banner | relURL }}" alt="" width="1280" height="720" loading="lazy" decoding="async">
+  {{ if .synty }}<span class="synty-badge">Synty art</span>{{ end }}
+{{ else }}
+  <div class="no-shot" aria-hidden="true"><i class="ti ti-device-gamepad-2"></i></div>
+{{ end }}

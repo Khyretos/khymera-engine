@@ -113,7 +113,7 @@
     function showHelp(on) { help.hidden = !on; if (!on && frame) frame.focus(); }
     player.querySelector("[data-start]").addEventListener("click", function () {
       frame = document.createElement("iframe");
-      frame.title = "Khymera Engine starter game";
+      frame.title = player.dataset.title || "Khymera Engine demo";
       frame.allow = "cross-origin-isolated; fullscreen; gamepad; autoplay";
       frame.src = player.dataset.src;
       player.querySelector(".player-start").remove();

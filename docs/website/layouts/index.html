@@ -52,15 +52,31 @@
   </div>
 </section>
 
-<section class="section" id="features">
-  <div class="wrap">
-    <h2 class="section-title reveal">Everything a game needs, <span class="gradient-text">one lego piece at a time</span></h2>
-    <p class="section-lead reveal">Each system is a module. Plug in the ones your game uses; each card opens what it does, with clips, its demo and its guide.</p>
-    {{ partial "feature-cards.html" . }}
+<section class="section" id="editor">
+  <div class="wrap editor-band">
+    <div class="reveal">
+      <h2 class="section-title left">An editor with <span class="gradient-text">everything built in</span></h2>
+      <p class="hero-tagline">{{ hugo.Data.editor.tagline }}</p>
+      <p>Animation, materials, graphs, terrain, source control, export and an AI assistant, on your own running game.
+        Heading toward feature complete; the page says what is there today.</p>
+      <p><a class="btn btn-primary" href="{{ "editor/" | relURL }}"><i class="ti ti-layout-dashboard"></i> See the editor</a></p>
+    </div>
+    {{ if fileExists "static/media/editor/studio.webp" }}<a class="reveal" href="{{ "editor/" | relURL }}"><img src="{{ "media/editor/studio.webp" | relURL }}" alt="The editor's Animation Studio" width="1600" height="900" loading="lazy" decoding="async"></a>{{ end }}
   </div>
 </section>
 
-<section class="section alt" id="start">
+<section class="section alt" id="features">
+  <div class="wrap">
+    <h2 class="section-title reveal">Everything a game needs, <span class="gradient-text">modular by design</span></h2>
+    <p class="section-lead reveal">Each system is a module. Plug in the ones your game uses; each card opens what it does, with clips, its demo and its guide.</p>
+    {{ partial "feature-cards.html" . }}
+    <p class="center"><a class="btn btn-outline" href="{{ "modular/" | relURL }}"><i class="ti ti-puzzle"></i> How the systems plug together</a></p>
+  </div>
+</section>
+
+{{ partial "potato.html" . }}
+
+<section class="section" id="start">
   <div class="wrap two-col">
     <div class="reveal">
       <h2 class="section-title left">From clone to <span class="gradient-text">your own game</span></h2>
@@ -77,18 +93,8 @@
     </div>
     <div class="terminal reveal">
       <div class="terminal-bar"><span></span><span></span><span></span><em>bash</em></div>
-<pre><code><span class="c"># build everything once</span>
-git clone {{ site.Params.github }}.git
-cd kk-engine
-cmake --workflow --preset default
-
-<span class="c"># your own game, from the starter template</span>
-tools/new_game my_game
-cmake --build build
-cd build/bin && ./kke game my_game
-
-<span class="c"># then edit games/my_game/scripts/game.lua</span>
-<span class="c"># and watch it reload while you play</span></code></pre>
+{{ $setup := print "# build everything once\ngit clone " site.Params.github ".git\ncd kk-engine\ncmake --workflow --preset default\n\n# your own game, from the starter template\ntools/new_game my_game\ncmake --build build\ncd build/bin && ./kke game my_game\n\n# then edit games/my_game/scripts/game.lua\n# and watch it reload while you play" }}
+      {{ transform.Highlight $setup "bash" }}
     </div>
   </div>
 </section>
