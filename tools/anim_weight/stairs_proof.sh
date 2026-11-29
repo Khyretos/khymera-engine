@@ -1,0 +1,57 @@
+#!/usr/bin/env bash
+# The stairs proof (Kees 2026-11-29): walk_demo's stone stairs walked and run up and down, with stops,
+# turns about at the top and the bottom, and quick turns while the pace changes (walk.lua
+# START=stairsproof), filmed and checked frame by frame. Run from anywhere:
+#
+#   tools/anim_weight/stairs_proof.sh BUILD_BIN_DIR OUT_DIR [OLD_BUILD_BIN_DIR_OR_PROGRAM]
+#
+# BUILD_BIN_DIR: the build's bin/ (it has demos/walk_demo). OUT_DIR gets, per run ("new", and "old"
+# when a second build or a walk_demo program is given):
+#   stairs-proof-<run>.mp4      the run, each frame's part of the scenario and problems written on it
+#   stairs-proof-<run>/report.md, timeline.csv   tools/anim_weight/stairs_proof.py's report
+#   stairs-proof-<run>.log      the game's log
+# and with an old one stairs-proof-old-vs-new.mp4, the two side by side (same script, same frames).
+# Needs ffmpeg and python3 with Pillow. KHY_WINDOW (default 960x540) sets the size; KHY_PROOF_FRAMES
+# (default 4800, 80 s) how long it runs. Software-drawn on a machine without a GPU it takes long:
+# on a PC with a GPU, add KHY_PROOF_WINDOWED=1 to watch it in a window.
+set -euo pipefail
+bin=$(cd "$1" && pwd)
+out=$(mkdir -p "$2" && cd "$2" && pwd)
+old=${3:-}
+here=$(cd "$(dirname "$0")" && pwd)
+frames=${KHY_PROOF_FRAMES:-4800}
+size=${KHY_WINDOW:-960x540}
+
+record() { # record NAME PROGRAM
+    local name=$1 exe=$2 dir="$out/stairs-proof-$1"
+    rm -rf "$dir" "$dir-frames"
+    mkdir -p "$dir" "$dir-frames"
+    # The shot list in a file (KHY_SHOTS=@file): thousands of frames are too long for one variable.
+    : > "$dir.shots"
+    for ((f = 2; f < frames; f += 2)); do printf '%d:%s/%05d.png,' "$f" "$dir-frames" "$f" >> "$dir.shots"; done
+    local run=(env KHY_FIXED_DT=60 KHY_WINDOW="$size" KHY_MAIN_MENU=0 KHY_SKIP_INTRO=1 KHY_QUIT_AT_FRAME="$frames" KHY_SHOTS="@$dir.shots"
+               KHY_OPTION_TOUR=1 KHY_OPTION_START=stairsproof KHY_OPTION_SKIN="${KHY_OPTION_SKIN:-0}"
+               KHY_VERIFY_MOTION=1 KHY_STAIR_TRACE=1 KHY_ANIM_STATS=1 "$exe")
+    if [ -n "${KHY_PROOF_WINDOWED:-}" ]; then
+        (cd "$(dirname "$exe")/.." && "${run[@]}") > "$dir.log" 2>&1 || true
+    else
+        (cd "$(dirname "$exe")/.." && xvfb-run -a -s "-screen 0 ${size}x24" "${run[@]}") > "$dir.log" 2>&1 || true
+    fi
+    python3 "$here/stairs_proof.py" "$dir.log" "$dir" --frames "$dir-frames" --title "$name"
+    ffmpeg -y -loglevel error -framerate 30 -pattern_type glob -i "$dir-frames/*.png" -c:v libx264 -pix_fmt yuv420p -crf 20 "$dir.mp4"
+    rm -rf "$dir-frames" "$dir.shots"
+}
+
+if [ -n "$old" ]; then
+    oldExe=$old
+    [ -d "$old" ] && oldExe=$(cd "$old" && pwd)/demos/walk_demo
+    record new "$bin/demos/walk_demo" &
+    record old "$oldExe" &
+    wait
+    ffmpeg -y -loglevel error -i "$out/stairs-proof-old.mp4" -i "$out/stairs-proof-new.mp4" -filter_complex "[0:v][1:v]hstack" \
+        -c:v libx264 -pix_fmt yuv420p -crf 20 "$out/stairs-proof-old-vs-new.mp4"
+    echo "$out/stairs-proof-old-vs-new.mp4"
+else
+    record new "$bin/demos/walk_demo"
+fi
+echo "$out/stairs-proof-new/report.md"

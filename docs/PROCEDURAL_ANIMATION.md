@@ -618,6 +618,21 @@ make the dog walk, trot or gallop, 0 lets it pick by speed. See its
 In the sandbox, `play.stagger` and `play.lookAt` work on placed people
 (from a node graph or a Lua script).
 
+### The stairs proof: a scripted run, a video and a frame-by-frame report
+
+```
+tools/anim_weight/stairs_proof.sh build/bin out/stairs [OLD_build/bin or an old walk_demo]
+```
+
+walk_demo's tour from `START=stairsproof` walks up and down the stone stairs, runs up and down, stops,
+turns about at the top and the bottom, then turns quickly on the flight while it changes between a walk
+and a run. Every frame is filmed (`stairs-proof-new.mp4`) and checked (`tools/anim_weight/stairs_proof.py`):
+hips sunk over every standing leg (a squat or a kneel), a standing foot in a tread, the pelvis jumping in a
+frame, and everything the motion verifier (`KHY_VERIFY_MOTION=1`) finds: joints past a person's range,
+balance lost, crossed legs, twitches. `report.md` lists them per part of the run and frame by frame,
+`timeline.csv` has every frame, and the video has each frame's part and problems written on it. Give an
+old build too and both run the same script, side by side in `stairs-proof-old-vs-new.mp4`.
+
 ## Tests
 
 `tests/test_procedural_anim.cpp`: gait tables (diagonal pairs trot together,
