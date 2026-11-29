@@ -131,8 +131,8 @@ TEST(EditorShell, PrefsRoundTripAndForgiveBadFiles) {
     editor::Prefs p;
     EXPECT_EQ(p.textFace, editor::Prefs::TextFace::Inter); // easy to read by default
     EXPECT_NEAR(p.budgetMs, 16.67f, 0.01f);
-    EXPECT_EQ(p.theme, "kk"); // the engine's own look by default
-    p.theme = "retro";
+    EXPECT_EQ(p.theme, "khymera"); // the engine's own look by default
+    p.theme = "classic";
     p.textFace = editor::Prefs::TextFace::FiraCode;
     p.strict = true;
     p.pauseOnError = true;
@@ -155,7 +155,14 @@ TEST(EditorShell, PrefsRoundTripAndForgiveBadFiles) {
     editor::Prefs back;
     ASSERT_TRUE(editor::Prefs::fromJson(p.toJson(), back));
     EXPECT_EQ(back.textFace, editor::Prefs::TextFace::FiraCode);
-    EXPECT_EQ(back.theme, "retro");
+    EXPECT_EQ(back.theme, "classic");
+    // A file from before Khymera was the default says "kk" only because that was the default then: read as Khymera.
+    // Picked since (themeSet), Kreative Kompas stays.
+    editor::Prefs old, picked;
+    ASSERT_TRUE(editor::Prefs::fromJson(R"({"theme": "kk"})", old));
+    EXPECT_EQ(old.theme, "khymera");
+    ASSERT_TRUE(editor::Prefs::fromJson(R"({"theme": "kk", "themeSet": true})", picked));
+    EXPECT_EQ(picked.theme, "kk");
     EXPECT_TRUE(back.strict);
     EXPECT_TRUE(back.pauseOnError);
     EXPECT_NEAR(back.budgetMs, 8.3f, 1e-4f);
@@ -188,7 +195,7 @@ TEST(EditorShell, PrefsRoundTripAndForgiveBadFiles) {
     EXPECT_FLOAT_EQ(partial.budgetMs, 1.0f);
     EXPECT_EQ(partial.activity, 15);
     EXPECT_EQ(partial.textFace, editor::Prefs::TextFace::NotoSans);
-    EXPECT_EQ(partial.theme, "kk"); // a number is no theme
+    EXPECT_EQ(partial.theme, "khymera"); // a number is no theme
     EXPECT_FLOAT_EQ(partial.snapAngle, 0.1f);
     EXPECT_FLOAT_EQ(partial.flySpeed, 400.0f);
     EXPECT_TRUE(partial.grid); // missing: the default

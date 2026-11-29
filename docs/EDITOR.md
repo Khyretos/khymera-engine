@@ -442,11 +442,17 @@ remembers it (`theme` in `prefs.json`).
 
 | Theme | Id | What it is |
 |---|---|---|
-| Kreative Kompas | `kk` | The engine's own look: night and plum, violet, orange icons. The default. |
+| Khymera | `khymera` | The engine's own look, as on its website: black and greys, white text, orange highlights. The default. |
+| Khymera Light | `khymera-light` | White and light greys, black text, purple highlights. |
+| Kreative Kompas | `kk` | The studio's look: night and plum, violet, orange icons. |
 | Kreative Kompas Light | `kk-light` | The same violets on lavender-white panels. |
 | Standard Light | `light` | Neutral light greys and one blue, as most programs ship. |
 | Standard Dark | `dark` | Neutral dark greys and the same blue. |
-| Retro | `retro` | One grey, white fields, square corners, a line with a light edge around every button: a 1990s desktop. |
+| Classic | `classic` | One grey, white fields, square corners, a line with a light edge around every button: a 1990s desktop. No light or dark variant. (`retro`, its old id, still works.) |
+
+Settings saved before Khymera became the default say `kk` because it was
+the default then; such a file opens in Khymera once. A theme picked since
+is kept as picked.
 
 `KKE_EDITOR_THEME=<id>` picks a theme for one run without changing the
 setting (for pictures of each).

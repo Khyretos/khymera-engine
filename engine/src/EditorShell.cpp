@@ -73,6 +73,7 @@ std::string Prefs::toJson() const {
     nlohmann::json j;
     j["textFace"] = textFace == TextFace::Inter ? "Inter" : textFace == TextFace::FiraCode ? "FiraCode" : "NotoSans";
     j["theme"] = theme;
+    j["themeSet"] = true;
     j["iconTheme"] = iconTheme;
     if (!iconColours.empty()) j["iconColours"] = iconColours;
     if (!panels.empty()) j["panels"] = panels;
@@ -152,6 +153,8 @@ bool Prefs::fromJson(const std::string& text, Prefs& out, std::string* error) {
         p.textFace = face == "NotoSans" ? TextFace::NotoSans : face == "FiraCode" ? TextFace::FiraCode : TextFace::Inter;
     }
     if (auto it = j.find("theme"); it != j.end() && it->is_string()) p.theme = it->get<std::string>();
+    p.themeSet = j.value("themeSet", false);
+    if (!p.themeSet && p.theme == "kk") p.theme = "khymera"; // the old default, not a choice
     if (auto it = j.find("iconTheme"); it != j.end() && it->is_string()) p.iconTheme = it->get<std::string>();
     if (auto it = j.find("iconColours"); it != j.end() && it->is_object())
         for (const auto& [name, value] : it->items())

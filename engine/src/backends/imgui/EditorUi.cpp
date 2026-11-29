@@ -59,6 +59,19 @@ struct Look {
 #define KKE_ON_LIGHT 0x157a3f, 0xc42138, 0x8a5a00, 0x1a62b8, 0x0b6f85, 0xa82a8c, 0x0c7069, 0x44700f, 0x4052c4, 0x4f5a6e
 
 constexpr std::array<Look, size_t(Theme::Count)> kLooks = { {
+    // The engine's own look, the website's (docs/website/assets/css/khymera-tokens.css): Chimera black, carbon and
+    // steel greys, white text, the ignition orange for small highlights and icons. Orange fills with text on them are
+    // a darker burnt orange, so white text reads on them (4.5:1).
+    { "Khymera", "khymera",
+      { 0x0a0a0a, 0x17171a, 0x202024, 0xa8480a, 0xff9447, 0xff8a2b, 0xf56e0a, 0xf2f0eb,
+        0xa3a3ac, // Muted (the website's)
+        KKE_ON_DARK },
+      0x0a0a0a, 0x2a2a30, 0x34343b, 0x121214, 0x2a2a30, 0x2a2a30, 0x3a3a42, 0xa8480a, 1.0f, 0.03f, false, false, false },
+    // The same on white: white and light greys, black text, purple for the highlights and the fills that carry text
+    // (Kees 2026-11-29).
+    { "Khymera Light", "khymera-light",
+      { 0xe4e4e8, 0xf7f7f8, 0xededf0, 0xd8cbf6, 0x5b2fc0, 0x7c4dff, 0x6a3dd6, 0x0a0a0a, 0x4c4c55, KKE_ON_LIGHT },
+      0xffffff, 0xf2edfd, 0xe4d9fa, 0xffffff, 0xd8cbf6, 0xe4e4e8, 0xe4d9fa, 0xc9b5f2, 1.0f, 0.04f, false, true, false },
     // The brand (kk palette: night, plum, violet, lilac, neon, orange,
     // mist). Text is mist on night and plum; violet is for fills with
     // text on them, lilac for small highlights (checks, grabs, the
@@ -81,7 +94,7 @@ constexpr std::array<Look, size_t(Theme::Count)> kLooks = { {
       0x18181a, 0x2c2f36, 0x343a45, 0x1e1e20, 0x2a3f5c, 0x3c3c40, 0x4a4a50, 0x2f5f9e, 1.0f, 0.03f, false, false, false },
     // The desktops of the 1990s: one grey, white fields, square corners,
     // a dark line with a light edge around everything, navy for the marks.
-    { "Retro", "retro",
+    { "Classic", "classic",
       { 0xa9a9a9, 0xc0c0c0, 0xcdcdcd, 0x93a9dc, 0x000080, 0x1010c0, 0x7a4a00, 0x000000, 0x383838,
         0x006400, 0xa00000, 0x6a4a00, 0x0000a0, 0x005f6f, 0x800080, 0x00605a, 0x3c5f00, 0x30309a, 0x3a4250 },
       0xffffff, 0xf2f2f2, 0xe2e6f2, 0xd4d0c8, 0x93a9dc, 0xc0c0c0, 0xd0d0d0, 0xa9a9a9, 1.0f, 0.05f, true, true, true },
@@ -89,7 +102,7 @@ constexpr std::array<Look, size_t(Theme::Count)> kLooks = { {
 #undef KKE_ON_DARK
 #undef KKE_ON_LIGHT
 
-Theme g_theme = Theme::KreativeKompas;
+Theme g_theme = Theme::Khymera;
 float g_scale = 0.0f; // 0 until setup(): no ImGui style to write yet
 const Look& look() { return kLooks[size_t(g_theme)]; }
 
@@ -458,11 +471,11 @@ float barIconSize() { return std::round(g_barIconPx * g_zoom); }
 TextFace textFace() { return g_face; }
 
 void setTheme(Theme t) {
-    g_theme = t < Theme::Count ? t : Theme::KreativeKompas;
+    g_theme = t < Theme::Count ? t : Theme::Khymera;
     if (!(g_scale > 0.0f && ImGui::GetCurrentContext())) return;
     applyTheme();
     // Picked mid-frame (the Settings page's list): every colour and size pushed so far would be popped back to the old
-    // theme's, and the panels drawn before stayed dark with dark text on them (b56 sweep, Standard Light and Retro).
+    // theme's, and the panels drawn before stayed dark with dark text on them (b56 sweep, Standard Light and Classic).
     // What the pops put back is the new theme's.
     ImGuiContext& g = *ImGui::GetCurrentContext();
     ImGuiStyle& style = ImGui::GetStyle();
@@ -476,12 +489,13 @@ void setTheme(Theme t) {
     }
 }
 Theme theme() { return g_theme; }
-const char* themeName(Theme t) { return kLooks[size_t(t < Theme::Count ? t : Theme::KreativeKompas)].name; }
-const char* themeId(Theme t) { return kLooks[size_t(t < Theme::Count ? t : Theme::KreativeKompas)].id; }
+const char* themeName(Theme t) { return kLooks[size_t(t < Theme::Count ? t : Theme::Khymera)].name; }
+const char* themeId(Theme t) { return kLooks[size_t(t < Theme::Count ? t : Theme::Khymera)].id; }
 Theme themeFromId(std::string_view id) {
     for (size_t k = 0; k < kLooks.size(); ++k)
         if (id == kLooks[k].id) return Theme(k);
-    return Theme::KreativeKompas;
+    if (id == "retro") return Theme::Classic; // its name before 2026-11-29
+    return Theme::Khymera;
 }
 uint32_t themeHex(Theme t, Colour c) { return kLooks[size_t(t)].hex[size_t(c)]; }
 

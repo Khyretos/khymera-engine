@@ -69,10 +69,12 @@ TEST(EditorUi, ThemeIdsRoundTripAndUnknownIsTheDefault) {
         EXPECT_EQ(ui::themeFromId(ui::themeId(t)), t) << ui::themeName(t);
         for (int other = k + 1; other < int(ui::Theme::Count); ++other) EXPECT_STRNE(ui::themeName(t), ui::themeName(ui::Theme(other)));
     }
+    EXPECT_STREQ(ui::themeId(ui::Theme::Khymera), "khymera");
     EXPECT_STREQ(ui::themeId(ui::Theme::KreativeKompas), "kk");
-    EXPECT_STREQ(ui::themeName(ui::Theme::Retro), "Retro");
-    EXPECT_EQ(ui::themeFromId("no such theme"), ui::Theme::KreativeKompas);
-    EXPECT_EQ(ui::themeFromId(""), ui::Theme::KreativeKompas);
+    EXPECT_STREQ(ui::themeName(ui::Theme::Classic), "Classic");
+    EXPECT_EQ(ui::themeFromId("retro"), ui::Theme::Classic); // its old id
+    EXPECT_EQ(ui::themeFromId("no such theme"), ui::Theme::Khymera);
+    EXPECT_EQ(ui::themeFromId(""), ui::Theme::Khymera);
 }
 
 // The icon theme and the density (docs/editor-ui-guidelines.md rules 9 and 11): ids round-trip, unknown ones
@@ -160,12 +162,14 @@ TEST(EditorUi, EveryThemeReadsOnItsBackgrounds) {
             for (int b = a + 1; b < int(C::Count); ++b) EXPECT_NE(hex(C(a)), hex(C(b))) << a << " and " << b;
     }
     // The light themes are light and the dark ones dark.
+    EXPECT_LT(luminance(ui::themeHex(ui::Theme::Khymera, C::Plum)), 0.05);
+    EXPECT_GT(luminance(ui::themeHex(ui::Theme::KhymeraLight, C::Plum)), 0.8);
     EXPECT_LT(luminance(ui::themeHex(ui::Theme::KreativeKompas, C::Plum)), 0.05);
     EXPECT_LT(luminance(ui::themeHex(ui::Theme::StandardDark, C::Plum)), 0.05);
     EXPECT_GT(luminance(ui::themeHex(ui::Theme::KreativeKompasLight, C::Plum)), 0.8);
     EXPECT_GT(luminance(ui::themeHex(ui::Theme::StandardLight, C::Plum)), 0.8);
     // The standard themes have no colour of their own in the panels: grey.
-    for (ui::Theme t : { ui::Theme::StandardLight, ui::Theme::StandardDark, ui::Theme::Retro }) {
+    for (ui::Theme t : { ui::Theme::StandardLight, ui::Theme::StandardDark, ui::Theme::Classic }) {
         const uint32_t p = ui::themeHex(t, C::Plum);
         const int r = int((p >> 16) & 0xff), g = int((p >> 8) & 0xff), b = int(p & 0xff);
         EXPECT_LE(std::max({ r, g, b }) - std::min({ r, g, b }), 4) << ui::themeName(t);
@@ -215,8 +219,8 @@ TEST(EditorUi, ThemesApplyLiveAndComeBackTheSame) {
         EXPECT_FLOAT_EQ(s.WindowPadding.x, 18.0f); // 12 at the 1.5 content scale
         EXPECT_FLOAT_EQ(s.ScrollbarSize, 18.0f);
     }
-    // Retro is square, with a line and a light edge around fields and buttons.
-    ui::setTheme(ui::Theme::Retro);
+    // Classic is square, with a line and a light edge around fields and buttons.
+    ui::setTheme(ui::Theme::Classic);
     const ImGuiStyle& retro = ImGui::GetStyle();
     for (float r : { retro.WindowRounding, retro.ChildRounding, retro.FrameRounding, retro.PopupRounding, retro.ScrollbarRounding, retro.GrabRounding,
                      retro.TabRounding })
@@ -226,7 +230,7 @@ TEST(EditorUi, ThemesApplyLiveAndComeBackTheSame) {
     EXPECT_GE(contrast(hexOf(retro.Colors[ImGuiCol_BorderShadow]), hexOf(retro.Colors[ImGuiCol_Border])), 3.0);
     EXPECT_NE(ui::colour(ui::Colour::Mist), kkText);
 
-    // Back to the first: the same style, to the bit (nothing of Retro left).
+    // Back to the first: the same style, to the bit (nothing of Classic left).
     ui::setTheme(ui::Theme::KreativeKompas);
     const ImGuiStyle& again = ImGui::GetStyle();
     for (int c = 0; c < ImGuiCol_COUNT; ++c) {
@@ -243,7 +247,7 @@ TEST(EditorUi, ThemesApplyLiveAndComeBackTheSame) {
     // theme's, not the old one's (b56 sweep: the side panels stayed dark after Standard Light).
     ImGui::PushStyleColor(ImGuiCol_WindowBg, ImVec4(1, 0, 1, 1));
     ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, 9.0f);
-    ui::setTheme(ui::Theme::Retro);
+    ui::setTheme(ui::Theme::Classic);
     const ImVec4 retroBg = ImGui::GetStyle().Colors[ImGuiCol_WindowBg];
     const float retroRounding = ImGui::GetStyle().FrameRounding;
     ImGui::PopStyleVar();
