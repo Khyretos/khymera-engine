@@ -1,4 +1,4 @@
-# GO_TO_MARKET.md — bringing Kreative Kompas Engine to people, for free
+# GO_TO_MARKET.md — bringing Khymera Engine to people, for free
 
 **The constraint:** no money to spend. Everything below uses free services
 plus what Claude can do inside this repo and project (write code, docs,
@@ -40,7 +40,7 @@ What no free engine gives you in one package today:
 
 **Honest comparison** (have this ready, people will ask): Godot is the
 general-purpose open engine and far more mature; Bevy is Rust/ECS; O3DE
-is heavy; Roblox and s&box are closed platforms. KKE doesn't compete on
+is heavy; Roblox and s&box are closed platforms. Khymera doesn't compete on
 breadth. It competes on destruction physics, low-end performance and
 moddability.
 
@@ -84,7 +84,7 @@ We launch when **all of these are true**, not before:
 2. Every `M2: public alpha` issue is closed: licence, downloadable
    builds, starter template + tutorial, docs site, contributor setup,
    BENCHMARKS.md.
-3. One person who has never seen KKE goes from download to their own
+3. One person who has never seen Khymera goes from download to their own
    running game using only the docs (#15).
 4. The showcase runs at playable fps on the 1-core floor and on at least
    one real GPU from HARDWARE_TESTS.md.
@@ -113,10 +113,10 @@ when there's something new, answer every issue and Discussion.
 ## 5. After launch — growing a community for free
 
 - **Host a game jam on itch.io** (free to host): "Break Something Jam",
-  one weekend, KKE only. Jams produce sample games, bug reports and
+  one weekend, Khymera only. Jams produce sample games, bug reports and
   tutorials by other people. Claude can prepare the jam page, starter
   kit and rules.
-- **Sample games:** small, complete, open-source games made in Lua on KKE
+- **Sample games:** small, complete, open-source games made in Lua on Khymera
   (Claude builds them; each doubles as a tutorial and a devlog post).
 - **Good first issues** labelled for contributors; docs/CONTRIBUTING.md (#17).
 - **Discord** with channels for help, showcase and devlog; GitHub
@@ -135,7 +135,7 @@ and that's normal for engines: they fund traction, not plans.
 | 2 | **itch.io "name your price"** on the demo and later on sample games | Launch | Free to list; itch's cut is set by the creator (can be 0%) |
 | 3 | **Open Collective** (optional) | A few regular backers | Transparent budget, good if others start contributing |
 | 4 | **Grants for open-source tools** | Public repo, licence, traction, a clear plan (this file + docs/ROADMAP.md) | Candidates to check when we're ready (terms change, verify at the time): Epic MegaGrants (has funded open-source tools such as Blender and Godot), GitHub Accelerator / GitHub Secure Open Source fund (when open), NLnet / NGI Zero (EU, needs an internet/open-standards angle; the networking stack could qualify), Dutch Stimuleringsfonds Creatieve Industrie game schemes (if Kees is NL-based). Claude writes the applications; **Kees** signs and submits |
-| 5 | **Services** | Launch + a few users | Paid support, porting a game to KKE, custom modules. Only when it doesn't slow the engine down |
+| 5 | **Services** | Launch + a few users | Paid support, porting a game to Khymera, custom modules. Only when it doesn't slow the engine down |
 | 6 | **Early investor / publisher** | Traction numbers | What they'll ask: stars and growth, monthly active devs, games shipped, community size, revenue from steps 1-5, and a path to money (marketplace cut, pro services, hosted servers). Claude prepares a one-page pitch and a short deck from real numbers when there are numbers to show |
 
 The marketplace (#19) is the long-term revenue idea: free engine, free
@@ -156,7 +156,7 @@ and creators first, which is what steps 1-5 build.
 
 GitHub stars and clones, release downloads, itch.io views/downloads,
 Ko-fi and Sponsors supporters, Discord members, issues/PRs from outside,
-games published with KKE. Written into a table here each month, so a grant
+games published with Khymera. Written into a table here each month, so a grant
 or investor pitch has real numbers.
 
 ---

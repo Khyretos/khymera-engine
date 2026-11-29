@@ -1,9 +1,9 @@
 ---
 name: lua-scripting
-description: Write or fix Lua scripts for a KKE game - levels, controls, enemies, rules, HUDs, saving. Use for any gameplay code in games/*/scripts.
+description: Write or fix Lua scripts for a Khymera game - levels, controls, enemies, rules, HUDs, saving. Use for any gameplay code in games/*/scripts.
 ---
 
-# Lua scripting in KKE
+# Lua scripting in Khymera
 
 A game's scripts are the `.lua` files in `games/<game>/scripts/`. The game
 loads every file there, and **reloads a file within half a second of it

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Packs an Android build of KKE into an installable APK (docs/ANDROID.md).
+"""Packs an Android build of Khymera Engine into an installable APK (docs/ANDROID.md).
 
     cmake --workflow --preset android-arm64
     python3 build-setup/android/build_apk.py --build build-android-arm64 --out dist/android/kke-demos.apk
@@ -225,7 +225,7 @@ def signing_key(args, build, store):
     password = "REMOVED"
     if not keystore.exists():
         run(["keytool", "-genkeypair", "-keystore", keystore, "-storepass", password, "-keypass", password, "-alias", args.key_alias,
-             "-keyalg", "RSA", "-keysize", "2048", "-validity", "10000", "-dname", "CN=Kreative Kompas Engine local test"])
+             "-keyalg", "RSA", "-keysize", "2048", "-validity", "10000", "-dname", "CN=Khymera Engine local test"])
     return keystore, password, True
 
 
@@ -285,7 +285,7 @@ def main():
     ap.add_argument("--game", action="append", default=[], help="a game to include (its CMake target); repeat for more; default: all")
     ap.add_argument("--benchmark", action="store_true",
                     help="the benchmark app: every game, started by the benchmark screen that runs the suite and shares the results")
-    ap.add_argument("--label", default="", help="the app's name on the phone (default: the game's title, or 'KKE Demos')")
+    ap.add_argument("--label", default="", help="the app's name on the phone (default: the game's title, or 'Khymera Demos')")
     ap.add_argument("--package", default="", help="Android package id (default: com.kreativekompas.kke.<game> or .demos)")
     ap.add_argument("--version-name", default="", help="default: git describe")
     ap.add_argument("--version-code", type=int, default=0, help="default: the number of commits")
@@ -368,11 +368,11 @@ def main():
             die("--cooked art is for private builds only, never a store")
 
     if args.benchmark:
-        label, suffix = "KKE Benchmark", "benchmark"
+        label, suffix = "Khymera Benchmark", "benchmark"
     elif single:
         label, suffix = game_title(bin_dir, games[0]), re.sub(r"[^a-z0-9_]", "_", games[0].lower())
     else:
-        label, suffix = "KKE Demos", "demos"
+        label, suffix = "Khymera Demos", "demos"
     label = args.label or label
     package = args.package or f"com.kreativekompas.kke.{suffix}"
     version_name = args.version_name or git("describe", "--tags", "--always") or "dev"
@@ -416,9 +416,8 @@ def main():
     run([tools / "d8", "--release", "--min-api", str(MIN_SDK), "--lib", android_jar, "--output", work / "dex", *classes])
 
     # --- Resources: the launcher icon ------------------------------------
-    icon_dir = work / "res-src" / "mipmap-xxxhdpi"
-    icon_dir.mkdir(parents=True)
-    shutil.copy(REPO / "assets" / "branding" / "logo-512.png", icon_dir / "ic_launcher.png")
+    # Every density plus the adaptive icon (tools/branding/make_icons.py, docs/BRANDING.md).
+    shutil.copytree(REPO / "assets" / "branding" / "generated" / "android", work / "res-src")
     run([tools / "aapt2", "compile", "--dir", work / "res-src", "-o", work / "res" / "res.zip"])
 
     # --- Assets: the build's bin/ folder, and the lists the app reads ----

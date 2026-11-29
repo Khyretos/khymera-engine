@@ -2,7 +2,7 @@
 
 # Make this: capes, flags, curtains, beds, hammocks, nets and hair
 
-*KKE Cloth and Hair Demo* (`demos/cloth_demo/`). Cloth and hair are simulated from a rest shape; you choose the fabric.
+*Khymera Cloth and Hair Demo* (`demos/cloth_demo/`). Cloth and hair are simulated from a rest shape; you choose the fabric.
 
 Run it: `cd build/bin && ./kke demo cloth`. The page that describes the demo: [cloth_demo](../../demos/cloth_demo.md).
 

@@ -19,7 +19,7 @@
 
 int main() {
     try {
-        kke::Application app("KKE Biomes", 1280, 720);
+        kke::Application app("Khymera Biomes", 1280, 720);
         app.setMood("clear_day"); // each biome sets its own (mood.set in the script)
 
         app.addModule<kke::SettingsModule>("settings.json");

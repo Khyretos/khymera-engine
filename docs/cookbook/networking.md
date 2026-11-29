@@ -2,7 +2,7 @@
 
 The rule that makes multiplayer simple: **the host decides**. One machine
 (the host, or a dedicated server) owns the truth: where things are, who
-scored. The others send requests and show what they're told. In KKE
+scored. The others send requests and show what they're told. In Khymera
 that rule is spelled with a file name.
 
 ## Host scripts and player scripts

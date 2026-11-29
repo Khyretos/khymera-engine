@@ -57,7 +57,7 @@ std::optional<Project> projectAt(const std::filesystem::path& folder, const std:
 int exportChoice(std::vector<Project>& list, const std::filesystem::path& open, const std::filesystem::path& last, const std::filesystem::path& programs);
 
 // The folder this program was started with, as its first argument ("" when none, or when it is not a folder): how
-// "Open with Kreative Kompas" on a folder (the file manager's right-click, docs/INSTALL.md) and dropping a folder on the
+// "Open with Khymera Engine" on a folder (the file manager's right-click, docs/INSTALL.md) and dropping a folder on the
 // editor's program reach the start screen.
 std::string folderArgument();
 

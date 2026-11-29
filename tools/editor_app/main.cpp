@@ -1,6 +1,6 @@
 // kke_editor: the editor on its own (Kees 2026-11-24: "the editor itself should be able to start blank"). It runs no
 // game: it opens on the launcher (engine/src/modules/EditorStartUi.cpp), and every project opens in its own program
-// with the editor around it. Started with a folder (right-click > Open with Kreative Kompas, ./kke editor <folder>) it
+// with the editor around it. Started with a folder (right-click > Open with Khymera Engine, ./kke editor <folder>) it
 // opens that project straight away. Before this, kke_editor was the showcase under another name, so the showcase's
 // whole world loaded behind the launcher.
 #include "kke/Application.h"

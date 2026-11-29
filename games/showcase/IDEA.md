@@ -1,4 +1,4 @@
-# KKE Showcase: the idea
+# Khymera Showcase: the idea
 
 Walk around a small level with an animated character and try every engine system: Jolt collision and rigid bodies, the camera rig, animation blending, FEMFX breakables, lighting.
 

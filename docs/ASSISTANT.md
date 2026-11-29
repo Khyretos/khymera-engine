@@ -41,7 +41,7 @@ The assistant talks to any model you run yourself:
 It is set up in **one file**, the way Continue (continue.dev, Apache-2.0)
 sets up its models in its `config.yaml`
 (<https://docs.continue.dev/reference>): a list of models with a provider,
-an address and a key, plus MCP servers. KKE adds two things to that
+an address and a key, plus MCP servers. Khymera adds two things to that
 shape: a speech server, and a request budget.
 
 1. Copy `tools/agent/assistant.example.yaml` to one of these places:

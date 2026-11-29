@@ -1,6 +1,7 @@
-# Installing Kreative Kompas (task 158-40j)
+# Installing Khymera Engine (task 158-40j)
 
-An installed Kreative Kompas is one folder. Everything in it has its own
+An installed Khymera Engine is one folder (still named after Kreative Kompas,
+so an update lands where the earlier version is: [BRANDING.md](BRANDING.md)). Everything in it has its own
 place, so you, and the AI assistant, can always see what is where and
 change what is yours.
 
@@ -31,14 +32,14 @@ Kreative Kompas/
 
 ## The installer
 
-Download Kreative Kompas and start it:
+Download Khymera Engine and start it:
 
 - **Linux:** double-click the `.AppImage` (or run it). The first time, it
   opens the installer. Later it opens the installed editor;
   `--install` opens the installer again, to update or to install in
   another folder.
 - **Windows:** double-click `kreative-kompas-<version>-setup.exe`. From the
-  `.zip`, double-click `Install Kreative Kompas.cmd` instead.
+  `.zip`, double-click `Install Khymera Engine.cmd` instead.
 
 The installer is one screen in the editor's own look:
 
@@ -47,7 +48,7 @@ The installer is one screen in the editor's own look:
 1. **Where it goes.** The folder, with **Browse** (your system's folder
    dialog) and **Default** (Linux `~/.local/share/kreative-kompas`,
    Windows `%LOCALAPPDATA%\Programs\Kreative Kompas`). No administrator
-   rights are needed. If Kreative Kompas is in that folder already, it
+   rights are needed. If Khymera Engine is in that folder already, it
    says so, and **Install** becomes **Update**.
 2. **What to install.** The offline manual, the feature demos, and a menu
    entry (Linux applications menu, Windows Start menu), each on or off.

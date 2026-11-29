@@ -20,20 +20,11 @@ RUN hugo --minify --gc --baseURL "${SITE_URL}" -d /out
 # tools/docs_site/book.py, standard library only: no packages to install.
 FROM python:3.14-slim AS docs
 WORKDIR /src
-COPY tools/docs_site/ tools/docs_site/
-COPY docs/ docs/
-# The Lua API reference comes from engine/api, the C++ reference from the public headers.
-COPY engine/api/ engine/api/
-COPY engine/include/ engine/include/
-# The demo pages come from games/<demo>/README.md and demos/<demo>/README.md, and llms-full.txt quotes
-# AGENTS.md, the skills and files under games/.
-COPY games/ games/
-COPY demos/ demos/
-COPY AGENTS.md ./
-COPY assets/branding/logo-128.png assets/branding/logo-128.png
-COPY assets/fonts/Inter-Regular.ttf assets/fonts/Inter-SemiBold.ttf assets/fonts/NotoSans-Regular.ttf assets/fonts/NotoSans-Bold.ttf assets/fonts/NotoSans-Italic.ttf assets/fonts/FiraCode-Regular.ttf assets/fonts/
+# The manual reads docs/, engine/api, the public headers and the demos' READMEs, and links to files all over the
+# repository (--strict checks them), so the whole tree comes in (.dockerignore leaves out builds, art and keys).
+COPY . .
 ARG SITE_URL=https://engine.kreative-kompas.com/
-RUN python3 tools/docs_site/book.py /out/docs --strict --site-url "${SITE_URL}docs"
+RUN python3 tools/docs_site/book.py /out/docs --strict --public --site-url "${SITE_URL}docs"
 
 # --- Serve (unprivileged nginx on port 8080) ---
 FROM nginxinc/nginx-unprivileged:1.30-alpine

@@ -4,10 +4,12 @@ hide:
 ---
 
 <p align="center">
-  <img src="../assets/branding/banner.png" alt="Kreative Kompas Engine: direct your creativity" width="100%">
+  <img src="../assets/branding/banner.png" alt="Khymera Engine: fuse your ideas. A product of Kreative Kompas." width="100%">
 </p>
 
-# Kreative Kompas Engine
+# Khymera Engine
+
+**Fuse your ideas.** A product of Kreative Kompas.
 
 A modular, open-source Vulkan game engine in C++20, built from "lego
 pieces": every gameplay or rendering system is a **module** you plug into an
@@ -19,7 +21,7 @@ from there.
 [Download](https://github.com/Khyretos/kk-engine/releases){ .md-button }
 [Source on GitHub](https://github.com/Khyretos/kk-engine){ .md-button }
 
-!!! info "KKE is AI-coded"
+!!! info "Khymera is AI-coded"
     The code is written by Claude (Anthropic) working directly in the
     repository, in small slices that are built, run and verified
     (screenshots, logs, tests) before they count as done. Read it and
@@ -62,8 +64,8 @@ What is solid, partial or not started yet, system by system, is in the
 7. [Lessons](lessons/index.md): how games here should feel and look, from
    every fix made so far, with the settings that worked.
 
-## Support KKE
+## Support Khymera
 
-KKE is built by one person and is free under the MIT licence. If you want
+Khymera is built by one person and is free under the MIT licence. If you want
 to help it exist, [Ko-fi](https://ko-fi.com/khyretos) is the place. News is
 in the [devlog](devlog/index.md).

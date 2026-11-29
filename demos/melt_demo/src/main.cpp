@@ -16,7 +16,7 @@
 // Lava poured onto a meltable block: kke::ParticleFluid + kke::MeltVolume.
 int main() {
     try {
-        kke::Application app("Kreative Kompas Engine - Melt Demo", 1280, 720);
+        kke::Application app("Khymera Engine - Melt Demo", 1280, 720);
         // Blue hour: the hot, glowing melt reads best against a darker sky (assets/moods/dusk.yaml).
         app.setMood("dusk");
         // Controls are actions (keyboard or controller, rebindable); the

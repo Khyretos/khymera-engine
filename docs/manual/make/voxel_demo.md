@@ -2,7 +2,7 @@
 
 # Make this: a mini Minecraft (dig, build and explore ground made of blocks or smooth voxels)
 
-*KKE Voxels* (`demos/voxel_demo/`). A voxel world is a box of points you dig and build in; the engine meshes it on worker threads.
+*Khymera Voxels* (`demos/voxel_demo/`). A voxel world is a box of points you dig and build in; the engine meshes it on worker threads.
 
 Run it: `cd build/bin && ./kke demo voxel`. The page that describes the demo: [voxel_demo](../../demos/voxel_demo.md).
 

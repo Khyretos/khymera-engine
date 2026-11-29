@@ -1,6 +1,6 @@
 # Driving the engine: commands, MCP and the live link
 
-Everything you can do with KKE from a keyboard, a script or an AI agent goes
+Everything you can do with Khymera from a keyboard, a script or an AI agent goes
 through **one list of commands**. A person types `./kke run climb_race`; a
 script adds `--json` and reads one JSON object; Claude, a local model or any
 other MCP client calls the same command as an MCP tool named `run`. All three

@@ -5,12 +5,14 @@
   <div class="wrap hero-grid">
     <div class="hero-text reveal">
       <p class="eyebrow"><i class="ti ti-compass"></i> Open source · MIT · C++20 · Vulkan · Lua</p>
-      <h1><span class="gradient-text animated">Kreative Kompas</span><br>Engine</h1>
+      <h1 class="kh-titular">{{ site.Title }}</h1>
+      <p class="hero-tagline">{{ site.Params.tagline }}</p>
+      <p class="maker">A product of <a href="{{ site.Params.makerSite }}">{{ site.Params.maker }}</a></p>
       <p class="lead">A game engine for <span class="typed" data-words="walking, running and climbing|things that really break|jelly that wobbles|lava that melts ice|Lua that reloads as you type|playing together|a single core with no GPU"></span><span class="caret">|</span></p>
-      <p class="muted">{{ site.Params.description }}</p>
+      <p class="muted">{{ site.Params.summary }}</p>
       <div class="cta">
-        <a class="btn btn-primary" href="#start"><i class="ti ti-rocket"></i> Make your first game</a>
-        <a class="btn btn-outline" href="{{ "showcase/" | relURL }}"><i class="ti ti-player-play"></i> See it in action</a>
+        <a class="btn btn-primary" href="{{ "download/" | relURL }}"><i class="ti ti-download"></i> Download{{ with hugo.Data.downloads.version }} {{ . }}{{ end }}</a>
+        <a class="btn btn-outline" href="{{ "devlog/" | relURL }}"><i class="ti ti-news"></i> What's new</a>
       </div>
       <div class="hero-icons" aria-hidden="true">
         <i class="ti ti-box-multiple"></i><i class="ti ti-run"></i><i class="ti ti-bomb"></i><i class="ti ti-ripple"></i><i class="ti ti-wave-square"></i><i class="ti ti-device-gamepad-2"></i><i class="ti ti-network"></i>
@@ -18,10 +20,10 @@
     </div>
     <div class="hero-video reveal">
       <div class="glow-ring" aria-hidden="true"></div>
-      <video autoplay muted loop playsinline poster="{{ "media/intro-poster.webp" | relURL }}">
-        <source src="{{ "media/intro.mp4" | relURL }}" type="video/mp4">
+      <video autoplay muted loop playsinline poster="{{ "media/glass-shatter.webp" | relURL }}">
+        <source src="{{ "media/glass-shatter.webm" | relURL }}" type="video/webm">
       </video>
-      <p class="caption">Every KKE game opens with this intro, rendered by the engine itself.</p>
+      <p class="caption">Physics in the engine: glass that breaks the way it should.</p>
     </div>
   </div>
 </section>
@@ -31,6 +33,21 @@
     {{ range hugo.Data.stats }}
     <div class="stat reveal"><span class="stat-value" data-count="{{ .value }}">{{ .value }}</span><span class="stat-suffix">{{ .suffix }}</span><span class="stat-label">{{ .label }}</span></div>
     {{ end }}
+  </div>
+</section>
+
+<section class="section alt" id="latest">
+  <div class="wrap">
+    <h2 class="section-title reveal">From the <span class="gradient-text">devlog</span></h2>
+    <div class="post-grid">
+      {{ range first 3 (where site.RegularPages "Section" "devlog") }}
+      <a class="post-card reveal" href="{{ .RelPermalink }}">
+        <time>{{ .Date.Format "2 January 2006" }}</time>
+        <h3>{{ .Title }}</h3>
+        <p>{{ .Summary | plainify | truncate 160 }}</p>
+      </a>
+      {{ end }}
+    </div>
   </div>
 </section>
 
@@ -92,30 +109,17 @@ cd build/bin && ./kke game my_game
       <i class="ti ti-robot"></i>
       <div>
         <h3>Built by AI, in the open</h3>
-        <p>KKE's code is written by Claude (Anthropic) working directly in the repository, in small slices that are built, run and verified with screenshots, logs and tests before they count as done. Every decision is in the <a href="{{ site.Params.github }}">history</a>. Read it and question it like any codebase you didn't write yourself.</p>
+        <p>Khymera's code is written by Claude (Anthropic) working directly in the repository, in small slices that are built, run and verified with screenshots, logs and tests before they count as done. Every decision is in the <a href="{{ site.Params.github }}">history</a>. Read it and question it like any codebase you didn't write yourself.</p>
       </div>
     </div>
   </div>
 </section>
 
-<section class="section alt" id="latest">
-  <div class="wrap">
-    <h2 class="section-title reveal">From the <span class="gradient-text">devlog</span></h2>
-    <div class="post-grid">
-      {{ range first 3 (where site.RegularPages "Section" "devlog") }}
-      <a class="post-card reveal" href="{{ .RelPermalink }}">
-        <time>{{ .Date.Format "2 January 2006" }}</time>
-        <h3>{{ .Title }}</h3>
-        <p>{{ .Summary | plainify | truncate 160 }}</p>
-      </a>
-      {{ end }}
-    </div>
-  </div>
-</section>
+
 
 <section class="section cta-band">
   <div class="wrap narrow center reveal">
-    <h2>Help KKE exist</h2>
+    <h2>Help Khymera exist</h2>
     <p>It's free and MIT-licensed, built by one person with an AI. Star it, try it, tell us what breaks, or buy a coffee.</p>
     <div class="cta center">
       <a class="btn btn-primary" href="{{ site.Params.github }}"><i class="ti ti-star"></i> Star on GitHub</a>

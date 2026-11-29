@@ -2,7 +2,7 @@
 
 # Make this: soft, bendy and breakable objects (jelly, wood that splinters, crash damage)
 
-*KKE Physics Demo* (`demos/physics_demo/`). FEMFX gives deformation, plasticity and fracture that rigid bodies cannot.
+*Khymera Physics Demo* (`demos/physics_demo/`). FEMFX gives deformation, plasticity and fracture that rigid bodies cannot.
 
 Run it: `cd build/bin && ./kke demo physics`. The page that describes the demo: [physics_demo](../../demos/physics_demo.md).
 

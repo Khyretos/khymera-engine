@@ -2,7 +2,7 @@
 
 # Make this: a character with smooth locomotion, retargeted clips and tuned poses
 
-*KKE Animation Demo* (`demos/anim_demo/`). Blend spaces, retargeting between rigs, inertialization and clip tools side by side.
+*Khymera Animation Demo* (`demos/anim_demo/`). Blend spaces, retargeting between rigs, inertialization and clip tools side by side.
 
 Run it: `cd build/bin && ./kke demo anim`. The page that describes the demo: [anim_demo](../../demos/anim_demo.md).
 

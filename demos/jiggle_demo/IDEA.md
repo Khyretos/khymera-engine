@@ -1,4 +1,4 @@
-# KKE Jiggle Demo: the idea
+# Khymera Jiggle Demo: the idea
 
 Jiggle physics: a jelly on a plate with balls bouncing off it (lattice shape matching), and a full-figured woman (our own CC0 Vitruvian body), auto-rigged at load, with soft-tissue bones that jiggle and strand hair that swings as she jogs, jumps and stops.
 

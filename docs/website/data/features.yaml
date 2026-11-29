@@ -3,7 +3,7 @@
 # entry and drop images in static/media/ (webp, ~1280 px wide).
 #
 #   id:       anchor (/showcase/#id)
-#   title, icon (Font Awesome class), accent (CSS colour), tagline
+#   title, icon (Tabler Icons class), accent (CSS colour), tagline
 #   summary:  one or two sentences
 #   points:   what you get, one line each
 #   media:    images (first one is the card image) with captions; add
@@ -14,8 +14,8 @@
 
 - id: modules
   title: Built from lego pieces
-  icon: fa-solid fa-cubes
-  accent: "#bf4eff"
+  icon: ti ti-box-multiple
+  accent: "#F56E0A"
   tagline: A game is a list of modules.
   summary: >-
     Every system is a module you plug into an application: rendering,
@@ -41,8 +41,8 @@
 
 - id: scripting
   title: Lua that reloads while you play
-  icon: fa-solid fa-scroll
-  accent: "#ff9f1c"
+  icon: ti ti-script
+  accent: "#F56E0A"
   tagline: Save the file. See it in the game.
   summary: >-
     Lua 5.5 with Garry's Mod-style hooks and timers. Save a script and the
@@ -69,8 +69,8 @@
 
 - id: cookbook
   title: A cookbook that can't go stale
-  icon: fa-solid fa-book
-  accent: "#ef8354"
+  icon: ti ti-book
+  accent: "#F56E0A"
   tagline: From your first line of Lua to IK.
   summary: >-
     Recipes for making games, from moving a ball with the arrow keys to
@@ -100,8 +100,8 @@
 
 - id: movement
   title: Parkour-grade movement
-  icon: fa-solid fa-person-running
-  accent: "#2ec4b6"
+  icon: ti ti-run
+  accent: "#F56E0A"
   tagline: Press jump. The world decides what that means.
   summary: >-
     Built on PointDown's movement principles: the same "go up" is a jump
@@ -122,8 +122,8 @@
 
 - id: climbing
   title: Free climbing on generated rock
-  icon: fa-solid fa-mountain
-  accent: "#c77dff"
+  icon: ti ti-mountain
+  accent: "#F56E0A"
   tagline: Pick every hold yourself.
   summary: >-
     A race up a generated mountain where each move is your choice: the
@@ -150,8 +150,8 @@
 
 - id: racing
   title: Racing with damage you can see
-  icon: fa-solid fa-flag-checkered
-  accent: "#ff5d5d"
+  icon: ti ti-flag-3
+  accent: "#F56E0A"
   tagline: Rub, drift, launch, and don't total your car.
   summary: >-
     Oval races of up to 24 cars two abreast, a drift contest round the
@@ -175,8 +175,8 @@
 
 - id: tennis
   title: Tennis with a soft rubber ball
-  icon: fa-solid fa-table-tennis-paddle-ball
-  accent: "#d8f050"
+  icon: ti ti-ping-pong
+  accent: "#F56E0A"
   tagline: The ball squashes; the score is real.
   summary: >-
     Singles and doubles on a hard court, against the CPU, friends on one
@@ -199,8 +199,8 @@
 
 - id: flying
   title: Stunt planes, any controller
-  icon: fa-solid fa-plane
-  accent: "#ffbe0b"
+  icon: ti ti-plane
+  accent: "#F56E0A"
   tagline: Loops, rolls, ring races and dogfights over a generated island.
   summary: >-
     An arcade flight model that stalls, slides and loops, over an island
@@ -223,8 +223,8 @@
 
 - id: party
   title: A party game for friends
-  icon: fa-solid fa-champagne-glasses
-  accent: "#ff5fa2"
+  icon: ti ti-glass-champagne
+  accent: "#F56E0A"
   tagline: Eight minigames, one podium.
   summary: >-
     A show of short minigames for the couch and online, like Fall Guys,
@@ -246,8 +246,8 @@
 
 - id: destruction
   title: Things really break
-  icon: fa-solid fa-burst
-  accent: "#ff4d6d"
+  icon: ti ti-bomb
+  accent: "#F56E0A"
   tagline: Glass shatters, wood splinters, stone crumbles.
   summary: >-
     AMD FEMFX deformable bodies bend, dent and fracture by material, with
@@ -268,8 +268,8 @@
 
 - id: jiggle
   title: Jiggle physics
-  icon: fa-solid fa-cheese
-  accent: "#f15bb5"
+  icon: ti ti-cheese
+  accent: "#F56E0A"
   tagline: Jelly that wobbles. Characters that bounce.
   summary: >-
     Soft bodies from lattice shape matching, drawn translucent with light
@@ -287,8 +287,8 @@
 
 - id: combat
   title: Melee combat and hordes
-  icon: fa-solid fa-khanda
-  accent: "#e8b64c"
+  icon: ti ti-swords
+  accent: "#F56E0A"
   tagline: One on one, or one against sixty.
   summary: >-
     Fighting that reads well: wind-ups you can see, blocks that cost
@@ -308,8 +308,8 @@
 
 - id: ai
   title: Animals and enemies that think
-  icon: fa-solid fa-brain
-  accent: "#06d6a0"
+  icon: ti ti-brain
+  accent: "#F56E0A"
   tagline: They see, hear, get hungry and decide.
   summary: >-
     One AI core for every creature: senses, needs, utility decisions,
@@ -328,8 +328,8 @@
 
 - id: procedural-animation
   title: Animation without clips
-  icon: fa-solid fa-spider
-  accent: "#ffbe0b"
+  icon: ti ti-spider
+  accent: "#F56E0A"
   tagline: Any number of legs, any ground.
   summary: >-
     Gaits worked out from the creature's size and speed place every foot
@@ -348,8 +348,8 @@
 
 - id: orders
   title: Give orders to a pet or a platoon
-  icon: fa-solid fa-flag
-  accent: "#ef476f"
+  icon: ti ti-flag
+  accent: "#F56E0A"
   tagline: Point, and they go.
   summary: >-
     One command layer for companions and squads: select, order, queue,
@@ -369,8 +369,8 @@
 
 - id: simulation
   title: Liquids, melting and oceans
-  icon: fa-solid fa-water
-  accent: "#00bbf9"
+  icon: ti ti-ripple
+  accent: "#F56E0A"
   tagline: Pour lava on ice. Drive a boat through the swell.
   summary: >-
     Particle liquids with temperature melt voxel solids (ice, wax,
@@ -387,8 +387,8 @@
 
 - id: rendering
   title: Vulkan from the ground up
-  icon: fa-solid fa-mountain-sun
-  accent: "#fee440"
+  icon: ti ti-sunrise
+  accent: "#F56E0A"
   tagline: Close to the hardware, fine on a laptop.
   summary: >-
     Vulkan with volk and VMA, physically based materials, soft shadow maps,
@@ -407,8 +407,8 @@
 
 - id: ui
   title: Game UI in HTML and CSS
-  icon: fa-solid fa-window-restore
-  accent: "#9b5de5"
+  icon: ti ti-app-window
+  accent: "#F56E0A"
   tagline: Menus you can style like a web page.
   summary: >-
     RmlUi on a custom Vulkan backend for game UI (menus, settings,
@@ -424,8 +424,8 @@
 
 - id: audio
   title: Sound you can see
-  icon: fa-solid fa-wave-square
-  accent: "#00f5d4"
+  icon: ti ti-wave-square
+  accent: "#F56E0A"
   tagline: Your own recorded sounds. Every sound shown.
   summary: >-
     Every impact, step and ambience plays a recording from your own sound
@@ -454,8 +454,8 @@
 
 - id: input
   title: Any controller, any player
-  icon: fa-solid fa-gamepad
-  accent: "#fb5607"
+  icon: ti ti-device-gamepad
+  accent: "#F56E0A"
   tagline: Rebind everything. Play four on one screen.
   summary: >-
     Rebindable actions for keyboard, mouse, gamepads (paddles, gyro), HOTAS
@@ -472,8 +472,8 @@
 
 - id: networking
   title: Play together
-  icon: fa-solid fa-network-wired
-  accent: "#3a86ff"
+  icon: ti ti-network
+  accent: "#F56E0A"
   tagline: Host, join, find games on your network.
   summary: >-
     Host and join over ENet with LAN discovery. The host's physics is the
@@ -490,8 +490,8 @@
 
 - id: sandbox
   title: A sandbox for your asset packs
-  icon: fa-solid fa-shapes
-  accent: "#8ac926"
+  icon: ti ti-triangle-square-circle
+  accent: "#F56E0A"
   tagline: Browse, place, break, save.
   summary: >-
     Point the sandbox at your asset packs: browse every model with

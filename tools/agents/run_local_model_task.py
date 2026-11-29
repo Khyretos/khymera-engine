@@ -36,7 +36,7 @@ ROOT = HERE.parent.parent
 sys.path.insert(0, str(ROOT / "tools" / "agent"))
 
 TASKS = {"bowling": ROOT / "docs" / "tasks" / "228-bowling-box3d.md"}
-SYSTEM = """You are a careful engineer working in the Kreative Kompas Engine repository through the tools you are given.
+SYSTEM = """You are a careful engineer working in the Khymera Engine repository through the tools you are given.
 Follow the guide you are given literally, one step at a time. Use the tools to read files before you change them, build and
 test after each step, and never loosen or skip a test. To find where something is, use `find` (text, then a file or folder):
 it answers file:line, then `read` that file with start and count. To see which names a file defines use `symbols` (file, then an

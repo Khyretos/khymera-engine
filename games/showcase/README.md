@@ -1,4 +1,4 @@
-# KKE Showcase (kke_demo)
+# Khymera Showcase (kke_demo)
 
 A walkable course where every spot shows one part of the engine. You run
 an animated character around a 60 x 60 m yard: push and shoot crates,
@@ -122,7 +122,7 @@ climbs up, back plus Space jumps off, C lets go. Jump with left or right
 held leaps to the next edge. Running fast beside a wall and jumping starts
 a wall run; jump again to kick off.
 
-The pause menu is the one every KKE game shares (`kke::GameShellModule`,
+The pause menu is the one every Khymera game shares (`kke::GameShellModule`,
 [GAME_SHELL.md](../../docs/GAME_SHELL.md)): the mouse, the arrows and
 Enter, or the d-pad / left stick and A; B, Esc or Start closes it. The
 HUD's corner hint shows the pause button of the device in use.
@@ -199,7 +199,7 @@ camera's far plane is 1500 m and the mood's fog hides the edge.
 The pause menu (Esc / Start) has Resume, World map, Reset the world, 1 to
 4 players, Engine panels (developer builds), Settings, Controls, Main
 menu and Quit. Offline it pauses the game; online the
-others keep playing. The **KKE Showcase** ImGui window (always shown;
+others keep playing. The **Khymera Showcase** ImGui window (always shown;
 each run it starts at the top left under the fps readout, at most a
 quarter of the width and 60% of the height, whatever imgui.ini saved)
 has the controls, a Scenes list to visit the Synty levels, and panels for

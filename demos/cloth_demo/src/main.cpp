@@ -17,7 +17,7 @@
 // kke/Hair.h, docs/CLOTH.md, docs/HAIR.md).
 int main() {
     try {
-        kke::Application app("Kreative Kompas Engine - Cloth Demo", 1280, 720);
+        kke::Application app("Khymera Engine - Cloth Demo", 1280, 720);
         // Soft daylight: fabric reads best in an even light (assets/moods).
         app.setMood("studio");
         app.camera().farPlane = 120.0f;

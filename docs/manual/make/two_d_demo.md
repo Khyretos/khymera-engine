@@ -2,7 +2,7 @@
 
 # Make this: a 2D game (platformer, puzzle, lit cave)
 
-*KKE 2D Cave* (`demos/two_d_demo/`). A Tiled level, a walking hero, Box2D props, lamps with normal-mapped light and shadows, all in Lua.
+*Khymera 2D Cave* (`demos/two_d_demo/`). A Tiled level, a walking hero, Box2D props, lamps with normal-mapped light and shadows, all in Lua.
 
 Run it: `cd build/bin && ./kke demo two_d`. The page that describes the demo: [two_d_demo](../../demos/two_d_demo.md).
 

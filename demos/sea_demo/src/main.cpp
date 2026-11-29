@@ -24,7 +24,7 @@
 
 int main() {
     try {
-        kke::Application app("Kreative Kompas Engine - Sea Demo", 1280, 720);
+        kke::Application app("Khymera Engine - Sea Demo", 1280, 720);
         // A bright day over open water (assets/moods/clear_day.yaml): the
         // sky and its clouds reflected in every swell.
         app.setMood("clear_day");

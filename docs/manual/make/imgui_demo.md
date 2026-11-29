@@ -2,7 +2,7 @@
 
 # Make this: developer tools (tuning sliders, debug panels, in-game editors)
 
-*KKE ImGui Demo* (`demos/imgui_demo/`). ImGui is for you while you make the game; players see RmlUi instead.
+*Khymera ImGui Demo* (`demos/imgui_demo/`). ImGui is for you while you make the game; players see RmlUi instead.
 
 Run it: `cd build/bin && ./kke demo imgui`. The page that describes the demo: [imgui_demo](../../demos/imgui_demo.md).
 

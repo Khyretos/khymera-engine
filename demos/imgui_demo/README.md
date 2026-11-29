@@ -76,7 +76,7 @@ that is set back to `true` every frame.
 [main.cpp](src/main.cpp):
 
 ```cpp
-kke::Application app("Kreative Kompas Engine - ImGui Demo", 1280, 720);
+kke::Application app("Khymera Engine - ImGui Demo", 1280, 720);
 app.setMood("studio");
 
 app.addModule<kke::GridModule>();

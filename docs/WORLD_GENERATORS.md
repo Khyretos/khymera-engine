@@ -2,7 +2,7 @@
 
 Making a level by hand, or asking an AI to "think up" a dungeon each time, is slow and never
 the same twice. A world generator is a small program with knobs: give it a seed and a few
-numbers and it makes the whole layout, the same one every time for the same seed. KKE has one
+numbers and it makes the whole layout, the same one every time for the same seed. Khymera has one
 way to run all of them, from a terminal, from Lua, and (soon) from the editor.
 
 ```

@@ -200,7 +200,7 @@ State read(const fs::path& folder, int logCount) {
 }
 
 std::string defaultIgnore() {
-    return "# Made by Kreative Kompas when Git was turned on. Edit it freely.\n"
+    return "# Made by Khymera Engine when Git was turned on. Edit it freely.\n"
            "# The engine's own notes, history and caches for this project:\n"
            ".kke/\n"
            "# Builds and exports:\n"
@@ -215,7 +215,7 @@ namespace {
 // commit works; the person can set their own any time (git config user.name ...).
 bool ensureIdentity(const fs::path& folder) {
     if (!firstLine(run(folder, { "config", "user.email" }).out).empty()) return true;
-    return run(folder, { "config", "user.name", "Kreative Kompas user" }).code == 0 &&
+    return run(folder, { "config", "user.name", "Khymera Engine user" }).code == 0 &&
            run(folder, { "config", "user.email", "kreative-kompas@localhost" }).code == 0;
 }
 

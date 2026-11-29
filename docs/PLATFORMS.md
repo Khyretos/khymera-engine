@@ -127,7 +127,7 @@ without one: a message box on Windows, zenity or kdialog on Linux), then exits
 with code 86. On a 2010 Intel Core (Westmere):
 
 ```text
-This build of Kreative Kompas Engine needs a CPU with AVX2, and this CPU does not have it.
+This build of Khymera Engine needs a CPU with AVX2, and this CPU does not have it.
 (Most PCs from 2013 to 2015 on have AVX2.)
 Missing: AVX, AVX2, FMA, F16C, LZCNT, BMI1.
 

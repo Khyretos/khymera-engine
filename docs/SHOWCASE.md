@@ -72,7 +72,7 @@ a good place to walk in it. Players turn it down in Settings > Graphics
   measured speed. Near a station it shows the station's hint, plus live
   numbers where there are some, such as how much of the lava block is left.
 - **Esc**, or **Start** on a controller (View opens the bag), opens the pause menu
-  every KKE game shares ([GAME_SHELL.md](GAME_SHELL.md)). The HUD's corner
+  every Khymera game shares ([GAME_SHELL.md](GAME_SHELL.md)). The HUD's corner
   shows the menu button for the device you use. The menu has Resume, Back
   to the start, 1 to 4 players (split screen), engine panels (developer
   builds), Settings, Controls, Main menu and Quit. An offline game stops while the

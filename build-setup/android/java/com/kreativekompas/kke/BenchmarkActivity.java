@@ -159,7 +159,7 @@ public class BenchmarkActivity extends Activity {
         column.setPadding(pad, pad, pad, pad);
 
         TextView title = new TextView(this);
-        title.setText("KKE Benchmark");
+        title.setText("Khymera Benchmark");
         title.setTextSize(28);
         column.addView(title);
 
@@ -551,7 +551,7 @@ public class BenchmarkActivity extends Activity {
             send.setType("*/*");
             send.putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris);
         }
-        send.putExtra(Intent.EXTRA_SUBJECT, "KKE benchmark: " + Build.MANUFACTURER + " " + Build.MODEL);
+        send.putExtra(Intent.EXTRA_SUBJECT, "Khymera benchmark: " + Build.MANUFACTURER + " " + Build.MODEL);
         send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
         startActivity(Intent.createChooser(send, "Send the benchmark results"));
     }

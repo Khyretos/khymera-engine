@@ -1,4 +1,6 @@
-# The Kreative Kompas Engine manual
+# The Khymera Engine manual
+
+**Fuse your ideas.** Khymera Engine is a product of Kreative Kompas.
 
 **Read this first. If a question is answered here, the answer is "read the manual".**
 

@@ -1,11 +1,11 @@
 # Anti-cheat
 
-How Kreative Kompas Engine keeps games fair without a kernel driver, a
+How Khymera Engine keeps games fair without a kernel driver, a
 system scan or anything else that reaches past the game itself.
 
 ## The short version
 
-Most cheating comes in through a handful of doors. KKE closes each one
+Most cheating comes in through a handful of doors. Khymera closes each one
 from inside the game and its server:
 
 | The cheat | What stops it | Where |
@@ -54,7 +54,7 @@ client the enemies it can't see, so a wallhack has nothing to show.
 
 **Lockstep and input replay** (StarCraft, fighting games with rollback,
 competitive shooters): clients send only inputs; the server (or everyone)
-simulates the same thing, so a client can't send an outcome at all. KKE
+simulates the same thing, so a client can't send an outcome at all. Khymera
 has server-side input replay for player movement (docs/NETWORKING.md
 "Input replay": `NetModule::inputReplay`, `KKE_NET_REPLAY=1`).
 

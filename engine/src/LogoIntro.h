@@ -1,25 +1,22 @@
 #pragma once
 
-#include "kke/LogoMesh.h"
-#include "kke/Mesh.h"
 #include "kke/Pipeline.h"
 #include "kke/Texture.h"
 #include "kke/rhi/CommandList.h"
 
 #include <glm/glm.hpp>
 #include <memory>
-#include <vector>
 
 namespace kke {
 
 class Application;
 
-// The engine's startup intro: the Kreative Kompas logo, extruded into a
-// bevelled 3D emblem, assembles itself piece by piece (the ring's arcs fly
-// in, the Ks swing into place, the crown drops, the needle spins and
-// settles on north), a light sweep crosses it and the name fades in
-// underneath. About 4.5 seconds; any key, click or touch skips it. Application::run() plays it before any module's init(), so the last
-// frame (logo and name) stays on screen while the game loads.
+// The engine's startup intro, from the Khymera brand kit's loading screen
+// (docs/BRANDING.md): on Black Quimera the stripes slide in, the Khymera logo
+// fades in and settles, then "Fuse your ideas" and "A product of Kreative
+// Kompas" appear under it. About 4.5 seconds; any key, click or touch skips
+// it. Application::run() plays it before any module's init(), so the last
+// frame stays on screen while the game loads, with an orange progress bar.
 //
 // Turn it off per game with Application::setIntroEnabled(false), or for
 // one run with KKE_SKIP_INTRO=1 (benchmarks, automated screenshots).
@@ -40,32 +37,34 @@ public:
     // Jump to a point in the animation (screenshots, tests).
     void setTime(float t) { m_time = t; }
 
-    // The load screen (task 217): the finished logo with a progress bar
-    // under the name, filled to `fraction`; `clock` keeps the light on the
-    // bar moving. Below 0: no bar (the intro itself).
+    // The load screen (task 217): the finished picture with a progress bar
+    // under it, filled to `fraction`; `clock` keeps the light on the bar
+    // moving. Below 0: no bar (the intro itself).
     void setLoadBar(float fraction, float clock) { m_bar = fraction; m_barClock = clock; }
 
-    // Draws the whole screen (backdrop, logo, name) inside the scene render pass.
+    // Draws the whole screen (backdrop, logo, lines) inside the scene render pass.
     void render(rhi::CommandList& list); // through the RHI (docs/plans/rhi.md R1i)
 
 private:
-    struct PieceGpu {
-        std::unique_ptr<Mesh> mesh;
-        std::string name;
-        glm::vec2 center{0.0f};
+    // One picture on the screen: the logo or a line of text, with its binding.
+    struct Art {
+        std::unique_ptr<Texture> texture;
+        rhi::BindGroup set{};
+        glm::vec2 size{0.0f}; // pixels
+        float capHeight = 0.0f; // a line of text: its capitals' height in those pixels
     };
 
-    // Model matrix of one piece at the current time; `visible` false before it arrives.
-    glm::mat4 pieceTransform(const PieceGpu& piece, bool& visible) const;
-    void buildTitleTexture();
+    void makeArt(Art& art, const unsigned char* rgba, int width, int height);
+    void loadLogo();
+    // A line of text in capitals, letter spaced, rasterized once from a font file with stb_truetype (white; alpha =
+    // coverage).
+    void makeLine(Art& art, const char* fontPath, const char* text, float pixelHeight, float tracking);
+    // Draws `art` centred on x 0, its middle at screen height `centre` (0 top .. 1 bottom), `height` screen heights tall.
+    void draw(rhi::CommandList& list, const Art& art, float centre, float height, const glm::vec4& tint);
 
     Application& m_app;
-    std::vector<PieceGpu> m_pieces;
-    std::unique_ptr<Pipeline> m_backdrop, m_logo, m_text, m_fade;
-    std::unique_ptr<Texture> m_titleTexture;
-    rhi::BindGroup m_titleSet{};
-    glm::vec2 m_titleSize{0.0f}; // pixels
-    float m_titleSplit = 0.5f;    // v coordinate between the two text lines
+    std::unique_ptr<Pipeline> m_backdrop, m_overlay, m_picture;
+    Art m_logo, m_tagline, m_maker;
     float m_time = 0.0f;
     float m_bar = -1.0f, m_barClock = 0.0f;
 };

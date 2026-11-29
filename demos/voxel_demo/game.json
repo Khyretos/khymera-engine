@@ -1,6 +1,6 @@
 {
   "id": "engine.kke.voxel_demo",
-  "title": "KKE Voxels",
+  "title": "Khymera Voxels",
   "description": "Dig and build in voxel worlds next to the heightfield terrain: a hill with caves and ledges in a hole cut in the land, a cut-stone ruin kept sharp by dual contouring, a block plot, and the same hill at 0.5 m and 0.25 m cells side by side with what each costs. Every world is made at the start on worker threads; after that only digs and builds change it, and only where it is marked deformable.",
   "version": "0.1.0",
   "icon": "",

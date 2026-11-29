@@ -5,7 +5,7 @@
 // in them as a card with its icon, name, kind and when it was opened last, on the right the picked one with Open and its
 // properties (name, description, icon). New project asks only for a name. No accounts, no graphics choices: the
 // platform and the renderer are found by themselves. Double-click a card and it opens in its own editor window; this
-// one closes. Started with a folder (KKE_OPEN: ./kke editor <folder>, right-click a folder > Open with Kreative Kompas)
+// one closes. Started with a folder (KKE_OPEN: ./kke editor <folder>, right-click a folder > Open with Khymera Engine)
 // it opens that one straight away. Each project runs in its own program, so two projects can be open side by side.
 //
 // Learned from, written anew (nothing copied): the layout of the start pages of Visual Studio Code (Microsoft, "Welcome
@@ -312,7 +312,7 @@ Kind kindOf(const projects::Project& p) {
     return { tb::DeviceGamepad2, "Game", ui::Colour::Good, "A game with its own program (C++ and Lua)." };
 }
 
-// The game's icon (game.json "icon"), else the Kreative Kompas logo, `size` wide, at the cursor.
+// The game's icon (game.json "icon"), else the engine's mark, `size` wide, at the cursor.
 void projectIcon(const projects::Project& p, float size) {
     const glm::vec2 at = gui::cursorScreenPos();
     const gui::TextureId tex = p.icon.empty() ? 0 : gui::imageFile(p.icon.string());
@@ -320,7 +320,7 @@ void projectIcon(const projects::Project& p, float size) {
         gui::dummy(glm::vec2(size));
         gui::windowDrawList().addImage(tex, at, at + glm::vec2(size));
     } else {
-        editor::kompasLogo(size, 1);
+        editor::engineLogo(size);
     }
 }
 
@@ -611,8 +611,8 @@ bool EditorModule::startScreenActive() {
         // Every editor that opens a project remembers it for the Recent list, however it was opened.
         if (ownProject) projects::addRecent(recentFile(), project);
         const char* page = std::getenv("KKE_EDITOR_PAGE");
-        // A folder to open: KKE_OPEN (./kke editor <folder>), or the program's first argument (Open with Kreative
-        // Kompas on a folder, a folder dropped on the program).
+        // A folder to open: KKE_OPEN (./kke editor <folder>), or the program's first argument (Open with Khymera
+        // Engine on a folder, a folder dropped on the program).
         std::string open;
         if (const char* asked = std::getenv("KKE_OPEN"); asked && *asked) open = asked;
         else if (!ownProject) open = projects::folderArgument();
@@ -704,15 +704,21 @@ bool EditorModule::startScreen() {
         gui::DrawList dl = gui::windowDrawList();
         dl.addRectFilled(at, at + glm::vec2(width, barH), ui::colour(ui::Colour::Plum));
         dl.addLine(at + glm::vec2(0.0f, barH - 1.0f), at + glm::vec2(width, barH - 1.0f), ui::colour(ui::Colour::Violet, 0.8f), 1.0f);
-        const float logo = std::round(barH - 0.4f * fs);
+        const float logo = std::max(24.0f, std::round(barH - 0.4f * fs));
         gui::setCursorScreenPos(at + glm::vec2(0.5f * fs, (barH - logo) * 0.5f));
-        editor::kompasLogo(logo, 1);
+        editor::engineLogo(logo);
         gui::sameLine(0.0f, 0.5f * fs);
         ui::pushFont(ui::Font::Heading);
         gui::setCursorScreenPos(glm::vec2(gui::cursorScreenPos().x, at.y + (barH - gui::fontSize()) * 0.5f));
         gui::textUnformatted(branding::kEngineName);
         gui::popFont();
         ui::explain(branding::kEngineName, "The launcher: pick a game to work on, or make a new one. Each game opens in its own window, with the editor around it.");
+        gui::sameLine();
+        gui::setCursorScreenPos(glm::vec2(gui::cursorScreenPos().x, at.y + (barH - gui::frameHeight()) * 0.5f));
+        ui::pushFlatButtons(); // a bare icon beside the name (icon-only buttons have no fill at rest)
+        if (ui::iconButton(tb::InfoCircle, "about", "About Khymera Engine", "The engine's logo, name and version: Khymera Engine, a product of Kreative Kompas."))
+            m_aboutAsked = true;
+        ui::popFlatButtons();
         gui::setCursorScreenPos(at + glm::vec2(0.0f, (barH - gui::frameHeight()) * 0.5f));
         // Right-aligned: measured, then placed from the right edge.
         const float newW = ui::buttonWidth(tb::Plus, "New project"), openW = ui::buttonWidth(tb::FolderOpen, "Open folder...");
@@ -737,6 +743,7 @@ bool EditorModule::startScreen() {
         gui::setCursorScreenPos(at + glm::vec2(0.0f, barH));
         gui::dummy(glm::vec2(0.0f, 0.0f));
     }
+    aboutPopup();
     // New project: a name, and where (the first project folder unless you pick another).
     gui::setNextWindowPos(vp->pos + vp->size * 0.5f, gui::Cond::Appearing, glm::vec2(0.5f));
     if (gui::beginPopupModal("New project", nullptr, gui::WindowFlags::AlwaysAutoResize)) {

@@ -1,4 +1,4 @@
-# KKE Unity Import Demo: tasks
+# Khymera Unity Import Demo: tasks
 
 - [x] On the engine API only (no SDL, RmlUi or ImGui includes), task 223
 - [x] Project layout: `src/`, `animation/`, `assets/`, `docs/`, README per folder

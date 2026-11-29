@@ -14,7 +14,7 @@ cd build/bin
 ./kke editor          # the editor (the showcase with the editor open)
 ./kke game racing     # a game
 ./kke demo cloth      # a feature demo ("_demo" may be left out)
-./kke install-icon    # Linux: the Kreative Kompas icon in the taskbar and menu
+./kke install-icon    # Linux: the Khymera icon in the taskbar and menu
 ```
 
 A download from [Releases](RELEASES.md) has the same folders and the same

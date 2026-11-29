@@ -749,9 +749,9 @@ ModelData loadGltfModel(const std::string& path, const ModelLoadOptions& options
     for (cgltf_size i = 0; i < data->extensions_required_count; ++i) {
         const std::string ext = data->extensions_required[i];
         if (ext == "KHR_draco_mesh_compression" || ext == "EXT_meshopt_compression" || ext == "KHR_meshopt_compression")
-            fail(path, "needs " + ext + ", which kk-engine doesn't decode yet; export it without mesh compression");
+            fail(path, "needs " + ext + ", which Khymera Engine doesn't decode yet; export it without mesh compression");
         if (ext == "KHR_texture_basisu" || ext == "EXT_texture_webp")
-            fail(path, "needs " + ext + " (KTX2/WebP images only), which kk-engine doesn't read yet; export PNG or JPEG textures");
+            fail(path, "needs " + ext + " (KTX2/WebP images only), which Khymera Engine doesn't read yet; export PNG or JPEG textures");
     }
     r = cgltf_load_buffers(&opts, data, path.c_str());
     if (r != cgltf_result_success) fail(path, std::string("its buffers: ") + resultText(r));

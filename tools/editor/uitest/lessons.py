@@ -114,7 +114,7 @@ def lesson0(s, args):
     ed = s.start(repo=args.root)
     L = Lesson(0, ed, args.out)
     L.settle()
-    L.step("lesson 0, Start it, 1", "Double-click Kreative Kompas Engine in your application menu", lambda: (_ for _ in ()).throw(Skip("outside the editor, a desktop launcher")))
+    L.step("lesson 0, Start it, 1", "Double-click Khymera Engine in your application menu", lambda: (_ for _ in ()).throw(Skip("outside the editor, a desktop launcher")))
     L.step("lesson 0, Start it, 2", "open the folder editor and double-click kke_editor", lambda: (_ for _ in ()).throw(Skip("outside the editor")))
     L.step("lesson 0, Open a project, 1", "In the list, click climb_race", lambda: L.click("climb_race"))
     L.step("lesson 0, Open a project, 2", "Double-click climb_race. The game starts with the editor around it", lambda: L.click("climb_race", double=True))

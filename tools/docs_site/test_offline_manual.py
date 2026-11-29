@@ -103,6 +103,18 @@ class Book(unittest.TestCase):
         self.assertIn("Export Game", editor["x"])
         self.assertNotIn("](plans/backends-and-editor.md)", editor["x"])  # words, not Markdown
 
+    def test_public_copy_leaves_private_names_out(self):
+        with tempfile.TemporaryDirectory() as d:
+            page = Path(d) / "a.html"
+            page.write_text('built on Soucouyant and kireserver in /media/development/Software/kk-engine/docs/x.md and '
+                            '/media/gaming-1/builds, files in /mnt/project-files/shot, /home/kees/Synty, join("Mayi"), '
+                            '<a href="https://claude.ai/artifact/abc123">https://claude.ai/artifact/abc123</a>, '
+                            'see manual/media/howto/projects.jpg')
+            self.assertEqual(book.publish_scrub(d), 1)
+            self.assertEqual(page.read_text(), 'built on the development PC and the home server in docs/x.md and '
+                             '(a local folder), files in (a shared folder), /home/you/Synty, join("Alex"), '
+                             '(a private page), see manual/media/howto/projects.jpg')
+
     def test_markdown_renderer(self):
         r = md.Renderer(md.Context())
         out = r.render("# T\n\n> [!TIP]\n> Do it.\n\n1. one\n2. two\n\n- a\n\n  ```lua\n  local x = 1\n  ```\n\n| a | b |\n|:--|--:|\n| 1 | 2 |\n\nKKE_EDITOR_RUN and __bold__ and *it*\n")

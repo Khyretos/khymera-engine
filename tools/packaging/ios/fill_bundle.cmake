@@ -1,6 +1,6 @@
 # Puts a game's files into its iOS .app after the build (kke_add_game,
 # docs/MACOS.md "iPhone and iPad"). cmake -DBIN=<bin/> -DAPP=<Game.app>
-# -DMOLTENVK=<MoltenVK.framework or empty> -DICON=<1024 px PNG> -P fill_bundle.cmake
+# -DMOLTENVK=<MoltenVK.framework or empty> -DICON=<folder of AppIcon*.png> -P fill_bundle.cmake
 #
 # The files go to the bundle's top, which is SDL_GetBasePath() on iOS:
 # every folder bin/ has (shaders, assets, scripts...), not its programs.
@@ -16,9 +16,11 @@ foreach(_e ${_entries})
         file(COPY "${_e}" DESTINATION "${APP}")
     endif()
 endforeach()
-if(EXISTS "${ICON}")
-    file(COPY_FILE "${ICON}" "${APP}/AppIcon.png" ONLY_IF_DIFFERENT)
-endif()
+file(GLOB _icons "${ICON}/AppIcon*.png") # one per size (Info.plist.in lists the names)
+foreach(_i ${_icons})
+    get_filename_component(_name "${_i}" NAME)
+    file(COPY_FILE "${_i}" "${APP}/${_name}" ONLY_IF_DIFFERENT)
+endforeach()
 if(MOLTENVK)
     if(NOT IS_DIRECTORY "${MOLTENVK}")
         message(FATAL_ERROR "fill_bundle.cmake: KKE_IOS_MOLTENVK (${MOLTENVK}) is not a MoltenVK.framework folder")

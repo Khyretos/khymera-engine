@@ -1,9 +1,9 @@
 ---
 name: make-a-game
-description: Take someone from nothing to a playable KKE game, then grow it into a whole game (goal, rules, HUD, sound, saving) one checked step at a time.
+description: Take someone from nothing to a playable Khymera game, then grow it into a whole game (goal, rules, HUD, sound, saving) one checked step at a time.
 ---
 
-# Make a game with KKE
+# Make a game with Khymera
 
 A game is a folder in `games/`, copied from `games/template/`. The copy
 already has a character that walks, runs, jumps, vaults and climbs, a

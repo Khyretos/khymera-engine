@@ -124,7 +124,7 @@ hardened later), FOSS, every OS.
 | **Network Next** | Paid-at-scale route acceleration (free under 10k peak players, self-hosted) | own terms | Optional plug-in later, never a dependency |
 
 About Valve's Proton (Windows games on Linux): our games are native on
-Linux, so it isn't needed; Windows builds of KKE games should still run
+Linux, so it isn't needed; Windows builds of Khymera games should still run
 under Proton (Wine: the Windows build's unit tests already run under
 Wine in `build-setup/docker/windows.Dockerfile`).
 

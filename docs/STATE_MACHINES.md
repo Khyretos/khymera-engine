@@ -5,7 +5,7 @@ Stunned), what it does while it's doing it, and what makes it switch.
 It's the tool for characters, enemies, doors, menus, game rounds and
 anything else with a few clear modes.
 
-KKE has one state machine runtime, `kke::fsm` (`kke/StateMachine.h`), that
+Khymera has one state machine runtime, `kke::fsm` (`kke/StateMachine.h`), that
 covers every kind games use, and runs the same from C++, Lua (`fsm.*`),
 the node graph and data files:
 

@@ -2,7 +2,7 @@
 
 # Make this: a living town or a stadium with thousands of people
 
-*KKE Crowds* (`demos/crowd_demo/`). Thousands of walking people, and up to two million that the GPU moves itself.
+*Khymera Crowds* (`demos/crowd_demo/`). Thousands of walking people, and up to two million that the GPU moves itself.
 
 Run it: `cd build/bin && ./kke demo crowd`. The page that describes the demo: [crowd_demo](../../demos/crowd_demo.md).
 

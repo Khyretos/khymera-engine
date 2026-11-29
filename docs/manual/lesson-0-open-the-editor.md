@@ -9,8 +9,8 @@ the mouse and clicked like a person.
 
 ## Start it
 
-1. **[theory]** Double-click **Kreative Kompas Engine** in your application menu (the icon with the compass).
-2. **[proven]** The first window is the **launcher**, titled **Kreative Kompas Engine**. It is not the editor yet. You see:
+1. **[theory]** Double-click **Khymera Engine** in your application menu (the icon with the compass).
+2. **[proven]** The first window is the **launcher**, titled **Khymera Engine**. It is not the editor yet. You see:
 
    | Where | What it shows |
    |---|---|

@@ -1,6 +1,6 @@
 # Server hosting
 
-Anyone who makes or plays a KKE game can run a server for it: on the PC
+Anyone who makes or plays a Khymera game can run a server for it: on the PC
 they play on, on an old laptop in a cupboard, or in Docker on a €5 VPS.
 One command, one config file, no accounts, no paid services. Paid or
 managed hosting can plug in later; nothing depends on it.
@@ -18,7 +18,7 @@ what is built. Status per part is at the end.
 | **7 Days to Die** | `serverconfig.xml` for everything; `serveradmin.xml` for admins, allow list and bans; telnet and a web dashboard, **localhost-only unless given a password** | A separate access file; remote admin off (or local) until secured |
 
 And the lessons from their pain points: Necesse rewrites its config on
-shutdown (edits get lost), so **KKE never writes the config file**; 7 Days
+shutdown (edits get lost), so **Khymera never writes the config file**; 7 Days
 to Die's telnet was open by default in older versions, so **remote admin
 is off by default**; Valheim and Core Keeper's easy mode depends on Steam
 or PlayFab, so **our relay and directory are programs anyone can run**.
@@ -442,7 +442,7 @@ Docker.
   `--no-browsers` turns the TCP side off) and can only pick servers that
   take browser players. Which directory: the game sets
   `NetModule::directories`, or `KKE_DIRECTORIES=host:port[,host:port]`;
-  the player can type another. The default list is empty: no KKE-run
+  the player can type another. The default list is empty: no Khymera-run
   service is required.
 - **Shared leaderboard**: several game servers post to one leaderboard
   server ("Shared leaderboards" below).

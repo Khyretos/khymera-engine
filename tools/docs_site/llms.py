@@ -2,7 +2,7 @@
 """llms.txt and llms-full.txt for the docs site (https://llmstxt.org).
 
 llms.txt is a short index an AI assistant reads first; llms-full.txt is
-everything needed to make games with KKE in one plain-text file (AGENTS.md,
+everything needed to make games with Khymera Engine in one plain-text file (AGENTS.md,
 the skills, the tutorials, the cookbook with its recipes inlined, the Lua
 API), for assistants that take a whole file better than a website.
 
@@ -76,7 +76,9 @@ def _url(rel, site):
 
 def llms_txt(site=SITE):
     lines = [
-        "# Kreative Kompas Engine (KKE)",
+        "# Khymera Engine",
+        "",
+        "Fuse your ideas. A product of Kreative Kompas.",
         "",
         "> An open-source game engine (C++20, Vulkan) where games are made in Lua,",
         "> with live reload, and where a five-year-old can make a game by playing in it.",
@@ -86,7 +88,7 @@ def llms_txt(site=SITE):
         "",
         "## Start here",
         "",
-        f"- [AGENTS.md]({REPO}AGENTS.md): how to help someone make a game with KKE",
+        f"- [AGENTS.md]({REPO}AGENTS.md): how to help someone make a game with Khymera Engine",
     ]
     lines += [f"- [docs/skills/{s}]({REPO}docs/skills/{s}/SKILL.md): {_description(s)}" for s in SKILLS]
     lines += ["", "## Docs", ""]
@@ -113,7 +115,7 @@ def _title(rel):
 
 
 def llms_full_txt():
-    parts = ["# Kreative Kompas Engine: everything to make games, in one file",
+    parts = ["# Khymera Engine: everything to make games, in one file",
              "", "Generated from the repository by tools/docs_site/llms.py. Sections are",
              "separated by lines of '='; each starts with the file it came from.", ""]
 

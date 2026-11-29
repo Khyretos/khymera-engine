@@ -16,7 +16,7 @@ namespace kke::logo {
 // Units: the ring's outer radius is 1, the hub sits at the origin, +Y is
 // up, the logo faces +Z. It spans roughly x in [-1, 1], y in [-1, 1.49].
 //
-// Used by the engine's startup intro (kke::LogoIntro).
+// The company's own logo: the engine's intro shows the Khymera logo instead (kke::LogoIntro, docs/BRANDING.md).
 
 // Brand colours from the logo SVG (sRGB).
 inline constexpr glm::vec3 kOrange{242 / 255.0f, 146 / 255.0f, 30 / 255.0f}; // #F2921E

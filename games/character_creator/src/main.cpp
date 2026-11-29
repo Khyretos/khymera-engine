@@ -15,7 +15,7 @@
 // (CharacterCreatorModule::bakeSkinned) and send the code to the others.
 int main() {
     try {
-        kke::Application app("Kreative Kompas Engine - Character Creator", 1280, 720);
+        kke::Application app("Khymera Engine - Character Creator", 1280, 720);
         // An even studio light shows a face's shape best (assets/moods).
         app.setMood("studio");
         app.setPanelsVisible(false); // the creator is the whole screen

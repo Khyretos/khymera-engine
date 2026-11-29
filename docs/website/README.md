@@ -35,6 +35,10 @@ healthcheck, and it means the proxy's requests never arrive. Check, in order:
 5. `docker logs kke-website` should then show the proxy's requests with
    the real client IP instead of only the Wget lines.
 
+The manual in this image is built with `book.py --public`: the folders, machine
+names and private pages that the working notes mention are replaced with words
+saying what they are.
+
 ## Work on it
 
 ```bash
@@ -57,5 +61,6 @@ builds the manual, which opens straight from that folder (docs/DOCS_SITE.md).
 
 Screenshots come from the demos running headless (Xvfb and lavapipe);
 paid asset-pack files are never committed, only screenshots of scenes.
-The style follows kees.kreative-kompas.com: Inter, the electric purple and
-the Kreative Kompas orange, glow blobs, dark by default with a light theme.
+The style follows the Khymera brand kit (docs/BRANDING.md): Black Quimera, Ignition
+Orange and the neutrals from `assets/css/khymera-tokens.css`, Saira and Saira Condensed
+served from this site (no fonts from other sites), dark by default with a light theme.

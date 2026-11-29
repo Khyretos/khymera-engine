@@ -8,10 +8,10 @@ and the rules live in `scripts/game.lua`, which reloads while the game
 runs.
 
 This folder is what `tools/new_game` copies, so it is the starting point
-for **any game you make with KKE**: a platformer, an adventure, a puzzle
+for **any game you make with Khymera**: a platformer, an adventure, a puzzle
 game, a physics toy. It is also the game every Lua recipe in
 [docs/cookbook](../../docs/cookbook/index.md) is written for and tested in.
-It teaches the basic shape every KKE game has: a list of engine modules,
+It teaches the basic shape every Khymera game has: a list of engine modules,
 one small C++ module of your own, and Lua for everything else.
 
 ![The starter game: the character, the stairs and the crates](../../docs/website/static/media/starter-game.webp)

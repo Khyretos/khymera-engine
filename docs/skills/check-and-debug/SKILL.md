@@ -1,9 +1,9 @@
 ---
 name: check-and-debug
-description: Test a KKE game change and find why something doesn't work - run the game headless with tools/check_game, read the log, take a screenshot, or guide a person through it when you can't run commands.
+description: Test a Khymera game change and find why something doesn't work - run the game headless with tools/check_game, read the log, take a screenshot, or guide a person through it when you can't run commands.
 ---
 
-# Check and debug a KKE game
+# Check and debug a Khymera game
 
 Never call a change done until it has been run. How depends on what you
 can do.

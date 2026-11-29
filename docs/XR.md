@@ -1,6 +1,6 @@
 # VR headsets (OpenXR)
 
-Any KKE game can be played in a VR headset through OpenXR, the open
+Any Khymera game can be played in a VR headset through OpenXR, the open
 standard every PC headset speaks: SteamVR (Valve Index, Vive, Bigscreen),
 Meta's PC runtime (Quest over Link or Air Link), WiVRn and ALVR (a Quest
 streamed to Linux), Monado (Linux, and its simulated headset for tests).

@@ -35,8 +35,8 @@ def main(argv=None):
         media.insert(0, str(showcase / "recent"))
     b = book.build(folder, showcase=str(showcase), media=media)
     href = os.path.relpath(folder / "index.html", out.parent).replace(os.sep, "/")
-    out.write_text(f'<!doctype html><meta charset="utf-8"><title>KKE manual</title><meta http-equiv="refresh" content="0; url={href}">'
-                   f'<a href="{href}">The KKE manual</a>\n', encoding="utf-8")
+    out.write_text(f'<!doctype html><meta charset="utf-8"><title>Khymera manual</title><meta http-equiv="refresh" content="0; url={href}">'
+                   f'<a href="{href}">The Khymera manual</a>\n', encoding="utf-8")
     print(f"manual: {len(b.order)} pages in {folder}; {out.name} opens it")
     return 0
 

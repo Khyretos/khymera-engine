@@ -2,7 +2,7 @@
 
 # Make this: a third-person action game, platformer, parkour or physics playground
 
-*KKE Showcase* (`games/showcase/`). A 60 x 60 m yard where every spot shows one engine system, for one to four players.
+*Khymera Showcase* (`games/showcase/`). A 60 x 60 m yard where every spot shows one engine system, for one to four players.
 
 Run it: `cd build/bin && ./kke game showcase`. The page that describes the game: [showcase](../../demos/showcase.md).
 

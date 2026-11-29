@@ -34,7 +34,7 @@ View or F3 gives it the controller. Demos marked *(Synty)* need your packs in `K
 
 Do these once per demo as you go through the list below.
 
-- [ ] The Kreative Kompas logo intro plays, any key or button skips it.
+- [ ] The Khymera Engine intro plays, any key or button skips it.
 - [ ] The log has no `warn` or `error` lines from start to quit.
 - [ ] Closing the window (not Ctrl+C) quits cleanly, no crash output (HW-006).
 - [ ] Resizing the window small and large keeps all text and panels on screen and readable.

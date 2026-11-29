@@ -877,19 +877,27 @@ if(KKE_UNITY_BUILD)
     set_target_properties(kke_engine PROPERTIES UNITY_BUILD ON UNITY_BUILD_BATCH_SIZE 16)
 endif()
 
-# The Kreative Kompas logo as the window/taskbar icon: the PNG is embedded
-# into the engine at configure time (re-run automatically when it changes),
-# so every game gets it without shipping or locating a file.
-set(KKE_ICON_PNG ${CMAKE_SOURCE_DIR}/assets/branding/logo-128.png)
-set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${KKE_ICON_PNG})
-file(READ ${KKE_ICON_PNG} KKE_ICON_HEX HEX)
-string(REGEX REPLACE "([0-9a-f][0-9a-f])" "0x\\1," KKE_ICON_BYTES "${KKE_ICON_HEX}")
-file(WRITE ${CMAKE_CURRENT_BINARY_DIR}/generated/EngineIcon.cpp
-    "// Generated from assets/branding/logo-128.png by engine/CMakeLists.txt.\n"
-    "#include <cstddef>\n"
-    "namespace kke { extern const unsigned char kEngineIconPng[] = { ${KKE_ICON_BYTES} };\n"
-    "extern const std::size_t kEngineIconPngSize = sizeof(kEngineIconPng); }\n")
-target_sources(kke_engine PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/generated/EngineIcon.cpp)
+# The Khymera Engine icon (every window and taskbar) and the loading screen's
+# logo: made from assets/branding/ by tools/branding/make_icons.py
+# (docs/BRANDING.md) and embedded into the engine at configure time (re-run
+# automatically when they change), so every game gets them without shipping
+# or locating a file.
+function(kke_embed_png FILE SYMBOL)
+    set(_png ${CMAKE_SOURCE_DIR}/assets/branding/generated/${FILE})
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${_png})
+    file(READ ${_png} _hex HEX)
+    string(REGEX REPLACE "([0-9a-f][0-9a-f])" "0x\\1," _bytes "${_hex}")
+    set(_cpp ${CMAKE_CURRENT_BINARY_DIR}/generated/${SYMBOL}.cpp)
+    file(WRITE ${_cpp}.new
+        "// Generated from assets/branding/generated/${FILE} by engine/CMakeLists.txt.\n"
+        "#include <cstddef>\n"
+        "namespace kke { extern const unsigned char k${SYMBOL}Png[] = { ${_bytes} };\n"
+        "extern const std::size_t k${SYMBOL}PngSize = sizeof(k${SYMBOL}Png); }\n")
+    configure_file(${_cpp}.new ${_cpp} COPYONLY)
+    target_sources(kke_engine PRIVATE ${_cpp})
+endfunction()
+kke_embed_png(app-128.png EngineIcon)
+kke_embed_png(splash-logo.png SplashLogo)
 # The engine's own UI pages (task 158-12): the menus every game gets
 # (GameShellModule) and the demo panel (DemoPanelModule) are .rml files in
 # engine/ui/, so the editor's UI tab and any text editor can show and change
@@ -921,7 +929,7 @@ foreach(_page ${KKE_UI_PAGES})
     engine_copy_runtime_file(kke_engine ${CMAKE_CURRENT_SOURCE_DIR}/ui/${_page}.rml ui/${_page}.rml)
 endforeach()
 # On Windows the .exe files carry the icon too: kke_add_game adds
-# assets/branding/kk-engine.rc to each game (not an INTERFACE source here,
+# assets/branding/generated/app.rc to each game (not an INTERFACE source here,
 # which would also land in a game that brings its own .rc: two icon sets,
 # a link error with MSVC).
 if(WIN32)
@@ -935,7 +943,7 @@ endif()
 # GPU skinning (kke::ModelModule), the UI layers' filters
 # (kke::RmlVulkanRenderInterface), the tone-map pass (kke::Renderer) and
 # particle effects (kke::ParticleEffects: Lua's fx.* works in every game).
-foreach(shader see_through_fade.frag logo.vert logo.frag logo_backdrop.vert logo_backdrop.frag logo_text.vert logo_text.frag sky.vert sky.frag cloth_pairs.comp fluid_neighbours.comp mpm_p2g.comp mpm_p2g_tiled.comp mpm_sort_count.comp mpm_sort_scan.comp mpm_sort_scatter.comp mpm_grid.comp mpm_bodies.comp mpm_g2p.comp skin.comp gpu_cull.comp hiz_build.comp
+foreach(shader see_through_fade.frag logo.vert logo.frag logo_backdrop.vert logo_backdrop.frag splash_art.vert splash_art.frag sky.vert sky.frag cloth_pairs.comp fluid_neighbours.comp mpm_p2g.comp mpm_p2g_tiled.comp mpm_sort_count.comp mpm_sort_scan.comp mpm_sort_scatter.comp mpm_grid.comp mpm_bodies.comp mpm_g2p.comp skin.comp gpu_cull.comp hiz_build.comp
                rml_fullscreen.vert rml_filter.frag rml_layer.frag tonemap_post.frag xr_mirror.frag screen_gi.comp screen_gi_ms.comp reflect.comp reflect_ms.comp ray_reflect.comp ray_reflect_ms.comp path_trace.comp ray_selftest.comp behind.comp behind_ms.comp translucent_refract.frag translucent_refract_rays.frag volumetric_scatter.comp volumetric_integrate.comp ground_mist_bake.comp clouds.comp smaa_edges.comp smaa_weights.comp smaa_blend.comp taa.comp taa_ms.comp shadow_rays.comp shadow_rays_ms.comp shadow_rays_sw.comp shadow_rays_sw_ms.comp sw_refit.comp sw_gather.comp sw_selftest.comp contact_shadows.comp contact_shadows_ms.comp motion_vectors.comp motion_objects.vert motion_objects.frag cluster_lights.comp bloom_down.comp bloom_up.comp dof_focus.comp dof_focus_ms.comp dof_half.comp dof_half_ms.comp dof_gather.comp dof_composite.comp dof_composite_ms.comp motion_blur.comp motion_blur_ms.comp effect_step.comp effect_step_ms.comp depth_map.comp depth_map_ms.comp shading_rate.comp
                motion_instanced.vert model_feedback.frag effect.vert effect_gpu.vert effect_trail.vert effect_trail_gpu.vert effect_trail.frag effect_sort.comp effect_smoke.frag effect_spark.frag effect_glow.frag effect_haze.frag effect_flake.frag effect_ring.frag effect_spray.frag sprite2d.vert sprite2d.frag
                terrain_vt.frag terrain_vt_bake.vert terrain_vt_bake.frag vt_pack_bc3.comp)
@@ -947,10 +955,21 @@ foreach(shader sky.frag cube.frag model.frag model_toon.frag terrain.frag ocean.
     engine_add_gl_shader(kke_engine ${CMAKE_SOURCE_DIR}/engine/shaders/${shader})
 endforeach()
 engine_copy_runtime_file(kke_engine ${CMAKE_SOURCE_DIR}/assets/fonts/NotoSans-Bold.ttf assets/fonts/NotoSans-Bold.ttf)
-# The Kreative Kompas icon as files, for the desktop entry `kke install-icon`
-# writes (tools/launcher/kke.sh); the window's own copy is built in (Window.cpp).
-foreach(icon kreative-kompas-logo.svg logo-16.png logo-20.png logo-24.png logo-28.png logo-32.png logo-40.png logo-48.png logo-56.png logo-64.png logo-72.png logo-80.png logo-96.png logo-128.png logo-160.png logo-192.png logo-256.png logo-512.png logo-1024.png)
-    engine_copy_runtime_file(kke_engine ${CMAKE_SOURCE_DIR}/assets/branding/${icon} assets/branding/${icon})
+# The brand's faces for the intro and loading screen (docs/BRANDING.md), with their licence.
+foreach(font SairaCondensed-BlackItalic.ttf Saira-Regular.ttf Saira-OFL.txt)
+    engine_copy_runtime_file(kke_engine ${CMAKE_SOURCE_DIR}/assets/fonts/${font} assets/fonts/${font})
+endforeach()
+# The icon as a file, for the desktop entry `kke install-icon` and the installer
+# write (the window's own copy is built in, Window.cpp), and the mark the
+# editor draws at each size (tools/branding/make_icons.py).
+engine_copy_runtime_file(kke_engine ${CMAKE_SOURCE_DIR}/assets/branding/generated/app-512.png assets/branding/app-512.png)
+foreach(theme dark light)
+    engine_copy_runtime_file(kke_engine ${CMAKE_SOURCE_DIR}/assets/branding/generated/logo-${theme}.png assets/branding/logo-${theme}.png)
+endforeach()
+foreach(size 16 20 24 28 32 40 48 56 64 72 80 96 128 160 192 256 512)
+    foreach(theme dark light)
+        engine_copy_runtime_file(kke_engine ${CMAKE_SOURCE_DIR}/assets/branding/generated/mark-${theme}-${size}.png assets/branding/mark-${theme}-${size}.png)
+    endforeach()
 endforeach()
 # The developer UI's and live editor's fonts (kke/EditorUi.h): text (Inter, Noto Sans), code (Fira Code) and the four icon sets.
 foreach(font Inter-Regular.ttf Inter-SemiBold.ttf NotoSans-Regular.ttf FiraCode-Regular.ttf tabler-icons.ttf tabler-icons-filled.ttf MaterialIcons-Regular.ttf SymbolsNerdFontMono-Regular.ttf)

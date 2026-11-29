@@ -450,7 +450,7 @@ How often the farthest shadows are drawn again. Less often is faster; far shadow
 
 #### Ray-traced shadows
 
-Shadows traced for real: far away only (KKE) or everywhere (classic). Software runs on any graphics card, slower.
+Shadows traced for real: far away only (Khymera) or everywhere (classic). Software runs on any graphics card, slower.
 
 | | |
 |---|---|
@@ -463,7 +463,7 @@ Shadows traced for real: far away only (KKE) or everywhere (classic). Software r
 | Value | Shown as | Needs |
 |---|---|---|
 | `off` | Off | - |
-| `kke` | Far away (KKE) | ray tracing hardware (VK_KHR_ray_query) |
+| `kke` | Far away (Khymera) | ray tracing hardware (VK_KHR_ray_query) |
 | `classic` | Everywhere | ray tracing hardware (VK_KHR_ray_query) |
 | `kke_software` | Far away, software | buffer device addresses (the compute ray tracer) |
 | `classic_software` | Everywhere, software | buffer device addresses (the compute ray tracer) |
@@ -484,7 +484,7 @@ Light bouncing between nearby surfaces and soft shade in corners.
 
 #### Reflections
 
-Reflections on smooth surfaces: from the screen, with rays past its edge (KKE), or all with rays.
+Reflections on smooth surfaces: from the screen, with rays past its edge (Khymera), or all with rays.
 
 | | |
 |---|---|
@@ -498,7 +498,7 @@ Reflections on smooth surfaces: from the screen, with rays past its edge (KKE), 
 |---|---|---|
 | `off` | Off | - |
 | `screen` | From the screen | - |
-| `kke` | Screen and rays (KKE) | ray tracing hardware (VK_KHR_ray_query) |
+| `kke` | Screen and rays (Khymera) | ray tracing hardware (VK_KHR_ray_query) |
 | `classic` | All rays | ray tracing hardware (VK_KHR_ray_query) |
 
 #### Keep light out of walls

@@ -5,7 +5,7 @@
 > for changing the engine itself.
 
 This file exists so that **any** AI model — not just the one that wrote
-this codebase — can pick up Kreative Kompas Engine and start contributing
+this codebase — can pick up Khymera Engine and start contributing
 correctly without re-deriving its architecture from scratch. If you are an
 AI agent (Claude, a fork of this project's model, or anything else) reading
 this to orient yourself: start here, then check `docs/ROADMAP.md` (what

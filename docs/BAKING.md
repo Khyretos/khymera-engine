@@ -14,7 +14,7 @@ tools/bake --assets ~/Synty    # private, with your Synty art cooked in, for fri
 | `kk-engine-<name>-x86_64.AppImage` | Linux PCs, Steam Deck | One file: mark it executable and double-click it |
 | `kk-engine-<name>-windows-x86_64.zip` | Windows 10/11 | Extract, double-click `games\kke_demo.exe` |
 | `kk-engine-demos-<name>-android-arm64.apk` | Android phones | Install, pick a demo from the list |
-| `kk-engine-benchmark-<name>-android-arm64.apk` | Android phones | Install, open **KKE Benchmark**, press Start |
+| `kk-engine-benchmark-<name>-android-arm64.apk` | Android phones | Install, open **Khymera Benchmark**, press Start |
 
 Each file has a `.sha256` next to it (the APKs are signed instead). With
 `--assets` every name ends in `-with-art`: those files are **private**, see

@@ -250,7 +250,7 @@ TEST(ProjectRegistry, TheProjectKeepsItsOwnId) {
     const auto info = project::ensureInfo(p.dir);
     ASSERT_TRUE(info);
     EXPECT_FALSE(info->id.isNil());
-    EXPECT_EQ(info->engine, "Kreative Kompas Engine");
+    EXPECT_EQ(info->engine, "Khymera Engine");
     EXPECT_TRUE(fs::exists(p.dir / ".kke/project.json"));
     EXPECT_TRUE(fs::exists(p.dir / ".kke/.gitignore"));
     EXPECT_EQ(project::idOf(p.dir, false), info->id);

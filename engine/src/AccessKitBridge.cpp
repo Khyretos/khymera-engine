@@ -1,3 +1,4 @@
+#include "kke/Branding.h"
 #include "kke/AccessKitBridge.h"
 
 #include <utility>
@@ -131,7 +132,7 @@ struct AccessKitBridge::State {
         s->active = true;
         accesskit_tree_update* update = accesskit_tree_update_with_capacity_and_focus(s->tree.nodes.size() + 1, s->tree.focus);
         accesskit_tree_info* info = accesskit_tree_info_new(kRootId);
-        accesskit_tree_info_set_toolkit_name(info, "Kreative Kompas Engine");
+        accesskit_tree_info_set_toolkit_name(info, branding::kEngineName);
         accesskit_tree_update_set_tree_info(update, info);
         // A screen reader that is already running asks for the tree before the
         // first publish(): then there is no root yet, the live region would hang

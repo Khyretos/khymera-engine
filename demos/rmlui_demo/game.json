@@ -1,6 +1,6 @@
 {
   "id": "engine.kke.rmlui_demo",
-  "title": "KKE RmlUi Demo",
+  "title": "Khymera RmlUi Demo",
   "description": "A dedicated demo for RmlUi: real <input> (text/checkbox/radio/range), <select>, <textarea>, <tabset>, and <progress> elements -- all confirmed part of RmlUi 6.3's Core library directly, styled via RCSS, rendered through this engine's real Vulkan text pipeline.",
   "version": "0.1.0",
   "icon": "",

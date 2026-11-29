@@ -43,7 +43,7 @@ parts no levels (task 194's state).
 - **No flicker.** An object near a switch size keeps its level until it is 15% past the line (hysteresis).
 - **Per view.** The level is worked out for each view's camera (split screen is right) from the instance's bounding sphere and the view's field of view.
 - **Everywhere an instance is drawn:** the main pass, the shadow passes (cascades and point lights), instanced batches (instances of a model at the same level are
-  one draw) and skinned instances. KKE ray tracing keeps its own simplified lists.
+  one draw) and skinned instances. Khymera ray tracing keeps its own simplified lists.
 - **Built when needed.** A model's levels are made the first time one of its instances is small enough to want one, between frames, so a model that
   is only ever seen close up never pays: a few milliseconds once for a model of 10,000 triangles.
 

@@ -14,7 +14,7 @@ namespace kke::server {
 // variables (Docker), command-line flags. Nothing here ever writes the
 // file back: what the owner typed stays as they typed it.
 struct ServerConfig {
-    std::string name = "KKE server";
+    std::string name = "Khymera server";
     std::string game = "kke";          // clients of another game are turned away (NetConfig::gameId)
     uint16_t port = 27960;             // UDP, the game
     uint16_t maxPlayers = 16;

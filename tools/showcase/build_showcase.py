@@ -265,7 +265,7 @@ counts = {}
 for t in shown:
     counts[t["stage"]] = counts.get(t["stage"], 0) + 1
 data = {
-    "title": os.environ.get("KKE_PAGE_TITLE", "KK Engine Showcase"),
+    "title": os.environ.get("KKE_PAGE_TITLE", "Khymera Engine Showcase"),
     "board": os.environ.get("KKE_BOARD") == "1",
     "built": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d %H:%M UTC"),
     "counts": counts, "noproof": [t["id"] for t in shown if t["stage"] == "done" and not t["proof"]], "total": len([t for t in shown if t["stage"] != "proposed"]),

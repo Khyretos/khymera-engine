@@ -16,7 +16,7 @@
 // A proof the PC can film: clips from three packs on two bodies, retargeted by bone slots (task 46d-0).
 int main() {
     try {
-        kke::Application app("Kreative Kompas Engine - Retarget Proof", 1280, 720);
+        kke::Application app("Khymera Engine - Retarget Proof", 1280, 720);
         app.setMood("playful");
         app.addModule<kke::InputModule>("retarget_proof_input.json");
         app.addModule<kke::DemoControlsModule>();

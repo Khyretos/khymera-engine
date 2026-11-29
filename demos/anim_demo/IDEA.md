@@ -1,4 +1,4 @@
-# KKE Animation Demo: the idea
+# Khymera Animation Demo: the idea
 
 The engine's animation tools side by side: a mannequin steered through a 2D blend space of walk and run in eight directions, two A-pose copies playing its pose with rest matching off and on, and two tentacles reaching for its head, FABRIK against CCD with bend limits. Needs the Universal Animation Library in assets/animations/.
 

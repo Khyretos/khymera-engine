@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Writes the folder an installed Kreative Kompas lives in (task 158-40j, docs/INSTALL.md): the built programs plus
+"""Writes the folder an installed Khymera Engine lives in (task 158-40j, docs/INSTALL.md): the built programs plus
 everything the editor's AI assistant, the agent tools and a person need, laid out so that each part is easy to find.
 
     python3 tools/packaging/install_layout.py BIN OUT [--no-manual] [--no-demos] [--editor-only]
@@ -49,14 +49,14 @@ PACK_FOLDERS = {"synty", "animations", "sounds", "unity-store", "mixamo", "zips"
 KIT_SOUNDS = ("assets", "sounds", "kenney")
 
 LAUNCHER = """#!/usr/bin/env bash
-# Kreative Kompas, installed (docs/INSTALL.md): ./kke editor opens the editor on its project list; ./kke shows the rest.
+# Khymera Engine, installed (docs/INSTALL.md): ./kke editor opens the editor on its project list; ./kke shows the rest.
 here="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
 export KKE_REPO="$here" KKE_BIN="$here/bin" KKE_INSTALL=1
 exec "$here/bin/kke" "$@"
 """
 
 LAUNCHER_CMD = """@echo off
-rem Kreative Kompas, installed (docs/INSTALL.md): kke editor opens the start screen, kke editor <folder> a game.
+rem Khymera Engine, installed (docs/INSTALL.md): kke editor opens the start screen, kke editor <folder> a game.
 set "KKE_REPO=%~dp0"
 set "KKE_BIN=%~dp0bin"
 set "KKE_INSTALL=1"
@@ -91,7 +91,9 @@ its way past them. docs/ASSISTANT.md says more.
 - skills/ is yours: change a skill to change how the assistant works, add a folder to teach it something new.
 """
 
-README = """# Kreative Kompas
+README = """# Khymera Engine
+
+Fuse your ideas. A product of Kreative Kompas.
 
 Start the editor: `./kke editor` (Linux) or `kke editor` / the Start menu entry (Windows). It opens on your projects:
 double-click one to open it.
@@ -110,7 +112,7 @@ double-click one to open it.
 Updating keeps games/, skills/ and config/ as you left them.
 """
 
-DOCS_INDEX = """<!doctype html><meta charset="utf-8"><title>Kreative Kompas manual</title>
+DOCS_INDEX = """<!doctype html><meta charset="utf-8"><title>Khymera Engine manual</title>
 <meta http-equiv="refresh" content="0; url=../bin/runtime/manual/index.html">
 <p><a href="../bin/runtime/manual/index.html">Open the manual</a></p>
 """

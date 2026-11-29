@@ -308,7 +308,7 @@ FEMFX isn't deterministic across machines, so simulating each copy and
 hoping isn't enough: one player's shot would crack the glass on one
 screen and leave it whole on another. What *is* the same everywhere is
 how a breakable is cut: its pieces are baked from a fracture seed
-(`kke::bakeFracture`), and it breaks KKE's own way, border by border
+(`kke::bakeFracture`), and it breaks Khymera's own way, border by border
 (`kke::BreakGraph`, PhysicsModule "Breakable"). So:
 
 - The host's breakables break from their stresses as always. Each frame

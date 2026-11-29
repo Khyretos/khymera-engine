@@ -2,7 +2,7 @@
 
 # Make this: secondary motion (jelly, soft bodies on characters, hair and belly that lag and settle)
 
-*KKE Jiggle Demo* (`demos/jiggle_demo/`). Things attached to a moving body lag, overshoot and settle; a spring does that for you.
+*Khymera Jiggle Demo* (`demos/jiggle_demo/`). Things attached to a moving body lag, overshoot and settle; a spring does that for you.
 
 Run it: `cd build/bin && ./kke demo jiggle`. The page that describes the demo: [jiggle_demo](../../demos/jiggle_demo.md).
 

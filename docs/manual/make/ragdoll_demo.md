@@ -2,7 +2,7 @@
 
 # Make this: a person that falls, is hit, is thrown and gets up with physics instead of clips
 
-*KKE Ragdoll Demo* (`demos/ragdoll_demo/`). A powered ragdoll: muscles hold the pose, physics takes over on a hit, and a state machine gets the body up from the back or the belly.
+*Khymera Ragdoll Demo* (`demos/ragdoll_demo/`). A powered ragdoll: muscles hold the pose, physics takes over on a hit, and a state machine gets the body up from the back or the belly.
 
 Run it: `cd build/bin && ./kke demo ragdoll`. The page that describes the demo: [ragdoll_demo](../../demos/ragdoll_demo.md).
 

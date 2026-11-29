@@ -1,6 +1,6 @@
 # Input
 
-Games in KKE never ask "is W down?". They ask about **actions**: "was
+Games in Khymera never ask "is W down?". They ask about **actions**: "was
 `jump` pressed?", "how much `move`?". Each action has default keys and
 buttons, and players can rebind all of them in the settings, controllers
 and flight sticks included. The whole system is described in

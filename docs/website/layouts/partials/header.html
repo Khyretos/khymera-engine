@@ -1,14 +1,15 @@
 <header class="site-header">
   <div class="wrap header-row">
     <a class="brand" href="{{ "/" | relURL }}">
-      <img src="{{ "images/logo.png" | relURL }}" alt="" width="36" height="36">
-      <span class="gradient-text">Kreative Kompas</span><span class="brand-sub">Engine</span>
+      <img class="on-dark" src="{{ "images/logo-dark.svg" | relURL }}" alt="{{ site.Title }}" width="176" height="54">
+      <img class="on-light" src="{{ "images/logo-light.svg" | relURL }}" alt="{{ site.Title }}" width="176" height="54">
     </a>
     <button class="menu-toggle" aria-label="Menu" aria-expanded="false"><i class="ti ti-menu-2"></i></button>
     <nav class="nav">
       {{ range site.Menus.main }}<a href="{{ .URL | relURL }}">{{ .Name }}</a>{{ end }}
       <button class="theme-toggle" aria-label="Light or dark"><i class="ti ti-moon"></i><i class="ti ti-sun"></i></button>
-      <a class="btn btn-small btn-primary" href="{{ site.Params.github }}"><i class="ti ti-brand-github"></i> GitHub</a>
+      <a class="theme-toggle" href="{{ site.Params.github }}" aria-label="GitHub"><i class="ti ti-brand-github"></i></a>
+      <a class="btn btn-small btn-primary" href="{{ "download/" | relURL }}"><i class="ti ti-download"></i> Download</a>
     </nav>
   </div>
 </header>

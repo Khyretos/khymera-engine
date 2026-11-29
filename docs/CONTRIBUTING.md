@@ -1,6 +1,6 @@
-# Contributing to Kreative Kompas Engine
+# Contributing to Khymera Engine
 
-Thanks for wanting to help. KKE is MIT-licensed and built in small,
+Thanks for wanting to help. Khymera is MIT-licensed and built in small,
 verified slices; this page is everything you need to send a change that
 gets merged quickly.
 
@@ -72,14 +72,14 @@ much as to AI agents. Read it once before your first change.
    [docs/BUGS.md](BUGS.md). A fix to how something looks, feels or performs
    also gets a lesson in [docs/lessons/](lessons/index.md) (what, why, how,
    the settings that worked), so the next game starts from it.
-6. **Performance is a feature.** KKE's promise is that it runs on a
+6. **Performance is a feature.** Khymera's promise is that it runs on a
    1-core, 2 GB machine with no GPU. If your change touches a hot path,
    run the benchmark suite before and after (below) and put both
    numbers in the PR.
 7. **No third-party assets you can't redistribute.** Synty and other
    paid packs are never committed; demos that use them fall back to a
    "not found" screen. New dependencies must be MIT/BSD/Apache/zlib-style
-   licensed (no GPL): KKE powers games people sell.
+   licensed (no GPL): Khymera powers games people sell.
 
 ## 3. Benchmarks
 

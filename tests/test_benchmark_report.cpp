@@ -41,7 +41,7 @@ TEST(BenchmarkReport, NonFiniteResultsBecomeNull) {
 
 TEST(BenchmarkReport, TextIsReadable) {
     std::string t = sample().toText();
-    EXPECT_NE(t.find("=== KKE benchmark: physics ==="), std::string::npos);
+    EXPECT_NE(t.find("=== Khymera benchmark: physics ==="), std::string::npos);
     EXPECT_NE(t.find("Test CPU 9000"), std::string::npos);
     EXPECT_NE(t.find("step_avg_ms"), std::string::npos);
     EXPECT_NE(t.find("1.875"), std::string::npos);

@@ -2,7 +2,7 @@
 <section class="page-hero">
   <div class="blobs" aria-hidden="true"><span></span><span></span><span></span></div>
   <div class="wrap">
-    <h1 class="reveal"><span class="gradient-text animated">Showcase</span></h1>
+    <h1 class="reveal"><span class="gradient-text">Showcase</span></h1>
     <div class="section-lead reveal">{{ .Content }}</div>
     <nav class="jump reveal">
       {{ range hugo.Data.features }}<a href="#{{ .id }}" style="--accent: {{ .accent }}"><i class="{{ .icon }}"></i> {{ .title }}</a>{{ end }}

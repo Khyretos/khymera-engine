@@ -1,0 +1,22 @@
+{
+  "title": "The weight of things",
+  "segments": [
+    {
+      "input": "task132c/street-before-after.mp4",
+      "start": 12,
+      "length": 19,
+      "layout": "compare",
+      "caption": "The jackhammer is in the hands now,\nand the road breaks piece by piece.",
+      "mark": "divider"
+    },
+    {
+      "input": "task144/implosion-compare.mp4",
+      "start": 0,
+      "length": 8,
+      "layout": "compare",
+      "caption": "Bringing a building down:\nthe same blast, before and after.",
+      "mark": "divider"
+    }
+  ],
+  "end": 3.5
+}

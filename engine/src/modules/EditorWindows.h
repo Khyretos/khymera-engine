@@ -53,9 +53,10 @@ inline constexpr const char* kDocs = "###Docs"; // EditorDocsUi.cpp (task 62)
 } // namespace kke::editor_windows
 
 namespace kke::editor {
-// The Kreative Kompas logo, drawn flat at the cursor in a `size` square (EditorShellUi.cpp). colours: -1 follows the
-// icon theme (Monochrome: the text colour; Colourful: the brand's orange and purple), 0 always mono, 1 always brand.
-void kompasLogo(float size, int colours);
+// The engine's mark (the reduced isotipo), drawn at the cursor in a `size` square (EditorShellUi.cpp).
+void engineLogo(float size);
+// The whole vertical logo, `width` wide (120 at least), at the cursor (EditorShellUi.cpp).
+void engineLogoFull(float width);
 // The collision layers table, "Is on" / "Collides with" by the game's layer names (EditorAddUi.cpp, G43). True when changed.
 bool collisionLayersPicker(const std::vector<std::string>& names, std::vector<std::string>& layers, std::vector<std::string>& collidesWith);
 } // namespace kke::editor

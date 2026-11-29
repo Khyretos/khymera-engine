@@ -1,6 +1,6 @@
 # RENDERING_PRINCIPLES.md — a stable, sharp image, earned per frame
 
-This is the rendering doctrine for KKE, written after reviewing the
+This is the rendering doctrine for Khymera, written after reviewing the
 criticisms of modern real-time rendering made by the YouTube channel
 [Threat Interactive](https://www.youtube.com/@threatinteractive)
 (2026-09-26). The channel is harsh in tone; this file ignores the tone and
@@ -12,7 +12,7 @@ measured log, backlog). Anything here that ships gets a row in that log.
 
 ## The one hard rule: no dithering
 
-**KKE never uses dithering to render anything.** Not ordered/Bayer or
+**Khymera never uses dithering to render anything.** Not ordered/Bayer or
 blue-noise dither, not screen-door or stochastic transparency, not
 checkerboard or interleaved rendering, not any effect whose raw output is
 a noisy pattern that only looks right after a temporal filter or a blur.
@@ -22,7 +22,7 @@ look bad, and no performance gain changes that. It is also in
 
 What to use instead, by problem:
 
-| Problem that dithering is usually used for | KKE's answer |
+| Problem that dithering is usually used for | Khymera's answer |
 |---|---|
 | Foliage, fences, hair cards (cutout alpha) | Alpha test + coverage-preserving mips (done, below); MSAA on the edges when MSAA lands |
 | See-through objects, fades, LOD cross-fades | Real alpha blending, sorted; or a short opacity fade with blending, not a screen-door pattern |
@@ -63,7 +63,7 @@ GPU utilisation), 24 (Dead Space menu), 21/22 (The Callisto Protocol
 frame breakdown), 32 (vendor-agnostic ray tracing), 19 (top 10 neglected
 areas), and the TAA / Nanite / "fake optimization" videos.
 
-## Where KKE stands today (the baseline)
+## Where Khymera stands today (the baseline)
 
 Read from the code on 2026-09-26:
 
@@ -106,7 +106,7 @@ MSAA, and a well-tuned TAA looks better than no AA. Where they are most
 clearly right is the *dependency*: once effects are authored to be noisy,
 TAA becomes mandatory and can't be turned off.
 
-**For KKE.** Adopt the principle: **every frame must be correct on its
+**For Khymera.** Adopt the principle: **every frame must be correct on its
 own.** No effect may need temporal accumulation to look right. If a
 temporal filter is ever added, it's an optional setting on top of an
 already clean image, never something an effect depends on. Our render
@@ -130,7 +130,7 @@ aliasing (specular highlights, alpha-tested textures) by itself, and it
 costs memory and bandwidth, which matters on our min-spec (software
 rasteriser). So it must be a setting, not a requirement.
 
-**For KKE.** This is the biggest easy win, because **we are forward**:
+**For Khymera.** This is the biggest easy win, because **we are forward**:
 MSAA in a forward renderer needs no G-buffer tricks at all.
 
 - Specular AA — **done today** (below).
@@ -151,10 +151,10 @@ that a frame of well-sized triangles beats it.)
 
 **Weighing.** The quad-efficiency facts are standard GPU behaviour. The
 Nanite comparison depends heavily on content density; for kitbash-heavy
-film-quality scenes Nanite wins. For KKE's content (Synty low-poly packs,
+film-quality scenes Nanite wins. For Khymera's content (Synty low-poly packs,
 play-to-make levels) classic LODs are clearly the right tool.
 
-**For KKE.** LOD selection by screen size, using the LODs Synty packs
+**For Khymera.** LOD selection by screen size, using the LODs Synty packs
 already ship, belongs to world streaming/LOD work
 ([#23](https://github.com/Khyretos/kk-engine/issues/23)); a
 triangle-density / quad-overdraw debug view goes with the draw-order work
@@ -172,7 +172,7 @@ passes drawn in an order that defeats early-Z.
 GPU capture shows. The payoff depends on overdraw, which we haven't
 measured.
 
-**For KKE.** Sort opaque draws front to back (by instance batch), try a
+**For Khymera.** Sort opaque draws front to back (by instance batch), try a
 depth prepass for large occluders only and keep it if it measures
 faster, and add an overdraw view to see it:
 [#37](https://github.com/Khyretos/kk-engine/issues/37). Our depth
@@ -191,7 +191,7 @@ by filtering rather than noise.
 **Weighing.** Agreed for our scale. RT shadows win for area-light
 softness and huge draw distances, which isn't where we are.
 
-**For KKE.** Our single shadow map is fine for small scenes; improve it
+**For Khymera.** Our single shadow map is fine for small scenes; improve it
 in this order: hardware depth-compare sampler (bilinear PCF for free),
 slope-scaled bias, texel-snapped light projection (no shimmer when the
 camera moves), then cascades as already planned in #20:
@@ -499,7 +499,7 @@ dispatch (`kke::ContactShadowSettings` holds the numbers;
 **Ray-traced shadows (ENG-F07, 2026-10-18).** The setting `shadowRays`
 (off by default; `KKE_SHADOW_RAYS`) is `kke` or `classic`, on GPUs with
 ray query (and `kke_software` / `classic_software` on any GPU: ENG-F86
-below). KKE keeps the argument above: the shadow maps stay, and a ray
+below). Khymera keeps the argument above: the shadow maps stay, and a ray
 towards the sun is cast only where they don't reach (past 75 m, up to
 600 m), through the stand-ins, so a far grandstand or hill shades the land
 behind it again instead of everything past 80 m being lit. `classic`
@@ -594,7 +594,7 @@ are padded by a quarter so a pose that leaves its rest box is still found.
 Measured on the RX 9070 XT with docs/cookbook/recipes/rays.lua (shadow
 pass only, sun / moon): `kke` 0.039 / 0.039 ms against `kke_software`
 0.064 / 0.063; `classic` 0.103 / 0.202 against `classic_software` 0.283 /
-0.454. The software rays cost 1.6x (KKE) to 2.5x (classic) what ray query
+0.454. The software rays cost 1.6x (Khymera) to 2.5x (classic) what ray query
 does and look the same; even the worst, classic by moonlight, is under 3%
 of a 60 fps frame. The low moon costs `classic` more: its rays cross more
 of the scene.
@@ -602,7 +602,7 @@ of the scene.
 **Many lights without a deferred path (ENG-F08, 2026-10-18).** The gap
 asked for a deferred path; a deferred renderer pays for many lights with
 a G-buffer: no MSAA (section 2), no glass, a fat target read back per
-light. KKE stays forward and clusters instead (Olsson et al. 2012): the
+light. Khymera stays forward and clusters instead (Olsson et al. 2012): the
 16 key lights (with shadows) are untouched, and the small lights past
 them (`Lighting::manyLights`, up to 1024; script lights spill over there
 when the key slots are full) go into a storage buffer. A compute pass
@@ -642,7 +642,7 @@ flexibility of fully dynamic GI (destructible or player-built worlds) is
 the real reason engines moved on. Our play-to-make worlds change at
 runtime, so fully baked lighting is not enough on its own.
 
-**For KKE.** Prefer probe-based ambient (spherical harmonics or a small
+**For Khymera.** Prefer probe-based ambient (spherical harmonics or a small
 irradiance cubemap, re-baked in the background when the level changes)
 over per-frame traced GI. This is already planned in
 [#20](https://github.com/Khyretos/kk-engine/issues/20) (image-based
@@ -682,7 +682,7 @@ blended over frames. Cost on the RX 9070 XT at 844 x 1384 with 4x MSAA:
 screen, within a budget, and `classic` rays through the full geometry
 (both on GPUs with VK_KHR_ray_query; screen elsewhere).
 
-**KKE and classic ray tracing (ENG-F02).** Both trace inline ray queries
+**Khymera and classic ray tracing (ENG-F02).** Both trace inline ray queries
 (any vendor, lavapipe too) through a `kke::RayScene` that what is drawn
 adds itself to each frame: models (ModelModule) and meshes
 (DynamicMeshRenderer), skinned parts refitted from their skinned
@@ -697,7 +697,7 @@ ray. Measured on the RX 9070 XT at 844 x 1384 with 4x MSAA: anim_demo's
 polished floor 0.26 ms off, 0.34 screen, 0.58 kke, 0.64 classic; the Synty
 demo with every surface reflecting (`KKE_REFLECT_ROUGHNESS=1`) 0.33 off,
 0.44 screen, 0.68 kke, 0.72 classic; lavapipe there 33.5 fps off, 22.6
-kke, 21.8 classic. On this GPU classic is only a little dearer: KKE's
+kke, 21.8 classic. On this GPU classic is only a little dearer: Khymera's
 gains are the budget (a frame never pays more than it allows) and that it
 falls back to screen space where there is no ray tracing.
 
@@ -730,7 +730,7 @@ the sky and the sun; classic adds the sun's shadow), so classic shows
 textured models in their vertex and material colours only. Measured on
 the RX 9070 XT, 1288 x 682 with 4x MSAA, anim_demo's glass block: `kke`
 0.473 ms without refraction and 0.519 with (+0.05), `classic` 0.503 and
-0.795 (+0.29): KKE refraction costs a sixth of classic's. (Lavapipe was
+0.795 (+0.29): Khymera refraction costs a sixth of classic's. (Lavapipe was
 not measured: the build machine was busy with CI, load 24.)
 
 **Volumetric fog (ENG-F03, 2026-10-18).** The graphics setting
@@ -938,7 +938,7 @@ yellow/white and look fake.
 
 **Weighing.** Right, and it's a quality issue more than a speed one.
 
-**For KKE.** Our per-channel Reinhard inside each surface shader is the
+**For Khymera.** Our per-channel Reinhard inside each surface shader is the
 weakest part of the current look: it desaturates highlights, it's
 duplicated in `translucent_light.frag`, it happens before blending (so
 blended surfaces mix tone-mapped values), and with an 8-bit target there
@@ -999,7 +999,7 @@ arithmetic against memory traffic instead of piling on one.
 
 **Weighing.** Correct and standard practice.
 
-**For KKE.** Anisotropic filtering — **done today**. Compression at asset
+**For Khymera.** Anisotropic filtering — **done today**. Compression at asset
 cooking (BC7 for colour, BC5 for normals, ASTC on mobile) was already
 backlog item 7 in OPTIMIZATION.md; now tracked in
 [#39](https://github.com/Khyretos/kk-engine/issues/39).
@@ -1010,7 +1010,7 @@ backlog item 7 in OPTIMIZATION.md; now tracked in
 rendering at full cost behind an opaque menu, so the menu itself had bad
 frame rates.
 
-**For KKE.** When a full-screen opaque UI (marketplace, pause menu) is
+**For Khymera.** When a full-screen opaque UI (marketplace, pause menu) is
 open, skip the 3D scene (or reuse the last frame) and draw only the UI:
 [#40](https://github.com/Khyretos/kk-engine/issues/40).
 
@@ -1020,7 +1020,7 @@ open, skip the 3D scene (or reuse the last frame) and draw only the UI:
 blur and general blur are used to make images feel "cinematic" but mostly
 hide artifacts and make the image harder to read.
 
-**For KKE.** We have none of these. Rule: they may exist later only as
+**For Khymera.** We have none of these. Rule: they may exist later only as
 optional look settings, off by default, and never to hide an artifact.
 
 ### 11. Variable-rate shading: shade less where nobody looks (ENG-F06)
@@ -1032,7 +1032,7 @@ plain wall, deep shadow, fog. GPUs since RDNA 2 / Turing / Arc can run the
 fragment shader once for 2x2 or 4x4 pixels in chosen tiles while depth,
 coverage and edges stay per pixel (VK_KHR_fragment_shading_rate).
 
-**For KKE.** `kke/ShadingRate.h`, `ShadingRatePass`, `engine/shaders/shading_rate.comp`.
+**For Khymera.** `kke/ShadingRate.h`, `ShadingRatePass`, `engine/shaders/shading_rate.comp`.
 A shading-rate image (one texel per 8x8 pixels on RDNA) is the last attachment
 of the 3D pass and of every pass made like it; every graphics pipeline takes
 its rate from that image (`pipelinecache::createGraphics`). Before the pass a

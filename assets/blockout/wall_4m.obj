@@ -1,5 +1,5 @@
 # A 4 m wall, 3 m high, 25 cm thick.
-# Kreative Kompas Engine blockout kit (task 79): plain shapes to block out a level, bottom at y = 0, metres.
+# Khymera Engine blockout kit (task 79): plain shapes to block out a level, bottom at y = 0, metres.
 o wall_4m
 v -2 0 -0.125
 v 2 0 -0.125

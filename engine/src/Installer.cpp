@@ -231,12 +231,14 @@ void Run::work() {
             const fs::path menu = fs::path(appData) / "Microsoft" / "Windows" / "Start Menu" / "Programs";
             fs::create_directories(menu, ec);
             // A .url to the editor's program: Windows shows it in Start with the program's own icon, no COM needed.
-            std::ofstream url(menu / "Kreative Kompas.url");
+            fs::remove(menu / "Kreative Kompas.url", ec); // the engine's old name, from an earlier install
+            std::ofstream url(menu / "Khymera Engine.url");
             const std::string exe = (to / "bin" / "editor" / "kke_editor.exe").string();
             url << "[InternetShortcut]\r\nURL=file:///" << exe << "\r\nIconFile=" << exe << "\r\nIconIndex=0\r\n";
         }
-        // Right-click a folder > Open with Kreative Kompas (this user's own Classes, no admin): the editor opens the
-        // game in it (its first argument, ProjectList.h folderArgument).
+        // Right-click a folder > Open with Khymera Engine (this user's own Classes, no admin): the editor opens the
+        // game in it (its first argument, ProjectList.h folderArgument). The key keeps its name, so an update replaces
+        // the earlier entry instead of adding a second one.
         {
             const std::wstring exe = (to / "bin" / "editor" / "kke_editor.exe").wstring();
             const std::wstring command = L"\"" + exe + L"\" \"%1\"";
@@ -246,20 +248,20 @@ void Run::work() {
                 RegSetValueExW(k, name, 0, REG_SZ, reinterpret_cast<const BYTE*>(value.c_str()), DWORD((value.size() + 1) * sizeof(wchar_t)));
                 RegCloseKey(k);
             };
-            set(L"Software\\Classes\\Directory\\shell\\KreativeKompas", nullptr, L"Open with Kreative Kompas");
+            set(L"Software\\Classes\\Directory\\shell\\KreativeKompas", nullptr, L"Open with Khymera Engine");
             set(L"Software\\Classes\\Directory\\shell\\KreativeKompas", L"Icon", exe);
             set(L"Software\\Classes\\Directory\\shell\\KreativeKompas\\command", nullptr, command);
         }
 #else
         const char* data = std::getenv("XDG_DATA_HOME");
         const fs::path share = data && *data ? fs::path(data) : fs::path(home()) / ".local" / "share";
-        const fs::path icon = to / "bin" / "runtime" / "assets" / "branding" / "logo-512.png";
+        const fs::path icon = to / "bin" / "runtime" / "assets" / "branding" / "app-512.png";
         fs::create_directories(share / "applications", ec);
         fs::create_directories(share / "icons" / "hicolor" / "512x512" / "apps", ec);
         fs::copy_file(icon, share / "icons" / "hicolor" / "512x512" / "apps" / (std::string(kAppIdentifier) + ".png"),
                       fs::copy_options::overwrite_existing, ec);
         std::ofstream entry(share / "applications" / (std::string(kAppIdentifier) + ".desktop"));
-        entry << "[Desktop Entry]\nType=Application\nName=Kreative Kompas\nComment=Make games: the Kreative Kompas editor\n"
+        entry << "[Desktop Entry]\nType=Application\nName=Khymera Engine\nComment=Fuse your ideas: make games with the Khymera Engine editor\n"
               << "Exec=\"" << (to / "kke").string() << "\" editor %f\nIcon=" << kAppIdentifier << "\nTerminal=false\n"
               << "Categories=Development;Game;\nStartupWMClass=" << kAppIdentifier << "\n"
               // A folder's right-click menu offers it (Open With): the editor opens the game in that folder.

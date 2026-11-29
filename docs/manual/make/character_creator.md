@@ -2,7 +2,7 @@
 
 # Make this: a character creator (sliders for a body, face, skin and hair)
 
-*KKE Character Creator* (`games/character_creator/`). An engine module (about 300 sliders) that any game adds and listens to with `onDone`.
+*Khymera Character Creator* (`games/character_creator/`). An engine module (about 300 sliders) that any game adds and listens to with `onDone`.
 
 Run it: `cd build/bin && ./kke game character_creator`. The page that describes the game: [character_creator](../../demos/character_creator.md).
 

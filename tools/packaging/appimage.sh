@@ -133,13 +133,13 @@ EOF
 chmod +x "$app/AppRun"
 
 # --- Menu entry and icon (the AppImage spec wants both at the top). ------
-cp "$repo/assets/branding/logo-512.png" "$app/kk-engine.png"
+cp "$repo/assets/branding/generated/app-512.png" "$app/kk-engine.png"
 ln -s kk-engine.png "$app/.DirIcon"
 cat >"$app/kk-engine.desktop" <<EOF
 [Desktop Entry]
 Type=Application
-Name=Kreative Kompas Engine
-Comment=Demos and benchmark of the Kreative Kompas Engine ($version)
+Name=Khymera Engine
+Comment=Demos and benchmark of Khymera Engine ($version)
 Exec=AppRun
 Icon=kk-engine
 Categories=Game;

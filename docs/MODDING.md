@@ -1,9 +1,9 @@
 # DLC and mods
 
-Games made with KKE can grow after release: the developer sells or gives
+Games made with Khymera can grow after release: the developer sells or gives
 away DLC, players make mods and share them on Nexus Mods, the Steam
 Workshop or mod.io, and friends can play together when only one of them
-bought the game. None of this needs a format of our own: a KKE pack is
+bought the game. None of this needs a format of our own: a Khymera pack is
 laid out the way those sites and their mod managers already expect.
 
 Tracking issue: #61.
@@ -234,7 +234,7 @@ mod can't pass itself off as DLC. Selling DLC end to end is #67.
 
 Some games let a player who owns the game (or a DLC) host, and friends
 join without buying it: the "Friend's Pass" of It Takes Two and Split
-Fiction, host-owned heists in Payday 2. KKE's version:
+Fiction, host-owned heists in Payday 2. Khymera's version:
 
 - **DLC the host shares.** A DLC with `"host_share": true` mounts for a
   guest who doesn't own it while they're in that owner's session
@@ -256,7 +256,7 @@ Fiction, host-owned heists in Payday 2. KKE's version:
 
 | Where | How | Issue |
 |---|---|---|
-| **Nexus Mods** | Zip the pack folder (pack.json at the archive root) and upload it on the site. Vortex installs it into `mods/`. A KKE game extension for Vortex is planned | #63 |
+| **Nexus Mods** | Zip the pack folder (pack.json at the archive root) and upload it on the site. Vortex installs it into `mods/`. A Khymera game extension for Vortex is planned | #63 |
 | **Steam Workshop** | Optional Steamworks module (off by default: proprietary SDK, free for Steam games). Upload from the game or `kke_packs publish --steam` | #64 |
 | **mod.io** | Free, cross-platform (PC, consoles, phones), open-source SDK. Optional module | #65 |
 | **By hand** | Copy the folder into `mods/`. That's it | |

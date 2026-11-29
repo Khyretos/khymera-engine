@@ -99,7 +99,7 @@ EDITOR_ONLY = {"live", "play", "add", "component", "point", "goto", "manual", "h
 WRITERS = {"write", "edit", "append", "insert", "replace_lines", "set"}
 IMPORTERS = {"import_asset"}  # change the project's assets/: the running game reads its asset list again afterwards
 RESULT_CAP = 4000  # characters of one tool answer the model sees
-SYSTEM = """You are the AI assistant inside the Kreative Kompas Engine editor. You help one person make their game, \
+SYSTEM = """You are the AI assistant inside the Khymera Engine editor. You help one person make their game, \
 talking in short plain sentences. You can act: read and change the game's files, run it, take pictures, and work in \
 the open editor (open panels, pick things, run Lua) with your tools. Look things up with `docs` before guessing; only \
 use engine functions the docs name. Before a big change, say your plan in a few steps; for a small one, just do it and \

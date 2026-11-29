@@ -1,5 +1,5 @@
 # A 4 x 4 m floor tile, 25 cm thick.
-# Kreative Kompas Engine blockout kit (task 79): plain shapes to block out a level, bottom at y = 0, metres.
+# Khymera Engine blockout kit (task 79): plain shapes to block out a level, bottom at y = 0, metres.
 o floor_4m
 v -2 0 -2
 v 2 0 -2

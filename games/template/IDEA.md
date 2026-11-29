@@ -1,6 +1,6 @@
 # Starter Game: the idea
 
-A character to walk, run, jump, vault and climb with, a small level and crates to push, built from the KKE starter template.
+A character to walk, run, jump, vault and climb with, a small level and crates to push, built from the Khymera starter template.
 
 ## Make a game like this
 

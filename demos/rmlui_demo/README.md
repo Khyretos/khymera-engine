@@ -8,7 +8,7 @@ bar at the top switches between them. Every screen is a plain `.rml`
 (markup) and `.rcss` (style) file in [ui/](ui/); C++ only owns the data
 and reacts to events.
 
-This is the starting point for any player-facing UI in a KKE game: title
+This is the starting point for any player-facing UI in a Khymera game: title
 menus, pause and options menus, inventories, HUDs, dialogue systems,
 lobbies and loading screens. The pattern it teaches (documents for layout
 and style, a C++ data model for state, one document per screen) is the

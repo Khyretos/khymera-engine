@@ -1,6 +1,6 @@
 # Touch controls
 
-Every KKE game plays on a phone, a tablet or a touch screen with fingers
+Every Khymera game plays on a phone, a tablet or a touch screen with fingers
 alone. A game gets on-screen controls without writing any code:
 
 - a **stick** in the bottom-left corner that moves the player (or

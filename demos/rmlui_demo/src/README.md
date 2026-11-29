@@ -1,6 +1,6 @@
-# KKE RmlUi Demo: src/
+# Khymera RmlUi Demo: src/
 
-The C++ of KKE RmlUi Demo. It uses only the engine's API (`kke/...`); no SDL, RmlUi, ImGui or Vulkan header is included here
+The C++ of Khymera RmlUi Demo. It uses only the engine's API (`kke/...`); no SDL, RmlUi, ImGui or Vulkan header is included here
 (`python3 tools/ci/check_layer.py` checks that). Quoted includes resolve across `src/` and `animation/`.
 
 - `BackdropModule.cpp`: (no summary line yet)

@@ -130,7 +130,7 @@
       for (const s of stars) {
         s.y -= s.s; if (s.y < -2) { s.y = h + 2; s.x = Math.random() * w; }
         const a = 0.35 + 0.35 * Math.sin(t / 900 + s.p);
-        ctx.fillStyle = dark ? "rgba(220, 200, 255," + a + ")" : "rgba(140, 60, 220," + a * 0.6 + ")";
+        ctx.fillStyle = dark ? "rgba(255, 255, 255," + a * 0.7 + ")" : "rgba(245, 110, 10," + a * 0.5 + ")";
         ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, 6.2832); ctx.fill();
       }
       requestAnimationFrame(frame);

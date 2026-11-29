@@ -2,7 +2,7 @@
 
 # Make this: using Unity Asset Store packs in your game
 
-*KKE Unity Import Demo* (`demos/unity_import_demo/`). Models and clips are read straight from the FBX files; Unity's import settings become small JSON files.
+*Khymera Unity Import Demo* (`demos/unity_import_demo/`). Models and clips are read straight from the FBX files; Unity's import settings become small JSON files.
 
 Run it: `cd build/bin && ./kke demo unity_import`. The page that describes the demo: [unity_import_demo](../../demos/unity_import_demo.md).
 

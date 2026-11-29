@@ -28,7 +28,7 @@
 
 int main() {
     try {
-        kke::Application app("Kreative Kompas Engine - Voxels", 1280, 720);
+        kke::Application app("Khymera Engine - Voxels", 1280, 720);
         app.setMood("clear_day"); // until the script sets the scene's own
 
         app.addModule<kke::SettingsModule>("settings.json");    // graphics, audio, accessibility

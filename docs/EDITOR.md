@@ -1,6 +1,6 @@
 # The live editor
 
-KKE's editor runs inside the game. You open a project by playing it, and
+Khymera's editor runs inside the game. You open a project by playing it, and
 the editor opens on top of the running game. The plan is in
 [plans/backends-and-editor.md](plans/backends-and-editor.md) "The editor".
 This page covers what works today.
@@ -41,8 +41,8 @@ platform and the renderer are found by themselves.
   **Build**, show its folder, **Remove from the list** (its files stay), its
   folder and when it was opened, and its **Properties**: name, description and
   **icon** (any square `.png` or `.jpg`; it is copied into the game's folder
-  and named in `game.json` as `"icon"`). A new game has the Kreative Kompas
-  logo until you pick one.
+  and named in `game.json` as `"icon"`). A new game has the Khymera
+  mark until you pick one.
 - **New project** (top right): type a name (*My Space Game*), pick the project
   folder and what it **starts with**, then **Make and open**. It is a Lua game,
   so it needs no compiler. The starter kits (`kits/README.md`):
@@ -85,7 +85,7 @@ window and keeps this one open.
 
 A folder opens straight away, without the start screen, when it is named:
 `./kke editor <folder or name>`, or right-click a folder in the file manager
-> **Open with Kreative Kompas** (the installer adds it, [INSTALL.md](INSTALL.md)).
+> **Open with Khymera Engine** (the installer adds it, [INSTALL.md](INSTALL.md)).
 Each project runs in its own window, so two editors can be open at once.
 
 ### The Projects page
@@ -126,8 +126,9 @@ as a player sees it; choose **Play** there (or press **Enter**).
 
 ### The icon
 
-Every engine window carries the Kreative Kompas compass: the window icon
-comes from `assets/branding/` (`kke::Window`), and every program shares one
+Every engine window carries the Khymera icon: the window icon comes from
+`assets/branding/` (`kke::Window`, [BRANDING.md](BRANDING.md) to swap it),
+and every program shares one
 desktop identifier, `com.kreativekompas.kke` (`kAppIdentifier` in
 engine/include/kke/Window.h; SDL gives it to Wayland as the app id and to
 X11 as the window class). Windows and macOS show the window's own icon in

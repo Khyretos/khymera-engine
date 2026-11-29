@@ -1,5 +1,5 @@
 # A 4 m ramp: 4 m wide, rises 2 m over 4 m (up towards -z).
-# Kreative Kompas Engine blockout kit (task 79): plain shapes to block out a level, bottom at y = 0, metres.
+# Khymera Engine blockout kit (task 79): plain shapes to block out a level, bottom at y = 0, metres.
 o ramp_4m
 v -2 0 2
 v 2 0 2

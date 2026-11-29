@@ -204,7 +204,7 @@ to you.)
 Offline the pause stops the flight; online the flight goes on around you,
 and the CPU pilot flies your plane until you're back.
 
-The pause menu's **Settings** row opens the menus every KKE game shares
+The pause menu's **Settings** row opens the menus every Khymera game shares
 (`kke::GameShellModule`, [GAME_SHELL.md](../../docs/GAME_SHELL.md)):
 display, sound, look speed and simple button remapping.
 

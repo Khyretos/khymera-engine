@@ -1,6 +1,6 @@
 # Dependencies and licences
 
-Every piece of software, font and asset the Kreative Kompas Engine uses but
+Every piece of software, font and asset the Khymera Engine uses but
 did not write itself, what it is for, and what its licence asks of the
 engine and of **games you ship with it**.
 
@@ -15,7 +15,7 @@ engine and of **games you ship with it**.
   game is under a *permissive* licence too: MIT, BSD, zlib, Apache-2.0,
   the FreeType License, the SIL Open Font License, or public domain / CC0.
 - **Nothing copyleft goes into a game.** No GPL or LGPL code is compiled into
-  a KKE game. (GPL tools such as GCC and Wine are used to *build* and
+  a Khymera game. (GPL tools such as GCC and Wine are used to *build* and
   *test*; using a GPL tool doesn't put its licence on what it produces.)
 - **What those licences ask of you** comes down to one thing: ship their
   licence texts with your game. The release pipeline does that for you
@@ -159,7 +159,7 @@ Each one is a CMake option; the default is in brackets.
 | SpeexDSP | `speexdsp` | SpeexDSP-1.2.1 | `KKE_ENABLE_VOICE` [on] | Echo cancelling for voice chat | BSD-3-Clause | Keep the notice; no endorsement |
 | hiredis | `hiredis` | v1.5.0 | `KKE_ENABLE_VALKEY` [on] | Storage on a Valkey/Redis server | BSD-3-Clause | Keep the notice; no endorsement |
 | libpq | `PostgreSQL` | the system's (`libpq-dev`, `libpq5`) | `KKE_ENABLE_POSTGRES` [off] | Storage in PostgreSQL | PostgreSQL License (MIT-like) | Keep the notice. Linked from the system, not bundled |
-| AMD FEMFX (our fork, vendored) | `FEMFX` | v0.1.0 + KKE changes ([KKE_FORK.md](../third_party/FEMFX/KKE_FORK.md)) | `KKE_ENABLE_FEMFX` [off; on in releases] | Soft bodies, melting, fracture | MIT; contains Sony's vector-maths library under BSD-3-Clause (`NOTICES.txt`) | Keep both notices |
+| AMD FEMFX (our fork, vendored) | `FEMFX` | v0.1.0 + Khymera changes ([KKE_FORK.md](../third_party/FEMFX/KKE_FORK.md)) | `KKE_ENABLE_FEMFX` [off; on in releases] | Soft bodies, melting, fracture | MIT; contains Sony's vector-maths library under BSD-3-Clause (`NOTICES.txt`) | Keep both notices |
 | Steam Audio | `steamaudio`, `ValveSoftware/steam-audio` | 4.8.1 (prebuilt SDK) | `KKE_ENABLE_STEAM_AUDIO` [off] | Measured-HRTF 3D audio for headphones | Apache-2.0; **the prebuilt library contains Intel IPP under the Intel Simplified Software License** (proprietary, redistribution allowed), plus FFTS, PFFFT, MySOFA (BSD) and Embree (Apache-2.0) | Ship its `LICENSE.md` and `THIRDPARTY.md` (the collector does). See [Things to watch](#things-to-watch) |
 
 ## Code, fonts and assets kept in this repository
@@ -175,6 +175,7 @@ Each one is a CMake option; the default is in brackets.
 | Material Icons (Google) | `MaterialIcons-Regular.ttf` | `assets/fonts/`, the editor's icons | Apache-2.0 | Ship [MATERIALICONS-LICENSE.txt](../assets/fonts/MATERIALICONS-LICENSE.txt) |
 | Nerd Fonts Symbols Only 3.5.1 | `SymbolsNerdFontMono-Regular.ttf` | `assets/fonts/`, the editor's file-type and weather icons: cut down with fontTools' pyftsubset to the blocks the editor uses (Seti, Devicons, Octicons, OS logos, powerline, Weather Icons), so the codicons (CC BY 4.0) and its Material Design copy are not shipped | MIT (Nerd Fonts) over glyphs under their own sets' licences: MIT (Seti, Devicons, Octicons, powerline), Unlicense (font-logos), OFL-1.1 (Weather Icons) | Ship [NERDFONTS-LICENSE.txt](../assets/fonts/NERDFONTS-LICENSE.txt) |
 | Fira Code 6.2 | `FiraCode-Regular.ttf` | `assets/fonts/`, the editor's code, console and number fields | SIL Open Font License 1.1 | Ship [FIRACODE-LICENSE.txt](../assets/fonts/FIRACODE-LICENSE.txt); a modified font needs a new name |
+| Saira (font version 1.101; variable, Regular, Condensed Bold, Condensed Black Italic) | `Saira-Variable.ttf`, `Saira-Regular.ttf`, `SairaCondensed-Bold.ttf`, `SairaCondensed-BlackItalic.ttf`, `Saira-OFL.txt` | `assets/fonts/` and, as woff2, `docs/website/static/fonts/` (Omnibus-Type via github.com/google/fonts ofl/saira; fixed styles cut from the variable fonts with `tools/branding/make_fonts.py`), the Khymera brand's faces: intro and loading screen, manual, website | SIL Open Font License 1.1 (no reserved font name) | Ship [Saira-OFL.txt](../assets/fonts/Saira-OFL.txt); don't sell the fonts on their own |
 | Inter 4.1 (font version 4.001; Regular, SemiBold) | `Inter-Regular.ttf`, `Inter-SemiBold.ttf` | `assets/fonts/` (rsms/inter, static instances cut from the variable font with fontTools), the editor's default text and heading face (Settings > Text face) | SIL Open Font License 1.1 | Ship [INTER-LICENSE.txt](../assets/fonts/INTER-LICENSE.txt); a modified font needs a new name |
 | Engine translations (English, Dutch, German, French, Spanish, Arabic, Hebrew) | `en.json`, `nl.json`, `de.json`, `fr.json`, `es.json`, `ar.json`, `he.json` | `assets/locales/`, shipped with every game | The project's own (MIT); drafted by the assistant, to be reviewed by native speakers | Nothing |
 | Combat movesets for the five weapons (combos, sides, timings) | `sword_shield.combo.json`, `greatsword.combo.json`, `dual_blades.combo.json`, `hammer.combo.json`, `bow.combo.json` | `assets/combat/`, read by kke::Moveset (task 175); shipped with games that fight | The project's own (MIT) | Nothing |
@@ -215,7 +216,7 @@ Each one is a CMake option; the default is in brackets.
 | "Park ambiences" (wind) by Thimras, OpenGameArt | `wind_soft.flac` | `assets/ambience/`, same; a 40 s cut crossfaded into a loop | CC0 (public domain) | Nothing |
 | "Wind whoosh loop" by SketchMan3, OpenGameArt | `wind_strong.flac` | `assets/ambience/`, same | CC0 (public domain) | Nothing |
 | "Loopable dungeon ambience" by JaggedStone, OpenGameArt | `cave_drips.flac` | `assets/ambience/`, same | CC0 (public domain) | Nothing |
-| Kreative Kompas logo and banner | | `assets/branding/` | The project's branding (README "Licence"); our reading is that the MIT grant doesn't cover it | Games may say "made with KKE" but shouldn't use the logo as their own |
+| Khymera Engine and Kreative Kompas logos, icon and banner | | `assets/branding/` | The project's branding (README "Licence"); our reading is that the MIT grant doesn't cover it | Games may say "made with Khymera" but shouldn't use the logo as their own |
 
 **Paid art (Synty packs) is never in the repository or a download**: those
 packs are licensed per buyer. Each developer brings their own copy
@@ -348,8 +349,8 @@ you build with them.
   in the documentation (it is at the top of `THIRD_PARTY_LICENSES.txt`).
 - **Synty packs and other paid art**: never commit, never package
   ([assets/README.md](../assets/README.md)).
-- **Kreative Kompas branding** isn't MIT: forks and games may say they use
-  KKE but can't present the logo as their own.
+- **Khymera Engine and Kreative Kompas branding** isn't MIT: forks and games may say they use
+  Khymera but can't present the logo as their own.
 
 ## Licences in plain words
 
@@ -362,7 +363,7 @@ you build with them.
 | FreeType License (FTL) | As BSD | Credit the FreeType Project in your documentation |
 | SIL Open Font License 1.1 | Use, embed and ship the font in any game, free or paid | Ship the licence with the font; don't sell the font alone; rename a modified font |
 | CC BY 4.0 | Anything | Credit the author |
-| LGPL, GPL | Only reach KKE through system libraries and build tools; none is compiled into a game | |
+| LGPL, GPL | Only reach Khymera through system libraries and build tools; none is compiled into a game | |
 
 ## Adding a dependency
 

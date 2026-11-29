@@ -1,6 +1,6 @@
 # Make games with an AI assistant
 
-KKE is written to be explained by AI as well as by people. Any assistant
+Khymera is written to be explained by AI as well as by people. Any assistant
 can help you make a game here, whether it is a large hosted one or a
 small model on your own computer, with or without permission to run
 commands. It explains, writes the scripts, tests them when it can, and

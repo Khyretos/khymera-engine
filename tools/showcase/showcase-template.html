@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>KK Engine Showcase</title>
+<title>Khymera Engine Showcase</title>
 <style>
 :root{
   --bg:#f6f5f2;--surface:#ffffff;--surface2:#efede8;--text:#1d1c1a;--muted:#4f4c47;--line:#dedad2;
@@ -97,7 +97,7 @@ dd{margin:2px 0 0;overflow-wrap:anywhere}
 <aside id="nav" aria-label="All tasks"><div class="navh"><b id="navcount">Tasks</b><button class="chip" id="one" aria-pressed="true" title="Opening a task closes the others">One open</button><button class="chip" id="closeall">Close all</button><a class="chip" id="manlink" href="manual.html" title="The manual: recipes, FAQ, function index, every video">Manual</a></div><nav id="navlist"></nav></aside>
 <div class="wrap">
 <header>
-  <h1>KK Engine Showcase</h1>
+  <h1>Khymera Engine Showcase</h1>
   <div class="sub" id="built"></div>
 </header>
 <section class="top">
@@ -123,7 +123,7 @@ const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&g
 const $=id=>document.getElementById(id);
 const byid=Object.fromEntries(D.tasks.map(t=>[t.id,t]));
 const link=id=>byid[id]?`<a href="#t-${esc(id)}"><span class="tid">${esc(id)}</span></a>`:`<span class="tid">${esc(id)}</span>`;
-document.title=D.title||document.title;document.querySelector("header h1").textContent=D.title||"KK Engine Showcase";
+document.title=D.title||document.title;document.querySelector("header h1").textContent=D.title||"Khymera Engine Showcase";
 if(D.board){const ml=$("manlink");if(ml)ml.remove();}
 $("built").textContent="Built "+D.built+(D.board?" from TASKS.md. Pictures are cloud copies; videos are on soucouyant at the paths shown, and the full page with every video is /media/development/Software/kk-engine/showcase/index.html, and the manual is /media/development/Software/kk-engine/showcase/manual.html.":" from TASKS.md and the showcase folders.");
 const c=D.counts,done=c.done||0;

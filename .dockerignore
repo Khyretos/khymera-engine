@@ -1,20 +1,23 @@
-# Only what docs/website/Dockerfile needs goes into the build context (the build
-# trees and fetched dependencies are gigabytes). The cross-build images in
-# build-setup/docker/ use that folder as their context, so this doesn't affect them.
-*
-!docs/website/
-!docs/
-!tools/docs_site/
-!engine/api/
-!engine/include/
-!assets/branding/logo-128.png
-!assets/fonts/Inter-Regular.ttf
-!assets/fonts/Inter-SemiBold.ttf
-!assets/fonts/NotoSans-Regular.ttf
-!assets/fonts/NotoSans-Bold.ttf
-!assets/fonts/NotoSans-Italic.ttf
-!assets/fonts/FiraCode-Regular.ttf
-!games/
-!demos/
-!AGENTS.md
+# The build context of docs/website/Dockerfile. The manual links to files all over the repository (book.py --strict
+# fails on a link to nowhere), so the tree goes in, without builds, downloads, paid art and keys; the final image
+# holds only the built pages. The cross-build images in build-setup/docker/ use that folder as their context, so
+# this doesn't affect them.
+.git
 **/__pycache__
+**/node_modules
+**/.env
+build
+build-*
+!build-setup
+dist
+play*
+showcase
+perf
+worktrees
+site
+assets/synty
+assets/unity-store
+assets/zips
+assets/incoming
+cooked-art
+.kke-art.*

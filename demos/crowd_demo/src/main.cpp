@@ -23,7 +23,7 @@
 // docs/BIG_CROWDS.md, demos/crowd_demo/README.md).
 int main() {
     try {
-        kke::Application app("Kreative Kompas Engine - Crowds", 1280, 720);
+        kke::Application app("Khymera Engine - Crowds", 1280, 720);
         // A bright day (assets/moods/clear_day.yaml); the panel's Light picks another.
         app.setMood("clear_day");
         app.camera().farPlane = 800.0f;

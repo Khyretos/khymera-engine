@@ -1,6 +1,6 @@
 # Devlog
 
-Short, regular notes on what changed in KKE and why. The full record of
+Short, regular notes on what changed in Khymera and why. The full record of
 how each system was built is the [development history](../HISTORY.md); the
 plan is in [Going to market](../GO_TO_MARKET.md).
 

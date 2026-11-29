@@ -1,7 +1,7 @@
 {
   "id": "local.starter_game",
   "title": "Starter Game",
-  "description": "A character to walk, run, jump, vault and climb with, a small level and crates to push, built from the KKE starter template.",
+  "description": "A character to walk, run, jump, vault and climb with, a small level and crates to push, built from the Khymera starter template.",
   "version": "0.1.0",
   "tags": [
     "starter",

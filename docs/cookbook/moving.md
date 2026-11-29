@@ -1,6 +1,6 @@
 # Moving things
 
-Two kinds of things move in a KKE game: **the character**, which walks,
+Two kinds of things move in a Khymera game: **the character**, which walks,
 runs, jumps, vaults and climbs under `kke::Locomotion`, and **physics
 bodies**, which you move by giving them velocity and letting them roll,
 bounce and collide for real.

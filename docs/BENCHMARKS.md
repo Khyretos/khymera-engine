@@ -1,6 +1,6 @@
 # Benchmarks
 
-KKE's promise is that a game made with it runs on a 1-core, 2 GB machine
+Khymera's promise is that a game made with it runs on a 1-core, 2 GB machine
 with no GPU. This page is the evidence: what is measured, how to measure
 it yourself, and the numbers so far.
 

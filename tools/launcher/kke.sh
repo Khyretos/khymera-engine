@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# kke: start any program of the engine by name (docs/WHERE_IS_WHAT.md).
+# kke: start any program of Khymera Engine by name (docs/WHERE_IS_WHAT.md). "khymera" beside it is the same script.
 # The build copies this file to bin/kke; downloads have it at the top.
 #
 #   ./kke                       what there is, and how to start it
@@ -27,7 +27,7 @@
 #   ./kke live ping|lua|command|shot|problems|log|quit   talk to the open project
 #   ./kke verify NAME | verify scenarios   check a body's motion frame by frame (kke/MotionVerifier.h)
 #   ./kke mcp                   all of the above as an MCP server (Claude, a local model)
-#   ./kke install-icon          add the Kreative Kompas icon to your desktop's
+#   ./kke install-icon          add the Khymera icon to your desktop's
 #                               taskbar and menu (Linux; no sudo)
 #   ./kke remove-icon           take it out again
 #
@@ -115,9 +115,9 @@ agent() {
 install_icon() {
 	[ "$(uname -s)" = Linux ] || die "install-icon is for Linux desktops; Windows and macOS show the icon from the program itself"
 	local data="${XDG_DATA_HOME:-$HOME/.local/share}"
-	local icon_src="$here/runtime/assets/branding/logo-512.png"
-	[ -f "$icon_src" ] || icon_src="$here/assets/branding/logo-512.png"
-	[ -f "$icon_src" ] || die "the icon (runtime/assets/branding/logo-512.png) is missing: build the engine first"
+	local icon_src="$here/runtime/assets/branding/app-512.png"
+	[ -f "$icon_src" ] || icon_src="$here/assets/branding/generated/app-512.png"
+	[ -f "$icon_src" ] || die "the icon (runtime/assets/branding/app-512.png) is missing: build the engine first"
 	local editor="$here/editor/kke_editor"
 	[ -x "$editor" ] || die "the editor ($editor) is missing: build the engine first"
 	mkdir -p "$data/icons/hicolor/512x512/apps" "$data/applications"
@@ -127,9 +127,9 @@ install_icon() {
 	cat > "$data/applications/$app_id.desktop" << EOF
 [Desktop Entry]
 Type=Application
-Name=Kreative Kompas Engine
+Name=Khymera Engine
 GenericName=Game engine editor
-Comment=The Kreative Kompas Engine editor and showcase
+Comment=Khymera Engine: fuse your ideas. A product of Kreative Kompas.
 Exec=env KKE_EDITOR_PAGE=projects "$editor"
 Path=$here
 Icon=$app_id
@@ -140,7 +140,7 @@ EOF
 	command -v update-desktop-database > /dev/null && update-desktop-database "$data/applications" > /dev/null 2>&1 || true
 	command -v gtk-update-icon-cache > /dev/null && gtk-update-icon-cache -q -t "$data/icons/hicolor" > /dev/null 2>&1 || true
 	echo "kke: icon added ($data/applications/$app_id.desktop)."
-	echo "     Start the editor again: its window and taskbar entry now show the Kreative Kompas icon."
+	echo "     Start the editor again: its window and taskbar entry now show the Khymera icon."
 }
 
 remove_icon() {
