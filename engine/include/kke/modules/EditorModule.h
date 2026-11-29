@@ -973,6 +973,11 @@ public:
     bool editMaterialsOfFile(const std::string& path);
     // Writes the Material Editor's changes (model_materials.json, materials.json); false with `why`.
     bool saveMaterials(std::string* why = nullptr);
+    // Bakes a material graph (materials/<name>.matgraph.json) to its maps (materials/<name>/) and puts them on a model's
+    // material: albedo, normal, roughness, metallic and emission, with the multipliers set so the maps show as baked.
+    // One undo step; Save keeps it in model_materials.json. False with `why`. `size`: the maps' side in pixels.
+    void materialGraphBakeRow(uint32_t model, int index); // the Material Editor's "From a graph" line
+    bool bakeGraphOntoMaterial(uint32_t model, int index, const std::string& graphFile, int size, std::string* why = nullptr);
     bool materialsUnsaved() const;
 private:
     void assetPanel();                    // the Assets view's picked model: file, definition, forward, grips (EditorAssetUi.cpp)

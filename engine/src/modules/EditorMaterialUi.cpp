@@ -23,6 +23,7 @@
 #include "kke/EditorUi.h"
 #include "kke/Isolation.h"
 #include "kke/Log.h"
+#include "kke/MaterialGraph.h"
 #include "kke/MaterialLibrary.h"
 #include "kke/ModelMaterialOverrides.h"
 #include "kke/PropMaterials.h"
@@ -126,6 +127,9 @@ struct MaterialEditorState {
     std::string shaderPath;
     std::string shaderSource;
     ShaderInfo shaderInfo;
+    // Bake from a material graph: the graph file picked and the maps' size (256, 512, 1024, 2048).
+    std::string bakeGraph;
+    int bakeSize = 512;
 };
 
 // What Save wrote, in words.
@@ -519,6 +523,7 @@ void EditorModule::materialsTab() {
                 s.dirtyModels.insert({ mid, index });
             }
             ui::hint(("In " + (stored.empty() ? models->modelPath(mid) : stored) + " (kept under this name in model_materials.json)").c_str());
+            materialGraphBakeRow(mid, index);
             materialModelProps(mid, index, props);
             previewKey = previewMtl(mat.baseColor, mat.metallic, mat.roughness, mat.emissive, mat.albedoTexture, mat.normalTexture,
                                     mat.roughnessTexture, mat.metallicTexture, mat.emissiveTexture);
@@ -594,6 +599,99 @@ void EditorModule::materialsTab() {
     }
     gui::endChild();
     ui::endSplit();
+}
+
+// Material task 1 (Kees 2026-11-29: "can an assistant make procedural materials?"): a material graph baked onto a model's
+// own material, as Substance's bake to a mesh's material or Blender's Bake to image on a material's texture nodes.
+bool EditorModule::bakeGraphOntoMaterial(uint32_t model, int index, const std::string& graphFile, int size, std::string* why) {
+    auto fail = [why](std::string w) {
+        if (why) *why = std::move(w);
+        return false;
+    };
+    auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
+    if (!models) return fail("no models here");
+    const ModelModule::ModelId mid = model;
+    const ModelData* data = models->model(mid);
+    if (!data || index < 0 || size_t(index) >= data->materials.size()) return fail("that model has no such material");
+    std::ifstream in(graphFile, std::ios::binary);
+    if (!in) return fail("can't read " + graphFile);
+    std::stringstream text;
+    text << in.rdbuf();
+    if (!matgraph::isMaterialGraph(text.str())) return fail(fileName(graphFile) + " is not a material graph");
+    const std::filesystem::path file(graphFile);
+    std::string stem = file.filename().string();
+    stem = stem.substr(0, stem.size() - std::string(".matgraph.json").size());
+    const NodeGraph graph = NodeGraph::fromJson(text.str(), stem);
+    std::string err;
+    const matgraph::Maps maps = matgraph::bake(graph, std::clamp(size, 16, 4096), &err);
+    if (maps.size == 0) return fail("the graph doesn't bake: " + err);
+    matgraph::Files files;
+    if (!matgraph::writeMaps(maps, file.parent_path() / stem, stem, &files, &err)) return fail(err);
+    const ModelMaterial before = data->materials[size_t(index)];
+    ModelMaterial after = before;
+    // The maps carry the look, so the multipliers that scale them are 1 (emission only when it glows somewhere).
+    after.albedoTexture = files.albedo.string();
+    after.normalTexture = files.normal.string();
+    after.roughnessTexture = files.roughness.string();
+    after.metallicTexture = files.metallic.string();
+    after.emissiveTexture = maps.emits ? files.emission.string() : std::string();
+    after.baseColor = glm::vec3(1.0f);
+    after.roughness = 1.0f;
+    after.metallic = 1.0f;
+    after.emissive = maps.emits ? glm::vec3(1.0f) : glm::vec3(0.0f);
+    auto apply = [this, mid, index](const ModelMaterial& m) {
+        if (auto* mm = m_app->getModule<ModelModule>()) mm->setModelMaterial(mid, index, m);
+        state().dirtyModels.insert({ mid, index });
+    };
+    apply(after);
+    m_undo.push({ "Bake " + stem + " onto " + (before.name.empty() ? "the material" : before.name), [apply, before] { apply(before); },
+                  [apply, after] { apply(after); } });
+    return true;
+}
+
+void EditorModule::materialGraphBakeRow(uint32_t model, int index) {
+    MaterialEditorState& s = state();
+    auto* scripts = m_app->getModule<ScriptModule>();
+    if (!scripts) return;
+    std::vector<std::filesystem::path> graphs;
+    std::error_code ec;
+    const std::filesystem::path folder = std::filesystem::path(scripts->gameFolder()) / "materials";
+    for (std::filesystem::directory_iterator it(folder, ec), end; !ec && it != end; it.increment(ec)) {
+        const std::string name = it->path().filename().string();
+        if (name.size() > 14 && name.substr(name.size() - 14) == ".matgraph.json") graphs.push_back(it->path());
+    }
+    std::sort(graphs.begin(), graphs.end());
+    ui::inlineLabel("From a graph");
+    if (graphs.empty()) {
+        ui::hint("No material graphs in the game's materials/ folder yet: make one in the Graph view (New material), then bake it here.");
+        return;
+    }
+    if (s.bakeGraph.empty() || std::find(graphs.begin(), graphs.end(), std::filesystem::path(s.bakeGraph)) == graphs.end())
+        s.bakeGraph = graphs.front().string();
+    const float fs = gui::fontSize();
+    gui::setNextItemWidth(fs * 12.0f);
+    if (gui::beginCombo("##bakeGraph", fileName(s.bakeGraph).c_str())) {
+        for (const auto& g : graphs)
+            if (gui::selectable(g.filename().string().c_str(), g.string() == s.bakeGraph)) s.bakeGraph = g.string();
+        gui::endCombo();
+    }
+    ui::explain("Material graph", "Which material graph (the Graph view's nodes: noise, bricks, cells, colour ramps...) to bake onto this material.");
+    gui::sameLine();
+    gui::setNextItemWidth(fs * 5.5f);
+    const std::string sizeWord = std::to_string(s.bakeSize) + " px";
+    if (gui::beginCombo("##bakeSize", sizeWord.c_str())) {
+        for (const int side : { 256, 512, 1024, 2048 })
+            if (gui::selectable((std::to_string(side) + " px").c_str(), side == s.bakeSize)) s.bakeSize = side;
+        gui::endCombo();
+    }
+    ui::explain("Size", "The maps' width and height in pixels. Bigger is sharper up close, and takes more memory and a longer bake.");
+    gui::sameLine();
+    if (ui::button(tb::Wand, "Bake onto it", "Bakes the graph to its five maps (albedo, normal, roughness, metallic, emission) in materials/<graph>/ and "
+                                             "puts them on this material, live on every copy. One undo step; Save keeps it.")) {
+        std::string why;
+        s.messageBad = !bakeGraphOntoMaterial(model, index, s.bakeGraph, s.bakeSize, &why);
+        s.message = s.messageBad ? "Not baked: " + why : "Baked " + fileName(s.bakeGraph) + " onto this material: Save keeps it.";
+    }
 }
 
 void EditorModule::materialModelProps(uint32_t model, int index, std::vector<Prop>& out) {
