@@ -1,0 +1,61 @@
+{{ define "main" }}
+{{ $id := .Params.feature }}
+{{ $features := hugo.Data.features }}
+{{ range $i, $f := $features }}{{ if eq $f.id $id }}
+<section class="page-hero">
+  <div class="blobs" aria-hidden="true"></div>
+  <div class="wrap">
+    <p class="eyebrow reveal"><a href="{{ "features/" | relURL }}"><i class="ti ti-arrow-left"></i> All features</a></p>
+    <h1 class="reveal"><span class="gradient-text">{{ $f.title }}</span></h1>
+    <div class="section-lead reveal"><p>{{ $f.tagline }}</p></div>
+  </div>
+</section>
+<section class="section">
+  <div class="wrap feature-page">
+    <div class="feature-text reveal">
+      <span class="feature-icon"><i class="{{ $f.icon }}"></i></span>
+      <p>{{ $f.summary }}</p>
+      {{ range $f.how }}<p>{{ . }}</p>{{ end }}
+      <ul class="points">{{ range $f.points }}<li><i class="ti ti-check"></i> {{ . }}</li>{{ end }}</ul>
+      {{ with $f.code }}<pre class="snippet"><code>{{ . }}</code></pre>{{ end }}
+    </div>
+    <aside class="feature-aside reveal">
+      {{ with $f.demo }}<h2><i class="ti ti-player-play"></i> Try it</h2><p>Demo: <code>{{ . }}</code></p>
+      <p class="muted">The demos come with the engine's source and, later, its downloads.</p>{{ end }}
+      {{ $links := $f.links }}{{ if not $links }}{{ with $f.docs }}{{ $links = slice (dict "name" "Read the guide" "url" .) }}{{ end }}{{ end }}
+      {{ with $links }}<h2><i class="ti ti-book"></i> In the manual</h2>
+      <ul>{{ range . }}<li><a href="{{ printf "docs/%s" .url | relURL }}">{{ .name }}</a></li>{{ end }}</ul>{{ end }}
+    </aside>
+  </div>
+</section>
+<section class="section alt">
+  <div class="wrap">
+    <h2 class="section-title reveal">See it <span class="gradient-text">work</span></h2>
+    <div class="gallery">
+      {{ $synty := false }}
+      {{ range $f.media }}
+      {{ if .synty }}{{ $synty = true }}{{ end }}
+      <figure class="shot reveal">
+        {{ if .video }}<video src="{{ .video | relURL }}" poster="{{ .src | relURL }}" controls muted loop playsinline preload="none" aria-label="{{ .caption }}"></video>
+        {{ else }}<img class="zoom" src="{{ .src | relURL }}" alt="{{ .caption }}" loading="lazy" decoding="async">{{ end }}
+        <figcaption>{{ .caption }}{{ if .synty }} <span class="synty-badge inline">Synty art</span>{{ end }}</figcaption>
+      </figure>
+      {{ end }}
+    </div>
+    {{ if $synty }}{{ partial "synty-credit.html" . }}{{ end }}
+    {{ with $f.sounds }}
+    <div class="sounds">
+      <span class="muted"><i class="ti ti-volume"></i> Synthesized in the engine, not recorded:</span>
+      {{ range . }}<button class="chip" data-sound="{{ .src | relURL }}"><i class="ti ti-player-play"></i> {{ .label }}</button>{{ end }}
+    </div>
+    {{ end }}
+  </div>
+</section>
+<section class="section">
+  <div class="wrap pager">
+    {{ if gt $i 0 }}{{ $p := index $features (sub $i 1) }}<a class="btn btn-outline" href="{{ printf "features/%s/" $p.id | relURL }}"><i class="ti ti-arrow-left"></i> {{ $p.title }}</a>{{ else }}<span></span>{{ end }}
+    {{ if lt (add $i 1) (len $features) }}{{ $n := index $features (add $i 1) }}<a class="btn btn-outline" href="{{ printf "features/%s/" $n.id | relURL }}">{{ $n.title }} <i class="ti ti-arrow-right"></i></a>{{ end }}
+  </div>
+</section>
+{{ end }}{{ end }}
+{{ end }}

@@ -23,6 +23,8 @@ namespace kke {
 // assets/branding/generated/splash-logo.png, embedded by engine/CMakeLists.txt.
 extern const unsigned char kSplashLogoPng[];
 extern const std::size_t kSplashLogoPngSize;
+extern const unsigned char kKompasSignaturePng[];
+extern const std::size_t kKompasSignaturePngSize;
 
 namespace {
 
@@ -54,10 +56,10 @@ constexpr float kLogoWidth = 0.511f;
 constexpr float kLogoCentre = 0.46f;
 constexpr float kArtWidthPx = 1024.0f, kMarginPx = 32.0f;
 constexpr float kClearSpace = 74.0f / 552.0f; // of the logo's width
-constexpr float kTaglineCap = 0.030f, kMakerCap = 0.018f; // capital heights
-// The brand's faces (docs/BRANDING.md), next to every program (engine/CMakeLists.txt).
+constexpr float kTaglineCap = 0.030f; // capital height
+constexpr float kSignature = 0.085f;  // the maker's signature picture's height
+// The brand's heading face (docs/BRANDING.md), next to every program (engine/CMakeLists.txt).
 constexpr const char* kHeadingFont = "assets/fonts/SairaCondensed-BlackItalic.ttf";
-constexpr const char* kTextFont = "assets/fonts/Saira-Regular.ttf";
 
 } // namespace
 
@@ -83,9 +85,9 @@ LogoIntro::LogoIntro(Application& app) : m_app(app) {
     picture.bindGroupLayouts = { &app.materialTextureLayout() };
     m_picture = std::make_unique<Pipeline>(app.gpu(), pass, "shaders/splash_art.vert.spv", "shaders/splash_art.frag.spv", picture);
 
-    loadLogo();
+    loadPicture(m_logo, kSplashLogoPng, kSplashLogoPngSize, "logo");
     makeLine(m_tagline, kHeadingFont, branding::kTagline, 110.0f, 0.08f);
-    makeLine(m_maker, kTextFont, branding::kProductLine, 80.0f, 0.12f);
+    loadPicture(m_maker, kKompasSignaturePng, kKompasSignaturePngSize, "maker's signature");
 }
 
 LogoIntro::~LogoIntro() {
@@ -108,14 +110,14 @@ void LogoIntro::makeArt(Art& art, const unsigned char* rgba, int width, int heig
     m_app.gpu().writeBindGroup(art.set, m_app.materialTextureLayout(), { &write, 1 });
 }
 
-void LogoIntro::loadLogo() {
+void LogoIntro::loadPicture(Art& art, const unsigned char* png, std::size_t size, const char* what) {
     int width = 0, height = 0, channels = 0;
-    stbi_uc* pixels = stbi_load_from_memory(kSplashLogoPng, static_cast<int>(kSplashLogoPngSize), &width, &height, &channels, 4);
+    stbi_uc* pixels = stbi_load_from_memory(png, static_cast<int>(size), &width, &height, &channels, 4);
     if (!pixels) {
-        log::get("Intro")->error("the logo built into the engine does not decode: {}", stbi_failure_reason());
+        log::get("Intro")->error("the {} built into the engine does not decode: {}", what, stbi_failure_reason());
         return;
     }
-    makeArt(m_logo, pixels, width, height);
+    makeArt(art, pixels, width, height);
     stbi_image_free(pixels);
 }
 
@@ -221,9 +223,8 @@ void LogoIntro::render(rhi::CommandList& list) {
     // The whole picture's height that gives the capitals theirs.
     auto lineHeight = [textScale](const Art& art, float cap) { return art.capHeight > 0.0f ? cap * textScale * art.size.y / art.capHeight : 0.0f; };
     draw(list, m_tagline, below + kTaglineCap * textScale * 0.5f + 0.008f * (1.0f - a), lineHeight(m_tagline, kTaglineCap), { 1.0f, 1.0f, 1.0f, a });
-    // Smoke #8A8A93.
-    draw(list, m_maker, 0.925f, lineHeight(m_maker, kMakerCap),
-         { 138.0f / 255.0f, 138.0f / 255.0f, 147.0f / 255.0f, easeOutCubic(progress(t, 1.7f, 0.7f)) });
+    // Kreative Kompas's signature, in its own colours (never tinted).
+    draw(list, m_maker, 0.905f, kSignature * textScale, { 1.0f, 1.0f, 1.0f, easeOutCubic(progress(t, 1.7f, 0.7f)) });
 
     // The load screen's bar.
     if (m_bar >= 0.0f) {

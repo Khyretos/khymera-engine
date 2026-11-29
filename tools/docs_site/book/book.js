@@ -19,6 +19,7 @@
     const dark = doc.dataset.theme ? doc.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
     doc.dataset.theme = dark ? 'light' : 'dark';
     store.set('kke-manual-theme', doc.dataset.theme);
+    store.set('theme', doc.dataset.theme); // the website's own pages on the same address
   });
 
   // ---- the side bar: parts, chapters and sections from nav.js, the current page's path open

@@ -3,7 +3,7 @@
 # entry and drop images in static/media/ (webp, ~1280 px wide).
 #
 #   id:       anchor (/showcase/#id)
-#   title, icon (Tabler Icons class), accent (CSS colour), tagline
+#   title, icon (Tabler Icons class), tagline
 #   summary:  one or two sentences
 #   points:   what you get, one line each
 #   media:    images (first one is the card image) with captions; add
@@ -11,11 +11,13 @@
 #   sounds:   optional audio clips with labels (play buttons)
 #   demo:     the executable that shows it
 #   docs:     a page under /docs/ (the manual, tools/docs_site/book.py)
+#   how:      more paragraphs for the feature's own page (/features/ID/)
+#   links:    manual pages for that page (name, url under /docs/)
+#             media entries with synty: true carry the Synty credit
 
 - id: modules
   title: Built from lego pieces
   icon: ti ti-box-multiple
-  accent: "#F56E0A"
   tagline: A game is a list of modules.
   summary: >-
     Every system is a module you plug into an application: rendering,
@@ -38,11 +40,42 @@
     app.addModule<kke::ScriptModule>("scripts");
     app.addModule<PlayerModule>();
     app.run();
+  how:
+    - >-
+      You start an application, add the modules your game needs, and run it. The starter game is a short main.cpp and one Lua file; copy it with tools/new_game and change it.
+  links:
+    - { name: "Getting started", url: tutorials/getting-started.html }
+    - { name: "C++ modules", url: skills/cpp-module/index.html }
+
+- id: editor
+  title: An editor inside the game
+  icon: ti ti-layout-dashboard
+  tagline: Open a project by playing it.
+  summary: >-
+    The editor runs on top of your running game: a scene tree, an inspector,
+    your files, a code editor that checks Lua as you type, a state machine and
+    node graph editors, and the manual, all in one window.
+  points:
+    - "Press F2 in a developer build, or open a project from the launcher"
+    - Pick things in the view and change them while the game runs
+    - A code editor with completion and a list of problems
+    - Animation tools, state machines and graphs
+    - Works with a mouse and keyboard or a controller
+  media:
+    - { src: media/editor-code.webp, caption: "The code editor, with the problems it found listed below" }
+  demo: kke_editor
+  docs: EDITOR/
+  how:
+    - >-
+      There is no separate editor world: you open a project by playing it, and
+      the editor sits around the running game, so what you change is what you play.
+  links:
+    - { name: "The live editor", url: EDITOR.html }
+    - { name: "The AI assistant", url: ASSISTANT.html }
 
 - id: scripting
   title: Lua that reloads while you play
   icon: ti ti-script
-  accent: "#F56E0A"
   tagline: Save the file. See it in the game.
   summary: >-
     Lua 5.5 with Garry's Mod-style hooks and timers. Save a script and the
@@ -66,11 +99,587 @@
         if (pos - middle):length() < 0.9 then collect(id) end
       end
     end)
+  how:
+    - >-
+      A game's level, rules, controls and UI are Lua files in its scripts folder. The engine watches them: save one and the running game loads it again, after removing what the old version made.
+  links:
+    - { name: "Lua scripting reference", url: SCRIPTING.html }
+    - { name: "Lua skill", url: skills/lua-scripting/index.html }
+
+- id: games
+  title: Two games being built with it
+  icon: ti ti-device-gamepad-2
+  tagline: Kreative Destruction and Chaos Buddies.
+  summary: >-
+    Games made on the engine to find what it still lacks. Kreative Destruction
+    is a demolition game where you break houses and get paid for the rubble;
+    Chaos Buddies is a goofy base-destruction party game. Both are in progress.
+  points:
+    - Tools you hold with both hands, swings with weight
+    - Bases and buildings that break into physics pieces
+    - "In progress: not released yet"
+  media:
+    - { src: media/clips/kd-claw.webp, video: media/clips/kd-claw.mp4, synty: true, caption: "Kreative Destruction: the claw hammer on the wooden hut" }
+    - { src: media/clips/cb-c4.webp, video: media/clips/cb-c4.mp4, synty: true, caption: "Chaos Buddies: a C4 charge on a base wall" }
+  demo: kreative_destruction, chaos_buddies
+  docs: demos/kreative_destruction/
+  links:
+    - { name: "Kreative Destruction", url: demos/kreative_destruction.html }
+    - { name: "Chaos Buddies", url: demos/chaos_buddies.html }
+
+- id: movement
+  title: Parkour-grade movement
+  icon: ti ti-run
+  tagline: Press jump. The world decides what that means.
+  summary: >-
+    Built on PointDown's movement principles: the same "go up" is a jump
+    in the open, a vault over a fence and a climb onto a ledge. Nothing in
+    the level is marked up; the character reads the geometry.
+  points:
+    - Vault, climb, ledge hang, shimmy, corners and jumping off walls
+    - Speed and direction handled separately, no instant 180s
+    - Three floor tiers, so kerbs don't trigger a fall animation
+    - Animation blending, foot and hand IK, ragdolls
+    - "Weight: clip switches without pops (inertialization), feet that stay planted"
+  media:
+    - { src: media/clips/motion-matching.webp, video: media/clips/motion-matching.mp4, caption: "A blend tree (left) and motion matching (right) asked for the same speeds" }
+    - { src: media/vault-climb.webp, caption: "Vaulting and climbing on the parkour lane" }
+    - { src: media/ledge-hang.webp, caption: "Hanging from a ledge and shimmying along it" }
+    - { src: media/parkour.webp, caption: "The autopilot running the lane, frame by frame" }
+  demo: kke_demo
+  docs: MOVEMENT/
+  how:
+    - >-
+      The movement layer sits between your input and the physics character. It looks at the geometry in front of the player and picks the move: jump, vault, climb or hang.
+    - >-
+      Animations are chosen by motion matching or blend trees, then feet and hands are placed with inverse kinematics.
+  links:
+    - { name: "Movement", url: MOVEMENT.html }
+
+- id: destruction
+  title: Things really break
+  icon: ti ti-bomb
+  tagline: Glass shatters, wood splinters, stone crumbles.
+  summary: >-
+    AMD FEMFX deformable bodies bend, dent and fracture by material, with
+    Voronoi, shard, splinter and radial patterns. Jolt handles thousands of
+    rigid bodies, and the two meet so shards knock crates about.
+  points:
+    - "Plasticity: metal dents and stays dented"
+    - Fracture patterns per material, pieces that keep their interior colour
+    - "Real fracture: a hard hit cuts walls where it lands, not along lines made beforehand"
+    - "Weight and supports: columns, frames and collapse; a jackhammer street at 60 fps"
+    - Jolt rigid bodies, world collision and a character controller
+    - A bridge between deformable pieces and rigid bodies
+  media:
+    - { src: media/clips/destruction-sledge.webp, video: media/clips/destruction-sledge.mp4, caption: "A sledgehammer: the same spot cracks deeper with each hit, then breaks out" }
+    - { src: media/glass-shatter.webp, video: media/glass-shatter.webm, caption: "Glass panes, a stone block and a plank hit by iron balls (tutorial 2, recorded in the engine)" }
+    - { src: media/crate-rain.webp, caption: "The stress test: crate rain and breakables at an uncapped frame rate" }
+  demo: kke_demo, physics_demo, destruction_demo
+  docs: BREAKABLES/
+  how:
+    - >-
+      Place a prop from a model pack and make it breakable: wood splinters, stone breaks into chunks, glass shatters from where it was hit and metal dents and stays bent.
+  links:
+    - { name: "Breakables", url: BREAKABLES.html }
+
+- id: rendering
+  title: Vulkan from the ground up
+  icon: ti ti-sunrise
+  tagline: Close to the hardware, fine on a laptop.
+  summary: >-
+    Vulkan with volk and VMA, physically based materials, soft shadow maps,
+    GPU particles and instancing, with frustum culling and mip maps. It
+    even runs on a software renderer when there's no GPU.
+  points:
+    - PBR (Cook-Torrance), soft shadows, hundreds of clustered lights (a whole town at night)
+    - GPU compute particles, instanced models, frustum culling
+    - FBX and OBJ import, skinning, asset packs loaded as they are
+  media:
+    - { src: media/town-block.webp, synty: true, caption: "A town block built from an asset pack" }
+    - { src: media/forest-trail.webp, synty: true, caption: "A forest trail scene" }
+    - { src: media/synty-run.webp, synty: true, caption: "Characters from asset packs, retargeted onto the engine's animations" }
+  demo: kke_demo, sandbox
+  docs: SCENES/
+  how:
+    - >-
+      The renderer is built on Vulkan, with a simpler OpenGL path for older hardware and the web. Asset packs load as they are.
+  links:
+    - { name: "Scenes", url: SCENES.html }
+    - { name: "Rendering principles", url: RENDERING_PRINCIPLES.html }
+
+- id: crowds
+  title: Big crowds and busy towns
+  icon: ti ti-users-group
+  tagline: A town full of people.
+  summary: >-
+    Crowds that walk a town, and a lighter system for the thousands you only
+    see from a distance. Hidden things are skipped on the graphics card, so a
+    dense city stays fast.
+  points:
+    - AI crowds on a navigation mesh, with shared poses
+    - A separate big-crowd system for the distance
+    - "Occlusion culling on the GPU, tested side by side"
+  media:
+    - { src: media/clips/crowd-town.webp, video: media/clips/crowd-town.mp4, synty: true, caption: "A generated town with its people, flown over" }
+    - { src: media/clips/occlusion.webp, video: media/clips/occlusion.mp4, synty: true, caption: "GPU occlusion culling off and on, same view" }
+  demo: crowd_demo
+  docs: BIG_CROWDS/
+  links:
+    - { name: "Big crowds", url: BIG_CROWDS.html }
+    - { name: "The crowd demo", url: demos/crowd_demo.html }
+
+- id: combat
+  title: Melee combat and hordes
+  icon: ti ti-swords
+  tagline: One on one, or one against sixty.
+  summary: >-
+    Fighting that reads well: wind-ups you can see, blocks that cost
+    stamina, parries timed to the moment, heavy hits that knock you down
+    into a ragdoll. The same rules scale to a horde that surrounds you,
+    waits its turn and breaks and runs.
+  points:
+    - Attacks with wind-up, strike and recovery; stamina, poise, parries
+    - Opponents and crowds driven by the engine AI core, tuned in a data file
+    - Synty SIDEKICK modular characters, simplified for crowds
+    - Two players on one screen in the duel
+  media:
+    - { src: media/goblin-horde.webp, synty: true, caption: "Goblin Horde: four go at the king, the rest wait their turn" }
+    - { src: media/duel.webp, caption: "Duel: a one-on-one fist fight against a bot on the AI core" }
+  demo: goblin_horde
+  docs: COMBAT/
+  how:
+    - >-
+      The combat rules know nothing about input, animation or AI: a game tells each fighter what to do and reads back what happened, so the same rules serve a duel and a horde.
+  links:
+    - { name: "Combat", url: COMBAT.html }
+
+- id: racing
+  title: Racing with damage you can see
+  icon: ti ti-flag-3
+  tagline: Rub, drift, launch, and don't total your car.
+  summary: >-
+    Oval races of up to 24 cars two abreast, a drift contest round the
+    docks and a quarter-mile drag strip, on Jolt's vehicle physics. Every
+    hit dents the car where it lands, costs power and grip, and enough of
+    them total it, so you drive carefully to finish.
+  points:
+    - "Jolt vehicles with a friction circle: a handbrake or a burnout steps the rear out"
+    - Dents in the mesh where each hit lands, bent wheels, flying bodywork, engine smoke and fire
+    - Tyre smoke, sparks off metal and skid marks that stay on the road
+    - CPU drivers that pick lanes, overtake, pit when hurt, drift and launch on green
+    - A start menu, up to four players in split screen, and online races
+    - Synty POLYGON Street Racer cars and paint jobs when the pack is there
+  media:
+    - { src: media/racing-oval.webp, synty: true, caption: "Kompas Speedway: sixteen cars, two abreast into turn one" }
+    - { src: media/racing-drift.webp, synty: true, caption: "Harbour Run: a slide out of the docks corner for 198 points" }
+    - { src: media/racing-drag.webp, synty: true, caption: "The Quarter Mile: eight lanes, launch on green, change gear yourself" }
+    - { src: media/racing-lobby.webp, synty: true, caption: "The start menu: pick a car, a body kit and a paint job" }
+  demo: racing
+  docs: demos/racing/
+  how:
+    - >-
+      Cars are Jolt vehicles; damage changes the mesh where a hit lands and changes how the car drives.
+  links:
+    - { name: "The racing demo", url: demos/racing.html }
+
+- id: tennis
+  title: Tennis with a soft rubber ball
+  icon: ti ti-ping-pong
+  tagline: The ball squashes; the score is real.
+  summary: >-
+    Singles and doubles on a hard court, against the CPU, friends on one
+    screen or people online, or a whole sport center to walk about. The ball is a FEMFX soft body that flattens on the strings and
+    the court and wobbles back, flying on exact maths (gravity, spin, air
+    drag, the bounce) that every player, CPU and network peer agrees on.
+  points:
+    - "Topspin, flat, slice and lob: press early, hold to hit harder, the stick aims"
+    - "Real scoring: deuce and advantage, tiebreaks, lets and double faults, changing ends"
+    - A start menu where controllers press A to join, up to four players, CPU players from Easy to Expert
+    - A helping hand for beginners that walks you to the ball
+    - "A sport center of ten courts in one scene: walk up to a court's gate to play, CPU matches on the free courts, a crowd of up to 100 that sits, stands and cheers, and a board of matches won"
+    - "Online with friends at each screen: every machine flies the ball from the same hit, the host umpires"
+  media:
+    - { src: media/tennis.webp, synty: true, caption: "The TV view of a CPU match on court 1 of the sport center" }
+    - { src: media/tennis-menu.webp, synty: true, caption: "The start menu: controllers press A to join, player 1 sets the match" }
+    - { src: media/tennis-center.webp, synty: true, caption: "The sport center: ten CPU matches and a crowd of 100 walking from court to court" }
+  demo: tennis
+  docs: demos/tennis/
+  how:
+    - >-
+      The ball flies on exact formulas that every machine computes the same way, and squashes as a soft body on contact.
+  links:
+    - { name: "The tennis demo", url: demos/tennis.html }
+
+- id: flying
+  title: Stunt planes, any controller
+  icon: ti ti-plane
+  tagline: Loops, rolls, ring races and dogfights over a generated island.
+  summary: >-
+    An arcade flight model that stalls, slides and loops, over an island
+    grown from a seed. Take off from the runway, then race through rings,
+    score chained stunts, shoot each other down over a town, or go
+    anywhere, four on one screen or online.
+  points:
+    - Gamepad, keyboard and mouse, or a flight stick, per player
+    - Change controller from the pause menu, never to one someone else holds
+    - CPU pilots from Rookie to Legend, smoke trails, split screen
+    - Dogfights with guns, collisions, explosions and dented planes
+    - Three kinds of map - green islands, a desert canyon raced down its gorge, a mega city of towers
+    - Synty POLYGON Stunt Plane with moving propeller and control surfaces
+  media:
+    - { src: media/flying-stunts.webp, synty: true, caption: "Stunts: a roll for 200, smoke on, the standings on the right" }
+    - { src: media/flying-lobby.webp, synty: true, caption: "The start menu: a keyboard, a gamepad and two flight sticks joined" }
+    - { src: media/flying-pause.webp, synty: true, caption: "Pause: move to another controller, never one someone else holds" }
+  demo: flying_demo
+  docs: demos/flying_demo/
+  how:
+    - >-
+      An arcade flight model that can stall, slide and loop, with a map grown from a seed.
+  links:
+    - { name: "The flying demo", url: demos/flying_demo.html }
+
+- id: party
+  title: A party game for friends
+  icon: ti ti-glass-champagne
+  tagline: Eight minigames, one podium.
+  summary: >-
+    A show of short minigames for the couch and online, like Fall Guys,
+    Mario Party and Squid Game: wobbly beans you dress up, knocked about
+    by real physics. Places give points; the top three climb the podium.
+  points:
+    - "Eight minigames: an obstacle course, a flaming jump rope, a glass bridge, button-mash tug of war, red light green light, falling hex floors, sumo and hot potato"
+    - Glass that really shatters into physics shards you fall with
+    - Up to four players in split screen, CPU beans from Easy to Expert
+    - One machine hosts, others join over the network, with voice chat
+    - A minigame is one C++ file with a small interface; the party does the rest
+  media:
+    - { src: media/party-tug.webp, synty: true, caption: "Mash Tug of War: two teams, one rope, a mud pit" }
+    - { src: media/party-rope.webp, synty: true, caption: "Flaming Jump Rope over the lava" }
+    - { src: media/party-potato.webp, synty: true, caption: "Hot Potato: pass the bomb before it goes bang" }
+    - { src: media/party-sumo.webp, synty: true, caption: "Bean Sumo: the edge crumbles, the last bean on wins" }
+  demo: party
+  docs: demos/party/
+  how:
+    - >-
+      Each minigame is one small file with a shared interface; the party runs the rounds, points and podium.
+  links:
+    - { name: "The party game", url: demos/party.html }
+
+- id: climbing
+  title: Free climbing on generated rock
+  icon: ti ti-mountain
+  tagline: Pick every hold yourself.
+  summary: >-
+    A race up a generated mountain where each move is your choice: the
+    triggers move your hands, the bumpers your feet, and a held jump lunges
+    for a hold you must catch in time. Stamina comes back only with your
+    feet on, and loose rock breaks off and falls as physics.
+  points:
+    - Seeded rock faces with ledges and a line that can always be climbed
+    - Hands and feet placed on the holds with IK
+    - "A start menu: controllers press A to join, up to four players in split screen, 0 to 5 CPU climbers from Easy to Expert"
+    - Loose holds fall on Jolt and land on the ledges below
+    - "The flagship game: a tour of six mountains from Pebble Hill to Cloud Spire, each opening the next, with bronze, silver and gold times"
+    - "Party modes: Race, Rockfall, Elimination and a Time trial against the ghost of your best run"
+  media:
+    - { src: media/climb-race.webp, caption: "Split screen on an overhang, you and the rival" }
+    - { src: media/climb-rockfall.webp, caption: "At the foot of the face: coloured holds, stamina on the HUD" }
+    - { src: media/climb-lobby.webp, caption: "The start menu: controllers press A to join, player 1 sets the CPU climbers" }
+    - { src: media/climb-results.webp, caption: "Topped out on Pebble Hill: gold, a new best, and Meadow Crag opens" }
+    - { src: media/climb-mountains.webp, caption: "The Mountain row: the tour, your medals, and Random" }
+    - { src: media/climb-ghost.webp, caption: "Time trial: the ghost of your best run is in the rivals list" }
+    - { src: media/climb-split-three.webp, caption: "Three players and three CPU climbers; the fourth quarter watches the mountain" }
+  demo: climb_race
+  docs: MOVEMENT/
+  how:
+    - >-
+      The rock is generated from a seed with a route that can always be climbed; each hand and foot goes to a hold you pick.
+  links:
+    - { name: "Movement", url: MOVEMENT.html }
+
+- id: characters
+  title: Make your own people
+  icon: ti ti-user
+  tagline: About 300 sliders, hair and clothes.
+  summary: >-
+    A character creator on MakeHuman's body: choose a body, shape the face and
+    body with sliders, pick skin, hair and clothes. The result is an ordinary
+    animated model that costs the same to draw as any other.
+  points:
+    - Age, build, height, ancestry and face shape
+    - Fourteen hairstyles, colours and lengths
+    - Saved characters you can load in a game
+  media:
+    - { src: media/character-creator.webp, caption: "The character creator's body sliders" }
+    - { src: media/character-creator-face.webp, caption: "Shaping a face" }
+    - { src: media/character-creator-hair.webp, caption: "Hairstyles" }
+    - { src: media/character-creator-clothes.webp, caption: "Clothes" }
+  demo: character_creator
+  docs: HUMANS/
+  links:
+    - { name: "Humans from sliders", url: HUMANS.html }
+    - { name: "The character creator", url: demos/character_creator.html }
+
+- id: ai
+  title: Animals and enemies that think
+  icon: ti ti-brain
+  tagline: They see, hear, get hungry and decide.
+  summary: >-
+    One AI core for every creature: senses, needs, utility decisions,
+    steering and a navmesh. Sheep scatter from a barking dog, a cow comes to
+    look, a fox keeps its distance, and animals can learn by watching you.
+  points:
+    - Sight, hearing, needs and moods feed one decision per agent
+    - Flocks, herds, followers and squads on the same steering
+    - Teach an animal by example (a small neural network, runs locally)
+    - The same blocks in Lua, the node graph and the sandbox palette
+  media:
+    - { src: media/farm-sheep.webp, synty: true, caption: "The farm: sheep run from the dog, then calm down" }
+    - { src: media/sandbox-animals.webp, synty: true, caption: "Drag a sheep, cow, pig or horse into the sandbox and it lives its own life" }
+  demo: farm_demo, sandbox
+  docs: AI/
+  how:
+    - >-
+      Every creature runs the same four layers on one AI core: what it senses, what it needs, what it decides, and how it moves there.
+  links:
+    - { name: "The AI core", url: AI.html }
+
+- id: procedural-animation
+  title: Animation without clips
+  icon: ti ti-spider
+  tagline: Any number of legs, any ground.
+  summary: >-
+    Gaits worked out from the creature's size and speed place every foot
+    on the ground under it. Heads look at what matters, tails wag with
+    FABRIK, and a hit makes an active ragdoll stagger, fall and get up.
+  points:
+    - Procedural gaits for two, four, six or eight legs
+    - Look-at, FABRIK chains, layers on top of any clip
+    - "Active ragdolls on Jolt motors: stagger, fall, get up"
+    - Shove, Look at and Look away blocks for Lua and nodes
+  media:
+    - { src: media/procedural-creatures.webp, caption: "A spider, a beetle, a dog and a person, not one animation clip" }
+    - { src: media/procedural-dog.webp, caption: "The dog and the beetle over the hills" }
+  demo: procedural_demo
+  docs: PROCEDURAL_ANIMATION/
+  how:
+    - >-
+      Motion is worked out every frame instead of played from a clip: feet find the ground, any number of legs walk, trot and gallop, and heads turn toward what they notice.
+  links:
+    - { name: "Procedural animation", url: PROCEDURAL_ANIMATION.html }
+
+- id: orders
+  title: Give orders to a pet or a platoon
+  icon: ti ti-flag
+  tagline: Point, and they go.
+  summary: >-
+    One command layer for companions and squads: select, order, queue,
+    pick a formation from a wheel. It works with a mouse, a controller or a
+    finger, and hands the orders to the AI core to carry out.
+  points:
+    - Selection by click, box, groups, reticle or tap
+    - Line, wedge, column and circle formations; take cover, focus fire
+    - A radial order wheel on every input device
+    - The same order.* functions in Lua and the node graph
+  media:
+    - { src: media/pet-fetch.webp, synty: true, caption: "Pet Companion: the pug fetches its ball" }
+    - { src: media/platoon-wedge.webp, synty: true, caption: "Platoon: six soldiers moving in a wedge" }
+    - { src: media/platoon-focus.webp, synty: true, caption: "Focus fire drops the first enemy" }
+  demo: pet_companion, platoon
+  docs: COMMANDS/
+  how:
+    - >-
+      The command layer decides who is selected and what a click, tap or menu pick means; the AI core carries the order out.
+  links:
+    - { name: "Orders and companions", url: COMMANDS.html }
+
+- id: jiggle
+  title: Jiggle physics
+  icon: ti ti-cheese
+  tagline: Jelly that wobbles. Characters that bounce.
+  summary: >-
+    Soft bodies from lattice shape matching, drawn translucent with light
+    scattering inside, and soft-tissue bones on characters that follow
+    their motion.
+  points:
+    - Jelly with flavours, fruit inside and dents that recover
+    - Translucent rendering with Fresnel and subsurface light
+    - Soft-tissue bones on animated characters
+  media:
+    - { src: media/jelly.webp, caption: "Translucent jelly with balls bouncing off it" }
+    - { src: media/jiggle-body.webp, synty: true, caption: "Soft-tissue bones on a jogging character" }
+  demo: jiggle_demo
+  docs: JIGGLE/
+  how:
+    - >-
+      Soft parts lag, overshoot and settle as a body moves, and whole soft objects dent and wobble. It runs on the processor, with no graphics card features needed.
+  links:
+    - { name: "Jiggle physics", url: JIGGLE.html }
+
+- id: simulation
+  title: Liquids, melting and oceans
+  icon: ti ti-ripple
+  tagline: Pour lava on ice. Drive a boat through the swell.
+  summary: >-
+    Particle liquids with temperature melt voxel solids (ice, wax,
+    chocolate, aluminium). A Gerstner ocean floats whatever you throw in by
+    its density.
+  points:
+    - Position-based fluids with heat transfer
+    - Meltable solids that turn into liquid
+    - Gerstner waves, buoyancy at sample points, foam and spray
+  media:
+    - { src: media/sea.webp, caption: "A boat on the swell; foam and wood ride high, iron sinks" }
+    - { src: media/melt.webp, caption: "Lava pouring onto a block, melting it" }
+  demo: sea_demo, melt_demo
+  how:
+    - >-
+      Particle liquids carry temperature, so hot liquid melts solids into more liquid. The ocean is a sum of waves, and things float or sink by their density.
+
+- id: ui
+  title: Game UI in HTML and CSS
+  icon: ti ti-app-window
+  tagline: Menus you can style like a web page.
+  summary: >-
+    RmlUi on a custom Vulkan backend for game UI (menus, settings,
+    inventory, HUD, dialogue) and Dear ImGui for developer panels. Player
+    settings, rebinding and colour emoji included.
+  points:
+    - RmlUi documents, from C++ or from Lua (ui.open, ui.text, ui.onClick)
+    - Settings, inventory drag and drop, HUD and dialogue screens
+    - ImGui panels for every engine system (F1)
+  media:
+    - { src: media/rmlui.webp, caption: "The UI showcase: main menu, settings, inventory and HUD" }
+  demo: rmlui_demo
+  how:
+    - >-
+      Game menus and HUDs are documents in HTML-like markup and CSS-like styles; developer panels are a separate layer you can turn off.
+  links:
+    - { name: "The shared game menus", url: GAME_SHELL.html }
+
+- id: audio
+  title: Sound you can see
+  icon: ti ti-wave-square
+  tagline: Your own recorded sounds. Every sound shown.
+  summary: >-
+    Every impact, step and ambience plays a recording from your own sound
+    library through named sound events, placed in 3D and muffled behind
+    walls. Where there is no library, impacts are synthesized from the
+    materials that met and how hard. A sound visualizer shows where
+    sounds come from, for deaf and hard-of-hearing players.
+  points:
+    - Own mixer on miniaudio, 3D sound, occlusion, room acoustics
+    - Sound events mapped to your library in a data file, never paths in code
+    - Impact synthesis per material as the fallback (the clips below)
+    - A sound visualizer and a "ping" that lets you hear the walls
+  media:
+    - { src: media/sound-visualizer.webp, caption: "The sound visualizer showing impacts around the player" }
+  sounds:
+    - { src: media/impact-glass.ogg, label: Glass }
+    - { src: media/impact-metal.ogg, label: Metal }
+    - { src: media/impact-wood.ogg, label: Wood }
+    - { src: media/impact-stone.ogg, label: Stone }
+    - { src: media/impact-rubber.ogg, label: Rubber }
+    - { src: media/impact-plastic.ogg, label: Plastic }
+    - { src: media/impact-dirt.ogg, label: Dirt }
+    - { src: media/behind-wall.ogg, label: Behind a wooden wall }
+  demo: kke_demo
+  docs: AUDIO/
+  how:
+    - >-
+      Games play named sound events; a data file maps them to your recordings. Without a library the engine synthesizes impacts from the materials that met.
+  links:
+    - { name: "Audio", url: AUDIO.html }
+
+- id: input
+  title: Any controller, any player
+  icon: ti ti-device-gamepad
+  tagline: Rebind everything. Play four on one screen.
+  summary: >-
+    Rebindable actions for keyboard, mouse, gamepads (paddles, gyro), HOTAS
+    and twin sticks, with hold, tap, double-tap, toggle and chords, and
+    split screen for up to four players.
+  points:
+    - Actions, not keys; a left-handed preset in one call
+    - Hold, tap, double-tap, toggle triggers and chords
+    - Split screen for four players, each with their own controller
+  media:
+    - { src: media/split-screen.webp, caption: "Four players in split screen" }
+  demo: kke_demo (KKE_SPLIT=4)
+  docs: INPUT/
+  how:
+    - >-
+      Games ask for actions, never keys. Players bind anything to anything, and up to four share one screen.
+  links:
+    - { name: "Input", url: INPUT.html }
+
+- id: networking
+  title: Play together
+  icon: ti ti-network
+  tagline: Host, join, find games on your network.
+  summary: >-
+    Host and join over ENet with LAN discovery. The host's physics is the
+    truth; players are replicated with a compact bit-packed protocol, and
+    you can test lag, jitter and packet loss on your own machine.
+  points:
+    - Host/join, LAN discovery, server-authoritative physics
+    - Bit-packed state, events and corrections
+    - Lag, jitter and loss simulation built in
+  media:
+    - { src: media/networking.webp, caption: "Host and guest: the guest pushes a box, the host sees it too" }
+  demo: kke_demo (KKE_NET=host / join)
+  docs: NETWORKING/
+  how:
+    - >-
+      One player hosts and the others join. The host's physics is the truth; others predict and are corrected.
+  links:
+    - { name: "Networking", url: NETWORKING.html }
+
+- id: export
+  title: Send your game to a friend
+  icon: ti ti-package-export
+  tagline: One folder, or a web page.
+  summary: >-
+    Export a game as one folder for Windows or Linux, as an Android app, or as
+    a page that runs in a web browser. Third-party licences go with it.
+  points:
+    - "One command or one button: Export Game"
+    - Only the files the game uses
+    - Browser export through WebAssembly (some graphics features are still missing there)
+  media:
+    - { src: media/starter-game.webp, caption: "The starter game, the first thing most people export" }
+  docs: EXPORT/
+  links:
+    - { name: "Export a game", url: EXPORT.html }
+    - { name: "Web export", url: WEB.html }
+
+- id: sandbox
+  title: A sandbox for your asset packs
+  icon: ti ti-triangle-square-circle
+  tagline: Browse, place, break, save.
+  summary: >-
+    Point the sandbox at your asset packs: browse every model with
+    thumbnails, build a level on a grid, make props breakable, throw
+    things at them, and save the level.
+  points:
+    - Asset catalog for Synty-style packs (never shipped with the engine)
+    - Grid placement, move, rotate, duplicate, delete
+    - Level save and load, a marketplace index of games
+  media:
+    - { src: media/sandbox.webp, synty: true, caption: "The sandbox's asset browser with thumbnails" }
+  demo: sandbox
+  docs: SCENES/
+  how:
+    - >-
+      Point the sandbox at a folder of asset packs, browse them with thumbnails and build a level by placing, rotating and breaking things.
+  links:
+    - { name: "Scenes", url: SCENES.html }
+    - { name: "Asset folders", url: ASSETS.html }
 
 - id: cookbook
   title: A cookbook that can't go stale
   icon: ti ti-book
-  accent: "#F56E0A"
   tagline: From your first line of Lua to IK.
   summary: >-
     Recipes for making games, from moving a ball with the arrow keys to
@@ -97,411 +706,9 @@
         physics.setVelocity(pet, toMe:normalized() * 5)
       end
     end)
-
-- id: movement
-  title: Parkour-grade movement
-  icon: ti ti-run
-  accent: "#F56E0A"
-  tagline: Press jump. The world decides what that means.
-  summary: >-
-    Built on PointDown's movement principles: the same "go up" is a jump
-    in the open, a vault over a fence and a climb onto a ledge. Nothing in
-    the level is marked up; the character reads the geometry.
-  points:
-    - Vault, climb, ledge hang, shimmy, corners and jumping off walls
-    - Speed and direction handled separately, no instant 180s
-    - Three floor tiers, so kerbs don't trigger a fall animation
-    - Animation blending, foot and hand IK, ragdolls
-    - Weight: clip switches without pops (inertialization), feet that stay planted
-  media:
-    - { src: media/vault-climb.webp, caption: "Vaulting and climbing on the parkour lane" }
-    - { src: media/ledge-hang.webp, caption: "Hanging from a ledge and shimmying along it" }
-    - { src: media/parkour.webp, caption: "The autopilot running the lane, frame by frame" }
-  demo: kke_demo
-  docs: MOVEMENT/
-
-- id: climbing
-  title: Free climbing on generated rock
-  icon: ti ti-mountain
-  accent: "#F56E0A"
-  tagline: Pick every hold yourself.
-  summary: >-
-    A race up a generated mountain where each move is your choice: the
-    triggers move your hands, the bumpers your feet, and a held jump lunges
-    for a hold you must catch in time. Stamina comes back only with your
-    feet on, and loose rock breaks off and falls as physics.
-  points:
-    - Seeded rock faces with ledges and a line that can always be climbed
-    - Hands and feet placed on the holds with IK
-    - A start menu: controllers press A to join, up to four players in split screen, 0 to 5 CPU climbers from Easy to Expert
-    - Loose holds fall on Jolt and land on the ledges below
-    - "The flagship game: a tour of six mountains from Pebble Hill to Cloud Spire, each opening the next, with bronze, silver and gold times"
-    - "Party modes: Race, Rockfall, Elimination and a Time trial against the ghost of your best run"
-  media:
-    - { src: media/climb-race.webp, caption: "Split screen on an overhang, you and the rival" }
-    - { src: media/climb-rockfall.webp, caption: "At the foot of the face: coloured holds, stamina on the HUD" }
-    - { src: media/climb-lobby.webp, caption: "The start menu: controllers press A to join, player 1 sets the CPU climbers" }
-    - { src: media/climb-results.webp, caption: "Topped out on Pebble Hill: gold, a new best, and Meadow Crag opens" }
-    - { src: media/climb-mountains.webp, caption: "The Mountain row: the tour, your medals, and Random" }
-    - { src: media/climb-ghost.webp, caption: "Time trial: the ghost of your best run is in the rivals list" }
-    - { src: media/climb-split-three.webp, caption: "Three players and three CPU climbers; the fourth quarter watches the mountain" }
-  demo: climb_race
-  docs: MOVEMENT/
-
-- id: racing
-  title: Racing with damage you can see
-  icon: ti ti-flag-3
-  accent: "#F56E0A"
-  tagline: Rub, drift, launch, and don't total your car.
-  summary: >-
-    Oval races of up to 24 cars two abreast, a drift contest round the
-    docks and a quarter-mile drag strip, on Jolt's vehicle physics. Every
-    hit dents the car where it lands, costs power and grip, and enough of
-    them total it, so you drive carefully to finish.
-  points:
-    - Jolt vehicles with a friction circle: a handbrake or a burnout steps the rear out
-    - Dents in the mesh where each hit lands, bent wheels, flying bodywork, engine smoke and fire
-    - Tyre smoke, sparks off metal and skid marks that stay on the road
-    - CPU drivers that pick lanes, overtake, pit when hurt, drift and launch on green
-    - A start menu, up to four players in split screen, and online races
-    - Synty POLYGON Street Racer cars and paint jobs when the pack is there
-  media:
-    - { src: media/racing-oval.webp, caption: "Kompas Speedway: sixteen cars, two abreast into turn one" }
-    - { src: media/racing-drift.webp, caption: "Harbour Run: a slide out of the docks corner for 198 points" }
-    - { src: media/racing-drag.webp, caption: "The Quarter Mile: eight lanes, launch on green, change gear yourself" }
-    - { src: media/racing-lobby.webp, caption: "The start menu: pick a car, a body kit and a paint job" }
-  demo: racing
-  docs: demos/racing/
-
-- id: tennis
-  title: Tennis with a soft rubber ball
-  icon: ti ti-ping-pong
-  accent: "#F56E0A"
-  tagline: The ball squashes; the score is real.
-  summary: >-
-    Singles and doubles on a hard court, against the CPU, friends on one
-    screen or people online, or a whole sport center to walk about. The ball is a FEMFX soft body that flattens on the strings and
-    the court and wobbles back, flying on exact maths (gravity, spin, air
-    drag, the bounce) that every player, CPU and network peer agrees on.
-  points:
-    - "Topspin, flat, slice and lob: press early, hold to hit harder, the stick aims"
-    - "Real scoring: deuce and advantage, tiebreaks, lets and double faults, changing ends"
-    - A start menu where controllers press A to join, up to four players, CPU players from Easy to Expert
-    - A helping hand for beginners that walks you to the ball
-    - "A sport center of ten courts in one scene: walk up to a court's gate to play, CPU matches on the free courts, a crowd of up to 100 that sits, stands and cheers, and a board of matches won"
-    - "Online with friends at each screen: every machine flies the ball from the same hit, the host umpires"
-  media:
-    - { src: media/tennis.webp, caption: "The TV view of a CPU match on court 1 of the sport center" }
-    - { src: media/tennis-menu.webp, caption: "The start menu: controllers press A to join, player 1 sets the match" }
-    - { src: media/tennis-center.webp, caption: "The sport center: ten CPU matches and a crowd of 100 walking from court to court" }
-  demo: tennis
-  docs: demos/tennis/
-
-- id: flying
-  title: Stunt planes, any controller
-  icon: ti ti-plane
-  accent: "#F56E0A"
-  tagline: Loops, rolls, ring races and dogfights over a generated island.
-  summary: >-
-    An arcade flight model that stalls, slides and loops, over an island
-    grown from a seed. Take off from the runway, then race through rings,
-    score chained stunts, shoot each other down over a town, or go
-    anywhere, four on one screen or online.
-  points:
-    - Gamepad, keyboard and mouse, or a flight stick, per player
-    - Change controller from the pause menu, never to one someone else holds
-    - CPU pilots from Rookie to Legend, smoke trails, split screen
-    - Dogfights with guns, collisions, explosions and dented planes
-    - Three kinds of map - green islands, a desert canyon raced down its gorge, a mega city of towers
-    - Synty POLYGON Stunt Plane with moving propeller and control surfaces
-  media:
-    - { src: media/flying-stunts.webp, caption: "Stunts: a roll for 200, smoke on, the standings on the right" }
-    - { src: media/flying-lobby.webp, caption: "The start menu: a keyboard, a gamepad and two flight sticks joined" }
-    - { src: media/flying-pause.webp, caption: "Pause: move to another controller, never one someone else holds" }
-  demo: flying_demo
-  docs: demos/flying_demo/
-
-- id: party
-  title: A party game for friends
-  icon: ti ti-glass-champagne
-  accent: "#F56E0A"
-  tagline: Eight minigames, one podium.
-  summary: >-
-    A show of short minigames for the couch and online, like Fall Guys,
-    Mario Party and Squid Game: wobbly beans you dress up, knocked about
-    by real physics. Places give points; the top three climb the podium.
-  points:
-    - "Eight minigames: an obstacle course, a flaming jump rope, a glass bridge, button-mash tug of war, red light green light, falling hex floors, sumo and hot potato"
-    - Glass that really shatters into physics shards you fall with
-    - Up to four players in split screen, CPU beans from Easy to Expert
-    - One machine hosts, others join over the network, with voice chat
-    - A minigame is one C++ file with a small interface; the party does the rest
-  media:
-    - { src: media/party-tug.webp, caption: "Mash Tug of War: two teams, one rope, a mud pit" }
-    - { src: media/party-rope.webp, caption: "Flaming Jump Rope over the lava" }
-    - { src: media/party-potato.webp, caption: "Hot Potato: pass the bomb before it goes bang" }
-    - { src: media/party-sumo.webp, caption: "Bean Sumo: the edge crumbles, the last bean on wins" }
-  demo: party
-  docs: demos/party/
-
-- id: destruction
-  title: Things really break
-  icon: ti ti-bomb
-  accent: "#F56E0A"
-  tagline: Glass shatters, wood splinters, stone crumbles.
-  summary: >-
-    AMD FEMFX deformable bodies bend, dent and fracture by material, with
-    Voronoi, shard, splinter and radial patterns. Jolt handles thousands of
-    rigid bodies, and the two meet so shards knock crates about.
-  points:
-    - Plasticity: metal dents and stays dented
-    - Fracture patterns per material, pieces that keep their interior colour
-    - Real fracture: a hard hit cuts walls where it lands, not along lines made beforehand
-    - Weight and supports: columns, frames and collapse; a jackhammer street at 60 fps
-    - Jolt rigid bodies, world collision and a character controller
-    - A bridge between deformable pieces and rigid bodies
-  media:
-    - { src: media/glass-shatter.webp, video: media/glass-shatter.webm, caption: "Glass panes, a stone block and a plank hit by iron balls (tutorial 2, recorded in the engine)" }
-    - { src: media/crate-rain.webp, caption: "The stress test: crate rain and breakables at an uncapped frame rate" }
-  demo: kke_demo, physics_demo, destruction_demo
-  docs: BREAKABLES/
-
-- id: jiggle
-  title: Jiggle physics
-  icon: ti ti-cheese
-  accent: "#F56E0A"
-  tagline: Jelly that wobbles. Characters that bounce.
-  summary: >-
-    Soft bodies from lattice shape matching, drawn translucent with light
-    scattering inside, and soft-tissue bones on characters that follow
-    their motion.
-  points:
-    - Jelly with flavours, fruit inside and dents that recover
-    - Translucent rendering with Fresnel and subsurface light
-    - Soft-tissue bones on animated characters
-  media:
-    - { src: media/jelly.webp, caption: "Translucent jelly with balls bouncing off it" }
-    - { src: media/jiggle-body.webp, caption: "Soft-tissue bones on a jogging character" }
-  demo: jiggle_demo
-  docs: JIGGLE/
-
-- id: combat
-  title: Melee combat and hordes
-  icon: ti ti-swords
-  accent: "#F56E0A"
-  tagline: One on one, or one against sixty.
-  summary: >-
-    Fighting that reads well: wind-ups you can see, blocks that cost
-    stamina, parries timed to the moment, heavy hits that knock you down
-    into a ragdoll. The same rules scale to a horde that surrounds you,
-    waits its turn and breaks and runs.
-  points:
-    - Attacks with wind-up, strike and recovery; stamina, poise, parries
-    - Opponents and crowds driven by the engine AI core, tuned in a data file
-    - Synty SIDEKICK modular characters, simplified for crowds
-    - Two players on one screen in the duel
-  media:
-    - { src: media/goblin-horde.webp, caption: "Goblin Horde: four go at the king, the rest wait their turn" }
-    - { src: media/duel.webp, caption: "Duel: a one-on-one fist fight against a bot on the AI core" }
-  demo: goblin_horde
-  docs: COMBAT/
-
-- id: ai
-  title: Animals and enemies that think
-  icon: ti ti-brain
-  accent: "#F56E0A"
-  tagline: They see, hear, get hungry and decide.
-  summary: >-
-    One AI core for every creature: senses, needs, utility decisions,
-    steering and a navmesh. Sheep scatter from a barking dog, a cow comes to
-    look, a fox keeps its distance, and animals can learn by watching you.
-  points:
-    - Sight, hearing, needs and moods feed one decision per agent
-    - Flocks, herds, followers and squads on the same steering
-    - Teach an animal by example (a small neural network, runs locally)
-    - The same blocks in Lua, the node graph and the sandbox palette
-  media:
-    - { src: media/farm-sheep.webp, caption: "The farm: sheep run from the dog, then calm down" }
-    - { src: media/sandbox-animals.webp, caption: "Drag a sheep, cow, pig or horse into the sandbox and it lives its own life" }
-  demo: farm_demo, sandbox
-  docs: AI/
-
-- id: procedural-animation
-  title: Animation without clips
-  icon: ti ti-spider
-  accent: "#F56E0A"
-  tagline: Any number of legs, any ground.
-  summary: >-
-    Gaits worked out from the creature's size and speed place every foot
-    on the ground under it. Heads look at what matters, tails wag with
-    FABRIK, and a hit makes an active ragdoll stagger, fall and get up.
-  points:
-    - Procedural gaits for two, four, six or eight legs
-    - Look-at, FABRIK chains, layers on top of any clip
-    - Active ragdolls on Jolt motors: stagger, fall, get up
-    - Shove, Look at and Look away blocks for Lua and nodes
-  media:
-    - { src: media/procedural-creatures.webp, caption: "A spider, a beetle, a dog and a person, not one animation clip" }
-    - { src: media/procedural-dog.webp, caption: "The dog and the beetle over the hills" }
-  demo: procedural_demo
-  docs: PROCEDURAL_ANIMATION/
-
-- id: orders
-  title: Give orders to a pet or a platoon
-  icon: ti ti-flag
-  accent: "#F56E0A"
-  tagline: Point, and they go.
-  summary: >-
-    One command layer for companions and squads: select, order, queue,
-    pick a formation from a wheel. It works with a mouse, a controller or a
-    finger, and hands the orders to the AI core to carry out.
-  points:
-    - Selection by click, box, groups, reticle or tap
-    - Line, wedge, column and circle formations; take cover, focus fire
-    - A radial order wheel on every input device
-    - The same order.* functions in Lua and the node graph
-  media:
-    - { src: media/pet-fetch.webp, caption: "Pet Companion: the pug fetches its ball" }
-    - { src: media/platoon-wedge.webp, caption: "Platoon: six soldiers moving in a wedge" }
-    - { src: media/platoon-focus.webp, caption: "Focus fire drops the first enemy" }
-  demo: pet_companion, platoon
-  docs: COMMANDS/
-
-- id: simulation
-  title: Liquids, melting and oceans
-  icon: ti ti-ripple
-  accent: "#F56E0A"
-  tagline: Pour lava on ice. Drive a boat through the swell.
-  summary: >-
-    Particle liquids with temperature melt voxel solids (ice, wax,
-    chocolate, aluminium). A Gerstner ocean floats whatever you throw in by
-    its density.
-  points:
-    - Position-based fluids with heat transfer
-    - Meltable solids that turn into liquid
-    - Gerstner waves, buoyancy at sample points, foam and spray
-  media:
-    - { src: media/sea.webp, caption: "A boat on the swell; foam and wood ride high, iron sinks" }
-    - { src: media/melt.webp, caption: "Lava pouring onto a block, melting it" }
-  demo: sea_demo, melt_demo
-
-- id: rendering
-  title: Vulkan from the ground up
-  icon: ti ti-sunrise
-  accent: "#F56E0A"
-  tagline: Close to the hardware, fine on a laptop.
-  summary: >-
-    Vulkan with volk and VMA, physically based materials, soft shadow maps,
-    GPU particles and instancing, with frustum culling and mip maps. It
-    even runs on a software renderer when there's no GPU.
-  points:
-    - PBR (Cook-Torrance), soft shadows, hundreds of clustered lights (a whole town at night)
-    - GPU compute particles, instanced models, frustum culling
-    - FBX and OBJ import, skinning, asset packs loaded as they are
-  media:
-    - { src: media/town-block.webp, caption: "A town block built from an asset pack" }
-    - { src: media/forest-trail.webp, caption: "A forest trail scene" }
-    - { src: media/synty-run.webp, caption: "Characters from asset packs, retargeted onto the engine's animations" }
-  demo: kke_demo, sandbox
-  docs: SCENES/
-
-- id: ui
-  title: Game UI in HTML and CSS
-  icon: ti ti-app-window
-  accent: "#F56E0A"
-  tagline: Menus you can style like a web page.
-  summary: >-
-    RmlUi on a custom Vulkan backend for game UI (menus, settings,
-    inventory, HUD, dialogue) and Dear ImGui for developer panels. Player
-    settings, rebinding and colour emoji included.
-  points:
-    - RmlUi documents, from C++ or from Lua (ui.open, ui.text, ui.onClick)
-    - Settings, inventory drag and drop, HUD and dialogue screens
-    - ImGui panels for every engine system (F1)
-  media:
-    - { src: media/rmlui.webp, caption: "The UI showcase: main menu, settings, inventory and HUD" }
-  demo: rmlui_demo
-
-- id: audio
-  title: Sound you can see
-  icon: ti ti-wave-square
-  accent: "#F56E0A"
-  tagline: Your own recorded sounds. Every sound shown.
-  summary: >-
-    Every impact, step and ambience plays a recording from your own sound
-    library through named sound events, placed in 3D and muffled behind
-    walls. Where there is no library, impacts are synthesized from the
-    materials that met and how hard. A sound visualizer shows where
-    sounds come from, for deaf and hard-of-hearing players.
-  points:
-    - Own mixer on miniaudio, 3D sound, occlusion, room acoustics
-    - Sound events mapped to your library in a data file, never paths in code
-    - Impact synthesis per material as the fallback (the clips below)
-    - A sound visualizer and a "ping" that lets you hear the walls
-  media:
-    - { src: media/sound-visualizer.webp, caption: "The sound visualizer showing impacts around the player" }
-  sounds:
-    - { src: media/impact-glass.ogg, label: Glass }
-    - { src: media/impact-metal.ogg, label: Metal }
-    - { src: media/impact-wood.ogg, label: Wood }
-    - { src: media/impact-stone.ogg, label: Stone }
-    - { src: media/impact-rubber.ogg, label: Rubber }
-    - { src: media/impact-plastic.ogg, label: Plastic }
-    - { src: media/impact-dirt.ogg, label: Dirt }
-    - { src: media/behind-wall.ogg, label: Behind a wooden wall }
-  demo: kke_demo
-  docs: AUDIO/
-
-- id: input
-  title: Any controller, any player
-  icon: ti ti-device-gamepad
-  accent: "#F56E0A"
-  tagline: Rebind everything. Play four on one screen.
-  summary: >-
-    Rebindable actions for keyboard, mouse, gamepads (paddles, gyro), HOTAS
-    and twin sticks, with hold, tap, double-tap, toggle and chords, and
-    split screen for up to four players.
-  points:
-    - Actions, not keys; a left-handed preset in one call
-    - Hold, tap, double-tap, toggle triggers and chords
-    - Split screen for four players, each with their own controller
-  media:
-    - { src: media/split-screen.webp, caption: "Four players in split screen" }
-  demo: kke_demo (KKE_SPLIT=4)
-  docs: INPUT/
-
-- id: networking
-  title: Play together
-  icon: ti ti-network
-  accent: "#F56E0A"
-  tagline: Host, join, find games on your network.
-  summary: >-
-    Host and join over ENet with LAN discovery. The host's physics is the
-    truth; players are replicated with a compact bit-packed protocol, and
-    you can test lag, jitter and packet loss on your own machine.
-  points:
-    - Host/join, LAN discovery, server-authoritative physics
-    - Bit-packed state, events and corrections
-    - Lag, jitter and loss simulation built in
-  media:
-    - { src: media/networking.webp, caption: "Host and guest: the guest pushes a box, the host sees it too" }
-  demo: kke_demo (KKE_NET=host / join)
-  docs: NETWORKING/
-
-- id: sandbox
-  title: A sandbox for your asset packs
-  icon: ti ti-triangle-square-circle
-  accent: "#F56E0A"
-  tagline: Browse, place, break, save.
-  summary: >-
-    Point the sandbox at your asset packs: browse every model with
-    thumbnails, build a level on a grid, make props breakable, throw
-    things at them, and save the level.
-  points:
-    - Asset catalog for Synty-style packs (never shipped with the engine)
-    - Grid placement, move, rotate, duplicate, delete
-    - Level save and load, a marketplace index of games
-  media:
-    - { src: media/sandbox.webp, caption: "The sandbox's asset browser with thumbnails" }
-  demo: sandbox
-  docs: SCENES/
+  how:
+    - >-
+      Each recipe is a small script you can copy into a running game, with a picture of it working. They are run in the engine on every change, so a recipe that stops working is noticed.
+  links:
+    - { name: "Cookbook", url: cookbook/index.html }
+    - { name: "Tutorials", url: tutorials/getting-started.html }

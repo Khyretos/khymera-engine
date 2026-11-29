@@ -4,6 +4,7 @@
 #include "kke/Texture.h"
 #include "kke/rhi/CommandList.h"
 
+#include <cstddef>
 #include <glm/glm.hpp>
 #include <memory>
 
@@ -13,8 +14,8 @@ class Application;
 
 // The engine's startup intro, from the Khymera brand kit's loading screen
 // (docs/BRANDING.md): on Black Quimera the stripes slide in, the Khymera logo
-// fades in and settles, then "Fuse your ideas" and "A product of Kreative
-// Kompas" appear under it. About 4.5 seconds; any key, click or touch skips
+// fades in and settles, then "Fuse your ideas" appears under it and "A product
+// of" Kreative Kompas's own logo near the bottom. About 4.5 seconds; any key, click or touch skips
 // it. Application::run() plays it before any module's init(), so the last
 // frame stays on screen while the game loads, with an orange progress bar.
 //
@@ -46,7 +47,7 @@ public:
     void render(rhi::CommandList& list); // through the RHI (docs/plans/rhi.md R1i)
 
 private:
-    // One picture on the screen: the logo or a line of text, with its binding.
+    // One picture on the screen: a logo or a line of text, with its binding.
     struct Art {
         std::unique_ptr<Texture> texture;
         rhi::BindGroup set{};
@@ -55,7 +56,8 @@ private:
     };
 
     void makeArt(Art& art, const unsigned char* rgba, int width, int height);
-    void loadLogo();
+    // A picture built into the engine (PNG bytes), drawn as it is; `what` names it in the log.
+    void loadPicture(Art& art, const unsigned char* png, std::size_t size, const char* what);
     // A line of text in capitals, letter spaced, rasterized once from a font file with stb_truetype (white; alpha =
     // coverage).
     void makeLine(Art& art, const char* fontPath, const char* text, float pixelHeight, float tracking);

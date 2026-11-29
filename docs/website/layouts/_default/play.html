@@ -1,0 +1,44 @@
+{{ define "main" }}
+{{ $ready := fileExists "demo/index.html" }}
+<section class="page-hero play-hero">
+  <div class="blobs" aria-hidden="true"></div>
+  <div class="wrap">
+    <h1 class="reveal"><span class="gradient-text">Play the demo</span></h1>
+    <div class="section-lead reveal"><p>The engine's starter game, in your browser: walk, run, jump, vault the fence, climb the blocks and push the crates.</p></div>
+  </div>
+</section>
+<section class="section">
+  <div class="wrap">
+    {{ if $ready }}
+    <div class="player" data-player data-src="{{ "play/game/index.html" | relURL }}">
+      <div class="player-start">
+        <button type="button" class="btn btn-primary" data-start><i class="ti ti-player-play"></i> Start the demo</button>
+        <p class="muted">{{ site.Params.demoSize }} to download before it starts, and larger fonts and skies while it runs. Needs a current browser with WebGL2; best with a keyboard and mouse or a controller.</p>
+      </div>
+      <div class="player-controls" data-help hidden>
+        <h2>Controls</h2>
+        <table>
+          <tr><th></th><th>Keyboard and mouse</th><th>Controller</th></tr>
+          <tr><td>Move</td><td>W A S D</td><td>Left stick</td></tr>
+          <tr><td>Look</td><td>Mouse (click the game first)</td><td>Right stick</td></tr>
+          <tr><td>Jump, vault, climb</td><td>Space</td><td>A</td></tr>
+          <tr><td>Sprint</td><td>Left Shift (hold)</td><td>Press the left stick</td></tr>
+          <tr><td>Walk</td><td>Left Alt (hold)</td><td>Push the stick part of the way</td></tr>
+          <tr><td>First or third person</td><td>V</td><td>Press the right stick</td></tr>
+          <tr><td>Hide the guide card</td><td>H</td><td>D-pad down</td></tr>
+          <tr><td>Free the mouse</td><td>Esc</td><td></td></tr>
+        </table>
+        <button type="button" class="btn btn-outline" data-close><i class="ti ti-x"></i> Back to the game</button>
+      </div>
+      <div class="player-bar" data-bar hidden>
+        <button type="button" class="chip" data-show-help><i class="ti ti-help"></i> Controls</button>
+        <button type="button" class="chip" data-full><i class="ti ti-maximize"></i> Full screen</button>
+      </div>
+    </div>
+    <p class="muted center">The demo is built from the engine's open-source files only. It is a web build: some graphics features of the desktop engine are not in it yet.</p>
+    {{ else }}
+    <div class="notice"><i class="ti ti-clock"></i><div><h3>Coming soon</h3><p>The browser demo is on its way. Meanwhile, see the <a href="{{ "showcase/" | relURL }}">showcase</a>.</p></div></div>
+    {{ end }}
+  </div>
+</section>
+{{ end }}

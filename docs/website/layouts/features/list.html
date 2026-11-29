@@ -1,0 +1,12 @@
+{{ define "main" }}
+<section class="page-hero">
+  <div class="blobs" aria-hidden="true"></div>
+  <div class="wrap">
+    <h1 class="reveal"><span class="gradient-text">{{ .Title }}</span></h1>
+    <div class="section-lead reveal">{{ .Content }}</div>
+  </div>
+</section>
+<section class="section">
+  <div class="wrap">{{ partial "feature-cards.html" . }}</div>
+</section>
+{{ end }}

@@ -7,11 +7,12 @@
       <p class="eyebrow"><i class="ti ti-compass"></i> Open source · MIT · C++20 · Vulkan · Lua</p>
       <h1 class="kh-titular">{{ site.Title }}</h1>
       <p class="hero-tagline">{{ site.Params.tagline }}</p>
-      <p class="maker">A product of <a href="{{ site.Params.makerSite }}">{{ site.Params.maker }}</a></p>
+      {{ partial "kk-signature.html" . }}
       <p class="lead">A game engine for <span class="typed" data-words="walking, running and climbing|things that really break|jelly that wobbles|lava that melts ice|Lua that reloads as you type|playing together|a single core with no GPU"></span><span class="caret">|</span></p>
       <p class="muted">{{ site.Params.summary }}</p>
       <div class="cta">
         <a class="btn btn-primary" href="{{ "download/" | relURL }}"><i class="ti ti-download"></i> Download{{ with hugo.Data.downloads.version }} {{ . }}{{ end }}</a>
+        {{ if fileExists "demo/index.html" }}<a class="btn btn-outline" href="{{ "play/" | relURL }}"><i class="ti ti-player-play"></i> Play the demo</a>{{ end }}
         <a class="btn btn-outline" href="{{ "devlog/" | relURL }}"><i class="ti ti-news"></i> What's new</a>
       </div>
       <div class="hero-icons" aria-hidden="true">
@@ -54,19 +55,8 @@
 <section class="section" id="features">
   <div class="wrap">
     <h2 class="section-title reveal">Everything a game needs, <span class="gradient-text">one lego piece at a time</span></h2>
-    <p class="section-lead reveal">Each system is a module. Plug in the ones your game uses; each card opens its part of the showcase.</p>
-    <div class="card-grid">
-      {{ range $i, $f := hugo.Data.features }}
-      <a class="card reveal" style="--accent: {{ $f.accent }}; --delay: {{ mul (mod $i 3) 80 }}ms" href="{{ "showcase/" | relURL }}#{{ $f.id }}">
-        <div class="card-img"><img src="{{ (index $f.media 0).src | relURL }}" alt="" loading="lazy" decoding="async"></div>
-        <div class="card-body">
-          <i class="{{ $f.icon }} card-icon"></i>
-          <h3>{{ $f.title }}</h3>
-          <p>{{ $f.tagline }}</p>
-        </div>
-      </a>
-      {{ end }}
-    </div>
+    <p class="section-lead reveal">Each system is a module. Plug in the ones your game uses; each card opens what it does, with clips, its demo and its guide.</p>
+    {{ partial "feature-cards.html" . }}
   </div>
 </section>
 

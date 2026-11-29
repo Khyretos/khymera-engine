@@ -16,6 +16,16 @@ services:
     ports:
       - "8080:8080"
     restart: unless-stopped
+    # Static files only: the container can't be written to or gain privileges. /tmp holds nginx's own run files.
+    read_only: true
+    tmpfs:
+      - /tmp:size=32m,mode=1777
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 128
+    mem_limit: 256m
     # If the reverse proxy runs in Docker too (Nginx Proxy Manager, Traefik,
     # Caddy in a container), it cannot reach "localhost:8080": that is its own
     # container. Put both on one network and point it at http://kke-website:8080

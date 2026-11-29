@@ -8,6 +8,7 @@ enableRobotsTXT = true
 disableKinds = ["taxonomy", "term"]
 
 [params]
+  demoSize = "32 MB" # the browser demo's download before it starts; about 52 MB more arrives while it runs
   # description: search results and link previews. summary: the line under the home page's title.
   description = "Fuse your ideas. Khymera Engine by Kreative Kompas: a modular, open-source Vulkan game engine in C++20 with Lua scripting. Runs on a single core with no GPU, scales up from there."
   summary = "A modular, open-source Vulkan game engine in C++20 with Lua scripting. Runs on a single core with no GPU, scales up from there."
@@ -31,7 +32,7 @@ disableKinds = ["taxonomy", "term"]
 [menus]
   [[menus.main]]
     name = "Features"
-    url = "/#features"
+    url = "/features/"
     weight = 10
   [[menus.main]]
     name = "Showcase"

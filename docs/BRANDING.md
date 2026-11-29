@@ -28,12 +28,15 @@ Everything is in `assets/branding/`:
 | Path | What it is |
 |---|---|
 | `app-icon.png` | **The app icon's one source** (1024 px, square, opaque). Variant A of the kit: the reduced isotipo on black |
+| `khymera/light/` | What light themes show: the kit's positivo logos with the orange (eyes, the A's triangle) in Kreative Kompas violet `#5C398E` (Kees 2026-11-29), made by `make_icons.py` |
 | `khymera/logo/` | The logos used (SVG and PNG): vertical, horizontal and the reduced isotipo (no particles), each for dark (`negativo`) and light (`positivo`) backgrounds |
 | `khymera/icon-variants/` | The icon variants A to D to choose from |
 | `khymera/web/` | The kit's favicons, web manifest, social picture, colour tokens and head snippet |
 | `khymera/LEEME.md` | The brand kit's own rules (Spanish) |
 | `generated/` | Every size and format made from the sources: never edit by hand |
 | `banner.png` | The README banner |
+| `kreative-kompas/` | The company's own logo files (its README names the source files): `logo-horizontal.svg` from `Kreative_Kompas_Mesa de trabajo 1 copia 2.svg`, `logo-horizontal-white-text.svg` from `Kreative_Kompas (texto blanco)_Mesa de trabajo 1 copia 2.svg`, `logo.svg` from `Kreative_Kompas_Mesa de trabajo 1.svg` |
+| `generated/kk-signature-*.png` | "A product of" with that logo: the loading screen, About, the manual, the badges and the banner (the website uses the SVGs) |
 | `kreative-kompas-logo.svg` | The company's logo (`kke/LogoMesh.h` builds a 3D mesh from it) |
 
 ### Swapping the app icon
@@ -54,7 +57,8 @@ sources. The website's and manual's favicons are the kit's own files in
 ### Rules from the brand manual
 
 - Never stretch, rotate, recolour or rearrange a logo; never on a busy or
-  low-contrast background.
+  low-contrast background. The one agreed variant: on light themes the orange
+  eyes and triangle are violet (`khymera/light/`).
 - Smallest widths: vertical logo 120 px, horizontal 160 px, isotipo 48 px,
   reduced isotipo 24 px. Under 120 px drop "GAME ENGINE". Use the reduced
   isotipo (no particles) for small sizes.
@@ -66,6 +70,7 @@ sources. The website's and manual's favicons are the kit's own files in
 |---|---|
 | Black Quimera | `#0A0A0A` |
 | Ignition Orange | `#F56E0A` |
+| Kreative Kompas violet (light themes' accent) | `#5C398E` |
 | White | `#FFFFFF` |
 | Carbon | `#17171A` |
 | Steel | `#2A2A30` |
