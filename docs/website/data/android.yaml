@@ -2,8 +2,8 @@
 # downloads/android/NAME.apk for a file in the folder mounted at /downloads/ (docs/DEPLOY_WEB.md "Downloads"); empty:
 # the page says it comes soon. The .apk itself is never copied into the repository or the site's image.
 chaos-buddies:
-  url: ""
-  size: ""
+  url: "downloads/android/chaos_buddies-khymera-2026-11-29-android-arm64.apk"
+  size: "917 MB"
 kreative-destruction:
-  url: ""
-  size: ""
+  url: "downloads/android/kreative_destruction-khymera-2026-11-29-android-arm64.apk"
+  size: "1.1 GB"
