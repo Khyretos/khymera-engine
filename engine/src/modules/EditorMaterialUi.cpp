@@ -35,6 +35,7 @@
 
 #include <algorithm>
 #include <cctype>
+#include <cfloat>
 #include <cmath>
 #include <cstdio>
 #include <filesystem>
@@ -182,8 +183,25 @@ std::string previewFile(const std::string& mtl) {
     if (std::filesystem::is_regular_file(obj, ec)) return obj.string();
     kke::isolation::makeFolders(folder, ec);
     {
+        // The OBJ loader reads a map's path relative to the OBJ's folder (an absolute one is prefixed with it: see
+        // Hlod.cpp's hlodTextureBeside), so each picture is copied beside the ball and named by its file name.
+        std::istringstream in(mtl);
+        std::ostringstream out;
+        std::string line;
+        int n = 0;
+        while (std::getline(in, line)) {
+            const size_t sp = line.find(' ');
+            const std::string key = line.substr(0, sp);
+            if (sp != std::string::npos && (key == "map_Kd" || key == "norm" || key == "map_Pr" || key == "map_Pm" || key == "map_Ke")) {
+                const std::filesystem::path from(line.substr(sp + 1));
+                const std::string name = std::to_string(n++) + "_" + from.filename().string();
+                if (!std::filesystem::exists(folder / name, ec)) kke::isolation::copyFile(from, folder / name, ec);
+                line = key + " " + name;
+            }
+            out << line << "\n";
+        }
         kke::isolation::ofstream m(folder / "preview.mtl", std::ios::binary | std::ios::trunc);
-        m << mtl;
+        m << out.str();
         if (!m) return {};
     }
     kke::isolation::ofstream o(obj, std::ios::binary | std::ios::trunc);
@@ -953,6 +971,130 @@ void EditorModule::shadersTab() {
     }
     gui::endChild();
     ui::endSplit();
+}
+
+
+// A .mtl file picked in Project (E8, Kees's b68 review): each material in it on a preview ball with its values, not only
+// its text. The ball is the Material Editor's, with the file's texture paths made whole (they are relative to the .mtl).
+void EditorModule::mtlDetails(const std::string& path) {
+    struct MtlMaterial {
+        std::string name;
+        glm::vec3 kd{0.8f}, ke{0.0f};
+        float roughness = 0.8f, metallic = 0.0f, opacity = 1.0f;
+        bool roughnessSet = false;
+        std::string albedo, normal, roughMap, metalMap, glowMap;
+    };
+    static std::string readFor;
+    static std::filesystem::file_time_type readAt{};
+    static std::vector<MtlMaterial> mats;
+    static int picked = 0;
+    std::error_code ec;
+    const auto t = std::filesystem::last_write_time(path, ec);
+    if (path != readFor || t != readAt) {
+        readFor = path;
+        readAt = t;
+        mats.clear();
+        picked = 0;
+        std::ifstream in(path);
+        const std::filesystem::path dir = std::filesystem::path(path).parent_path();
+        auto whole = [&dir](std::string rest) {
+            // A map line's options (-bm 1, -s 1 1 1 ...) come before the file name: the last word is the file.
+            const size_t sp = rest.find_last_of(" \t");
+            if (sp != std::string::npos) rest = rest.substr(sp + 1);
+            std::filesystem::path p(rest);
+            std::error_code e;
+            if (p.is_relative()) p = dir / p;
+            return std::filesystem::is_regular_file(p, e) ? p.lexically_normal().string() : std::string();
+        };
+        std::string line;
+        while (std::getline(in, line)) {
+            if (!line.empty() && line.back() == '\r') line.pop_back();
+            std::istringstream ls(line);
+            std::string key;
+            ls >> key;
+            std::string rest;
+            std::getline(ls >> std::ws, rest);
+            if (key == "newmtl") {
+                mats.push_back({});
+                mats.back().name = rest;
+                continue;
+            }
+            if (mats.empty()) continue;
+            MtlMaterial& m = mats.back();
+            std::istringstream v(rest);
+            if (key == "Kd") v >> m.kd.x >> m.kd.y >> m.kd.z;
+            else if (key == "Ke") v >> m.ke.x >> m.ke.y >> m.ke.z;
+            else if (key == "Pr") { v >> m.roughness; m.roughnessSet = true; }
+            else if (key == "Pm") v >> m.metallic;
+            else if (key == "d") v >> m.opacity;
+            else if (key == "Tr") { float tr = 0.0f; v >> tr; m.opacity = 1.0f - tr; }
+            else if (key == "Ns" && !m.roughnessSet) { float ns = 0.0f; v >> ns; m.roughness = std::clamp(std::sqrt(2.0f / (std::max(ns, 0.0f) + 2.0f)), 0.0f, 1.0f); }
+            else if (key == "map_Kd") m.albedo = whole(rest);
+            else if (key == "norm" || key == "map_Bump" || key == "map_bump" || key == "bump") m.normal = whole(rest);
+            else if (key == "map_Pr") m.roughMap = whole(rest);
+            else if (key == "map_Pm") m.metalMap = whole(rest);
+            else if (key == "map_Ke") m.glowMap = whole(rest);
+        }
+    }
+    if (mats.empty()) {
+        ui::hintf("No materials in it (no newmtl line).");
+        return;
+    }
+    const float fs = gui::fontSize();
+    picked = std::clamp(picked, 0, int(mats.size()) - 1);
+    if (mats.size() > 1) {
+        ui::inlineLabel("Material");
+        gui::setNextItemWidth(-FLT_MIN);
+        if (gui::beginCombo("##mtlPick", mats[size_t(picked)].name.c_str())) {
+            for (int k = 0; k < int(mats.size()); ++k)
+                if (gui::selectable(mats[size_t(k)].name.c_str(), k == picked)) picked = k;
+            gui::endCombo();
+        }
+        ui::explain("Material", "The file holds several materials: which one the ball and the table show.");
+    }
+    const MtlMaterial& m = mats[size_t(picked)];
+    if (auto* thumbs = m_app ? m_app->getModule<ThumbnailModule>() : nullptr) {
+        const std::string ball = previewFile(previewMtl(m.kd, m.metallic, m.roughness, m.ke, m.albedo, m.normal, m.roughMap, m.metalMap, m.glowMap));
+        const float side = std::min(fs * 12.0f, gui::contentRegionAvail().x);
+        const glm::vec2 at = gui::cursorScreenPos() + glm::vec2((gui::contentRegionAvail().x - side) * 0.5f, 0.0f);
+        gui::dummy(glm::vec2(gui::contentRegionAvail().x, side));
+        gui::DrawList dl = gui::windowDrawList();
+        dl.addRectFilled(at, at + glm::vec2(side), ui::colour(ui::Colour::Night), fs * 0.3f);
+        const ThumbnailModule::View v = ball.empty() ? ThumbnailModule::View{} : thumbs->get(ball, "", [] { return ModelLoadOptions{}; });
+        if (v.state == ThumbnailModule::State::Ready && v.texture) dl.addImage(gui::TextureId(v.texture), at, at + glm::vec2(side), v.uv0, v.uv1);
+        else dl.addText(at + glm::vec2(fs * 0.5f), ui::colour(ui::Colour::Muted), v.state == ThumbnailModule::State::Failed ? "no preview" : "...");
+        ui::itemTip("The material on a ball, lit as the asset pictures are.");
+    }
+    if (gui::beginTable("##mtlDetails", 2, gui::TableFlags::SizingStretchProp)) {
+        auto row = [](const char* key, const std::string& value, const char* tip) {
+            gui::tableNextRow();
+            gui::tableSetColumnIndex(0);
+            gui::textDisabled("%s", key);
+            gui::setItemTooltip("%s", tip);
+            gui::tableSetColumnIndex(1);
+            gui::textUnformatted(value.empty() ? "-" : value.c_str());
+        };
+        char buf[96];
+        std::snprintf(buf, sizeof buf, "%.3f %.3f %.3f", double(m.kd.x), double(m.kd.y), double(m.kd.z));
+        row("Colour (Kd)", buf, "The base colour, red green blue 0..1.");
+        std::snprintf(buf, sizeof buf, "%.2f", double(m.roughness));
+        row(m.roughnessSet ? "Roughness (Pr)" : "Roughness (from Ns)", buf, "0 is a mirror, 1 is chalk. Older files give shininess (Ns), turned into roughness.");
+        std::snprintf(buf, sizeof buf, "%.2f", double(m.metallic));
+        row("Metallic (Pm)", buf, "0 for paint, wood and stone; 1 for bare metal.");
+        std::snprintf(buf, sizeof buf, "%.3f %.3f %.3f", double(m.ke.x), double(m.ke.y), double(m.ke.z));
+        row("Glow (Ke)", m.ke == glm::vec3(0.0f) ? "none" : buf, "Light it gives off itself.");
+        std::snprintf(buf, sizeof buf, "%.2f", double(m.opacity));
+        row("Opacity (d)", buf, "1 is solid; less lets light through.");
+        auto map = [&row](const char* key, const std::string& file, const char* tip) {
+            row(key, file.empty() ? "none" : std::filesystem::path(file).filename().string(), tip);
+        };
+        map("Albedo map", m.albedo, "The colour picture (map_Kd).");
+        map("Normal map", m.normal, "Small bumps (norm or map_Bump).");
+        map("Roughness map", m.roughMap, "Roughness per pixel (map_Pr).");
+        map("Metallic map", m.metalMap, "Metal per pixel (map_Pm).");
+        map("Glow map", m.glowMap, "Glow per pixel (map_Ke).");
+        gui::endTable();
+    }
 }
 
 } // namespace kke

@@ -642,6 +642,14 @@ void EditorModule::assetsView() {
         return;
     }
     const AssetCatalog& cat = *ready;
+    // What this panel is, always in view (E3, Kees's b68 review: "the Assets panel explains itself").
+    gui::pushTextWrapPos(0.0f);
+    gui::textDisabled("Everything this game can place: its prefabs, its surfaces (textures to drop on a model) and its models, from its own "
+                      "assets folder and its asset packs. Drag one into the scene view, or pick it and press Place.");
+    gui::popTextWrapPos();
+    ui::explain("Assets", "The game's building blocks. Prefabs are models with their parts (collider, sound, script); surfaces are textures "
+                          "you drop on a model; models come from the game's assets/models folder and the packs game.json lists. Files of "
+                          "every kind (sounds, scripts, pictures) are in the Project panel.");
     gui::setNextItemWidth(-1.0f);
     gui::inputTextWithHint("##assetFilter", "Filter models (name, pack, kind)", m_assetFilter, sizeof m_assetFilter);
     ui::explain("Filter models", "Show only the models whose name, pack or kind has this text in it (any case).");
@@ -746,10 +754,17 @@ void EditorModule::assetsView() {
     };
     auto* thumbs = m_app ? m_app->getModule<ThumbnailModule>() : nullptr;
     if (thumbs) {
-        if (ui::button(m_assetGrid ? tb::List : tb::Photo, m_assetGrid ? "List" : "Pictures",
-                       m_assetGrid ? "Show the models as a list of names (kind, name), a pack's name over its models."
-                                   : "Show the models as pictures: each one rendered once and kept in the cache folder."))
-            m_assetGrid = !m_assetGrid;
+        // Show as: two buttons, the one in use lit (E3: one button named after the other view read as the view in use).
+        ui::inlineLabel("Show as");
+        bool list = !m_assetGrid, pictures = m_assetGrid;
+        if (ui::toggle(tb::List, "List##assetsAs", &list, "List", "The models as rows of names (kind, name), a pack's name over its models. "
+                                                                    "Fastest with thousands of models."))
+            m_assetGrid = false;
+        gui::sameLine();
+        if (ui::toggle(tb::Photo, "Pictures##assetsAs", &pictures, "Pictures", "The models as pictures, as many across as fit: each one is "
+                                                                                "rendered once and kept in the cache folder, so the first look "
+                                                                                "at a big pack fills in over a few seconds."))
+            m_assetGrid = true;
     }
     gui::beginChild("assets");
     if (thumbs && m_assetGrid) {

@@ -184,6 +184,7 @@ set(ENGINE_SOURCES
     src/PropMaterials.cpp
     src/ModelMaterialOverrides.cpp
     src/ShaderInfo.cpp
+    src/MediaInfo.cpp
     src/WorldSigns.cpp
     src/AnimEvents.cpp
     src/AnimPlayer.cpp
@@ -577,6 +578,7 @@ set(ENGINE_SOURCES
     src/modules/EditorLsp.cpp
     src/modules/EditorViews.cpp
     src/modules/EditorAssetUi.cpp
+    src/modules/EditorFileDetailsUi.cpp
     src/modules/EditorMaterialUi.cpp
     src/modules/EditorHintsUi.cpp src/modules/EditorPadUi.cpp
     src/modules/EditorImportUi.cpp

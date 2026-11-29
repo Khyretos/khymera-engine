@@ -770,6 +770,9 @@ void setScrollHereY(float centerRatio = 0.5f); // scrolls so the cursor sits at 
 [[nodiscard]] bool beginViewportSideBar(const char* name, int dir, float size, int windowFlags);
 Id dockSpace(Id id, Vec2 size = Vec2(0.0f), int dockNodeFlags = 0); // a dock space filling size in the current window: panels dock into it
 Id dockSpaceOverViewport(Id id = 0, int dockNodeFlags = 0); // a dock space over the whole screen (id 0: one made up)
+// Three dots in the middle of every gap between two docked panels, `hovered` while the mouse is on the gap: where an edge is
+// dragged (call once a frame, after the windows).
+void dockSplitterGrips(uint32_t colour, uint32_t hovered);
 
 // ---- style
 

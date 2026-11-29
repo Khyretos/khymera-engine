@@ -1809,6 +1809,7 @@ void EditorModule::renderUi() {
         blueprintPanes();
     }
     ui::panelEdges(); // every panel outlined (R6), after all of them are drawn
+    gui::dockSplitterGrips(ui::colour(ui::Colour::Slate), ui::colour(ui::Colour::Night)); // E6: a grip on every panel edge, dark on the lit gap while hovered
     palette(items);
     if (!m_focusLater.empty() && --m_focusLaterFrames >= 0) {
         const std::string later = m_focusLater;

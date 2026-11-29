@@ -6,7 +6,7 @@ top of each file; edit the file, not this page. Libraries are in
 [DEPENDENCIES.md](DEPENDENCIES.md). We learn and write anew; where code was taken, the
 block names the licence.
 
-**237 files cited, 0 still to trace** (the list is in
+**240 files cited, 0 still to trace** (the list is in
 `tools/ci/credits_pending.json` and may only shrink; releases need it empty).
 
 ## `engine/include/kke/Accessibility.h`
@@ -1171,6 +1171,32 @@ tileable-noise idea (wrapping the lattice at the period) as in Inigo Quilez's ar
 and Marc Olano, "Hash Functions for GPU Rendering" (JCGT 2020) for the PCG hash; the Sobel operator for normals from
 height, as in every normal-map tool; Wavefront MTL's PBR extension (Clara.io, 2015) for the .mtl keys.
 include "kke/NodeGraph.h"
+```
+
+## `engine/include/kke/MediaInfo.h`
+
+```text
+pragma once
+What a sound or picture file is, read from its header alone (nothing decoded): the editor's Inspector tables for a
+sound (codec, sample rate, channels, bit rate, length, file type) and a picture (format, size, bit depth, alpha,
+mip levels), E4 of Kees's b68 editor review.
+
+  std::vector<uint8_t> bytes = ...;               // the file (the header is enough for all but MP3 and Ogg length)
+  kke::SoundFileInfo s = kke::readSoundInfo(bytes);
+  if (s.ok) printf("%s, %d Hz, %d ch, %.1f s\n", s.codec.c_str(), s.sampleRate, s.channels, s.seconds);
+
+Learned from (ideas only, no code copied): the file formats' own specifications: RIFF/WAVE (Microsoft Multimedia
+Programming Interface and Data Specifications 1.0), FLAC (https://xiph.org/flac/format.html), Ogg
+(RFC 3533), Vorbis I (https://xiph.org/vorbis/doc/Vorbis_I_spec.html), Ogg Opus (RFC 7845), MPEG audio frame
+headers and the Xing/Info tag (http://www.mp3-tech.org/programmer/frame_header.html), PNG (W3C PNG 3rd ed.), JPEG
+(ITU-T T.81), BMP (Microsoft BITMAPINFOHEADER), TGA (Truevision TGA 2.0), GIF89a, WebP container
+(https://developers.google.com/speed/webp/docs/riff_container), Radiance HDR, KTX 2.0
+(https://registry.khronos.org/KTX/specs/2.0/ktxspec.v2.html), DDS (Microsoft DDS_HEADER), PSD (Adobe Photoshop File
+Formats Specification), TIFF 6.0 and OpenEXR (https://openexr.com/en/latest/OpenEXRFileLayout.html); and Unity's and
+Godot's import inspectors, which show the same facts beside the preview.
+include <cstdint>
+include <string>
+include <vector>
 ```
 
 ## `engine/include/kke/MissionGrammar.h`
@@ -4092,6 +4118,23 @@ The Files list (G122, like Godot's export dialog): every file the chosen game ex
 Learned from: https://docs.godotengine.org/en/stable/tutorials/export/exporting_projects.html (idea only).
 ```
 
+## `engine/src/modules/EditorFileDetailsUi.cpp`
+
+```text
+The Inspector's facts table for a sound, a picture or a model file picked in Project (E4 of Kees's b68 editor review),
+beside the video's (videoDetails): what Unity's and Godot's import inspectors show under a file's preview.
+- A sound: file type, codec, sample rate, channels, bits, bit rate, length (kke/MediaInfo.h, from its header).
+- A picture: format, size, how a pixel is stored, bit depth, alpha, mip levels (kke/MediaInfo.h).
+- A model: meshes, vertices, triangles, materials, bones, animations, size (kke::loadModel, on a worker: a big file
+  takes a moment and the editor keeps drawing meanwhile).
+Each is read once per file and again only when the file changes.
+
+Learned from (ideas only, no code copied): Unity's import inspectors (https://docs.unity3d.com/Manual/class-AudioClip.html,
+https://docs.unity3d.com/Manual/class-TextureImporter.html) and Godot's Import dock
+(https://docs.godotengine.org/en/stable/tutorials/assets_pipeline/import_process.html): a file's facts beside its preview.
+include "kke/modules/EditorModule.h"
+```
+
 ## `engine/src/modules/EditorFilesUi.cpp`
 
 ```text
@@ -4135,6 +4178,21 @@ graph, not on the scene.
 include "kke/Isolation.h"
 include "kke/modules/EditorModule.h"
 include "kke/Steps.h"
+```
+
+## `engine/src/modules/EditorMediaUi.cpp`
+
+```text
+Sound and video preview and the table view (docs/EDITOR.md "Sounds and tables"): double-clicking a sound in the Files list
+plays it, and the Inspector shows its player (Play/Pause, Stop, Loop, a time bar, speed: soundPlayer); double-clicking a .webm video opens the video player (its pictures,
+Play/Pause, a time bar, its sound; kke/Video.h); double-clicking a .csv opens it as a table of cells you can edit, add rows
+and columns to, and save (kke/Csv.h).
+
+The sound player learned from (ideas only, no code copied): Unity's AudioClip preview in the Inspector
+(https://docs.unity3d.com/Manual/class-AudioClip.html) and Godot's AudioStream player in the Inspector
+(https://docs.godotengine.org/en/stable/classes/class_audiostream.html): play, pause and a time bar beside the file's facts.
+include "kke/Isolation.h"
+include "kke/modules/EditorModule.h"
 ```
 
 ## `engine/src/modules/EditorProcessUi.cpp`
@@ -4363,6 +4421,7 @@ What changes on the way:
 - `engine/src/Locomotion.cpp`: see `kke/Locomotion.h`
 - `engine/src/LuaCheck.cpp`: see `kke/LuaCheck.h`
 - `engine/src/MaterialGraph.cpp`: see `kke/MaterialGraph.h`
+- `engine/src/MediaInfo.cpp`: see `kke/MediaInfo.h`
 - `engine/src/MissionGrammar.cpp`: see `kke/MissionGrammar.h`
 - `engine/src/MissionSpace.cpp`: see `kke/MissionSpace.h`
 - `engine/src/Mocap.cpp`: see `kke/Mocap.h`
