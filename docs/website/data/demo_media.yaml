@@ -1,0 +1,134 @@
+# The Demos section's pictures (captured from the newest build). id: banner, synty, caption.
+template:
+  banner: media/demos/template.webp
+  synty: false
+showcase:
+  banner: media/demos/showcase.webp
+  synty: true
+kreative-destruction:
+  banner: media/demos/kreative-destruction.webp
+  synty: true
+chaos-buddies:
+  banner: media/demos/chaos-buddies.webp
+  synty: true
+first-lua-game:
+  banner: media/demos/first-lua-game.webp
+  synty: false
+climb-race:
+  banner: media/demos/climb-race.webp
+  synty: false
+duel:
+  banner: media/demos/duel.webp
+  synty: false
+goblin-horde:
+  banner: media/demos/goblin-horde.webp
+  synty: true
+biomes:
+  banner: media/demos/biomes.webp
+  synty: true
+character-creator:
+  banner: media/demos/character-creator.webp
+  synty: false
+sandbox:
+  banner: media/demos/sandbox.webp
+  synty: true
+party:
+  banner: media/demos/party.webp
+  synty: false
+pet-companion:
+  banner: media/demos/pet-companion.webp
+  synty: true
+platoon:
+  banner: media/demos/platoon.webp
+  synty: true
+racing:
+  banner: media/demos/racing.webp
+  synty: true
+rollback-fight:
+  banner: media/demos/rollback-fight.webp
+  synty: false
+scribble-dungeon:
+  banner: media/demos/scribble-dungeon.webp
+  synty: false
+tennis:
+  banner: media/demos/tennis.webp
+  synty: true
+cookbook:
+  banner: media/demos/cookbook.webp
+  synty: false
+destruction-demo:
+  banner: media/demos/destruction-demo.webp
+  synty: true
+flying-demo:
+  banner: media/demos/flying-demo.webp
+  synty: true
+two-d-demo:
+  banner: media/demos/two-d-demo.webp
+  synty: false
+anim-demo:
+  banner: media/demos/anim-demo.webp
+  synty: false
+audio-demo:
+  banner: media/demos/audio-demo.webp
+  synty: false
+cloth-demo:
+  banner: media/demos/cloth-demo.webp
+  synty: false
+crowd-demo:
+  banner: media/demos/crowd-demo.webp
+  synty: true
+dungeon-demo:
+  banner: media/demos/dungeon-demo.webp
+  synty: true
+farm-demo:
+  banner: media/demos/farm-demo.webp
+  synty: true
+imgui-demo:
+  banner: media/demos/imgui-demo.webp
+  synty: false
+jiggle-demo:
+  banner: media/demos/jiggle-demo.webp
+  synty: false
+melt-demo:
+  banner: media/demos/melt-demo.webp
+  synty: false
+particles-demo:
+  banner: media/demos/particles-demo.webp
+  synty: false
+physics-demo:
+  banner: media/demos/physics-demo.webp
+  synty: false
+ragdoll-demo:
+  banner: media/demos/ragdoll-demo.webp
+  synty: false
+retarget-proof:
+  banner: media/demos/retarget-proof.webp
+  synty: false
+rmlui-demo:
+  banner: media/demos/rmlui-demo.webp
+  synty: false
+sea-demo:
+  banner: media/demos/sea-demo.webp
+  synty: true
+unity-import-demo:
+  banner: media/demos/unity-import-demo.webp
+  synty: true
+  caption: "Unity Asset Store packs, bought separately, read by the engine."
+voxel-demo:
+  banner: media/demos/voxel-demo.webp
+  synty: true
+walk-demo:
+  banner: media/demos/walk-demo.webp
+  synty: true
+water-demo:
+  banner: media/demos/water-demo.webp
+  synty: false
+worlds-demo:
+  banner: media/demos/worlds-demo.webp
+  synty: true
+wfc-demo:
+  banner: media/demos/wfc-demo.webp
+  synty: true
+procedural-demo:
+  banner: media/demos/procedural-demo.webp
+  synty: false
