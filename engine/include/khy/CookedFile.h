@@ -22,6 +22,8 @@ namespace khy::cooked {
 // readAssetFile(), which reads plain and cooked files alike.
 
 // The first bytes of every cooked file.
+// The file format's own marker, kept through the engine's rename so cooked art stays readable. The packaging
+// scripts look for these eight bytes too (art_guard.sh, build_apk.py, export_game.py, web_export.py).
 inline constexpr char kMagic[8] = { 'K', 'K', 'E', 'C', 'O', 'O', 'K', '2' };
 
 // The whole file, decrypted when cooked. False (with `error`) when it

@@ -549,7 +549,7 @@ elif sys.argv[1] == "--bundle":
     def test_the_art_check_without_bash_refuses_what_the_script_refuses(self):
         stage = Path(self.tmp.name) / "stage"
         touch(stage / "runtime" / "assets" / "synty" / "a.png", "paid")
-        touch(stage / "runtime" / "assets" / "synty" / "b.png", "KHYCOOK2cooked")
+        touch(stage / "runtime" / "assets" / "synty" / "b.png", "KKECOOK2cooked")
         touch(stage / "runtime" / "assets" / "kits" / "p.kit.json", '{ "format": "khy.kit" }')
         touch(stage / "runtime" / "manual" / "synty-notes.html", "text")
         touch(stage / "runtime" / "models" / "m.fbx", "mesh")

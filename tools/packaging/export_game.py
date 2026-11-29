@@ -980,7 +980,7 @@ def art_leaks(folder):
             continue
         with open(p, "rb") as f:
             head = f.read(256)
-        if head[:8] == b"KHYCOOK2":
+        if head[:8] == b"KKECOOK2":
             continue
         if re.fullmatch(r"runtime/assets/kits/[^/]+\.kit\.json", rel) and b'"format":"khy.kit"' in b"".join(head.split()):
             continue

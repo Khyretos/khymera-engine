@@ -441,7 +441,7 @@ def main():
         bundle.append((path.stat().st_size, rel))
     if args.cooked:
         # Cooked art (docs/COOKED_ART.md), like package.sh --cooked: under
-        # assets/, and every file must be cooked (KHYCOOK2), never raw art.
+        # assets/, and every file must be cooked (KKECOOK2), never raw art.
         cooked = Path(args.cooked).resolve()
         if not cooked.is_dir():
             die(f"--cooked folder '{cooked}' does not exist")
@@ -452,7 +452,7 @@ def main():
                 pass  # the sound mapping and SOUND_CREDITS.txt: names and licence lines, never art
             else:
                 with open(path, "rb") as f:
-                    if f.read(8) != b"KHYCOOK2":
+                    if f.read(8) != b"KKECOOK2":
                         die(f"--cooked holds a file that isn't cooked art: {path}")
             rel = "assets/" + path.relative_to(cooked).as_posix()
             dest = assets / rel

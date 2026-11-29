@@ -34,7 +34,7 @@ def look(root, icon=None):
         rel = p.relative_to(root).as_posix()
         with open(p, "rb") as f:
             head = f.read(16)
-        if head.startswith(b"KHYPACK1"):
+        if head.startswith(b"KKEPACK1"):
             packs.append((rel, p.stat().st_size))
         elif (k := kind(head)) and "/manual/" not in rel and rel != icon:
             hits.append((k, rel))
