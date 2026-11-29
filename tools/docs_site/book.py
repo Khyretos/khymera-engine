@@ -1170,7 +1170,7 @@ part working, every function explained, and the code to copy.</p>
 <a class="skip" href="#content">Skip to the text</a>
 <div class="layout">
 <aside class="sidebar" id="sidebar" aria-label="The manual">
-<a class="brand" href="{up}/index.html"><img src="{up}/_static/logo.png" alt=""><span>Khymera Engine<small>Manual</small></span></a>
+<a class="brand" href="{up}/index.html"><img class="on-dark" src="{up}/_static/logo.png" alt=""><img class="on-light" src="{up}/_static/mark-light.svg" alt=""><span>Khymera Engine<small>Manual</small></span></a>
 <form class="search" action="{up}/search.html" role="search">{icon("search")}<input name="q" type="search" autocomplete="off" placeholder="Search the manual" aria-label="Search the manual"><kbd>/</kbd><div class="results" hidden></div></form>
 <nav class="tree" data-up="{up}" data-here="{ESC(p.out.as_posix())}" aria-label="Chapters"><a href="{up}/contents.html">Contents</a></nav>
 </aside>
@@ -1221,10 +1221,11 @@ MIT licence · <a href="{up}/contents.html">Contents</a> · <a href="{up}/llms.t
         for f in ("book.css", "book.js", "theme.js", "redirect.js"):
             shutil.copy2(STATIC / f, st / f)
         brand = ROOT / "assets/branding"  # docs/BRANDING.md
-        for src, name in ((brand / "generated/app-128.png", "logo.png"), (brand / "khymera/logo/vertical_positivo.svg", "logo-light.svg"),
+        for src, name in ((brand / "generated/app-128.png", "logo.png"), (brand / "khymera/light/vertical_positivo.svg", "logo-light.svg"),
                           (brand / "khymera/logo/vertical_negativo.svg", "logo-dark.svg"), (brand / "khymera/web/favicon.ico", "favicon.ico"),
-                          (brand / "khymera/web/favicon.svg", "favicon.svg"), (brand / "khymera/web/apple-touch-icon.png", "apple-touch-icon.png"),
+                          (ROOT / "docs/website/static/favicon.svg", "favicon.svg"), (brand / "khymera/web/apple-touch-icon.png", "apple-touch-icon.png"),
                           (brand / "khymera/web/og-image-1200x630.png", "og-image.png"),
+                          (brand / "khymera/light/isotipo_reducido_positivo.svg", "mark-light.svg"),
                           (brand / "generated/kk-signature-light.png", "kk-signature-light.png"),
                           (brand / "generated/kk-signature-dark.png", "kk-signature-dark.png")):
             shutil.copy2(src, st / name)

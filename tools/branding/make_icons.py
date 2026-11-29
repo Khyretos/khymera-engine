@@ -25,6 +25,8 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 BRAND = ROOT / "assets/branding"
 SOURCE = BRAND / "app-icon.png"
 LOGOS = BRAND / "khymera/logo"
+LIGHT = BRAND / "khymera/light"       # the kit's light logos with violet eyes, made here (violet_svg)
+ORANGE, VIOLET = (0xF5, 0x6E, 0x0A), (0x5C, 0x39, 0x8E)
 VARIANTS = BRAND / "khymera/icon-variants"
 OUT = BRAND / "generated"
 MAKER = BRAND / "kreative-kompas"     # the company's own logo (its README says where it comes from)
@@ -46,6 +48,8 @@ def sources():
             LOGOS / "vertical_negativo.png", LOGOS / "vertical_positivo.png", LOGOS / "horizontal_negativo.png",
             ROOT / "assets/fonts/SairaCondensed-BlackItalic.ttf", ROOT / "assets/fonts/Saira-Regular.ttf", MAKER / "logo-horizontal.png",
             MAKER / "logo-horizontal-white-text.png", MAKER / "logo-horizontal.svg", MAKER / "logo-horizontal-white-text.svg",
+            LOGOS / "horizontal_positivo.png", LOGOS / "horizontal_positivo.svg", LOGOS / "vertical_positivo.svg",
+            LOGOS / "isotipo_reducido_positivo.svg", BRAND / "khymera/web/favicon.svg",
             pathlib.Path(__file__).resolve()]
 
 
@@ -150,6 +154,47 @@ def signatures():
     shutil.copyfile(MAKER / "logo-horizontal.svg", web / "kreative-kompas-light.svg")
 
 
+def violet(image):
+    """A light-ground logo with its orange (the eyes, the triangle in the A) in Kreative Kompas violet, as the light
+    theme shows it (Kees 2026-11-29). Edge pixels mix orange with a grey, so each is taken apart and put back."""
+    out = image.convert("RGBA")
+    pixels = out.load()
+    for y in range(out.height):
+        for x in range(out.width):
+            r, g, b, a = pixels[x, y]
+            if a and r - b > 8 and r >= g >= b:
+                share = min(1.0, (r - b) / (ORANGE[0] - ORANGE[2]))
+                grey = 0.0 if share >= 1.0 else max(0.0, min(255.0, (b - share * ORANGE[2]) / (1.0 - share)))
+                pixels[x, y] = tuple(round(share * v + (1.0 - share) * grey) for v in VIOLET) + (a,)
+    return out
+
+
+def light_logo(art):
+    from PIL import Image
+    return violet(Image.open(LOGOS / f"{art}.png"))
+
+
+def light_logos():
+    """The same for the vector files, written to khymera/light/ and to the website."""
+    web = ROOT / "docs/website/static/images"
+    LIGHT.mkdir(exist_ok=True)
+    for art, target in (("horizontal_positivo", web / "logo-light.svg"), ("vertical_positivo", web / "logo-vertical-light.svg"),
+                        ("isotipo_reducido_positivo", None)):
+        text = (LOGOS / f"{art}.svg").read_text(encoding="utf-8")
+        if text.count('fill="#f56e0a"') < 2:
+            sys.exit(f"make_icons: {art}.svg no longer has its orange eyes as fill=\"#f56e0a\"")
+        text = text.replace('fill="#f56e0a"', 'fill="#5c398e"')
+        (LIGHT / f"{art}.svg").write_text(text, encoding="utf-8")
+        if target:
+            target.write_text(text, encoding="utf-8")
+    # The browser tab's icon follows the system: the kit's dark tile, and on a light system the same drawn light.
+    tab = (BRAND / "khymera/web/favicon.svg").read_text(encoding="utf-8")
+    style = ('<style>@media (prefers-color-scheme: light) { [fill="#0a0a0a"] { fill: #ffffff } [fill="#ffffff"] { fill: #0a0a0a } '
+             '[fill="#f56e0a"] { fill: #5c398e } }</style>')
+    head = tab.index(">", tab.index("<svg")) + 1
+    (ROOT / "docs/website/static/favicon.svg").write_text(tab[:head] + style + tab[head:], encoding="utf-8")
+
+
 def badges():
     """The "Made with Khymera Engine" badges people put in their own projects (docs/CREDIT_KHYMERA.md): the
     unchanged horizontal logo, for dark and light backgrounds. Written for the manual and the website."""
@@ -162,7 +207,7 @@ def badges():
         badge = Image.new("RGBA", (w, h), ground + (255,))  # opaque: reads the same on any page
         draw = ImageDraw.Draw(badge)
         tracked(draw, (44, 20), "MADE WITH", heading, ink, 3)
-        logo = Image.open(LOGOS / f"{art}.png").convert("RGBA")
+        logo = Image.open(LOGOS / f"{art}.png").convert("RGBA") if kind == "dark" else light_logo(art)
         logo = resized(logo, 552, round(552 * logo.height / logo.width))
         if logo.height > 140:
             logo = resized(logo, round(logo.width * 140 / logo.height), 140)
@@ -228,16 +273,17 @@ def make():
         f'    <color name="ic_launcher_background">{colour}</color>\n</resources>\n', encoding="utf-8")
     # The mark without particles, for the dark and the light editor themes.
     for kind, art in (("dark", "isotipo_reducido_negativo"), ("light", "isotipo_reducido_positivo")):
-        mark = Image.open(LOGOS / f"{art}.png").convert("RGBA")
+        mark = Image.open(LOGOS / f"{art}.png").convert("RGBA") if kind == "dark" else light_logo(art)
         for n in MARK_SIZES:
             save(square(mark, n), OUT / f"mark-{kind}-{n}.png")
     # The whole vertical logo for the editor's About window, light and dark themes.
     for kind, art in (("dark", "vertical_negativo"), ("light", "vertical_positivo")):
-        logo = Image.open(LOGOS / f"{art}.png").convert("RGBA")
+        logo = Image.open(LOGOS / f"{art}.png").convert("RGBA") if kind == "dark" else light_logo(art)
         save(resized(logo, 512, round(512 * logo.height / logo.width)), OUT / f"logo-{kind}.png")
     banner()
     badges()
     signatures()
+    light_logos()
     # The loading screen's logo (built into the engine): a clear margin round it, so
     # filtering never reaches past an edge, and white under the clear pixels (no dark fringe).
     logo = Image.open(LOGOS / "vertical_negativo.png").convert("RGBA")

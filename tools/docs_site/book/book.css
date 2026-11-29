@@ -340,3 +340,7 @@ img.kk-sig{height:30px;width:auto;max-width:100%;margin:6px 0}
 img.kk-sig.on-dark{display:none}
 :root[data-theme="dark"] img.kk-sig.on-dark{display:inline-block}:root[data-theme="dark"] img.kk-sig.on-light{display:none}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) img.kk-sig.on-dark{display:inline-block}:root:not([data-theme="light"]) img.kk-sig.on-light{display:none}}
+/* The side bar's mark: the white one on its dark tile, or on a light page the black one with violet eyes. */
+.brand img.on-dark{display:none}
+:root[data-theme="dark"] .brand img.on-dark{display:block}:root[data-theme="dark"] .brand img.on-light{display:none}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .brand img.on-dark{display:block}:root:not([data-theme="light"]) .brand img.on-light{display:none}}
