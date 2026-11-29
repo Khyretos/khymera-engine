@@ -433,6 +433,9 @@ html.dark .theme-toggle .ti-moon, html:not(.dark) .theme-toggle .ti-sun { displa
 .feature-text h2 { margin-top: 1.4em; }
 
 /* The editor page */
-.choices { max-width: 640px; margin: 18px auto 0; border: 2px dashed var(--accent-brand); border-radius: var(--radius); padding: 14px 22px; background: var(--surface); }
 .shot figcaption h3 { margin: 0 0 4px; font-size: 1.1rem; color: var(--text); }
 .shot figcaption p { margin: 4px 0 0; }
+.editor-band { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: 40px; align-items: center; }
+.editor-band .hero-tagline { margin-top: 0; }
+.editor-band img { width: 100%; height: auto; border-radius: var(--radius); box-shadow: var(--shadow); border: 1px solid var(--border); }
+@media (max-width: 860px) { .editor-band { grid-template-columns: 1fr; } }

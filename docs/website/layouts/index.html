@@ -52,7 +52,20 @@
   </div>
 </section>
 
-<section class="section" id="features">
+<section class="section" id="editor">
+  <div class="wrap editor-band">
+    <div class="reveal">
+      <h2 class="section-title left">An editor with <span class="gradient-text">everything built in</span></h2>
+      <p class="hero-tagline">{{ hugo.Data.editor.tagline }}</p>
+      <p>Animation, materials, graphs, terrain, source control, export and an AI assistant, on your own running game.
+        Heading toward feature complete; the page says what is there today.</p>
+      <p><a class="btn btn-primary" href="{{ "editor/" | relURL }}"><i class="ti ti-layout-dashboard"></i> See the editor</a></p>
+    </div>
+    {{ if fileExists "static/media/editor/studio.webp" }}<a class="reveal" href="{{ "editor/" | relURL }}"><img src="{{ "media/editor/studio.webp" | relURL }}" alt="The editor's Animation Studio" width="1600" height="900" loading="lazy" decoding="async"></a>{{ end }}
+  </div>
+</section>
+
+<section class="section alt" id="features">
   <div class="wrap">
     <h2 class="section-title reveal">Everything a game needs, <span class="gradient-text">modular by design</span></h2>
     <p class="section-lead reveal">Each system is a module. Plug in the ones your game uses; each card opens what it does, with clips, its demo and its guide.</p>
@@ -61,7 +74,7 @@
   </div>
 </section>
 
-<section class="section alt" id="start">
+<section class="section" id="start">
   <div class="wrap two-col">
     <div class="reveal">
       <h2 class="section-title left">From clone to <span class="gradient-text">your own game</span></h2>

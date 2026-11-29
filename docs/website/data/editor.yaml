@@ -1,12 +1,6 @@
 # The editor page (/editor/). Only panels that exist (docs/EDITOR.md); "planned" says so. Pictures are captured from
 # the newest build (static/media/editor/<id>.webp).
-# Preview only: Kees picks one tagline; put it in `tagline` and the choices disappear.
-tagline: ""
-taglines:
-  - "Everything built in. One window."
-  - "From first idea to finished game, in one editor."
-  - "Your whole studio in one window."
-  - "Build, animate, tune, ship: without leaving the editor."
+tagline: "Everything built in. One window." # Kees picked it, 2026-11-29
 groups:
   - title: Build the game
     panels:

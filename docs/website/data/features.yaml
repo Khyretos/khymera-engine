@@ -53,7 +53,7 @@
 - id: editor
   title: An editor with everything built in
   icon: ti ti-layout-dashboard
-  tagline: The engine's own all-in-one editor.
+  tagline: Everything built in. One window.
   summary: >-
     The engine's own editor: scene, inspector and files, a code editor, node graphs,
     an animation studio, state machines and timelines, materials, terrain and world

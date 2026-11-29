@@ -4,9 +4,8 @@
   <div class="blobs" aria-hidden="true"></div>
   <div class="wrap">
     <h1 class="reveal"><span class="gradient-text">{{ .Title }}</span></h1>
-    {{ with $e.tagline }}<p class="hero-tagline center reveal">{{ . }}</p>{{ end }}
+    <p class="hero-tagline center reveal">{{ $e.tagline }}</p>
     <div class="section-lead reveal">{{ .Content }}</div>
-    {{ if not $e.tagline }}<div class="choices reveal"><p><strong>Preview: pick a tagline</strong></p><ol>{{ range $e.taglines }}<li>{{ . }}</li>{{ end }}</ol></div>{{ end }}
   </div>
 </section>
 {{ range $i, $g := $e.groups }}
