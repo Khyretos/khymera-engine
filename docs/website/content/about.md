@@ -11,5 +11,5 @@ The engine's code is written by an AI (Claude, by Anthropic) working in the repo
 built and tested before they count as done, directed by [Kees Rodriguez](https://kees.kreative-kompas.com/).
 Read it and question it like any codebase you didn't write yourself.
 
-The Khymera Engine and Kreative Kompas names and logos are not covered by the code's MIT licence
-([branding](/docs/BRANDING.html)).
+The Khymera Engine and Kreative Kompas logos, icon and banner are the project's branding, not covered by the
+code's MIT licence ([licences](/docs/DEPENDENCIES.html)).
