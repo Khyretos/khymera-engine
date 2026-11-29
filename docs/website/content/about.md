@@ -2,7 +2,7 @@
 title: About
 description: Khymera Engine is a product of Kreative Kompas.
 ---
-**Khymera Engine** is a product of [Kreative Kompas](https://kreative-kompas.com/). *Fuse your ideas.*
+**Khymera Engine**: *Fuse your ideas.*
 
 {{< kk >}}
 
