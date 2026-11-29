@@ -40,6 +40,7 @@ public:
     RollbackFightModule();
     ~RollbackFightModule() override;
     const char* name() const override { return "RollbackFight"; }
+    bool drawsOnGlTier() const override { return true; } // its drawing goes through the RHI the GL tier runs
     std::vector<khy::ModuleDependency> dependencies() const override;
     void init(khy::Application& app) override;
     void fixedUpdate(const khy::FixedUpdateContext& ctx) override;

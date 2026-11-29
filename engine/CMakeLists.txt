@@ -1025,15 +1025,21 @@ khy_add_moods(khy_engine) # assets/moods and the CC0 skies (build-setup/cmake/sk
 set(KHY_PROMPT_SETS keyboard_dark keyboard_light xbox_series ps5 switch steam_deck others/steam others/gestures)
 set(_khy_prompt_files ${CMAKE_SOURCE_DIR}/assets/prompts/xelu/LICENSE.txt)
 set(_khy_prompt_copy)
+set(_khy_prompt_copies ${KHY_RUNTIME_DIR}/assets/prompts/xelu/LICENSE.txt)
 foreach(set IN LISTS KHY_PROMPT_SETS)
     file(GLOB _pngs CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/assets/prompts/xelu/${set}/*.png)
     list(APPEND _khy_prompt_files ${_pngs})
+    foreach(png IN LISTS _pngs)
+        get_filename_component(name ${png} NAME)
+        list(APPEND _khy_prompt_copies ${KHY_RUNTIME_DIR}/assets/prompts/xelu/${set}/${name})
+    endforeach()
     list(APPEND _khy_prompt_copy COMMAND ${CMAKE_COMMAND} -E copy_directory
         ${CMAKE_SOURCE_DIR}/assets/prompts/xelu/${set} ${KHY_RUNTIME_DIR}/assets/prompts/xelu/${set})
 endforeach()
 set(_khy_prompt_stamp ${CMAKE_CURRENT_BINARY_DIR}/prompt_glyphs.stamp)
 add_custom_command(
     OUTPUT ${_khy_prompt_stamp}
+    BYPRODUCTS ${_khy_prompt_copies} # a copy that was deleted is made again
     ${_khy_prompt_copy}
     COMMAND ${CMAKE_COMMAND} -E copy_if_different ${CMAKE_SOURCE_DIR}/assets/prompts/xelu/LICENSE.txt
         ${KHY_RUNTIME_DIR}/assets/prompts/xelu/LICENSE.txt

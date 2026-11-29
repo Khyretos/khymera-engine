@@ -2053,9 +2053,9 @@ void ModelModule::computeEveryFrame(const ComputeContext& ctx) {
     list.barrier(rhi::kComputeWrite, rhi::kVertexRead);
 }
 
-void ModelModule::skinInstance(Instance& inst, uint32_t frameIndex) {
+void ModelModule::skinInstance(Instance& inst, uint32_t frameIndex, bool upload) {
     if (inst.leader) {
-        skinInstance(m_instances.at(inst.leader), frameIndex); // drawn from its leader's vertices
+        skinInstance(m_instances.at(inst.leader), frameIndex, upload); // drawn from its leader's vertices
         return;
     }
     if (m_gpuSkinning || inst.skinnedFrame == m_frame || inst.skinned.empty()) return; // GPU skinning: computeEveryFrame did it
@@ -2079,8 +2079,12 @@ void ModelModule::skinInstance(Instance& inst, uint32_t frameIndex) {
             if (!inst.skinJiggle.empty()) p += skinJiggleDisplacement(inst.skinJiggle, p);
             sb.cpu[v] = Vertex{ p, bindVertices[v].position, n, bindVertices[v].uv }; // overlay: bind pose
         }
-        sb.vertices[frameIndex]->upload(sb.cpu.data(), sb.cpu.size() * sizeof(Vertex));
+        if (upload) sb.vertices[frameIndex]->upload(sb.cpu.data(), sb.cpu.size() * sizeof(Vertex));
     }
+}
+
+void ModelModule::uploadSkinned(Instance& inst, uint32_t frameIndex) {
+    for (SkinnedBuffers& sb : inst.skinned) sb.vertices[frameIndex]->upload(sb.cpu.data(), sb.cpu.size() * sizeof(Vertex));
 }
 
 // ---- Levels of detail (ENG-F62)
@@ -2642,8 +2646,12 @@ void ModelModule::skinVisible(const Frustum& f, uint32_t frameIndex) {
         for (Instance* inst : m_toSkin) skinInstance(*inst, frameIndex);
         return;
     }
-    const std::function<void(size_t)> job = [this, frameIndex](size_t i) { skinInstance(*m_toSkin[i], frameIndex); };
+    // Vulkan's buffers are written from any thread; GL (a browser) only from the one that owns its context.
+    const bool uploadHere = m_app->glTier();
+    const std::function<void(size_t)> job = [this, frameIndex, uploadHere](size_t i) { skinInstance(*m_toSkin[i], frameIndex, !uploadHere); };
     m_skinWorkers->run(m_toSkin.size(), job);
+    if (uploadHere)
+        for (Instance* inst : m_toSkin) uploadSkinned(*inst, frameIndex);
 }
 
 float ModelModule::shadowMinRadius(const glm::mat4& lightViewProj) const {

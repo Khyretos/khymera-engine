@@ -73,6 +73,7 @@ public:
     ClimbRaceModule();
     ~ClimbRaceModule() override;
     const char* name() const override { return "ClimbRace"; }
+    bool drawsOnGlTier() const override { return true; } // its drawing goes through the RHI the GL tier runs
     std::vector<khy::ModuleDependency> dependencies() const override;
     void init(khy::Application& app) override;
     void update(const khy::UpdateContext& ctx) override;
