@@ -4,7 +4,7 @@
 
 Every header under `engine/include/khy/`, what it is for, and how many of its public types and functions have a comment. Games include these headers and nothing else (`tools/ci/check_layer.py` enforces it). The full list of declarations, with signatures and comments, is in the manual's C++ reference (one page per header) and in `manual.py cpp --json`.
 
-**568 headers, 12104 public declarations, 12099 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
+**567 headers, 12095 public declarations, 12090 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
 
 
 ## Core (khy/)
@@ -305,7 +305,6 @@ Every header under `engine/include/khy/`, what it is for, and how many of its pu
 | `ProcessEdit.h` | Where the nodes of one level of a diagram are drawn, by themselves: layers left to right (what comes first is on the left), rows in each la… | 27 | 27 |
 | `ProcessRun.h` | Runs a GPMN diagram (docs/plans/gpmn.md section 5): the player's progress is tokens that move along the edges. | 20 | 20 |
 | `Profiler.h` | A runtime CPU/GPU/memory profiler with capture files (docs/PROFILING.md). | 53 | 52 |
-| `ProjectConvert.h` | ProjectConvert: brings a project made before the engine was renamed (kke -> khy, 2026-11-29) onto the new name. | 9 | 9 |
 | `ProjectHealth.h` | ProjectHealth: the Project Analyzer (task 233, docs/PROJECT_REGISTRY.md). | 9 | 9 |
 | `ProjectHistory.h` | ProjectHistory: what happened in a project, and best-effort time travel (task 233, docs/PROJECT_REGISTRY.md). | 18 | 18 |
 | `ProjectRegistry.h` | ProjectRegistry: the hidden `.khy/` folder every project keeps (tasks 234 and 233, docs/PROJECT_REGISTRY.md). | 8 | 8 |

@@ -16,7 +16,6 @@
 #include "khy/EditorUi.h"
 #include "khy/Gui.h"
 #include "khy/Log.h"
-#include "khy/ProjectConvert.h"
 #include "khy/ProjectHealth.h"
 #include "khy/ProjectHistory.h"
 #include "khy/ProjectRegistry.h"
@@ -32,7 +31,6 @@
 #include <fstream>
 #include <map>
 #include <iterator>
-#include <memory>
 #include <string>
 #include <vector>
 
@@ -124,20 +122,6 @@ HealthState& health() {
 }
 HistoryState& history() {
     static HistoryState s;
-    return s;
-}
-
-// The old-name offer (oldNamePopup): what the open project still says with kke, and the last conversion.
-struct OldNameState {
-    std::string folder;     // the folder last looked over ("" = not yet)
-    project::OldNames found;
-    bool done = false;      // the last Convert went through: the popup shows what changed
-    std::string error;
-    std::shared_ptr<project::ConvertResult> result;
-};
-
-OldNameState& oldNames() {
-    static OldNameState s;
     return s;
 }
 
@@ -265,133 +249,6 @@ void EditorModule::healthPanel() {
         gui::endTable();
     }
     gui::end();
-}
-
-// ------------------------------------------------------------------------------- Convert to Khymera (khy)
-
-// A project made before the engine was renamed calls kke.* and stops working: offer the conversion once when it
-// opens (and from File > Convert to Khymera (khy)...). Nothing changes until Convert is pressed.
-void EditorModule::oldNamePopup() {
-    static const char* const kTitle = "Convert to Khymera (khy)###oldname";
-    OldNameState& o = oldNames();
-    const std::string folder = folderOf(m_app);
-    if (folder.empty()) return;
-    bool open = false;
-    if (o.folder != folder) {
-        o = OldNameState();
-        o.folder = folder;
-        o.found = project::findOldEngineName(folder);
-        if (o.found.any()) {
-            open = true;
-            log::get("Editor")->warn("{} still uses the engine's old name (kke) in {} place(s); File > Convert to Khymera (khy) offers to change it",
-                                     folder, o.found.hits);
-        }
-    }
-    if (m_oldNameAsked) {
-        m_oldNameAsked = false;
-        o.found = project::findOldEngineName(folder);
-        o.done = false;
-        o.error.clear();
-        open = true;
-    }
-    if (open) gui::openPopup(kTitle); // by itself only once per project folder; the menu item shows it again
-
-    const float fs = gui::fontSize();
-    const gui::Viewport* vp = gui::mainViewport();
-    gui::setNextWindowPos(vp->pos + vp->size * 0.5f, gui::Cond::Appearing, glm::vec2(0.5f));
-    gui::setNextWindowSize(glm::vec2(std::min(fs * 34.0f, vp->size.x - 2.0f * fs), 0.0f), gui::Cond::Always);
-    if (!gui::beginPopupModal(kTitle, nullptr, gui::WindowFlags::AlwaysAutoResize | gui::WindowFlags::NoSavedSettings)) return;
-
-    const project::OldNames& shown = o.done && o.result ? o.result->changed : o.found;
-    auto list = [&] {
-        const float rows = float(shown.files.size() + shown.renames.size());
-        gui::beginChild("##oldnamefiles", glm::vec2(0.0f, std::min(rows, 10.0f) * gui::frameHeightWithSpacing() + fs * 0.5f), gui::ChildFlags::Borders);
-        for (const project::OldNameFile& f : shown.files) {
-            gui::textUnformatted(f.file.c_str());
-            gui::sameLine();
-            gui::textDisabled("%d place%s", f.hits, f.hits == 1 ? "" : "s");
-        }
-        for (const auto& [from, to] : shown.renames) {
-            gui::textUnformatted(from.c_str());
-            gui::sameLine();
-            gui::textDisabled("renamed to");
-            gui::sameLine();
-            gui::textUnformatted(fs::path(to).filename().string().c_str());
-        }
-        gui::endChild();
-    };
-    const std::string counts = std::to_string(shown.hits) + " place" + (shown.hits == 1 ? "" : "s") + " in " + std::to_string(shown.files.size()) + " file" +
-                               (shown.files.size() == 1 ? "" : "s") +
-                               (shown.renames.empty() ? std::string() : ", and " + std::to_string(shown.renames.size()) + " name" + (shown.renames.size() == 1 ? "" : "s"));
-    if (o.done) {
-        ui::message(ui::Colour::Good, ("Converted: " + counts + ". The scripts were loaded again.").c_str());
-        list();
-        gui::textWrapped("The files as they were are in %s. Edit > Undo puts them all back in one step.", o.result ? o.result->backup.string().c_str() : "");
-        ui::gap();
-        if (ui::button(tb::X, "Close", "Closes this window (Esc).") || gui::isKeyPressed(Key::Escape, false)) gui::closeCurrentPopup();
-        gui::endPopup();
-        return;
-    }
-    if (!shown.any()) {
-        ui::message(ui::Colour::Good, "This project already uses the engine's new name (khy): there is nothing to convert.");
-        ui::gap();
-        if (ui::button(tb::X, "Close", "Closes this window (Esc).") || gui::isKeyPressed(Key::Escape, false)) gui::closeCurrentPopup();
-        gui::endPopup();
-        return;
-    }
-    ui::pushFont(ui::Font::Heading);
-    gui::textUnformatted("This project uses the engine's old name");
-    gui::popFont();
-    gui::textWrapped("The engine is called Khymera now, and its Lua calls are khy.* (they were kke.*). This project still says kke in %s, "
-                     "so those scripts stop with an error.",
-                     counts.c_str());
-    list();
-    gui::textWrapped("Convert changes kke to khy (and KKE to KHY) the same way the engine's own files were changed; words that only contain "
-                     "the letters, like Dutch words, stay. Each changed file is copied first, as it was, into the project's .khy/before-khy folder.");
-    if (!o.error.empty()) ui::message(ui::Colour::Bad, o.error.c_str());
-    ui::gap();
-    ui::pushIconTint(ui::colour(ui::Colour::Orange));
-    const bool convert = ui::button(tb::Wand, "Convert to Khymera (khy)", "Changes the files listed above, keeps their originals, and loads the scripts again. Edit > Undo puts them back.");
-    ui::popIconTint();
-    gui::sameLine();
-    if (ui::button(tb::X, "Not now", "Changes nothing. File > Convert to Khymera (khy)... shows this again.") || gui::isKeyPressed(Key::Escape, false)) gui::closeCurrentPopup();
-    if (convert) {
-        auto result = std::make_shared<project::ConvertResult>(project::convertOldEngineName(folder));
-        if (!result->ok) {
-            o.error = "Not converted: " + result->error;
-            log::get("Editor")->warn("{}", o.error);
-        } else {
-            o.done = true;
-            o.result = result;
-            o.found = project::OldNames();
-            auto reload = [this] {
-                if (auto* scripts = m_app->getModule<ScriptModule>()) {
-                    scripts->syncDataFiles();
-                    scripts->reloadAll();
-                }
-            };
-            reload();
-            log::get("Editor")->info("converted {} to khy: {} place(s) in {} file(s), {} renamed; originals in {}", folder, result->changed.hits,
-                                     result->changed.files.size(), result->changed.renames.size(), result->backup.string());
-            m_status = "Converted the project to khy (" + counts + "). Edit > Undo puts it back.";
-            m_undo.push({ "Convert to Khymera (khy)",
-                          [folder, result, reload, this] {
-                              std::string why;
-                              if (project::undoConvertOldEngineName(folder, *result, &why)) {
-                                  m_status = "The project is back as it was before the conversion (kke).";
-                              } else {
-                                  m_status = "Couldn't undo the conversion: " + why + ". The originals are in " + result->backup.string();
-                              }
-                              reload();
-                          },
-                          [folder, result, reload, this] {
-                              *result = project::convertOldEngineName(folder);
-                              m_status = result->ok ? "Converted the project to khy again." : "Couldn't convert again: " + result->error;
-                              reload();
-                          } });
-        }
-    }
-    gui::endPopup();
 }
 
 // -------------------------------------------------------------------------------------------------- History

@@ -18,7 +18,6 @@ add_executable(khy_tests
     test_code_buffer.cpp
     test_code_check.cpp
     test_game_manifest.cpp
-    test_project_convert.cpp # Convert to Khymera (khy) for old projects (khy/ProjectConvert.h)
     test_tet_mesh_asset.cpp
     test_marketplace_index.cpp
     test_parse.cpp
