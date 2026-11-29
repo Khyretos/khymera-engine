@@ -370,5 +370,13 @@ and what that licence asks of games made with Khymera is listed in
 [docs/DEPENDENCIES.md](docs/DEPENDENCIES.md) (all permissive; nothing
 copyleft is built into a game). Downloads carry every licence text in
 `THIRD_PARTY_LICENSES.txt`.
-The Khymera Engine and Kreative Kompas names, logos and banner are the
-project's branding, not covered by the MIT grant ([docs/BRANDING.md](docs/BRANDING.md)).
+
+**The code is open source, the brand is ours.** The Khymera Engine and Kreative
+Kompas names, logos, app icon, mascot art and banner belong to Kreative Kompas
+and are not part of the MIT licence: forks and games are welcome to use the code,
+but not to present themselves as the official Khymera Engine or use the logos as
+their own ([TRADEMARKS.md](TRADEMARKS.md)).
+
+**A credit is appreciated**, never required: "Made with Khymera Engine by Kreative
+Kompas", with a link. The line, a badge and snippets:
+[Credit Khymera](docs/CREDIT_KHYMERA.md).

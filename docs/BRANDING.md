@@ -4,6 +4,14 @@ The engine is **Khymera Engine**, a product of **Kreative Kompas**. Its motto is
 **Fuse your ideas**. Until 2026-11 it was called Kreative Kompas Engine (KKE,
 repository `kk-engine`). The code names did not change (the list at the end).
 
+## Whose it is
+
+The code is MIT. The brand (the names Khymera Engine and Kreative Kompas, the
+logos, the app icon, the mascot art, the banners) belongs to Kreative Kompas and
+is not part of that licence: [TRADEMARKS.md](../TRADEMARKS.md). A credit from
+projects made with the engine is asked, never required:
+[Credit Khymera](CREDIT_KHYMERA.md) has the line, the badge and the snippets.
+
 ## Where the names live
 
 | Place | What to edit |
