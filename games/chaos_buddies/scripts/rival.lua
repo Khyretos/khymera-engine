@@ -12,7 +12,7 @@
 --            a big hit (stone, blast, knock-out slap) drops it as a ragdoll
 -- It slaps you when you walk past it carrying a crate (you drop it).
 --
--- Its body is the mannequin tinted blue, walked along the navmesh by this
+-- Its body is the mannequin in team blue, walked along the navmesh by this
 -- script (nav.path + nav.move), not by crowd.*. Walls are nav obstacles that
 -- go when the wall part is gone.
 -- Numbers: the RIVAL table below (speeds, reach, how long things take).
@@ -194,7 +194,13 @@ local pos = nav.nearest(home.spawn) or home.spawn
 -- is drawn turned by models.front (Kees 2026-11-24: it ran backwards).
 local FRONT = model and models.front(model) or 0
 local yaw = home.gate.out.x > 0 and 90 or -90
-local inst = model and models.spawn(model, { pos = pos, yaw = yaw + FRONT, tint = Vec(0.35, 0.5, 1.0) }) or nil
+local inst = model and models.spawn(model, { pos = pos, yaw = yaw + FRONT }) or nil
+-- team blue the way the players get theirs (src/TeamColor.h): the body's colour replaced, not tinted (a tint
+-- multiplies the mannequin's orange and read brown, clips 2026-11-29); a body without those materials takes it all over
+if inst and models.color then
+  local okMain = pcall(models.color, inst, "M_Main", Vec(0.12, 0.34, 0.92))
+  if okMain then pcall(models.color, inst, "M_Joints", Vec(0.22, 0.22, 0.24)) else pcall(models.color, inst, nil, Vec(0.12, 0.34, 0.92)) end
+end
 local playing
 local function play(name, speed)
   if not inst or playing == name then return end

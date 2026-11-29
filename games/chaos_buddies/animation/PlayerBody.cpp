@@ -2534,17 +2534,20 @@ void PlayerBody::pose(const kke::Locomotion& loco, kke::RigidWorld& world, kke::
             m_ik.hand(static_cast<kke::CharacterIk::Side>(i), hand, hand - in * 0.3f + side * (0.35f * s) - glm::vec3(0, 0.5f, 0));
         }
     }
-    // A crate in both arms (carryBox): palms on its left and right faces, a
-    // little under the middle and toward the back, elbows out and down.
+    // A crate in both arms (carryBox): palms on its left and right faces, a little under the middle and well toward
+    // the back, elbows out to the sides. G155 (Kees 2026-11-28: "his arms go through" the crate): with the palms near
+    // the middle the arms were almost straight, the elbows stayed on the shoulder-to-palm line and the upper arms
+    // ran through the crate's back corners (85 mm deep, "crate arms" log); with the palms 0.6 of the half back and
+    // the elbows aimed out, the elbows sit outside the crate and about 12 mm of forearm presses on its sides.
     else if (m_carryBox && st != State::Hang && st != State::Climb) {
         const glm::vec3 f = glm::length(m_carryFacing) > 1e-4f ? glm::normalize(glm::vec3(m_carryFacing.x, 0.0f, m_carryFacing.z))
                                                                 : glm::vec3(0.0f, 0.0f, 1.0f);
         const glm::vec3 left(f.z, 0.0f, -f.x); // the character's left, facing f
         for (int i = 0; i < 2; ++i) {
             const float s = i == kke::CharacterIk::Left ? 1.0f : -1.0f;
-            const glm::vec3 palm = *m_carryBox + left * ((m_carryHalf + 0.02f) * s) - f * (m_carryHalf * 0.25f) -
-                                   glm::vec3(0.0f, m_carryHalf * 0.3f, 0.0f);
-            m_ik.hand(static_cast<kke::CharacterIk::Side>(i), palm, palm + left * (0.3f * s) - f * 0.25f - glm::vec3(0.0f, 0.35f, 0.0f));
+            const glm::vec3 palm = *m_carryBox + left * ((m_carryHalf + 0.045f) * s) - f * (m_carryHalf * 0.6f) -
+                                   glm::vec3(0.0f, m_carryHalf * 0.15f, 0.0f);
+            m_ik.hand(static_cast<kke::CharacterIk::Side>(i), palm, palm + left * (0.9f * s) - f * 0.4f - glm::vec3(0.0f, 0.15f, 0.0f));
             m_ik.holdSteady(static_cast<kke::CharacterIk::Side>(i), m_carryKg * 0.5f); // TASKS 1.30: each hand half the crate
         }
     }

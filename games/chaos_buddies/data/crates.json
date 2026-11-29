@@ -5,6 +5,7 @@
   "parachute_model": "POLYGON_BattleRoyale/SM_Prop_Parachute_01",
   "fall_speed": 2.5,
   "pad_snap_m": 1.0,
+  "pad_max": 12,
   "carry_speed": [1.0, 0.8, 0.6],
   "presets": {
     "sparse": { "every_s": 12, "cap": { "centre": 4, "side": 1 } },

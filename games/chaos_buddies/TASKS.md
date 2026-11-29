@@ -75,6 +75,14 @@ Status: [x] done, [ ] open, [~] in progress, (Kees) needs his answer or look-OK.
 - [ ] 1.22 Allies at the computer (Kees mentioned "an ally"): design/03 recruits, after the MVP.
 
 ## Right after the MVP
+- [ ] G153 Lobby and quick game (Kees 2026-11-29 03:17, replaces the plain "menu → team setup" flow):
+  - A walk-around lobby room (an apartment or a room where friends gather). Local players join by pressing a button on their pad, and the screen splits. Online players join the same lobby.
+  - In the lobby each player picks their team and their colours: main and secondary, and the base colour.
+  - A board-game table: choose the game mode and its parameters. A generated map preview appears on the board, showing the bases and spawns. Re-roll, or commit: committing generates that world and loads the match scene.
+  - The menu has Quick game only for now. Leave room for a story mode like the original's (out of scope).
+  - Shares code with Kreative Destruction's site-trailer lobby where it makes sense.
+  - Three lobby rooms, picked in the menu (Kees 2026-11-29 03:32: "all the places sound good ... make it a possible choice"): garage clubhouse, site office, treehouse. Each is a scene made in the editor from Synty packs, with the board table, a colour station per player and the way into the match.
+  - UI style: three mockups sent 2026-11-29 (status/shots/cb/ui-mockups: A Toy Box, B Demolition Crew, C Cardboard & Marker). Kees picked 2026-11-29 03:33: each room brings its own style (garage C, site office B, treehouse A), and the menus and HUD follow the room you picked.
 - [ ] 2.0 Crate drone (Spy_Kit SK_Prop_Drone_01): built at the computer, flies one crate at a time to the pad, very fragile (D13). BUILT 2026-11-25 (scripts/drone.lua, items.json "drone", key 8, 2 crates, tool slot): use it and it takes off; it climbs to 6.5 m, flies to the nearest loose crate, lowers, hooks it, carries it over the walls to your pad and lets it down, again and again; any slap, shot, swing or blast within 0.9 m brings it down, it drops its crate and crashes. One a team. Cloud run (PROOF=drone): log "takes off", "lifts a crate", "sets a crate on its pad", "lifts a crate", then "down (a shot)", "wrecked"; frames show it hovering over the red base and carrying a crate over the field. The stand-in box (yellow for red) only drew once it was made again less often. [theory] until the PC films it with the Spy Kit model.
 
 ## Later (design/07 milestones, each after Kees's OK on the one before)
