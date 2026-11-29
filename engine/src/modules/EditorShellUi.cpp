@@ -3878,7 +3878,8 @@ void EditorModule::aboutPopup() {
         if (muted) gui::textDisabled("%s", text);
         else gui::textUnformatted(text);
     };
-    const float logo = std::clamp(std::min(fs * 12.0f, vp->size.y * 0.4f), 120.0f, inner);
+    // Small enough that the whole window, Close included, fits the compact launcher.
+    const float logo = std::clamp(std::min(fs * 12.0f, vp->size.y * 0.28f), 120.0f, inner);
     centre(logo);
     editor::engineLogoFull(logo);
     ui::gap();
@@ -3886,7 +3887,7 @@ void EditorModule::aboutPopup() {
     line(branding::kEngineName, false);
     gui::popFont();
     line(branding::kTagline, false);
-    const float signature = std::min(fs * 17.0f, inner);
+    const float signature = std::min(fs * 15.0f, inner);
     centre(signature);
     editor::kompasSignature(signature);
     gui::separator();
