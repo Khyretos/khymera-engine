@@ -674,14 +674,20 @@ void EditorModule::levelPanel() {
     auto* levelScripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
     const AssetCatalog* catalog = levelScripts ? levelScripts->catalogIfReady() : nullptr;
     const std::string levelGame = gameFolderOf(*this, m_app);
-    std::vector<PropShape*> shapeOf(level.entities.size(), nullptr);
-    for (size_t i = 0; i < level.entities.size(); ++i) {
-        const auto m = level.entities[i].props.find("model");
-        if (m == level.entities[i].props.end() || m->second.empty()) continue;
-        std::string why;
-        shapeOf[i] = const_cast<PropShape*>(propShape(m->second, levelGame, catalog, &why));
-    }
+    // Worked out again when a click in one view adds or removes an entity before the next view draws (it read past the end).
+    std::vector<PropShape*> shapeOf;
+    auto lookShapes = [&] {
+        shapeOf.assign(level.entities.size(), nullptr);
+        for (size_t i = 0; i < level.entities.size(); ++i) {
+            const auto m = level.entities[i].props.find("model");
+            if (m == level.entities[i].props.end() || m->second.empty()) continue;
+            std::string why;
+            shapeOf[i] = const_cast<PropShape*>(propShape(m->second, levelGame, catalog, &why));
+        }
+    };
+    lookShapes();
     for (int vi = 0; vi < 4; ++vi) {
+        if (shapeOf.size() != level.entities.size()) lookShapes();
         Canvas c;
         c.view = vi;
         c.min = glm::vec2(origin.x + float(vi % 2) * (cell.x + 4.0f), origin.y + float(vi / 2) * (cell.y + 4.0f));
