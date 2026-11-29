@@ -45,6 +45,8 @@ int main() {
         // hook "PlayMode" (mode id), town.lua for "town"; the tutorial is where the game starts anyway.
         shell.addMode({ "tutorial", "Tutorial: the hut", "Your first job: knock the wooden hut down, carry the pieces to the skip, get paid" });
         shell.addMode({ "town", "The town", "Huts and brick houses on steel posts: buy bigger tools and take it all down" });
+        // M10: progress is saved (scripts/save.lua); this starts over.
+        shell.addMode({ "new", "New game", "Start over: your money, tools, stats and skills go back to the start" });
         shell.onPlay = [&app](const std::string& mode) {
             if (auto* scripts = app.getModule<kke::ScriptModule>(); scripts && scripts->hasVm()) scripts->vm().callHook("PlayMode", mode);
         };
