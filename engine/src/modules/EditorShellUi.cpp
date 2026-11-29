@@ -1270,6 +1270,10 @@ void EditorModule::registerCommands() {
                                               " warning(s); see Problems. The report is in .khy/health.md.";
             if (const std::filesystem::path md = project::khyDir(folder) / "health.md"; std::filesystem::exists(md)) openCode(md.string());
         });
+    add("project.convertkhy", "File", "Convert to Khymera (khy)...", "", tb::Wand,
+        "For a project made before the engine was renamed: shows where its scripts and data still say kke (kke.*, KKE_*) and offers to "
+        "change them to khy. Nothing changes until you press Convert; the originals are kept and Edit > Undo puts them back.",
+        [this] { m_oldNameAsked = true; });
     add("run.play", "Run", "Play the Game", "F5", tb::PlayerPlay, "The game on its own: the editor steps aside and the game gets the whole window, mouse and keys. F2 brings the editor back.",
         [this] { playGame(); });
     add("editor.close", "View", "Close Editor", "F2", tb::X, "Hide the editor; the game keeps running. F2 brings it back.", [this] { setOpen(false); });
@@ -1884,6 +1888,7 @@ void EditorModule::chrome() {
     menuBar();
     scenePopups();
     aboutPopup();
+    oldNamePopup();
     statusBar();
     activityBar();
 }
@@ -2071,6 +2076,7 @@ void EditorModule::menuBar() {
         item("file.save");
         item("file.export");
         item("project.analyze");
+        item("project.convertkhy");
         gui::separator();
         item("view.settings");
         gui::separator();
