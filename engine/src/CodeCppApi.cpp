@@ -2049,6 +2049,7 @@ constexpr ApiEntry kEntries[] = {
     { "CjkRegion", "enum class kke::CjkRegion", "Which face of a CJK collection suits a language: Han characters are drawn differently in Japan, Korea, mainland China, Taiwan and Hong Kong.", "kke/WorldFonts.h" },
     { "cjkRegionFor", "CjkRegion cjkRegionFor(const std::string& language)", "", "kke/WorldFonts.h" },
     { "claimEvent", "bool claimEvent(const InputEvent& e)", "", "kke/modules/EditorModule.h" },
+    { "claimFrameKey", "void claimFrameKey()", "", "kke/modules/EditorModule.h" },
     { "claimReplay", "bool claimReplay(const std::string& key, const std::string& value)", "The run's result, for verifying it later (docs/DETERMINISM.md \"Verifying a run\"): \"score\" \"1234\", \"lap\" \"61.402\".", "kke/Application.h" },
     { "claimSpot", "bool claimSpot(size_t i, int spot)", "Walks to a free place at `spot` and stays until released; false when the spot is full.", "kke/BigCrowd.h" },
     { "claimTouch", "bool claimTouch(const InputEvent& event)", "Touch controls: claims fingers before every module (Application::addEventClaim).", "kke/modules/InputModule.h" },

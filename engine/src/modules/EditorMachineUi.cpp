@@ -6,6 +6,11 @@
 // state to go there. Scripts' machines (fsm.*) and the ones games name
 // (kke/LiveWatch.h) are listed. The layout and sums are in
 // kke/EditorMachine.h (tested); this file draws.
+//
+// Learned from, written anew (nothing copied): Godot's GraphEdit
+// (https://docs.godotengine.org/en/stable/classes/class_graphedit.html) and Unity's Animator window
+// (https://docs.unity3d.com/Manual/AnimatorWindow.html): while a graph panel has focus, undo, redo and save act on the
+// graph, not on the scene.
 #include "kke/Isolation.h"
 #include "kke/modules/EditorModule.h"
 #include "kke/Steps.h"

@@ -6,7 +6,7 @@ top of each file; edit the file, not this page. Libraries are in
 [DEPENDENCIES.md](DEPENDENCIES.md). We learn and write anew; where code was taken, the
 block names the licence.
 
-**234 files cited, 0 still to trace** (the list is in
+**235 files cited, 0 still to trace** (the list is in
 `tools/ci/credits_pending.json` and may only shrink; releases need it empty).
 
 ## `engine/include/kke/Accessibility.h`
@@ -4071,6 +4071,27 @@ include "kke/Video.h"
 include "kke/Isolation.h"
 include "kke/AssetIds.h"
 include "kke/EditorShell.h"
+```
+
+## `engine/src/modules/EditorMachineUi.cpp`
+
+```text
+The editor's State Machine panel (phase 3, docs/EDITOR.md "The State
+Machine panel"): a live kke::fsm machine drawn as nested boxes (a
+compound state holds its children, a parallel one its regions side by
+side) with its transitions as labelled arrows, the active states lit, a
+transition flashing as it fires. Buttons send its events; double-click a
+state to go there. Scripts' machines (fsm.*) and the ones games name
+(kke/LiveWatch.h) are listed. The layout and sums are in
+kke/EditorMachine.h (tested); this file draws.
+
+Learned from, written anew (nothing copied): Godot's GraphEdit
+(https://docs.godotengine.org/en/stable/classes/class_graphedit.html) and Unity's Animator window
+(https://docs.unity3d.com/Manual/AnimatorWindow.html): while a graph panel has focus, undo, redo and save act on the
+graph, not on the scene.
+include "kke/Isolation.h"
+include "kke/modules/EditorModule.h"
+include "kke/Steps.h"
 ```
 
 ## `engine/src/modules/EditorProcessUi.cpp`
