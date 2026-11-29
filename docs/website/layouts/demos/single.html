@@ -58,9 +58,15 @@
     <aside class="feature-aside reveal">
       <h2><i class="ti ti-player-play"></i> Play it</h2>
       {{ if and $w $w.url }}<p class="muted">Press Play above, or on your PC: <code>{{ $d.program }}</code></p>
-      {{ else }}<p><span class="btn btn-disabled" aria-disabled="true"><i class="ti ti-clock"></i> Desktop only: download soon</span></p>
+      {{ else }}<p><span class="btn btn-disabled" aria-disabled="true"><i class="ti ti-clock"></i> {{ if eq $d.kind "game" }}PC download: soon{{ else }}Desktop only: download soon{{ end }}</span></p>
       {{ with $w }}{{ with .blocked }}<p class="muted">Not in the browser: {{ . }}</p>{{ end }}{{ end }}
       <p class="muted">Built with the engine's source: <code>{{ $d.program }}</code></p>{{ end }}
+      {{ with index (hugo.Data.android | default dict) $d.id }}
+      <h2><i class="ti ti-brand-android"></i> Android</h2>
+      {{ if .url }}<p><a class="btn btn-primary" href="{{ .url | relURL }}" download><i class="ti ti-download"></i> Download for Android (.apk)</a></p>
+      <p class="muted">{{ with .size }}{{ . }}. {{ end }}Android 9 or newer with Vulkan. Your phone asks you to allow installing it.</p>
+      {{ else }}<p><span class="btn btn-disabled" aria-disabled="true"><i class="ti ti-clock"></i> .apk: soon</span></p>{{ end }}
+      {{ end }}
       <h2><i class="ti ti-book"></i> In the manual</h2>
       <ul><li><a href="{{ printf "docs/demos/%s.html" $d.folder | relURL }}">How it is made</a></li></ul>
       {{ with $d.packs }}<h2><i class="ti ti-palette"></i> Art</h2>

@@ -77,3 +77,12 @@ a demo's files more work, not impossible: the page that opens them has to hold t
 **The key is never in git.** `preview.sh` and `smoke.sh` make a new key for each run in a temporary folder outside the
 site's files and delete it afterwards. Calling `site_demo.py` yourself without `--shared` and `--key` also uses a new
 random key each time.
+
+## Downloads
+
+Files offered beside the site, such as a game's .apk (`docs/website/data/android.yaml`), are not built into the
+image. Mount the one folder that holds them, read-only, at `/usr/share/nginx/html/downloads` (in the compose file:
+`- /path/to/releases:/usr/share/nginx/html/downloads:ro`, with the .apk files in its `android/` folder), so there is
+one copy of each. Everyone who can open the site can fetch what is mounted there: check each build's art licences
+first. `tools/friends` builds carry paid art and are for friends only.
+
