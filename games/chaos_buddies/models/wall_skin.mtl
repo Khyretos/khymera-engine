@@ -3,4 +3,4 @@ newmtl skin
 Kd 1 1 1
 Ks 0.04 0.04 0.04
 Ns 8
-map_Kd ../assets/synty/POLYGON_Shops/Shops/Textures/PolygonShops_Building_Concrete_Blocks_01.png
+map_Kd ../../../assets/synty/POLYGON_Shops/Shops/Textures/PolygonShops_Building_Concrete_Blocks_01.png
