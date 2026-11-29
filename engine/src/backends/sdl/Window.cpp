@@ -151,6 +151,14 @@ Window::Window(const std::string& title, uint32_t width, uint32_t height) {
     if (dev::flag("KKE_FULL_SPEED_IN_BACKGROUND")) SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, "1");
     // pollEvents() reads the pads itself, timed apart from the window system.
     SDL_SetHint(SDL_HINT_AUTO_UPDATE_JOYSTICKS, "0");
+#ifdef __EMSCRIPTEN__
+    // The game waits for the browser in one place only, pollEvents (kke_web_wait_frame above): SDL must not pause
+    // inside SDL_GL_SwapWindow or SDL_Delay too (SDL3's Emscripten_GLES_SwapWindow calls emscripten_sleep). Those
+    // calls come from functions Asyncify doesn't rewrite (web_asyncify.json), and a second one before the first has
+    // unwound aborts the page with "invalid state: 1", as games that draw loading frames while they start did.
+    // https://emscripten.org/docs/porting/asyncify.html (ASYNCIFY_ONLY)
+    SDL_SetHint(SDL_HINT_EMSCRIPTEN_ASYNCIFY, "0");
+#endif
     // KKE_WINDOW opens the window at the pinned size instead of the game's own (WindowPin).
     m_pin = windowPinFrom(std::getenv("KKE_WINDOW"));
     if (const WindowPin flag = windowPinFromArguments(processArguments()); flag.pinned()) m_pin = flag; // --size wins
