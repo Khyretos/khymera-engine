@@ -6,7 +6,7 @@ top of each file; edit the file, not this page. Libraries are in
 [DEPENDENCIES.md](DEPENDENCIES.md). We learn and write anew; where code was taken, the
 block names the licence.
 
-**245 files cited, 0 still to trace** (the list is in
+**248 files cited, 0 still to trace** (the list is in
 `tools/ci/credits_pending.json` and may only shrink; releases need it empty).
 
 ## `engine/include/kke/Accessibility.h`
@@ -585,6 +585,15 @@ probabilities is the "theme graph" of a Godot 4.6 blueprint-dungeon plugin shown
 (research/souls-dungeon-tools.md, row "Godot 4.6 procedural plugin"). Both are learned from and
 written anew here; no code is copied. The clutter fill is Wave Function Collapse (kke/Wfc.h,
 Gumin 2016).
+```
+
+## `engine/include/kke/EditorEdits.h`
+
+```text
+pragma once
+Learned from (ideas only, no code copied): Godot's node tree and Camera3D.current
+(https://docs.godotengine.org/en/stable/classes/class_node3d.html,
+https://docs.godotengine.org/en/stable/classes/class_camera3d.html): nesting and the scene's camera kept with the scene.
 ```
 
 ## `engine/include/kke/EditorShell.h`
@@ -4142,6 +4151,32 @@ The editor opens at 1920 x 1080 (less on a smaller screen) whatever the game's o
 saved in settings.json still wins.
 ```
 
+## `engine/src/modules/EditorAddUi.cpp`
+
+```text
+Adding things and components (Kees 2026-11-25: "how do you make a cube or a sphere and add physics and collisions?
+Is it only through code?"; docs/EDITOR.md "Adding things" and "Components").
+
+"+ Add" (the scene tree's + button, right-click > Add, or a drag from the menu into the scene view) makes a cube,
+sphere, capsule, plane, cylinder, light, camera or empty. Each one is a prefab of its own in the project:
+prefabs/cube.prefab.json says what it is (its id, its shape and size, its collider, layers and role), and the
+mesh is assets/shapes/cube.obj, which the engine's C++ (engine/src/ShapeMesh.cpp) writes from that size. Both show
+in the Project panel; "Open source" opens the prefab's file in the Code view and the C++ beside it, read only.
+
+"+ Add component" in the Inspector gives a copy a rigid body (static, dynamic or kinematic, with its mass), a
+collision shape (box, sphere, capsule or the mesh; fitted to the model or set by hand; drawn as a wireframe), a
+trigger area, a script, a breakable count or a sound. Components are the prefab's, so every copy has them; each
+change is saved to the file at once and is one undo step.
+
+Learned from (ideas only, no code copied): Godot's Add Child Node
+(https://docs.godotengine.org/en/stable/getting_started/step_by_step/nodes_and_scenes.html): a new node made under
+the picked one.
+include "kke/Layers.h"
+include "kke/Isolation.h"
+include "kke/modules/AudioModule.h"
+include "kke/modules/EditorModule.h"
+```
+
 ## `engine/src/modules/EditorAiUi.cpp`
 
 ```text
@@ -4341,6 +4376,24 @@ to the scene's spawn point. Like Unity's scenes and Godot's scene files, minus t
 Learned from, written anew (nothing copied): Godot's scene files and SceneTree.change_scene_to_file
 (https://docs.godotengine.org, "Change scenes manually") and Unity's SceneManager.LoadScene (https://docs.unity3d.com).
 include "kke/modules/ScriptModule.h"
+```
+
+## `engine/src/modules/ScriptNesting.cpp`
+
+```text
+Nesting and scene cameras for placed models (E9 and E10 of Kees's b68 editor review).
+- Nesting: any placed model can hang under any other, any depth, as in Godot's scene tree. A child keeps its own place
+  (editor_placed.json holds where each one is in the world) and follows when its parent moves: the editor's moves and a
+  script's models.move / models.aim carry the whole branch by the same change.
+- Scene cameras: one placed model (+ Add > Camera makes one) is the camera the game looks from, like Godot's
+  Camera3D.current or Unity's main camera. Its place, turn, pitch and field of view are edited like any node's.
+
+Learned from (ideas only, no code copied): Godot's Node3D parenting and Camera3D.current
+(https://docs.godotengine.org/en/stable/classes/class_node3d.html, https://docs.godotengine.org/en/stable/classes/class_camera3d.html)
+and Unity's Transform.SetParent (https://docs.unity3d.com/ScriptReference/Transform.SetParent.html).
+include "kke/LuaAux.h"
+include "kke/modules/ScriptModule.h"
+include "kke/Application.h"
 ```
 
 ## `engine/src/modules/ScriptSlots.cpp`

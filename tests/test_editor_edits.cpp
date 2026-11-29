@@ -196,3 +196,40 @@ TEST(EditorEdits, IconsAndColoursOfOnesOwnAreSavedAndFoundByName) {
     EXPECT_STREQ(kke::ui::iconName(*cam), "camera");
     EXPECT_EQ(cam->code, kke::ui::icons::tb::Camera.code);
 }
+
+// E9 and E10 (Kees's b68 review): nesting and scene cameras are kept with the scene; a loop typed into the file is cut.
+TEST(EditorEdits, ParentsAndSceneCamerasReadBackAndALoopIsCut) {
+    const std::filesystem::path dir = std::filesystem::temp_directory_path() / "kke_editor_nesting_test";
+    std::filesystem::remove_all(dir);
+    const std::filesystem::path file = EditorOverrides::fileIn(dir);
+    EditorOverrides out;
+    out.parents["editor#2"] = "editor#1";
+    out.parents["editor#3"] = "editor#2"; // a grandchild
+    out.cameras["editor#4"] = { 55.0f, -12.5f };
+    out.cameras["editor#5"] = { 0.0f, 0.0f }; // nothing of its own: not written
+    out.viewCamera = "editor#4";
+    std::string error;
+    ASSERT_TRUE(out.save(file, &error)) << error;
+    EditorOverrides in;
+    ASSERT_TRUE(in.load(file, &error)) << error;
+    EXPECT_EQ(in.parents, out.parents);
+    ASSERT_EQ(in.cameras.count("editor#4"), 1u);
+    EXPECT_FLOAT_EQ(in.cameras["editor#4"].fovDegrees, 55.0f);
+    EXPECT_FLOAT_EQ(in.cameras["editor#4"].pitchDegrees, -12.5f);
+    EXPECT_EQ(in.viewCamera, "editor#4");
+    {
+        std::ofstream f(file, std::ios::binary | std::ios::trunc);
+        f << R"({"parents": {"a": "b", "b": "a", "c": "a", "d": "d"}})";
+    }
+    ASSERT_TRUE(in.load(file, &error)) << error;
+    EXPECT_EQ(in.parents.count("d"), 0u); // its own parent
+    EXPECT_EQ(in.parents.size(), 2u);    // one link of the a-b loop cut, c kept
+    EXPECT_EQ(in.parents.at("c"), "a");
+    EXPECT_TRUE(in.viewCamera.empty());
+    {
+        std::ofstream f(file, std::ios::binary | std::ios::trunc);
+        f << R"({"cameras": {"x": {"fov": "wide"}}})";
+    }
+    EXPECT_FALSE(in.load(file, &error));
+    std::filesystem::remove_all(dir);
+}

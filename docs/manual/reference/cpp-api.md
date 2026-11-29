@@ -4,7 +4,7 @@
 
 Every header under `engine/include/kke/`, what it is for, and how many of its public types and functions have a comment. Games include these headers and nothing else (`tools/ci/check_layer.py` enforces it). The full list of declarations, with signatures and comments, is in the manual's C++ reference (one page per header) and in `manual.py cpp --json`.
 
-**565 headers, 12046 public declarations, 12041 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
+**565 headers, 12057 public declarations, 12052 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
 
 
 ## Core (kke/)
@@ -107,7 +107,7 @@ Every header under `engine/include/kke/`, what it is for, and how many of its pu
 | `EdgeFingers.h` | Fingers on an edge (task 121c): a hand that holds a ledge, a wall top or a crate's rim puts each finger's pads on the top and over the lip,… | 12 | 12 |
 | `EditorAnim.h` | EditorAnim: the editor's Animation panel without the drawing (docs/EDITOR.md "The Animation panel"). | 20 | 20 |
 | `EditorClip.h` | EditorClip: the editor's clip viewer without the drawing (docs/EDITOR.md "The clip viewer"). | 16 | 16 |
-| `EditorEdits.h` | The live editor's edits (ED3, docs/EDITOR.md "Edits and saving"): what a change in the inspector is, how it is undone, and how it outlives… | 28 | 28 |
+| `EditorEdits.h` | Learned from (ideas only, no code copied): Godot's node tree and Camera3D.current (https://docs.godotengine.org/en/stable/classes/class_nod… | 29 | 29 |
 | `EditorGraph.h` | The editor's node graph view (phase 3, docs/EDITOR.md "The node graph view"): where graphs come from, how a node is laid out, what the mous… | 23 | 23 |
 | `EditorHints.h` | Guided hints (docs/EDITOR.md "Hints"): short "this is missing, add it?" lines the editor shows over the inspector for the picked thing, eac… | 4 | 4 |
 | `EditorIconNames.h` | Every Tabler icon by its name ("tree", "camera", "star-filled"), for the editor's icon picker (search by name) and for icons saved by name… | 4 | 4 |
@@ -514,7 +514,7 @@ Every header under `engine/include/kke/`, what it is for, and how many of its pu
 | `modules/PhysicsBridgeModule.h` | FEMFX <-> Jolt (issue #7, kke/PhysicsBridge.h, docs/PHYSICS_BRIDGE.md): add it next to PhysicsModule and RigidBodyModule and FEMFX pieces l… | 7 | 7 |
 | `modules/PhysicsModule.h` | Wraps AMD FEMFX's FmScene lifecycle as a real kke::Module — see docs/HISTORY.md "Physics: AMD FEMFX integration" for what FEMFX is, why it… | 59 | 59 |
 | `modules/RigidBodyModule.h` | The engine module around kke::RigidWorld (Jolt): steps it on the fixed tick, shows its cost in a panel. | 4 | 4 |
-| `modules/ScriptModule.h` | Credit: see kke/Wfc.h. | 166 | 166 |
+| `modules/ScriptModule.h` | Credit: see kke/Wfc.h. | 176 | 176 |
 | `modules/SettingsModule.h` | Owns the player's EngineSettings: loads them from disk at startup, applies them to the running engine, and saves them on request. | 9 | 9 |
 | `modules/SoundVisualizerModule.h` | Sound made visible, for deaf and hard-of-hearing players (docs/AUDIO.md "Accessibility"). | 10 | 10 |
 | `modules/StatsModule.h` | The "how performant is this actually" tool: a always-on-top ImGui panel showing FPS, CPU frame time, and GPU frame time (via the timestamp… | 1 | 1 |

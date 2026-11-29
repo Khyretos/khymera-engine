@@ -56,6 +56,17 @@ function models.bounds(model) end
 ---@return Vec centre Middle of those vertices, model space
 function models.centreAt(model, from, to) end
 
+--- By the name in the editor's scene tree (models.name), like Godot's get_node one level down.
+---@param inst InstanceId A placed model
+---@param name string The child's name
+---@return InstanceId|nil child The child, nil when none has that name
+function models.child(inst, name) end
+
+--- Only the direct children; walk on for theirs.
+---@param inst InstanceId A placed model
+---@return table list InstanceIds
+function models.children(inst) end
+
 --- Every clip the model has; a clip's number is its place in this list.
 ---@param model ModelId From models.load
 ---@return string[] names Clip names
@@ -194,6 +205,11 @@ function models.name(inst, name) end
 ---@param a number 0 to 1
 function models.opacity(inst, a) end
 
+--- The model set with models.setParent or nested in the editor.
+---@param inst InstanceId A placed model
+---@return InstanceId|nil parent The model it hangs under
+function models.parent(inst) end
+
 --- Plays one of the model's clips (models.clips lists them; numbers start at 1). For blending,
 --- layers and events, see anim.* (docs/ANIMATION.md).
 ---@param inst InstanceId An instance this script spawned
@@ -227,6 +243,14 @@ function models.rescan() end
 ---@return integer count How many clips were added
 ---@return integer matched How many bones matched by name
 function models.retarget(target, source, opts) end
+
+--- The child stays where it is and follows the parent from then on (the editor's nesting). A loop
+--- (a parent under its own child) is refused.
+---@param child InstanceId The model that hangs
+---@param parent? InstanceId|nil What it hangs under, nil for nothing
+---@return boolean ok False when it would make a loop
+---@return string|nil why The reason when refused
+function models.setParent(child, parent) end
 
 --- On: the instance's looping clip is skinned once per copy and drawn instanced with the others
 --- playing it (docs/AI.md "Crowds"). Much cheaper for crowds; they move in step.

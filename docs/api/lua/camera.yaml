@@ -126,3 +126,17 @@ functions:
   doc: The camera's target point the player saw last frame.
   params: []
   returns: [{name: pos, type: Vec, doc: "World position"}]
+- name: use
+  tip: The game looks from a placed model (a scene camera) until camera.use(nil).
+  doc: |
+    A camera made with + Add, or any placed model (its "view" part when it has one); the editor's
+    "The game looks from here" does the same. A cutscene (camera.path, camera.hold) still wins while it plays.
+  params:
+  - {name: inst, type: "InstanceId|string|nil", optional: true, doc: "The model, its name, or nil for the game's own camera"}
+  errors: ["no placed model has that name"]
+  example: camera.use("Door camera")
+- name: using
+  tip: The model the game looks from (a scene camera), or nil.
+  doc: Set by camera.use or the editor's "The game looks from here".
+  params: []
+  returns: [{name: inst, type: "InstanceId|nil", doc: "The model, nil for the game's own camera"}]

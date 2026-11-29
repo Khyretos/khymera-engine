@@ -422,3 +422,35 @@ functions:
   - 'models.name: the name is a string'
   source: engine/src/modules/ScriptBindings.cpp:760
   stability: experimental
+- name: setParent
+  tip: Hangs one placed model under another; nil takes it off.
+  doc: |
+    The child stays where it is and follows the parent from then on (the editor's nesting). A loop
+    (a parent under its own child) is refused.
+  params:
+  - {name: child, type: InstanceId, doc: "The model that hangs"}
+  - {name: parent, type: "InstanceId|nil", optional: true, doc: "What it hangs under, nil for nothing"}
+  returns:
+  - {name: ok, type: boolean, doc: "False when it would make a loop"}
+  - {name: why, type: "string|nil", doc: "The reason when refused"}
+  example: |
+    local ok, why = models.setParent(handle, door)
+- name: parent
+  tip: What a placed model hangs under, or nil.
+  doc: The model set with models.setParent or nested in the editor.
+  params: [{name: inst, type: InstanceId, doc: "A placed model"}]
+  returns: [{name: parent, type: "InstanceId|nil", doc: "The model it hangs under"}]
+- name: children
+  tip: The placed models right under one, as a list.
+  doc: Only the direct children; walk on for theirs.
+  params: [{name: inst, type: InstanceId, doc: "A placed model"}]
+  returns: [{name: list, type: table, doc: "InstanceIds"}]
+- name: child
+  tip: The child right under a model with that name, or nil.
+  doc: By the name in the editor's scene tree (models.name), like Godot's get_node one level down.
+  params:
+  - {name: inst, type: InstanceId, doc: "A placed model"}
+  - {name: name, type: string, doc: "The child's name"}
+  returns: [{name: child, type: "InstanceId|nil", doc: "The child, nil when none has that name"}]
+  example: |
+    local knob = models.child(door, "Knob")

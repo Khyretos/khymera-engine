@@ -74,3 +74,12 @@ function camera.target() end
 ---@return number|nil y 0 top .. 1 bottom
 function camera.toScreen(pos) end
 
+--- A camera made with + Add, or any placed model (its "view" part when it has one); the editor's
+--- "The game looks from here" does the same. A cutscene (camera.path, camera.hold) still wins while it plays.
+---@param inst? InstanceId|string|nil The model, its name, or nil for the game's own camera
+function camera.use(inst) end
+
+--- Set by camera.use or the editor's "The game looks from here".
+---@return InstanceId|nil inst The model, nil for the game's own camera
+function camera.using() end
+
