@@ -198,6 +198,7 @@ The idea of one Markdown file for the contents comes from mdBook's SUMMARY.md (h
   - [Baked data (.kkb)](../BAKING_DATA.md)
   - [Cooked art](../COOKED_ART.md)
   - [Baking for friends](../BAKING_FOR_FRIENDS.md)
+  - [Friends packages: edit, bake, check](../FRIENDS_PACKAGES.md)
 
 ## Cookbook {icon=chef-hat}
 > Tested recipes you can copy, from a first script to A*, boids and IK; one page per kind of game; every demo explained.
