@@ -56,6 +56,12 @@ B.tools = {
     headMass = 1.5, headSpeed = 5.0, impulse = 1400, radius = 0.35, push = 4, every = 0.7, hitAt = 0.35, reach = 1.6, stamina = 2,
     steel = false, clip = "Sword_Attack", grip = 0.1, shake = 0.0, low = true, restTilt = 110,
     about = "One hand. Pries planks off: a wider bite than the claw hammer, and it throws them clear." },
+  -- Kees 2026-11-29 ("other fastenings"): the impact driver backs the roof's screws out (alt fire held on a screw,
+  -- nails.lua); it is no hammer, so its blow is weak. Grip and rest numbers are ESTIMATES (look on the PC).
+  { id = "driver", name = "Impact driver", model = "SM_Tool_Impact_Driver_01", price = 90, power = 0.5, pullsNails = "driver",
+    headMass = 1.2, headSpeed = 3.0, impulse = 500, radius = 0.2, push = 1, every = 0.7, hitAt = 0.35, reach = 1.4, stamina = 1,
+    steel = false, clip = "Sword_Attack", grip = 0.05, shake = 0.0, low = true, restTilt = 90,
+    about = "One hand. Backs screws out (alt fire on a screw): the roof comes apart plank by plank." },
   { id = "breaker", name = "Hand breaker", model = "SM_Tool_Concrete_Breaker_Hand_01", price = 300, power = 2, kind = "breaker",
     headMass = 1.0, headSpeed = 4.0, impulse = 2500, radius = 0.25, push = 2, every = 0.12, hitAt = 0, reach = 1.6, stamina = 0.6,
     steel = false, grip = 0.15, shake = 0.04,
@@ -183,6 +189,15 @@ B.nails = {
   updatePerFrame = 40, -- nail heads that look where their piece went each frame (round robin; moving ones every frame)
 }
 
+-- Other fastenings (Kees 2026-11-29): what holds each plank (hut.lua's HUT.fastenings says which goes where). A kind's
+-- numbers override B.nails' for it. A screw doesn't pull well: the claw and the crowbar only get `claw` of a nail's
+-- pull out of it (in their sweet spot `clawSweet` of it), while the impact driver backs it out in `unscrew_s`.
+B.fasteners = {
+  nail = {}, -- B.nails as it is
+  screw = { model = "models/screw.obj", tint = Vec(0.80, 0.66, 0.34), length = 0.05, pay = 0.05,
+            claw = 0.3, clawSweet = 0.5, unscrew_s = 0.9, buzz = 0.12, name = "screw" },
+}
+
 -- Kees 2026-11-29 ("make the scene more interesting", "a lively place"): the site's life (scripts/site_life.lua).
 B.life = {
   -- Footprints where you walk on soft ground (the ground's sound material), fading after a while.
@@ -206,7 +221,7 @@ B.skillPointsPerLevel = 1
 B.skillStart = 1 -- points a new game starts with, so the tree is there from the start
 B.skills = {
   { id = "quick_hands", branch = "Strength", name = "Quick hands", cost = 1,
-    about = "The pull and lever bars fill a third faster." },
+    about = "The pull and lever bars fill a third faster, and the driver backs screws out faster." },
   { id = "strong_pull", branch = "Strength", name = "Strong pull", cost = 2, needs = "quick_hands",
     about = "A click pulls a nail straight out. No bar." },
   { id = "pack_mule", branch = "Strength", name = "Pack mule", cost = 2, needs = "strong_pull",
@@ -231,6 +246,6 @@ B.skillNumbers = { quickHands = 0.67, wideSweet = 0.06, packMule = 1.5, careful 
 -- tool, a skill) and every `every` s; the main menu's "New game" starts over. `keys`: what of shared.state is kept.
 B.save = { slot = "progress", every = 60,
            keys = { "money", "xp", "level", "strength", "speed", "stamina", "points", "tools", "tool", "skills",
-                    "skillPoints", "tutorial", "delivered" } }
+                    "skillPoints", "tutorial", "delivered", "hotbar" } }
 
 shared.balance = B
