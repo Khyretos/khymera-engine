@@ -298,6 +298,7 @@ html.dark .theme-toggle .ti-moon, html:not(.dark) .theme-toggle .ti-sun { displa
 .prose { font-size: 1.08rem; }
 .prose h2 { margin-top: 2em; }
 .prose li { margin: 6px 0; }
+.prose img[src*="made-with-khymera"] { max-width: min(320px, 100%); height: auto; }
 
 /* Download page */
 .download-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 22px; }
