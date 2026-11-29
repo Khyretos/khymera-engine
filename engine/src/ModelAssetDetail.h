@@ -28,8 +28,10 @@ std::string findTextureFile(const std::string& fileName, const std::vector<std::
 // The file at a path as a model file writes it (any slash style; relative ones
 // beside the model), when it is there and inside the model's own folders: its
 // project (game.json) or assets folder, up to 5 up, else the folder above its
-// own, and options.textureSearchPaths. Empty otherwise: a path to another
-// folder on this machine is never followed.
+// own, and options.textureSearchPaths. A path into the project's assets/ that
+// isn't there is also looked for under the shared runtime assets/ (where a
+// download keeps them). Empty otherwise: a path to another folder on this
+// machine is never followed.
 std::string writtenTexture(const std::string& modelPath, const std::string& written, const ModelLoadOptions& options);
 
 // The options' texture rules for a material whose own albedo map is

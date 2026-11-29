@@ -6,6 +6,7 @@
 #include "khy/Mocap.h"
 #include "khy/CookedFile.h"
 #include "khy/ModelCache.h"
+#include "khy/RuntimeFolder.h"
 #include "ModelAssetDetail.h"
 
 #include <nlohmann/json.hpp>
@@ -246,8 +247,15 @@ std::string writtenTexture(const std::string& modelPath, const std::string& writ
     }
     std::vector<fs::path> allowed = { own };
     for (const std::string& extra : options.textureSearchPaths) allowed.emplace_back(extra);
-    if (!isolation::inside(file, allowed) || !fs::is_regular_file(file, ec)) return {};
-    return file.string();
+    if (isolation::inside(file, allowed) && fs::is_regular_file(file, ec)) return file.string();
+    // A project's own model names its pictures in the project's assets folder (../assets/...). A download keeps those
+    // files in its shared assets folder instead (runtime/assets), under the same names.
+    const fs::path inAssets = file.lexically_relative(own / "assets");
+    const char* base = runtimeBasePath();
+    if (!base || inAssets.empty() || *inAssets.begin() == "..") return {};
+    const fs::path shared = (fs::path(base) / "assets" / inAssets).lexically_normal();
+    if (!isolation::inside(shared, { fs::path(base) / "assets" }) || !fs::is_regular_file(shared, ec)) return {};
+    return shared.string();
 }
 
 std::string findTextureFile(const std::string& fileName, const std::vector<fs::path>& dirs) {

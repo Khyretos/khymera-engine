@@ -1,6 +1,7 @@
 #include "khy/ModelAsset.h"
 
 #include "khy/AssetCatalog.h"
+#include "khy/RuntimeFolder.h"
 
 #include <gtest/gtest.h>
 #include <glm/gtc/matrix_transform.hpp>
@@ -354,4 +355,29 @@ TEST(ModelAsset, NoAnimationsLoadsTheSameMeshAndSkeleton) {
     }
     EXPECT_EQ(full.boundsMin, lean.boundsMin);
     EXPECT_EQ(full.boundsMax, lean.boundsMax);
+}
+
+// A download: the game's own model names a picture in the project's assets folder, and the export keeps that file in
+// the shared runtime assets folder (Chaos Buddies' ground and pavement, 2026-11-29).
+TEST(ModelAsset, AProjectAssetPathIsFoundInTheSharedAssets) {
+    const fs::path shared = fs::path(khy::runtimeBasePath()) / "assets" / "khy_test_shared_pictures";
+    fs::create_directories(shared);
+    std::ofstream(shared / "Ground_01.png") << "not really a png";
+    const fs::path project = tempDir("khy_model_project");
+    std::ofstream(project / "game.json") << "{}";
+    const fs::path obj = writeCubeObj(project / "models", true);
+    {
+        std::ifstream in(project / "models" / "cube.mtl");
+        std::string mtl((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+        const std::string artist = "U:/Artist/Work/Atlas_01.png";
+        mtl.replace(mtl.find(artist), artist.size(), "../assets/khy_test_shared_pictures/Ground_01.png");
+        std::ofstream(project / "models" / "cube.mtl") << mtl;
+    }
+    fs::remove_all(project / "models" / "Textures");
+    khy::ModelData m = khy::loadModel(obj.string());
+    bool found = false;
+    for (const auto& mat : m.materials) found |= fs::path(mat.albedoTexture) == (shared / "Ground_01.png").lexically_normal();
+    EXPECT_TRUE(found);
+    fs::remove_all(project);
+    fs::remove_all(shared);
 }
