@@ -16,5 +16,8 @@ inline constexpr const char* kMakerName = "Kreative Kompas";
 inline constexpr const char* kTagline = "Fuse your ideas";
 // How the two names go together.
 inline constexpr const char* kProductLine = "A product of Kreative Kompas";
+// Whose the brand is (TRADEMARKS.md): the code is MIT, the names and logos are not.
+inline constexpr const char* kCodeLine = "Open-source code (MIT licence).";
+inline constexpr const char* kBrandLine = "Name and logos belong to Kreative Kompas.";
 
 } // namespace kke::branding

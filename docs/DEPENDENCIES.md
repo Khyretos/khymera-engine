@@ -216,7 +216,7 @@ Each one is a CMake option; the default is in brackets.
 | "Park ambiences" (wind) by Thimras, OpenGameArt | `wind_soft.flac` | `assets/ambience/`, same; a 40 s cut crossfaded into a loop | CC0 (public domain) | Nothing |
 | "Wind whoosh loop" by SketchMan3, OpenGameArt | `wind_strong.flac` | `assets/ambience/`, same | CC0 (public domain) | Nothing |
 | "Loopable dungeon ambience" by JaggedStone, OpenGameArt | `cave_drips.flac` | `assets/ambience/`, same | CC0 (public domain) | Nothing |
-| Khymera Engine and Kreative Kompas logos, icon and banner | | `assets/branding/` | The project's branding (README "Licence"); our reading is that the MIT grant doesn't cover it | Games may say "made with Khymera" but shouldn't use the logo as their own |
+| Khymera Engine and Kreative Kompas names, logos, app icon, mascot art and banner | | `assets/branding/` | Kreative Kompas's brand, not part of the MIT licence (`TRADEMARKS.md`) | Games and forks may say they use Khymera (a credit is asked, not required) but mustn't present themselves as the official engine or use the logos as their own |
 
 **Paid art (Synty packs) is never in the repository or a download**: those
 packs are licensed per buyer. Each developer brings their own copy
@@ -349,8 +349,10 @@ you build with them.
   in the documentation (it is at the top of `THIRD_PARTY_LICENSES.txt`).
 - **Synty packs and other paid art**: never commit, never package
   ([assets/README.md](../assets/README.md)).
-- **Khymera Engine and Kreative Kompas branding** isn't MIT: forks and games may say they use
-  Khymera but can't present the logo as their own.
+- **Khymera Engine and Kreative Kompas branding** isn't MIT: forks and games may use the code
+  freely and say they use Khymera, but mustn't present themselves as the official Khymera Engine
+  or use the logos as their own ([TRADEMARKS.md](../TRADEMARKS.md); the credit we ask for:
+  [Credit Khymera](CREDIT_KHYMERA.md)).
 
 ## Licences in plain words
 

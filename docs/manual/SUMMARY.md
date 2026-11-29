@@ -22,6 +22,7 @@ The idea of one Markdown file for the contents comes from mdBook's SUMMARY.md (h
 - [The engine at a glance](../index.md)
 - [Install Khymera Engine](../INSTALL.md)
 - [Branding: the name, the logo, the icon](../BRANDING.md)
+- [Credit Khymera](../CREDIT_KHYMERA.md)
 - [Install and build](../BUILDING.md)
 - [Where is what](../WHERE_IS_WHAT.md)
 - [Projects: what a game folder is](projects.md)

@@ -251,6 +251,7 @@ fi
 
 # --- Licences. ----------------------------------------------------------
 cp "$repo/LICENSE" "$stage/LICENSE.txt"
+cp "$repo/TRADEMARKS.md" "$stage/TRADEMARKS.md" # the brand is not part of the licence
 "$repo/tools/packaging/third_party_licenses.sh" --platform "$platform" ${deps:+--deps "$deps"} \
 	>"$stage/THIRD_PARTY_LICENSES.txt"
 if [ -n "$python" ]; then

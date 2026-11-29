@@ -118,6 +118,29 @@ def banner():
     save(out.convert("RGB"), BRAND / "banner.png")
 
 
+def badges():
+    """The "Made with Khymera Engine" badges people put in their own projects (docs/CREDIT_KHYMERA.md): the
+    unchanged horizontal logo, for dark and light backgrounds. Written for the manual and the website."""
+    from PIL import Image, ImageDraw, ImageFont
+    fonts = ROOT / "assets/fonts"
+    heading = ImageFont.truetype(str(fonts / "SairaCondensed-BlackItalic.ttf"), 40)
+    small = ImageFont.truetype(str(fonts / "Saira-Regular.ttf"), 24)
+    for kind, art, ground, ink, muted in (("dark", "horizontal_negativo", (10, 10, 10), (255, 255, 255), (138, 138, 147)),
+                                          ("light", "horizontal_positivo", (242, 240, 235), (10, 10, 10), (84, 84, 92))):
+        w, h = 640, 280
+        badge = Image.new("RGBA", (w, h), ground + (255,))  # opaque: reads the same on any page
+        draw = ImageDraw.Draw(badge)
+        tracked(draw, (44, 20), "MADE WITH", heading, ink, 3)
+        logo = Image.open(LOGOS / f"{art}.png").convert("RGBA")
+        logo = resized(logo, 552, round(552 * logo.height / logo.width))
+        if logo.height > 140:
+            logo = resized(logo, round(logo.width * 140 / logo.height), 140)
+        badge.alpha_composite(logo, ((w - logo.width) // 2, 80 + (140 - logo.height) // 2))
+        draw.text((w - 44, h - 22), "by Kreative Kompas", font=small, fill=muted, anchor="rs")
+        for folder in (OUT, ROOT / "docs/website/static/images"):
+            save(badge.convert("RGB"), folder / f"made-with-khymera-{kind}.png")
+
+
 def make():
     from PIL import Image
     master = Image.open(SOURCE).convert("RGBA")
@@ -180,6 +203,7 @@ def make():
         logo = Image.open(LOGOS / f"{art}.png").convert("RGBA")
         save(resized(logo, 512, round(512 * logo.height / logo.width)), OUT / f"logo-{kind}.png")
     banner()
+    badges()
     # The loading screen's logo (built into the engine): a clear margin round it, so
     # filtering never reaches past an edge, and white under the clear pixels (no dark fringe).
     logo = Image.open(LOGOS / "vertical_negativo.png").convert("RGBA")

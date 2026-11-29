@@ -3840,7 +3840,8 @@ void EditorModule::aboutPopup() {
     gui::separator();
     const std::string version = std::string("Version ") + KKE_VERSION_NAME + "  ·  build " + KKE_GIT_COMMIT;
     line(version.c_str(), false);
-    line("Open source, MIT licence.", true);
+    line(branding::kCodeLine, true);
+    line(branding::kBrandLine, true);
     ui::gap();
     centre(ui::buttonWidth(tb::X, "Close"));
     if (ui::button(tb::X, "Close", "Closes this window (Esc).") || gui::isKeyPressed(Key::Escape, false)) gui::closeCurrentPopup();
