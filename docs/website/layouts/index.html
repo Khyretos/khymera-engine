@@ -12,6 +12,7 @@
       <p class="muted">{{ site.Params.summary }}</p>
       <div class="cta">
         <a class="btn btn-primary" href="{{ "download/" | relURL }}"><i class="ti ti-download"></i> Download{{ with hugo.Data.downloads.version }} {{ . }}{{ end }}</a>
+        {{ if fileExists "demo/index.html" }}<a class="btn btn-outline" href="{{ "play/" | relURL }}"><i class="ti ti-player-play"></i> Play the demo</a>{{ end }}
         <a class="btn btn-outline" href="{{ "devlog/" | relURL }}"><i class="ti ti-news"></i> What's new</a>
       </div>
       <div class="hero-icons" aria-hidden="true">

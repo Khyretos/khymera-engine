@@ -348,6 +348,22 @@ html.dark .theme-toggle .ti-moon, html:not(.dark) .theme-toggle .ti-sun { displa
 .synty-badge.inline { position: static; display: inline-block; margin-left: 4px; }
 .synty-credit { color: var(--muted); font-size: 0.9rem; margin: 22px 0 0; }
 
+/* The browser demo */
+.player { position: relative; aspect-ratio: 16 / 9; background: #0a0a0a; color: #fff; border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow); }
+.player iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.player-start { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 20px; text-align: center; }
+.player-start .muted { color: #c8c8d0; max-width: 520px; }
+.player-controls { position: absolute; inset: 0; z-index: 3; overflow: auto; padding: 20px 28px; background: rgba(10, 10, 10, 0.92); }
+.player-controls[hidden], .player-bar[hidden] { display: none; }
+.player-controls table { width: 100%; border-collapse: collapse; margin: 0 0 16px; font-size: 0.95rem; }
+.player-controls th, .player-controls td { text-align: left; padding: 5px 10px 5px 0; border-bottom: 1px solid rgba(255, 255, 255, 0.14); }
+.player-controls h2 { margin: 0 0 10px; }
+.player-controls .btn-outline { color: #fff; }
+.player-bar { position: absolute; right: 10px; top: 10px; z-index: 4; display: flex; gap: 8px; }
+.player-bar .chip { background: rgba(10, 10, 10, 0.8); color: #fff; }
+.player:fullscreen { aspect-ratio: auto; border: 0; border-radius: 0; }
+@media (max-width: 700px) { .player { aspect-ratio: 3 / 4; } .player-controls { padding: 56px 14px 14px; font-size: 0.85rem; } }
+
 /* Footer */
 .site-footer { border-top: 1px solid var(--border); padding: 40px 0; background: var(--bg-alt); }
 .footer-row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 24px; align-items: center; }

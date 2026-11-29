@@ -105,6 +105,30 @@
     img.addEventListener("click", function () { big.src = img.src; big.alt = img.alt; box.classList.add("open"); });
   });
 
+  // The browser demo: loaded only when asked for, with its controls and full screen over it.
+  const player = document.querySelector("[data-player]");
+  if (player) {
+    const help = player.querySelector("[data-help]"), bar = player.querySelector("[data-bar]");
+    let frame = null;
+    function showHelp(on) { help.hidden = !on; if (!on && frame) frame.focus(); }
+    player.querySelector("[data-start]").addEventListener("click", function () {
+      frame = document.createElement("iframe");
+      frame.title = "Khymera Engine starter game";
+      frame.allow = "cross-origin-isolated; fullscreen; gamepad; autoplay";
+      frame.src = player.dataset.src;
+      player.querySelector(".player-start").remove();
+      player.prepend(frame);
+      bar.hidden = false;
+      showHelp(true);
+    });
+    player.querySelector("[data-show-help]").addEventListener("click", function () { showHelp(help.hidden); });
+    player.querySelector("[data-close]").addEventListener("click", function () { showHelp(false); });
+    player.querySelector("[data-full]").addEventListener("click", function () {
+      if (document.fullscreenElement) document.exitFullscreen();
+      else if (player.requestFullscreen) player.requestFullscreen().then(function () { if (frame) frame.focus(); });
+    });
+  }
+
   // A slow starfield behind the hero, like the engine's own intro.
   const canvas = document.querySelector(".stars");
   if (canvas && !reduced) {

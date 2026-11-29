@@ -25,9 +25,11 @@
 .ti-flag::before { content: "\eaa6"; }
 .ti-flag-3::before { content: "\ee8d"; }
 .ti-glass-champagne::before { content: "\fd9c"; }
+.ti-help::before { content: "\eabf"; }
 .ti-home::before { content: "\eac1"; }
 .ti-layout-dashboard::before { content: "\f02c"; }
 .ti-license::before { content: "\ebc0"; }
+.ti-maximize::before { content: "\eaea"; }
 .ti-menu-2::before { content: "\ec42"; }
 .ti-moon::before { content: "\eaf8"; }
 .ti-mountain::before { content: "\ef97"; }
@@ -55,3 +57,4 @@
 .ti-volume::before { content: "\eb51"; }
 .ti-wave-square::before { content: "\ecd5"; }
 .ti-world::before { content: "\eb54"; }
+.ti-x::before { content: "\eb55"; }
