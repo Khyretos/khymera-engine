@@ -51,6 +51,39 @@ def main() -> None:
         done += 1
         print(f"{d.name}: color_toon.png")
     print(f"{done} textures")
+    mud(a.textures, a.colors, a.smooth)
+
+
+def mud(textures: pathlib.Path, colors: int, smooth: int) -> None:
+    """assets/decals/mud.png for site_life.lua's mud patches: the dirt's cartoony colours made darker and wetter, in a
+    soft round blob with a ragged edge (the alpha), so a patch reads as mud on the dirt, not a puddle of water."""
+    import math
+    import random
+    src = textures / "dirt_aerial_02" / "color_toon.png"
+    if not src.is_file():
+        return
+    size = 256
+    im = Image.open(src).convert("RGB").resize((size, size), Image.LANCZOS)
+    im = ImageEnhance.Brightness(im).enhance(0.55)
+    im = ImageEnhance.Color(im).enhance(1.1)
+    rnd = random.Random(7)
+    bumps = [(rnd.uniform(0, 2 * math.pi), rnd.uniform(0.05, 0.13), rnd.randint(3, 9)) for _ in range(5)]
+    alpha = Image.new("L", (size, size))
+    px = alpha.load()
+    for y in range(size):
+        for x in range(size):
+            dx, dy = (x - size / 2) / (size / 2), (y - size / 2) / (size / 2)
+            r = math.hypot(dx, dy)
+            a = math.atan2(dy, dx)
+            edge = 0.78 + sum(h * math.sin(k * a + p) for p, h, k in bumps)
+            px[x, y] = max(0, min(255, int(255 * (edge - r) / 0.12)))
+    alpha = alpha.filter(ImageFilter.GaussianBlur(3))
+    out = im.convert("RGBA")
+    out.putalpha(alpha)
+    dst = textures.parent / "decals"
+    dst.mkdir(exist_ok=True)
+    out.save(dst / "mud.png")
+    print("decals/mud.png")
 
 
 if __name__ == "__main__":

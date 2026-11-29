@@ -79,6 +79,12 @@ by the force (full force: half of it), and a second pull finishes it. At `oneCli
 nail pops out and pays `pay`. When a plank's last nail is out the plank should come away whole: that waits on the
 engine's `breakable.release` (asked). Hook `NailPulled` (nail, plankFree). Test: `tests/nail_pull.lua`.
 
+**Site life** (`scripts/site_life.lua`, numbers in `B.life`): footprints where you walk on soft ground (they fade after
+`life` s), a little dust off every other step, darker mud patches on the dirt (seeded, the same each game; level
+`site_spot` entities named "mud" add more), and sound beds that follow the clock: the town and birds by day, crickets by
+night, the wind always (sound library events; silent without the library). A real sand and mud layer that dents and
+piles up is asked of ENGINE.
+
 ## Read first
 
 | File | What |
