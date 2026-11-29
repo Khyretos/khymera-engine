@@ -2285,6 +2285,21 @@ void PlayerBody::poseHeld(const kke::Locomotion& loco, kke::Pose& pose) {
         m_held->from.reset();
         m_held->fromFrame.reset();
     }
+    // pinItem (Kees 2026-11-29, the claw on a nail: "the claw hovers a few cm off the wall"): the tool held still where
+    // the script put it, eased in and out; the hand goes to its grip on it, so the claw is where the script said.
+    m_pinWeight = std::clamp(m_pinWeight + (m_pinOn ? 1.0f : -1.0f) * m_pinRate * dt, 0.0f, 1.0f);
+    if (m_pinWeight > 0.0f) {
+        const float w = m_pinWeight * m_pinWeight * (3.0f - 2.0f * m_pinWeight);
+        const glm::mat4 pin = oneHandPin();
+        glm::mat3 a(itemWorld), b(pin);
+        for (int k = 0; k < 3; ++k) {
+            a[k] = glm::normalize(a[k]);
+            b[k] = glm::normalize(b[k]);
+        }
+        const glm::mat3 r = glm::mat3_cast(glm::slerp(glm::normalize(glm::quat_cast(a)), glm::normalize(glm::quat_cast(b)), w));
+        itemWorld = glm::mat4(glm::vec4(r[0], 0.0f), glm::vec4(r[1], 0.0f), glm::vec4(r[2], 0.0f),
+                              glm::vec4(glm::mix(glm::vec3(itemWorld[3]), glm::vec3(pin[3]), w), 1.0f));
+    }
     const glm::mat4 itemModel = glm::inverse(toWorld) * itemWorld;
     const glm::mat4 handWorld = toWorld * m_held->equip.handFor(m_holdSide, m_held->item, 0, itemModel);
     glm::mat3 r(handWorld);
@@ -2310,6 +2325,9 @@ void PlayerBody::poseHeld(const kke::Locomotion& loco, kke::Pose& pose) {
         if (s >= 1.0f) m_held->handFrom.reset();
     }
     m_ik.hand(m_holdSide == 0 ? kke::CharacterIk::Left : kke::CharacterIk::Right, handAt, elbow, handRot);
+    m_pinHandTarget = handAt;
+    m_pinHandElbow = elbow;
+    m_pinHandTurn = handRot;
     // Bug 218-34 (Kees: "shift my weight"): the body leans against what the hand holds.
     m_ik.holdSteady(m_holdSide == 0 ? kke::CharacterIk::Left : kke::CharacterIk::Right, m_heldKg);
 }
@@ -2475,6 +2493,22 @@ void PlayerBody::placeHeld(const kke::Pose& pose) {
         m_models->setVisible(m_held->instance, m_visible);
         return;
     }
+    // A tool pinned in one hand (player.pin: the claw on a nail) is drawn where the script put it: the arm takes the hand
+    // to its grip (poseHeld) but the wrist's range leaves the hand 30-40 degrees off the grip's turn, which drawn off the
+    // hand put the claw 75-110 mm off the nail (KKE_PIN_LOG). The contact the eye reads is the claw on the nail.
+    if (m_pinWeight > 0.0f && m_held->support < 0) {
+        const float w = m_pinWeight * m_pinWeight * (3.0f - 2.0f * m_pinWeight);
+        const glm::mat4 pin = oneHandPin();
+        glm::mat3 a(m_held->world), b(pin);
+        for (int k = 0; k < 3; ++k) {
+            a[k] = glm::normalize(a[k]);
+            b[k] = glm::normalize(b[k]);
+        }
+        const glm::mat3 r = glm::mat3_cast(glm::slerp(glm::normalize(glm::quat_cast(a)), glm::normalize(glm::quat_cast(b)), w));
+        const glm::vec3 scale(glm::length(glm::vec3(m_held->world[0])), glm::length(glm::vec3(m_held->world[1])), glm::length(glm::vec3(m_held->world[2])));
+        m_held->world = glm::mat4(glm::vec4(r[0] * scale.x, 0.0f), glm::vec4(r[1] * scale.y, 0.0f), glm::vec4(r[2] * scale.z, 0.0f),
+                                  glm::vec4(glm::mix(glm::vec3(m_held->world[3]), glm::vec3(pin[3]), w), 1.0f));
+    }
     // Task 122c (the lantern went through her chest as she lifted it): the
     // item as a capsule in the hand's space, which the arm solver keeps out
     // of the body from the next frame on (BodyAvoid::held), the holding hand only.
@@ -2502,6 +2536,35 @@ void PlayerBody::placeHeld(const kke::Pose& pose) {
     }
     m_held->placed = true;
     m_held->world = m_held->world * m_heldAdjust; // task 196: the strike-surface aim, about the handle
+    // KKE_PIN_LOG=1: a pinned one-handed tool, where it is drawn against where the script put it (player.pin).
+    static const bool pinLog = std::getenv("KKE_PIN_LOG") != nullptr;
+    m_pinExcess = 0.0f;
+    if (m_pinWeight > 0.0f) {
+        const int ub = boneNamed(m_rig, m_holdSide == 0 ? "upperarm_l" : "upperarm_r");
+        if (ub >= 0) m_pinExcess = glm::length(m_pinHandTarget - glm::vec3(m_models->transform(m_instance) * world[static_cast<size_t>(ub)][3])) - m_pinReach;
+        // The wrist's range left the hand turned off the grip's turn (30-40 degrees; the palm 5 cm off the handle): the
+        // tool turns about its pivot toward how the hand is, eased, at most 45 degrees; the arm then reaches its grip.
+        if (m_held->support < 0 && hb >= 0) {
+            glm::mat3 h(m_models->transform(m_instance) * world[static_cast<size_t>(hb)]);
+            for (int k = 0; k < 3; ++k) h[k] = glm::normalize(h[k]);
+            const glm::quat err = glm::normalize(glm::quat_cast(h) * glm::inverse(m_pinHandTurn));
+            glm::quat want = glm::normalize(err * m_pinFix);
+            if (want.w < 0.0f) want = -want;
+            const float ang = 2.0f * std::acos(std::clamp(want.w, -1.0f, 1.0f));
+            constexpr float kMax = glm::radians(45.0f);
+            if (ang > kMax) want = glm::normalize(glm::slerp(glm::quat(1.0f, 0.0f, 0.0f, 0.0f), want, kMax / ang));
+            m_pinFix = glm::normalize(glm::slerp(m_pinFix, want, 1.0f - std::exp(-m_dt / 0.1f)));
+        }
+    }
+    if (pinLog && m_pinWeight > 0.0f) {
+        const glm::vec3 d(m_held->world[3] - oneHandPin()[3]);
+        const float turn = glm::degrees(std::acos(std::clamp(glm::dot(glm::normalize(glm::vec3(m_held->world[2])), glm::normalize(glm::vec3(m_itemPin[2]))), -1.0f, 1.0f)));
+        const glm::vec3 handNow(m_models->transform(m_instance) * world[static_cast<size_t>(hb)][3]);
+        const int ub = boneNamed(m_rig, m_holdSide == 0 ? "upperarm_l" : "upperarm_r");
+        const glm::vec3 shoulder = ub >= 0 ? glm::vec3(m_models->transform(m_instance) * world[static_cast<size_t>(ub)][3]) : glm::vec3(0.0f);
+        kke::log::get("Player")->info("pin weight {:.2f}: the tool drawn {:.0f} mm from where it is pinned, its +Z {:.0f} deg off; hand {:.0f} mm off its target, target {:.0f} mm from the shoulder (at {:.2f} {:.2f} {:.2f}), bow {:.0f}, tool turned {:.0f} deg about the pivot",
+                                      m_pinWeight, glm::length(d) * 1000.0f, turn, glm::length(handNow - m_pinHandTarget) * 1000.0f, glm::length(m_pinHandTarget - shoulder) * 1000.0f, shoulder.x, shoulder.y, shoulder.z, m_pinBow, glm::degrees(2.0f * std::acos(std::clamp(std::abs(m_pinFix.w), 0.0f, 1.0f))));
+    }
     m_models->setTransform(m_held->instance, m_held->world);
     m_models->setVisible(m_held->instance, m_visible);
 }
@@ -2794,6 +2857,10 @@ void PlayerBody::pose(const kke::Locomotion& loco, kke::RigidWorld& world, kke::
         // did from the next frame, and in between nothing held the hand: it
         // fell to the clip's for a frame (11 cm, 30 degrees) and came back.
         if (!heldBefore && m_held->model != 0) poseHeld(loco, pose);
+        // A tool pinned in one hand (player.pin: the claw on a nail) keeps that hand: the gestures (a wall touch, the
+        // squeeze) had taken it 25-50 cm off the grip, the hammer with it (KKE_PIN_LOG).
+        if (m_pinWeight > 0.0f && m_held->model && m_held->support < 0 && !m_held->stowed)
+            m_ik.hand(m_holdSide == 0 ? kke::CharacterIk::Left : kke::CharacterIk::Right, m_pinHandTarget, m_pinHandElbow, m_pinHandTurn);
     }
     // After the gestures: their squeeze took the carried piece in front of the chest for a tight space and
     // set the hands in front of the belly over the carry's (the hands 20-30 cm off the piece, KKE_CARRY_LOG).
@@ -2839,6 +2906,14 @@ void PlayerBody::pose(const kke::Locomotion& loco, kke::RigidWorld& world, kke::
             return true;
         });
     }
+    // A tool pinned in one hand out of the arm's reach (the claw on a nail low on a wall, the slab's edge between
+    // you and it): the body bows in to it, eased; back up as the pin lets go (pinItem's reach and maxBow).
+    {
+        const bool one = m_pinWeight > 0.0f && m_held->model && m_held->support < 0 && !m_held->stowed;
+        const float want = one ? std::clamp(m_pinBow + 80.0f * m_pinExcess, 0.0f, m_pinMaxBow) : 0.0f;
+        m_pinBow += (want - m_pinBow) * (1.0f - std::exp(-dt / 0.12f));
+        if (m_pinBow > 0.05f) kke::bowSpine(m_rig, pose, loco.facing(), bodyToWorld, m_pinBow, m_pinBow * 0.004f);
+    }
     m_ik.apply(m_rig, pose, bodyToWorld, ground, velocity, dt);
     if (clipFeet && contactOn && st == State::Hang && m_weight.hangFit) kneesOffWall(loco, pose, bodyToWorld, dt); // task 122e
     // Task 122b: what the layers and the IK added moves at human speeds (on
@@ -2853,7 +2928,11 @@ void PlayerBody::pose(const kke::Locomotion& loco, kke::RigidWorld& world, kke::
     // G163 (Kees 2026-11-28: "hands should always touch the object"): carrying a piece the hands are on it, like a
     // contact: the limits let them lag off it (0.56-0.65 m walking and turning).
     const bool carrying = m_carryBox && !(m_held->model && !m_held->stowed);
-    m_limiter.setActive(st == State::Ground && !(clipFeet && contactOn) && !m_gestures.state().handOnContact && !bothHands && !carrying);
+    // A tool pinned in one hand (the claw on a nail, the driver on a screw) is a contact too: the limits let the hand lag
+    // off the grip and the tool off the nail.
+    const bool pinnedOne = m_pinWeight > 0.0f && m_held->model && m_held->support < 0 && !m_held->stowed;
+    m_limiter.setActive(st == State::Ground && !(clipFeet && contactOn) && !m_gestures.state().handOnContact && !bothHands && !carrying &&
+                        !pinnedOne);
     const bool carryGuard = m_weight.carryClear && m_heldCapsule && m_held->model && m_limiter.settings().on;
     if (carryGuard) m_preLimit = pose;
     m_limiter.apply(m_player->pose(), pose, dt);

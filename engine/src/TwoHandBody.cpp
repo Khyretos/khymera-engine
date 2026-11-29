@@ -114,6 +114,11 @@ float steadyChest(const ModelData& rig, Pose& pose, const TwoHandSwing& swing, g
 void bendForLowBlow(const ModelData& rig, Pose& pose, const TwoHandSwing& swing, glm::vec3 facing, const glm::mat4& toWorld) {
     const float w = swing.lowNow();
     if (w <= 0.001f) return;
+    bowSpine(rig, pose, facing, toWorld, swing.lowBow * w, swing.lowDrop * w);
+}
+
+void bowSpine(const ModelData& rig, Pose& pose, glm::vec3 facing, const glm::mat4& toWorld, float degrees, float drop) {
+    if (std::abs(degrees) <= 1e-3f && std::abs(drop) <= 1e-5f) return;
     glm::vec3 fwd = facing;
     fwd.y = 0.0f;
     fwd = glm::dot(fwd, fwd) > 1e-6f ? glm::normalize(fwd) : glm::vec3(0, 0, -1);
@@ -135,13 +140,12 @@ void bendForLowBlow(const ModelData& rig, Pose& pose, const TwoHandSwing& swing,
         glm::mat3 pr = parent >= 0 ? glm::mat3(world[static_cast<size_t>(parent)]) : glm::mat3(1.0f);
         for (int c = 0; c < 3; ++c) pr[c] = glm::normalize(pr[c]);
         const glm::quat pq = glm::normalize(glm::quat_cast(pr));
-        const glm::quat turn = glm::angleAxis(glm::radians(swing.lowBow * w * kShare[i]), axis);
+        const glm::quat turn = glm::angleAxis(glm::radians(degrees * kShare[i]), axis);
         pose[static_cast<size_t>(b)].r = glm::normalize(glm::inverse(pq) * turn * pq * pose[static_cast<size_t>(b)].r);
     }
     // The drop: the pelvis down and a little back.
     const int pelvis = boneOf(rig, "pelvis");
     if (pelvis < 0 || static_cast<size_t>(pelvis) >= pose.size()) return;
-    const float drop = swing.lowDrop * w;
     const std::vector<glm::mat4> world = poseToModel(rig, pose);
     const int parent = rig.bones[static_cast<size_t>(pelvis)].parent;
     const glm::vec3 modelMove = toModelR * (-up * drop - fwd * (drop * 0.35f)) / scale;

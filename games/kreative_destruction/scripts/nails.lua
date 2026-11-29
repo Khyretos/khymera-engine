@@ -163,13 +163,34 @@ local function pullNow(nail, charge, how, share)
   return sweet, amount
 end
 
--- Where the hand goes so the claw (on the hammer's head, `clawReach` up the handle from the hand) sits on the nail:
--- under it by the handle, and as the pull levers the hammer back `deg` about the head, the hand swings out in an arc
--- (the head stays on the nail, the fulcrum). Recorded and checked from the side (Kees 2026-11-29: no jank).
-local function clawHand(nail, deg)
-  local L = N.clawReach or 0.24
+-- The tool held on the fastener (Kees 2026-11-29; BUILD's review of 29g: "the claw hovers a few cm off the wall, never
+-- visibly grips a nail"; measured 26-50 cm off it): the tool itself is put there (player.pin), the hand on its grip.
+-- The claw hammer lies against the wall head up, the claw's slot round the nail (you crouch for a low one) (B.nails.clawPoint, on the model),
+-- the claw toward the wall; as the pull levers it, the handle comes out from the wall `deg` about the nail. The
+-- impact driver's bit (B.fasteners.screw.bitPoint) goes on the screw, pointing into it. Off the wall (a roof screw
+-- faces up): the tool's up is the way from you to it.
+local function pinOn(p, deg, seconds)
+  if not player.pin then return end
+  local n = p.nail
+  local into = n.out * -1
+  local up = Vec(0, 1, 0)
+  if math.abs(n.out.y) > 0.7 then -- facing up: "up" is from you toward it, flat
+    local d = n.pos - player.position()
+    d = Vec(d.x, 0, d.z)
+    up = d:length() > 0.05 and d * (1 / d:length()) or Vec(0, 0, -1)
+  end
+  if p.driver then
+    player.pin { pos = n.pos + n.out * (n.pulled * F(n, "length")), point = F(n, "bitPoint") or Vec(0, 0, 0),
+                 forward = into, up = up, seconds = seconds or N.pinSeconds }
+    return
+  end
+  -- Head up, as the hand holds it anyway (head down took the wrist past its range: the hammer came out 30 cm off).
+  local v = up
   local a = math.rad(deg or 0)
-  return nail.pos + nail.out * (0.03 + L * math.sin(a)) - Vec(0, L * math.cos(a), 0)
+  local headUp = v * math.cos(a) + into * math.sin(a)         -- the handle's line, toward the head
+  local clawIn = into * math.cos(a) - v * math.sin(a)         -- the claw's side, into the wall
+  player.pin { pos = n.pos + n.out * (n.pulled * F(n, "length")), point = N.clawPoint, forward = headUp, up = clawIn,
+               seconds = seconds or N.pinSeconds, reach = N.bowReach, bow = N.maxBow }
 end
 
 -- The claw on a nail: alt fire with the claw hammer (tools.lua calls start). While held, the hand stays on the nail,
@@ -202,12 +223,23 @@ end
 -- The hand goes to work once you stand there.
 local function begin(p)
   focus(p)
-  if not player.reach then return end
-  if p.driver then
-    player.reach(p.nail.pos + p.nail.out * 0.06, { hand = "right", hold = 0.5, weight = 1 })
-  else
-    player.reach(clawHand(p.nail, (p.how.hold or 0)), { hand = "right", hold = N.pull.max_s + 0.4, weight = 1 })
+  -- the hand on the handle: down the handle from the nail (tipped startTilt out from the wall); out of a standing arm's
+  -- reach, you crouch
+  local a = p.driver and 90 or (N.startTilt or 0)
+  local L = p.driver and 0.1 or (N.clawPoint.z - N.handOnHandle)
+  local n = p.nail
+  local hand = n.pos + n.out * (L * math.sin(math.rad(a))) - Vec(0, L * math.cos(math.rad(a)), 0)
+  local me = player.position()
+  local shoulder = me + Vec(0, N.shoulder or 1.4, 0)
+  if player.crouch and math.abs(n.out.y) <= 0.7 and (hand - shoulder):length() > (N.armReach or 0.58) and hand.y - me.y < (N.crouchHand or 0.6) then
+    player.crouch(true)
+    p.crouched = true
   end
+  pinOn(p, p.driver and 0 or (N.startTilt or 0))
+end
+local function finish(p)
+  if player.pin then player.pin(nil, N.pinSeconds) end
+  if p and p.crouched and player.crouch then player.crouch(false) end
 end
 
 local function start(t, aimHit)
@@ -227,7 +259,6 @@ local function start(t, aimHit)
     if not nail then return false end
     p = { nail = nail, t = 0, tool = t, how = N.pull }
     if (N.oneClick or (S.strength or 0) >= (N.oneClickStrength or math.huge)) then -- a click does it
-      if player.reach then player.reach(clawHand(nail, N.pull.tilt), { hand = "right", hold = 0.3, weight = 1 }) end
       pullNow(nail, 1)
       return true
     end
@@ -242,15 +273,6 @@ local function start(t, aimHit)
     begin(p)
   end
   return true
-end
-
--- The hammer tipped back `deg` about its handle's side: a turn about x in the item's own space.
-local function tilt(deg)
-  if not player.holdAdjust then return end
-  if not deg or deg == 0 then player.holdAdjust(nil) return end
-  local a = math.rad(deg)
-  local c, s = math.cos(a), math.sin(a)
-  player.holdAdjust({ 1, 0, 0, 0, 0, c, s, 0, 0, -s, c, 0, 0, 0, 0, 1 })
 end
 
 -- The heads' colour (the Salvage eye skill makes them gold); nil: B.nails.tint.
@@ -332,9 +354,9 @@ think = function(dt)
       end
       tools.pullMeter = { st = { charging = true, windBack = 1, charge = screw.gone and 1 or screw.pulled, sweet = false },
                           t = { charge = { sweet = { 2, 2 } } } }
-      if player.reach and not screw.gone then player.reach(screw.pos + screw.out * 0.06, { hand = "right", hold = 0.3, weight = 1 }) end
-      if not screw.gone then return end
+      if not screw.gone then pinOn(p, 0, 0.05) return end -- the bit rides the screw out
     end
+    finish(p)
     pulling = nil
     tools.pullMeter = nil
     return
@@ -345,15 +367,13 @@ think = function(dt)
   if held and not p.nail.gone then
     p.t = p.t + dt
     charge = math.min(1, p.t / how.max_s)
-    tilt((how.hold or 0) + how.tilt * charge) -- `hold`: the head turned up to the nail as the arm reaches out
     tools.pullMeter = { st = { charging = true, windBack = 1, charge = charge, sweet = charge >= sw[1] and charge <= sw[2] },
                         t = { charge = { sweet = sw } } }
-    local hand = clawHand(p.nail, how.tilt * charge)
-    if player.reach then player.reach(hand, { hand = "right", hold = 0.3, weight = 1 }) end
+    pinOn(p, (N.startTilt or 0) + how.tilt * charge, 0.05)
     return
   end
   pulling = nil
-  tilt(nil)
+  finish(p)
   tools.pullMeter = nil
   if not p.nail.gone then
     local sweet = pullNow(p.nail, charge, how)

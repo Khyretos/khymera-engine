@@ -110,9 +110,19 @@ public:
     // places it: combat's strike-surface aim (the edge leads the swing) and its keep-out (the blade
     // stays out of the body it hits). Identity = as the hand holds it. Lua: player.holdAdjust.
     void setHeldAdjust(const glm::mat4& itemSpace) { m_heldAdjust = itemSpace; }
-    // Kees 2026-11-29 (the crowbar wedged in a joint, the hands socketed on it): a two-handed tool held still at a
-    // world transform, eased in over `seconds`; nullopt lets it go back to the hold, eased out the same way.
-    void pinItem(const std::optional<glm::mat4>& world, float seconds) {
+    // Kees 2026-11-29 (the crowbar wedged in a joint, the hands socketed on it; the claw on a nail): the held tool held
+    // still at a world transform, eased in over `seconds`, the hand(s) on its grip(s); nullopt lets it go back to the
+    // hold, eased out the same way. One-handed too (poseHeld).
+    // One-handed, the body bows forward (and the knees bend) when the hand's grip is over `reach` m from the shoulder,
+    // at most `maxBow` degrees (leaning in to a nail low on a wall).
+    // `pivot` (world): the point the tool is pinned by (the claw on the nail); one-handed, the tool turns about it as
+    // far as the wrist needs (at most 45 degrees), so the hand's turn on the grip is one the wrist reaches.
+    void pinItem(const std::optional<glm::mat4>& world, float seconds, float reach = 0.5f, float maxBow = 40.0f,
+                 const glm::vec3& pivot = glm::vec3(0.0f)) {
+        m_pinReach = reach;
+        m_pinMaxBow = maxBow;
+        if (world && !m_pinOn && m_pinWeight <= 0.0f) m_pinFix = glm::quat(1.0f, 0.0f, 0.0f, 0.0f);
+        m_pinPivot = pivot;
         if (world) m_itemPin = *world;
         m_pinOn = world.has_value();
         m_pinRate = seconds > 1e-3f ? 1.0f / seconds : 1000.0f;
@@ -650,6 +660,19 @@ private:
     glm::mat4 m_itemPin{1.0f};                  // pinItem: where the tool is held still (world)
     bool m_pinOn = false;
     float m_pinWeight = 0.0f, m_pinRate = 4.0f; // eased in and out
+    glm::vec3 m_pinHandTarget{ 0.0f };         // the one hand's target on a pinned tool (KKE_PIN_LOG), its elbow hint and turn
+    glm::vec3 m_pinHandElbow{ 0.0f };
+    float m_pinReach = 0.5f, m_pinMaxBow = 40.0f; // pinItem: the reach the body bows forward past, at most this far (degrees)
+    glm::quat m_pinFix{ 1.0f, 0.0f, 0.0f, 0.0f };   // one-handed: the tool turned about the pivot to where the wrist reaches
+    glm::vec3 m_pinPivot{ 0.0f };
+    // The one-handed pin as drawn: m_itemPin turned by m_pinFix about the pivot.
+    glm::mat4 oneHandPin() const {
+        glm::mat4 m = glm::mat4_cast(m_pinFix) * glm::mat4(glm::mat3(m_itemPin));
+        m[3] = glm::vec4(m_pinPivot + m_pinFix * (glm::vec3(m_itemPin[3]) - m_pinPivot), 1.0f);
+        return m;
+    }
+    float m_pinBow = 0.0f, m_pinExcess = 0.0f;      // the bow now; how far past the reach the grip was last frame (m)
+    glm::quat m_pinHandTurn{ 1.0f, 0.0f, 0.0f, 0.0f };
     float m_carryInsideWorst = 0.0f;          // mm
     uint64_t m_carryFrames = 0, m_carryInsideFrames = 0;
     float strideRate(float speed, float* warp = nullptr) const;

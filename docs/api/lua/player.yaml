@@ -529,11 +529,12 @@ functions:
     stuck to it"): the tool's own point `point` (item space, metres) goes to `pos`, its +Z along `forward`, its +Y
     toward `up` (as models.aim), eased in over `seconds`. Both hands stay on its grips as far as the arms reach
     (kke::TwoHandFrame::itemPin). player.pin(nil [, seconds]) eases it back to the hold; player.pinned() is true once
-    it is all the way in.
+    it is all the way in. One-handed (the claw on a nail): the hand on its grip; when the grip is over `reach` m from
+    the shoulder the body bows in to it (and the knees bend), at most `bow` degrees.
   params:
   - name: opts
     type: table
-    doc: "{pos, point = Vec(0, 0, 0), forward = Vec(0, 0, 1), up = Vec(0, 1, 0), seconds = 0.25}; nil lets go"
+    doc: "{pos, point = Vec(0, 0, 0), forward = Vec(0, 0, 1), up = Vec(0, 1, 0), seconds = 0.25, reach = 0.5, bow = 40}; nil lets go"
   returns: []
   errors_seen:
   - 'player.pin: pos (Vec), forward (not zero), point and seconds must be numbers'
