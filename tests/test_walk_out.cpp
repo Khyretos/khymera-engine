@@ -76,3 +76,20 @@ TEST(WalkOut, FacesEachLegTheShortWay) {
 TEST(WalkOut, NoActorsNoTimeline) {
     EXPECT_TRUE(walkOutTimeline(WalkOutSpec{}).tracks().empty());
 }
+
+TEST(WalkOut, HeightsTakesTheWayDownALadder) {
+    WalkOutSpec s = twoBuddies();
+    s.actors.resize(1);
+    s.via = { glm::vec3(0, 0, 2) };
+    s.door = glm::vec3(0, -4, 4); // the ladder's foot, 4 m down
+    const Timeline flat = walkOutTimeline(s);
+    Sink endFlat;
+    flat.evaluate(flat.duration(), endFlat);
+    EXPECT_NEAR(endFlat.values["p1.position"].y, 0.0f, 1e-4f); // off: stays at its own height
+    s.heights = true;
+    const Timeline down = walkOutTimeline(s);
+    Sink endDown;
+    down.evaluate(down.duration(), endDown);
+    EXPECT_NEAR(endDown.values["p1.position"].y, -4.0f, 1e-4f);
+    EXPECT_NEAR(endDown.values["p1.position"].z, 6.0f, 1e-4f); // 2 m out past the foot
+}

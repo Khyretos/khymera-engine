@@ -74,7 +74,8 @@ functions:
   - name: spec
     type: table
     doc: '{actors = {{name=, from=Vec, yaw=}}, door = Vec, out = Vec, via = {Vec, ...}, clips = {getUp=, stretch=, cheer=,
-      walk=}, seconds = {getUp=, stretch=, cheer=}, speed = 1.4, stagger = 0.5, beyond = 3, line = "Yeah, let''s go!"}'
+      walk=}, seconds = {getUp=, stretch=, cheer=}, speed = 1.4, stagger = 0.5, beyond = 3, heights = false, line = "Yeah, let''s go!"}; heights = true: via and door keep
+      their own heights (down stairs or a ladder), otherwise each actor stays at its own height'
   returns:
   - name: tl
     type: integer

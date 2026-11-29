@@ -2,10 +2,10 @@
  "version": 1,
  "generator": "tools/api_index/lua_index.py",
  "counts": {
-  "functions": 1042,
+  "functions": 1044,
   "documented": 1042,
   "draft": 0,
-  "missing": 0
+  "missing": 2
  },
  "tables": [
   {
@@ -7058,13 +7058,66 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/hud.lua",
-       "line": 230
+       "line": 235
       },
       {
        "path": "games/chaos_buddies/scripts/zz_proof.lua",
        "line": 1184
       }
      ]
+    }
+   ]
+  },
+  {
+   "id": "lua-table:cblobby",
+   "name": "cblobby",
+   "module": "",
+   "tip": "",
+   "doc": "",
+   "functions": [
+    {
+     "id": "lua:cblobby.done",
+     "name": "done",
+     "qualified": "cblobby.done",
+     "signature": "cblobby.done()",
+     "tip": "",
+     "doc": "",
+     "params": [],
+     "returns": [],
+     "side": "client",
+     "sources": [
+      "games/chaos_buddies/src/Versus.cpp:271"
+     ],
+     "stability": "stable",
+     "examples": [
+      {
+       "path": "games/chaos_buddies/scripts/lobby_room.lua",
+       "line": 193
+      }
+     ],
+     "review": "missing"
+    },
+    {
+     "id": "lua:cblobby.seats",
+     "name": "seats",
+     "qualified": "cblobby.seats",
+     "signature": "cblobby.seats()",
+     "tip": "",
+     "doc": "",
+     "params": [],
+     "returns": [],
+     "side": "client",
+     "sources": [
+      "games/chaos_buddies/src/Versus.cpp:255"
+     ],
+     "stability": "stable",
+     "examples": [
+      {
+       "path": "games/chaos_buddies/scripts/lobby_room.lua",
+       "line": 110
+      }
+     ],
+     "review": "missing"
     }
    ]
   },
@@ -16492,7 +16545,13 @@
       "engine/src/modules/ScriptModule.cpp:1135"
      ],
      "stability": "stable",
-     "example": "light.flash{pos = hit, color = Vec(1, 0.8, 0.5), intensity = 12, range = 15, seconds = 0.35}"
+     "example": "light.flash{pos = hit, color = Vec(1, 0.8, 0.5), intensity = 12, range = 15, seconds = 0.35}",
+     "examples": [
+      {
+       "path": "games/chaos_buddies/scripts/lobby_room.lua",
+       "line": 225
+      }
+     ]
     },
     {
      "id": "lua:light.move",
@@ -18521,12 +18580,12 @@
        "line": 22
       },
       {
-       "path": "games/chaos_buddies/scripts/rival.lua",
-       "line": 195
+       "path": "games/chaos_buddies/scripts/lobby_room.lua",
+       "line": 33
       },
       {
-       "path": "games/kreative_destruction/scripts/foreman.lua",
-       "line": 52
+       "path": "games/chaos_buddies/scripts/rival.lua",
+       "line": 195
       }
      ]
     },
@@ -18666,7 +18725,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/hud.lua",
-       "line": 124
+       "line": 129
       },
       {
        "path": "games/kreative_destruction/scripts/tools_bar.lua",
@@ -19181,6 +19240,10 @@
       {
        "path": "docs/cookbook/recipes/stroll.lua",
        "line": 47
+      },
+      {
+       "path": "games/chaos_buddies/scripts/lobby_room.lua",
+       "line": 125
       },
       {
        "path": "games/chaos_buddies/scripts/rival.lua",
@@ -22561,7 +22624,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/Versus.cpp:444"
+      "games/chaos_buddies/src/Versus.cpp:473"
      ],
      "stability": "stable",
      "examples": [
@@ -22588,7 +22651,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/Versus.cpp:350"
+      "games/chaos_buddies/src/Versus.cpp:379"
      ],
      "stability": "experimental",
      "examples": [
@@ -22620,7 +22683,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/Versus.cpp:449"
+      "games/chaos_buddies/src/Versus.cpp:478"
      ],
      "stability": "experimental",
      "examples": [
@@ -22668,7 +22731,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/Versus.cpp:313"
+      "games/chaos_buddies/src/Versus.cpp:342"
      ],
      "stability": "experimental",
      "examples": [
@@ -22702,7 +22765,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/Versus.cpp:345"
+      "games/chaos_buddies/src/Versus.cpp:374"
      ],
      "stability": "experimental",
      "examples": [
@@ -22729,7 +22792,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/Versus.cpp:255"
+      "games/chaos_buddies/src/Versus.cpp:284"
      ],
      "stability": "experimental",
      "examples": [
@@ -22761,7 +22824,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/Versus.cpp:324"
+      "games/chaos_buddies/src/Versus.cpp:353"
      ],
      "stability": "experimental",
      "examples": [
@@ -22794,7 +22857,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/Versus.cpp:278"
+      "games/chaos_buddies/src/Versus.cpp:307"
      ],
      "stability": "experimental",
      "examples": [
@@ -22834,7 +22897,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/Versus.cpp:285"
+      "games/chaos_buddies/src/Versus.cpp:314"
      ],
      "stability": "experimental",
      "examples": [
@@ -22862,7 +22925,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/Versus.cpp:297"
+      "games/chaos_buddies/src/Versus.cpp:326"
      ],
      "stability": "experimental",
      "examples": [
@@ -22889,7 +22952,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/Versus.cpp:246"
+      "games/chaos_buddies/src/Versus.cpp:275"
      ],
      "stability": "experimental",
      "examples": [
@@ -22916,7 +22979,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/Versus.cpp:341"
+      "games/chaos_buddies/src/Versus.cpp:370"
      ],
      "stability": "experimental",
      "examples": [
@@ -22943,7 +23006,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/Versus.cpp:250"
+      "games/chaos_buddies/src/Versus.cpp:279"
      ],
      "stability": "experimental",
      "examples": [
@@ -22976,7 +23039,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/Versus.cpp:272"
+      "games/chaos_buddies/src/Versus.cpp:301"
      ],
      "stability": "experimental",
      "examples": [
@@ -23015,7 +23078,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/Versus.cpp:362"
+      "games/chaos_buddies/src/Versus.cpp:391"
      ],
      "stability": "experimental"
     },
@@ -23036,7 +23099,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/Versus.cpp:335"
+      "games/chaos_buddies/src/Versus.cpp:364"
      ],
      "stability": "experimental",
      "examples": [
@@ -23070,7 +23133,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/Versus.cpp:356"
+      "games/chaos_buddies/src/Versus.cpp:385"
      ],
      "stability": "experimental",
      "examples": [
@@ -23109,7 +23172,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/Versus.cpp:379"
+      "games/chaos_buddies/src/Versus.cpp:408"
      ],
      "stability": "experimental",
      "examples": [
@@ -23142,7 +23205,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/Versus.cpp:261"
+      "games/chaos_buddies/src/Versus.cpp:290"
      ],
      "stability": "experimental",
      "examples": [
@@ -23190,7 +23253,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/Versus.cpp:414"
+      "games/chaos_buddies/src/Versus.cpp:443"
      ],
      "stability": "experimental",
      "example": "p2.windup({\"Melee_Hook\"}, cs.windBack, {twist = 35})",
@@ -33286,6 +33349,10 @@
       {
        "path": "docs/cookbook/recipes/talking_head.lua",
        "line": 26
+      },
+      {
+       "path": "games/chaos_buddies/scripts/lobby_room.lua",
+       "line": 223
       }
      ]
     }
@@ -35393,7 +35460,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTimeline.cpp:534"
+      "engine/src/ScriptTimeline.cpp:537"
      ],
      "stability": "stable",
      "example": "timeline.bind(door, \"hero\", \"position\", function(_, pos) models.move(hero, pos) end)",
@@ -35404,6 +35471,10 @@
       {
        "path": "docs/cookbook/recipes/stroll.lua",
        "line": 40
+      },
+      {
+       "path": "games/chaos_buddies/scripts/lobby_room.lua",
+       "line": 206
       }
      ]
     },
@@ -35424,7 +35495,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTimeline.cpp:566"
+      "engine/src/ScriptTimeline.cpp:569"
      ],
      "stability": "stable"
     },
@@ -35540,7 +35611,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTimeline.cpp:555"
+      "engine/src/ScriptTimeline.cpp:558"
      ],
      "stability": "stable",
      "errors": [
@@ -35571,11 +35642,17 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTimeline.cpp:505"
+      "engine/src/ScriptTimeline.cpp:508"
      ],
      "stability": "stable",
      "errors": [
       "no timeline (destroyed, or its script was reloaded)"
+     ],
+     "examples": [
+      {
+       "path": "games/chaos_buddies/scripts/lobby_room.lua",
+       "line": 212
+      }
      ]
     },
     {
@@ -35601,7 +35678,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTimeline.cpp:562"
+      "engine/src/ScriptTimeline.cpp:565"
      ],
      "stability": "stable"
     },
@@ -35628,7 +35705,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTimeline.cpp:513"
+      "engine/src/ScriptTimeline.cpp:516"
      ],
      "stability": "stable",
      "errors": [
@@ -35658,7 +35735,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTimeline.cpp:571"
+      "engine/src/ScriptTimeline.cpp:574"
      ],
      "stability": "stable",
      "errors": [
@@ -35693,7 +35770,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTimeline.cpp:437"
+      "engine/src/ScriptTimeline.cpp:440"
      ],
      "stability": "stable",
      "examples": [
@@ -35726,7 +35803,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTimeline.cpp:517"
+      "engine/src/ScriptTimeline.cpp:520"
      ],
      "stability": "stable",
      "errors": [
@@ -35756,7 +35833,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTimeline.cpp:472"
+      "engine/src/ScriptTimeline.cpp:475"
      ],
      "stability": "stable",
      "errors": [
@@ -35812,7 +35889,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTimeline.cpp:460"
+      "engine/src/ScriptTimeline.cpp:463"
      ],
      "stability": "stable",
      "example": "timeline.play(door, {speed = 2})",
@@ -35824,6 +35901,10 @@
       {
        "path": "docs/cookbook/recipes/stroll.lua",
        "line": 60
+      },
+      {
+       "path": "games/chaos_buddies/scripts/lobby_room.lua",
+       "line": 211
       }
      ]
     },
@@ -35850,7 +35931,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTimeline.cpp:509"
+      "engine/src/ScriptTimeline.cpp:512"
      ],
      "stability": "stable",
      "errors": [
@@ -35880,7 +35961,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTimeline.cpp:476"
+      "engine/src/ScriptTimeline.cpp:479"
      ],
      "stability": "stable",
      "errors": [
@@ -35921,7 +36002,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTimeline.cpp:487"
+      "engine/src/ScriptTimeline.cpp:490"
      ],
      "stability": "stable",
      "errors": [
@@ -35963,7 +36044,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTimeline.cpp:495"
+      "engine/src/ScriptTimeline.cpp:498"
      ],
      "stability": "stable",
      "example": "timeline.seekToMarker(intro, \"act2\")",
@@ -36000,7 +36081,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTimeline.cpp:522"
+      "engine/src/ScriptTimeline.cpp:525"
      ],
      "stability": "stable",
      "errors": [
@@ -36025,7 +36106,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTimeline.cpp:480"
+      "engine/src/ScriptTimeline.cpp:483"
      ],
      "stability": "stable",
      "errors": [
@@ -36055,7 +36136,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTimeline.cpp:501"
+      "engine/src/ScriptTimeline.cpp:504"
      ],
      "stability": "stable",
      "errors": [
@@ -36096,7 +36177,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTimeline.cpp:546"
+      "engine/src/ScriptTimeline.cpp:549"
      ],
      "stability": "stable",
      "errors": [
@@ -36114,7 +36195,7 @@
       {
        "name": "spec",
        "type": "table",
-       "doc": "{actors = {{name=, from=Vec, yaw=}}, door = Vec, out = Vec, via = {Vec, ...}, clips = {getUp=, stretch=, cheer=, walk=}, seconds = {getUp=, stretch=, cheer=}, speed = 1.4, stagger = 0.5, beyond = 3, line = \"Yeah, let's go!\"}"
+       "doc": "{actors = {{name=, from=Vec, yaw=}}, door = Vec, out = Vec, via = {Vec, ...}, clips = {getUp=, stretch=, cheer=, walk=}, seconds = {getUp=, stretch=, cheer=}, speed = 1.4, stagger = 0.5, beyond = 3, heights = false, line = \"Yeah, let's go!\"}; heights = true: via and door keep their own heights (down stairs or a ladder), otherwise each actor stays at its own height"
       }
      ],
      "returns": [
@@ -36129,7 +36210,13 @@
       "engine/src/ScriptTimeline.cpp:377"
      ],
      "stability": "stable",
-     "example": "local tl = timeline.walkOut{actors = {{name = \"p1\", from = Vec(0, 0, 1)}}, door = Vec(4, 0, 2), out = Vec(1, 0, 0), clips = {stretch = \"Idle_Stretch\", walk = \"Walk_Loop\"}, line = \"Yeah, let's go!\"}"
+     "example": "local tl = timeline.walkOut{actors = {{name = \"p1\", from = Vec(0, 0, 1)}}, door = Vec(4, 0, 2), out = Vec(1, 0, 0), clips = {stretch = \"Idle_Stretch\", walk = \"Walk_Loop\"}, line = \"Yeah, let's go!\"}",
+     "examples": [
+      {
+       "path": "games/chaos_buddies/scripts/lobby_room.lua",
+       "line": 204
+      }
+     ]
     }
    ]
   },
@@ -38868,7 +38955,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/hud.lua",
-       "line": 230
+       "line": 235
       },
       {
        "path": "games/chaos_buddies/scripts/items.lua",
@@ -39051,7 +39138,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/hud.lua",
-       "line": 91
+       "line": 96
       },
       {
        "path": "games/chaos_buddies/scripts/items.lua",
@@ -39121,7 +39208,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/hud.lua",
-       "line": 203
+       "line": 208
       },
       {
        "path": "games/chaos_buddies/scripts/items.lua",
@@ -39217,7 +39304,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/hud.lua",
-       "line": 75
+       "line": 78
       },
       {
        "path": "games/cookbook/scripts/guide.lua",
