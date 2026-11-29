@@ -19,7 +19,7 @@ so a game says `"steel"` and gets steel without defining it, and a game or mod c
 | `car_glass` | Car glass (laminated) | 2500 | 50 / 6 / 5 | 400 | crack | cracks into a spider web and stays in one sheet |
 | `tempered_glass` | Tempered glass | 2500 | 50 / 12 / 8 | 250 | burst | bursts into small cubes all at once |
 | `ice` | Ice | 920 | 5 / 1 / 1 | 200 | shatter | shatters like glass, but softer |
-| `cardboard` | Cardboard | 120 | 0.8 / 4 / 1 | 60 | tear | a hollow box of thin board; it creases, crumples and tears, it doesn't shatter |
+| `cardboard` | Cardboard | 120 | 0.8 / 4 / 1 | 110 | tear | a hollow box of thin board; it creases, crumples and tears, it doesn't shatter |
 | `plastic` | Plastic | 950 | 25 / 25 / 18 | 3000 | crack | a hollow moulded shell (a barrel, a crate); it dents and springs, and splits along a crack when hit hard |
 | `kevlar` | Kevlar | 1440 | 400 / 3000 / 50 | 20000 | tear | soaks up bullets; frays and tears only after many hits |
 | `adamantium` | Adamantium | 9000 | 1e+06 / 1e+06 / 1e+06 | 1e+12 | none | never breaks (made up: the "not destructible" reference) |
@@ -41,6 +41,7 @@ The data, with every field, is `MaterialLibrary::builtInYaml()` in `engine/src/M
 | `dent` | m: the deepest a hit can bend it in (steel 0.06, aluminium 0.12, Kevlar 0.04, 0 = it doesn't dent). `MaterialInfo::dentDepth(energy)` says how deep one blow goes: energy / (young x 600), so stiff steel bends less than aluminium; use it with `kke::Dents` (a plate keeps its dents) |
 | `stretch` | how far its surface may stretch in a dent before it tears, as a share of its length (steel 1.0, aluminium 0.7, Kevlar 0.55, 0 = it doesn't tear; `kke::Dents::tearStretch`). A game number tuned on the dent mesh: a pistol never tears a steel plate, a few rifle rounds in one spot do; aluminium tears after a few pistol rounds, Kevlar after more |
 | `crease` | J: a blow at least this hard folds a plate of it along a line through the hit, a crease across the plate, besides the dent (steel 1500, aluminium 500, 0 = it doesn't fold). `MaterialInfo::foldDepth(energy)` says how deep: what is left over past `crease`, bent as a dent is, up to 4 x `dent`; use it with `kke::Dents::fold` |
+| `fold_give` | m per J past `crease`: how far a blow folds it in, a game number tuned by eye (cardboard 0.03 with a 0.4 J crease: a 0.8 kg ball thrown at a box at 2.4 m/s caves its side in about 5 cm). 0 = from `young`, 1 / (young x 600), as steel and aluminium |
 | `shell` | m: the wall thickness of a hollow thing made of it (cardboard 5 mm, plastic 6 mm); a `breakable.box` made from a model of it keeps only its walls, so it is hollow inside and lighter. 0 = solid (stone, concrete, wood) |
 | `bullet_resistance` | J/m: what a bullet loses per metre of it (wood 4000, brick 15000, concrete 25000, steel 120000). `kke::Projectiles::fromMaterial(id)` turns a material into how it takes bullets |
 | `bullet_limit` | m/s: the Recht-Ipson limit speed of a sheet as thick as the bullet is wide (steel 700, aluminium 450, plastic 40, cardboard 6): slower bullets stop in it, faster ones go through and come out at m/(m + plug) x sqrt(v^2 - limit^2). The wall is `shell` thick (2 mm when 0). 0 = by `bullet_resistance` |

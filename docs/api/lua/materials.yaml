@@ -12,7 +12,7 @@ functions:
   doc: |
     The fields: id, label, about, sign (the short text the destruction demo shows), density,
     compression, tension, shear, hit_strength, young, poisson, crush_energy, breaks, cell_spread, piece,
-    grain, dent, stretch, crease, shell, bullet_resistance, bullet_limit, ricochet, crack_strength, crack_run,
+    grain, dent, stretch, crease, fold_give, shell, bullet_resistance, bullet_limit, ricochet, crack_strength, crack_run,
     tear_strain, contact_time, bend_strength, color, texture, texture_size, texture_tint, metallic, roughness,
     sound, particles and indestructible.
   params:

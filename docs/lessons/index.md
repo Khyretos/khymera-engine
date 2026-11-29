@@ -225,7 +225,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [A press and a hold on one button clash](controls/press-and-hold-clash.md) | technique | 131 | The crane cab toggled before every rebuild: Y was both 'interact' (press) and 'start again' (hold), and the press fires the moment the hold starts. |
 | [A second local player is a second copy of the same player](controls/second-player-is-a-second-module.md) | technique | 179 | The dungeon demo had one player (the starter game's PlayerModule); a friend on a second controller could not play. |
 
-### destruction (30)
+### destruction (31)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -238,6 +238,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [A charge stuck on a wall bursts its whole core both ways, not a puncture](destruction/c4-bursts-its-whole-core.md) | fix | 218, 225 | PC batch 34 (CB, zz_c4): the C4 stuck, fireball and ring, but at most 5 pieces flew: more of a puncture than a burst. Only the bonds its impulse broke let go, and pieces further out got a push that faded to nothing at the edge. |
 | [A C4 cuts its core to rubble before it throws it](destruction/c4-cuts-its-core-to-rubble.md) | fix | 218, 225 | Cloud CB film 2026-11-26 (b57, PROOF=c4throw): flash, sparks and the player knocked down, but the C4 on a brick panel (pieces 0.45 m) threw about ten big slabs that lay within a few metres. Kees's 'pieces everywhere' was not there. |
 | [A charge on a wall breaks bonds round its core, not its whole radius](destruction/c4-hole-round-the-charge.md) | fix | 218, 225 | CB b36: a C4 stuck about 1 m up a 3 m wall left a hole from the ground to the beam that looked centred far above the charge. |
+| [A cardboard box dents and folds from a thrown ball, and tears only from a hard blow](destruction/cardboard-dents-before-it-tears.md) | fix | 224 | A 0.8 kg ball did nothing visible at 1.6 m/s and tore the box at 2.4 m/s (KD 29e on Windows). |
 | [A tool's foot rests on the highest thing under all of it, not under one ray](destruction/chisel-rests-on-top.md) | fix | 189 | The jackhammer's chisel went into the street instead of standing on top of it. It now rests on the highest surface under its whole foot and never sinks below it. |
 | [A broken model's cut faces show what it is made of](destruction/cut-faces-show-the-material.md) | fix | 224 | A broken concrete pipe showed nearly black insides, as if it were burnt. |
 | [Cutting a piece that turns out not worth cutting must not pop dust it never pushed](destruction/dust-rollback-popped-too-many.md) | fix | 218, 218h | The destruction demo died after many explosions with munmap_chunk(): invalid pointer; the PC's address checking named RigidBreakables::cutChunk, a 12-byte write 12 bytes before a block, in dust.push_back. |

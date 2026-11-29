@@ -95,6 +95,7 @@ void pushMaterial(lua_State* L, const MaterialInfo& m) {
     number("dent", m.dent);
     number("stretch", m.stretch);
     number("crease", m.crease);
+    number("fold_give", m.foldGive);
     number("shell", m.shell);
     number("bullet_resistance", m.bulletResistance);
     number("bullet_limit", m.bulletLimit);
@@ -1796,8 +1797,17 @@ bool ScriptBreakables::dentItem(Item& item, const glm::vec3& point, const glm::v
     float movedBy = 0.0f;
     if (r.depth > 0.0f) movedBy = item.dents->dent(local, along, std::max(r.radius, 0.03f), r.depth);
     // A blow past its crease folds it along a line through the hit, across the blow (a box's side caving in).
-    const float fold = m->foldDepth(r.energy);
+    float fold = m->foldDepth(r.energy);
     if (fold > 0.0f) {
+        // A side caves in at most a third of the box's thinnest way: a hard blow crumples it, it doesn't go through
+        // to the other side (a 2 kg ball at 6 m/s pushed a 0.6 m box's front out past its back).
+        glm::vec3 lo(std::numeric_limits<float>::max()), hi(-std::numeric_limits<float>::max());
+        for (const glm::vec3& p : item.dents->positions()) {
+            lo = glm::min(lo, p);
+            hi = glm::max(hi, p);
+        }
+        const glm::vec3 extent = hi - lo;
+        fold = std::min(fold, 0.33f * std::min({ extent.x, extent.y, extent.z }));
         glm::vec3 line = glm::cross(along, glm::vec3(0.0f, 1.0f, 0.0f));
         if (glm::dot(line, line) < 1e-4f) line = glm::cross(along, glm::vec3(1.0f, 0.0f, 0.0f));
         movedBy = std::max(movedBy, item.dents->fold(local, along, glm::normalize(line), std::max(r.radius, 0.08f), fold));

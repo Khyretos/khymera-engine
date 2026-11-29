@@ -24,7 +24,7 @@
   },
   "destruction": {
    "about": "breaking, fracture, rubble, tools and guns",
-   "count": 30
+   "count": 31
   },
   "effects": {
    "about": "mist, water, spray, particles, sky effects",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 432,
+ "count": 433,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -872,6 +872,7 @@
    "camera/first-person-eyes-sit-over-the-chest-front",
    "destruction/a-barrel-is-what-its-site-uses",
    "destruction/anchors-need-structural",
+   "destruction/cardboard-dents-before-it-tears",
    "destruction/cut-faces-show-the-material",
    "destruction/hammer-cracks-for-real",
    "destruction/sledge-hole-stays-crack-size",
@@ -5737,6 +5738,32 @@
    "purpose": "A C4 or grenade on a wall makes a hole where it was stuck, so players breach where they aim.",
    "path": "destruction/c4-hole-round-the-charge.md",
    "words": 46
+  },
+  {
+   "id": "destruction/cardboard-dents-before-it-tears",
+   "title": "A cardboard box dents and folds from a thrown ball, and tears only from a hard blow",
+   "area": "destruction",
+   "kind": "fix",
+   "status": "open",
+   "date": "2026-11-29",
+   "tasks": [
+    "224"
+   ],
+   "tags": [
+    "cardboard",
+    "dent",
+    "fold",
+    "crease",
+    "tear",
+    "material"
+   ],
+   "what": "A 0.8 kg ball did nothing visible at 1.6 m/s and tore the box at 2.4 m/s (KD 29e on Windows).",
+   "why": "The dent is a membrane stretch (5-7 mm for 1-2 J, true but invisible), the fold needed 3 J, and the bonds gave at 60.",
+   "how": "Cardboard crease 0.4 J and the new fold_give 0.03 m per J (fold = (energy - crease) x fold_give, at most a third of the box); hit_strength 60 -> 110.",
+   "purpose": "Boxes you kick or throw things at look hit (caved in) instead of nothing then suddenly torn.",
+   "source": "tests/test_breakable_materials.cpp ACardboardBoxDentsAndFoldsBeforeItTears",
+   "path": "destruction/cardboard-dents-before-it-tears.md",
+   "words": 61
   },
   {
    "id": "destruction/chisel-rests-on-top",
