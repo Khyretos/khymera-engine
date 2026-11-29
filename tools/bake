@@ -192,7 +192,7 @@ if [ $((want_linux + want_appimage)) -gt 0 ]; then
     step "Linux download"
     tools/packaging/package.sh --bin dist/linux --platform linux --version "$name" --out dist \
         --deps build-docker/linux/_deps --strip strip ${cooked:+--cooked "$cooked"}
-    tarball="dist/kk-engine-$name-linux-x86_64.tar.gz"
+    tarball="dist/khymera-engine-$name-linux-x86_64.tar.gz"
     [ "$want_linux" = 0 ] || made+=("$tarball")
 fi
 
@@ -200,7 +200,7 @@ fi
 if [ "$want_appimage" = 1 ]; then
     step "AppImage (the first time also builds its container)"
     in_docker appimage "$tarball"
-    made+=("dist/kk-engine-$name-x86_64.AppImage")
+    made+=("dist/khymera-engine-$name-x86_64.AppImage")
     # Asked for the AppImage alone: the .tar.gz was only its input.
     [ "$want_linux" = 1 ] || rm -f "$tarball" "$tarball.sha256"
 fi
@@ -214,7 +214,7 @@ if [ "$want_windows" = 1 ]; then
     step "Windows download"
     tools/packaging/package.sh --bin dist/windows --platform windows --version "$name" --out dist \
         --deps build-docker/windows/_deps --strip "$(command -v x86_64-w64-mingw32-strip || command -v strip)" ${cooked:+--cooked "$cooked"}
-    made+=("dist/kk-engine-$name-windows-x86_64.zip")
+    made+=("dist/khymera-engine-$name-windows-x86_64.zip")
 fi
 
 # --- 6. Android. -------------------------------------------------------------
@@ -224,8 +224,8 @@ if [ "$want_android" = 1 ]; then
     [ -z "$cooked" ] || suffix="-with-art"
     in_docker ${cooked:+-e KHY_COOKED="/src/${cooked#"$repo"/}"} -e KHY_VERSION_NAME="$name" android
     for apk in demos benchmark; do
-        cp "dist/android/khy-$apk$suffix.apk" "dist/kk-engine-$apk-$name-android-arm64.apk"
-        made+=("dist/kk-engine-$apk-$name-android-arm64.apk")
+        cp "dist/android/khy-$apk$suffix.apk" "dist/khymera-engine-$apk-$name-android-arm64.apk"
+        made+=("dist/khymera-engine-$apk-$name-android-arm64.apk")
     done
 fi
 

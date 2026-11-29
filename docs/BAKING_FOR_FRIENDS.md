@@ -9,11 +9,11 @@ What you get, all in the `dist/` folder of your checkout:
 
 | File | For | What your friend does |
 |---|---|---|
-| `kk-engine-<name>-with-art-windows-x86_64.zip` | Windows PCs | Unzip, open `benchmark`, double-click `khy_benchmark.exe` |
-| `kk-engine-<name>-with-art-linux-x86_64.tar.gz` | Linux PCs, Steam Deck | Unpack, run `benchmark/khy_benchmark` |
-| `kk-engine-<name>-with-art-x86_64.AppImage` | Linux PCs, Steam Deck | One file: mark it executable, run it with `benchmark` after its name |
-| `kk-engine-benchmark-<name>-with-art-android-arm64.apk` | Android phones | Install it, open **Khymera Benchmark**, press Start |
-| `kk-engine-demos-<name>-with-art-android-arm64.apk` | Android phones | The demos to play, with the art |
+| `khymera-engine-<name>-with-art-windows-x86_64.zip` | Windows PCs | Unzip, open `benchmark`, double-click `khy_benchmark.exe` |
+| `khymera-engine-<name>-with-art-linux-x86_64.tar.gz` | Linux PCs, Steam Deck | Unpack, run `benchmark/khy_benchmark` |
+| `khymera-engine-<name>-with-art-x86_64.AppImage` | Linux PCs, Steam Deck | One file: mark it executable, run it with `benchmark` after its name |
+| `khymera-engine-benchmark-<name>-with-art-android-arm64.apk` | Android phones | Install it, open **Khymera Benchmark**, press Start |
+| `khymera-engine-demos-<name>-with-art-android-arm64.apk` | Android phones | The demos to play, with the art |
 
 These files are **private**. They are for friends you send them to
 directly (a chat, a private link). **Never** put them on the public GitHub
@@ -144,13 +144,13 @@ the demos next to it, and the art is in `assets/`.
 **Linux friends:** send the `.AppImage` (one file). They make it
 executable (right-click, *Properties*, *Allow executing as program*, or
 `chmod +x` it) and run it with `benchmark` after its name in a terminal:
-`./kk-engine-...-x86_64.AppImage benchmark`. Results land in
+`./khymera-engine-...-x86_64.AppImage benchmark`. Results land in
 `~/.local/share/Kreative Kompas/KHY Benchmark/results/` (the benchmark
 prints where). Or send
 the `.tar.gz`: they unpack it, run `./benchmark/khy_benchmark` from the
 unpacked folder and send back the same two files from `benchmark/results/`.
 
-**Android friends:** send `kk-engine-benchmark-...apk`. They open it on
+**Android friends:** send `khymera-engine-benchmark-...apk`. They open it on
 the phone, allow "install from this source" when asked, open **Khymera
 Benchmark** and press Start. At the end the share menu opens with the
 results to send back ([ANDROID.md](ANDROID.md) has the details).

@@ -5,7 +5,8 @@
   <div class="wrap">
     <h1 class="reveal"><span class="gradient-text">Download</span></h1>
     <div class="section-lead reveal">
-      <p>{{ if $d.version }}Version {{ $d.version }} · {{ $d.date }}{{ else }}No public release yet. The first downloads are on their way.{{ end }}</p>
+      {{ if $d.version }}<p>Version {{ $d.version }} · {{ $d.date }}</p>{{ else }}<p>The first Khymera Engine downloads are coming soon. Today you can play the demos in your browser.</p>
+      {{ with $d.older }}<p class="muted">On GitHub there is <a href="{{ site.Params.releases }}/tag/{{ .version }}">{{ .version }}</a> ({{ .date }}): {{ .note }}.</p>{{ end }}{{ end }}
     </div>
     <div class="cta center reveal"><a class="btn btn-outline" href="{{ $d.changelog | relURL }}"><i class="ti ti-news"></i> What's new</a>
       <a class="btn btn-outline" href="{{ "docs/BUILDING.html" | relURL }}"><i class="ti ti-tools"></i> Build from source</a></div>
@@ -17,15 +18,17 @@
       {{ range $d.platforms }}
       <article class="download-card reveal" id="{{ .id }}">
         <h2><i class="{{ .icon }}"></i> {{ .name }}</h2>
-        <p class="version">{{ if .url }}Version {{ $d.version }} · {{ $d.date }}{{ else }}Not released yet{{ end }}</p>
+        <p class="version">{{ if .url }}Version {{ $d.version }} · {{ $d.date }}{{ else if .playNote }}{{ .playNote }}{{ else }}No download yet{{ end }}</p>
         {{ if .url }}
         <a class="btn btn-primary" href="{{ .url }}"><i class="ti ti-download"></i> Download for {{ .name }}</a>
+        {{ else if .play }}
+        <a class="btn btn-primary" href="{{ .play | relURL }}"><i class="ti ti-player-play"></i> {{ .playLabel }}</a>
         {{ else }}
         <span class="btn btn-disabled" aria-disabled="true"><i class="ti ti-clock"></i> Coming soon</span>
         {{ end }}
         <dl>
-          <dt>File</dt><dd><code>{{ .file }}</code></dd>
-          <dt>SHA-256</dt><dd>{{ if .sha256 }}<code class="sha">{{ .sha256 }}</code>{{ else }}Published with the download{{ end }}</dd>
+          {{ if not .play }}<dt>File</dt><dd><code>{{ .file }}</code></dd>
+          <dt>SHA-256</dt><dd>{{ if .sha256 }}<code class="sha">{{ .sha256 }}</code>{{ else }}Published with the download{{ end }}</dd>{{ end }}
           <dt>Needs</dt><dd><ul>{{ range .requirements }}<li>{{ . }}</li>{{ end }}</ul></dd>
         </dl>
         <p class="muted">{{ .note }}</p>

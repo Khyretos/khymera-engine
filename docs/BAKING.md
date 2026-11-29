@@ -10,11 +10,11 @@ tools/bake --assets ~/Synty    # private, with your Synty art cooked in, for fri
 
 | File in `dist/` | For | What people do with it |
 |---|---|---|
-| `kk-engine-<name>-linux-x86_64.tar.gz` | Linux PCs, Steam Deck | Unpack, run `./games/khy_demo` (or `./benchmark/khy_benchmark`) |
-| `kk-engine-<name>-x86_64.AppImage` | Linux PCs, Steam Deck | One file: mark it executable and double-click it |
-| `kk-engine-<name>-windows-x86_64.zip` | Windows 10/11 | Extract, double-click `games\khy_demo.exe` |
-| `kk-engine-demos-<name>-android-arm64.apk` | Android phones | Install, pick a demo from the list |
-| `kk-engine-benchmark-<name>-android-arm64.apk` | Android phones | Install, open **Khymera Benchmark**, press Start |
+| `khymera-engine-<name>-linux-x86_64.tar.gz` | Linux PCs, Steam Deck | Unpack, run `./games/khy_demo` (or `./benchmark/khy_benchmark`) |
+| `khymera-engine-<name>-x86_64.AppImage` | Linux PCs, Steam Deck | One file: mark it executable and double-click it |
+| `khymera-engine-<name>-windows-x86_64.zip` | Windows 10/11 | Extract, double-click `games\khy_demo.exe` |
+| `khymera-engine-demos-<name>-android-arm64.apk` | Android phones | Install, pick a demo from the list |
+| `khymera-engine-benchmark-<name>-android-arm64.apk` | Android phones | Install, open **Khymera Benchmark**, press Start |
 
 Each file has a `.sha256` next to it (the APKs are signed instead). With
 `--assets` every name ends in `-with-art`: those files are **private**, see
@@ -91,11 +91,11 @@ files it made are given back to your user, so deleting `dist/` or
 ## The AppImage
 
 ```bash
-chmod +x kk-engine-<name>-x86_64.AppImage
-./kk-engine-<name>-x86_64.AppImage              # the main demo (khy_demo)
-./kk-engine-<name>-x86_64.AppImage racing       # any demo by its name
-./kk-engine-<name>-x86_64.AppImage benchmark    # the benchmark
-./kk-engine-<name>-x86_64.AppImage --list       # the names
+chmod +x khymera-engine-<name>-x86_64.AppImage
+./khymera-engine-<name>-x86_64.AppImage              # the main demo (khy_demo)
+./khymera-engine-<name>-x86_64.AppImage racing       # any demo by its name
+./khymera-engine-<name>-x86_64.AppImage benchmark    # the benchmark
+./khymera-engine-<name>-x86_64.AppImage --list       # the names
 ```
 
 A copy renamed to a demo's name (`racing.AppImage`) starts that demo when

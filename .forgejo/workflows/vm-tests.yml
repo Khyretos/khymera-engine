@@ -146,7 +146,7 @@ jobs:
         env:
           QUICK: ${{ inputs.quick && '--quick' || '' }}
         run: |
-          python3 -W error tools/vm/khy_vm.py windows-test --package dist/kk-engine-$VERSION-windows-x86_64.zip \
+          python3 -W error tools/vm/khy_vm.py windows-test --package dist/khymera-engine-$VERSION-windows-x86_64.zip \
             --tests build/bin/tests --source . --out vm-results/windows $QUICK
 
       - name: Summary

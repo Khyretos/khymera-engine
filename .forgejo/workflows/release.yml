@@ -142,8 +142,8 @@ jobs:
       - name: Smoke-test the package
         run: |
           mkdir -p "$RUNNER_TEMP/unpacked"
-          tar -xzf "dist/kk-engine-$VERSION-linux-x86_64.tar.gz" -C "$RUNNER_TEMP/unpacked"
-          pkg="$RUNNER_TEMP/unpacked/kk-engine-$VERSION-linux-x86_64"
+          tar -xzf "dist/khymera-engine-$VERSION-linux-x86_64.tar.gz" -C "$RUNNER_TEMP/unpacked"
+          pkg="$RUNNER_TEMP/unpacked/khymera-engine-$VERSION-linux-x86_64"
           Xvfb :99 -screen 0 1280x720x24 &
           sleep 2
           cd "$RUNNER_TEMP"
@@ -176,7 +176,7 @@ jobs:
 
       - uses: https://code.forgejo.org/forgejo/upload-artifact@v4
         with:
-          name: kk-engine-linux
+          name: khymera-engine-linux
           path: dist/*
           if-no-files-found: error
 
@@ -209,7 +209,7 @@ jobs:
 
       - uses: https://code.forgejo.org/forgejo/upload-artifact@v4
         with:
-          name: kk-engine-windows
+          name: khymera-engine-windows
           path: dist/*
           if-no-files-found: error
 
@@ -220,7 +220,7 @@ jobs:
         timeout-minutes: 15
         run: |
           export WINEDEBUG=-all WINEPREFIX="$RUNNER_TEMP/wine"
-          mkdir -p "$RUNNER_TEMP/pkg" && unzip -q dist/kk-engine-*-windows-x86_64.zip -d "$RUNNER_TEMP/pkg"
+          mkdir -p "$RUNNER_TEMP/pkg" && unzip -q dist/khymera-engine-*-windows-x86_64.zip -d "$RUNNER_TEMP/pkg"
           pkg=$(ls -d "$RUNNER_TEMP"/pkg/*/ | head -1)
           mkdir -p "$pkg/tests" && cp build/bin/tests/* "$pkg/tests/"
           cd "$pkg" && wine64 ./tests/khy_tests.exe --gtest_brief=1
@@ -258,8 +258,8 @@ jobs:
             echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/khy.keystore"
             ks=(--keystore "$RUNNER_TEMP/khy.keystore")
           fi
-          apk="dist/kk-engine-$VERSION-android-arm64.apk"
-          bench="dist/kk-engine-benchmark-$VERSION-android-arm64.apk"
+          apk="dist/khymera-engine-$VERSION-android-arm64.apk"
+          bench="dist/khymera-engine-benchmark-$VERSION-android-arm64.apk"
           python3 build-setup/android/build_apk.py --build build-android-arm64 --out "$apk" --version-name "$VERSION" "${ks[@]}" 2>&1 | tee apk.log
           python3 build-setup/android/build_apk.py --build build-android-arm64 --benchmark --out "$bench" --version-name "$VERSION" "${ks[@]}" 2>&1 | tee -a apk.log
           (cd dist && for f in *.apk; do sha256sum "$f" > "$f.sha256"; done)
@@ -269,6 +269,6 @@ jobs:
 
       - uses: https://code.forgejo.org/forgejo/upload-artifact@v4
         with:
-          name: kk-engine-android
+          name: khymera-engine-android
           path: dist/*
           if-no-files-found: error

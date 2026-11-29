@@ -5,8 +5,8 @@ Release with ready-to-run builds of the engine's demos:
 
 | File | Platform |
 |---|---|
-| `kk-engine-<version>-windows-x86_64.zip` | Windows 10/11, 64-bit |
-| `kk-engine-<version>-linux-x86_64.tar.gz` | Linux, 64-bit, glibc 2.39+ (Ubuntu 24.04, Debian 13, Fedora 40 or newer) |
+| `khymera-engine-<version>-windows-x86_64.zip` | Windows 10/11, 64-bit |
+| `khymera-engine-<version>-linux-x86_64.tar.gz` | Linux, 64-bit, glibc 2.39+ (Ubuntu 24.04, Debian 13, Fedora 40 or newer) |
 
 Each archive has a `.sha256` next to it. Unpack it anywhere and start
 `./khy` (Linux), or double-click `games\khy_demo.exe` (the showcase) or

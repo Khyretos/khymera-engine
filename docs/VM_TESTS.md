@@ -137,7 +137,7 @@ docker run --rm -it --device /dev/kvm -v /srv/khy-vm:/srv/khy-vm -e KHY_VM_DIR=/
 
 python3 tools/vm/khy_vm.py check                       # KVM and every tool there?
 python3 tools/vm/khy_vm.py windows-prepare             # make the Windows image (once)
-python3 tools/vm/khy_vm.py windows-test --package dist/kk-engine-vm-test-windows-x86_64.zip \
+python3 tools/vm/khy_vm.py windows-test --package dist/khymera-engine-vm-test-windows-x86_64.zip \
     --tests build/bin/tests --source . --out vm-results/windows [--quick] [--only duel,sea_demo]
 python3 tools/vm/khy_vm.py android-test --apk dist/khy-demos-android-x86_64.apk \
     --benchmark-apk dist/khy-benchmark-android-x86_64.apk --out vm-results/android [--quick]
