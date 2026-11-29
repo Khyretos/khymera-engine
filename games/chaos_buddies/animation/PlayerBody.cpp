@@ -22,6 +22,7 @@
 #include <glm/gtc/quaternion.hpp>
 
 #include <algorithm>
+#include <array>
 #include <cctype>
 #include <cmath>
 #include <cstdlib>
@@ -1951,6 +1952,19 @@ void PlayerBody::poseTwoHands(const kke::Locomotion& loco, kke::Pose& pose, cons
         frame.shoulderWorld[s] = m_shoulderWorld[s];
         frame.armReach[s] = m_armReach[s];
     }
+    // KD M48 (the top hand off the handle in the hold and wind-up): each elbow's hint lines its forearm up with the
+    // hand's planned turn, so the wrist stays in its range. The forearms as the hands see them at rest, measured once.
+    if (!m_forearmMeasured && m_set && m_set->restPose().size() == m_rig.bones.size()) {
+        const std::vector<glm::mat4> rest = kke::poseToModel(m_rig, m_set->restPose());
+        for (int i = 0; i < 2; ++i)
+            m_forearmLen[i] = kke::forearmInHand(rest, boneNamed(m_rig, i == 0 ? "lowerarm_l" : "lowerarm_r"), m_handBone[i], m_forearmDir[i]);
+        m_forearmMeasured = true;
+    }
+    static const bool oldElbowHint = std::getenv("KKE_OLD_ELBOW_HINT") != nullptr; // =1: the old hint, to compare
+    for (int i = 0; i < 2 && !oldElbowHint; ++i) {
+        frame.forearmInHand[i] = m_forearmDir[i];
+        frame.forearmLength[i] = m_forearmLen[i];
+    }
     const kke::TwoHandTargets tg = kke::twoHandTargets(m_twoHand, held, frame);
     m_held->posed = tg.itemWorld; // drawn as posed; the hands go to its grips as near as the arms reach
     m_bothHandsOn = tg.raised >= 1.0f; // R11: both hands on the tool (itemFromHands, the Socket check)
@@ -2800,6 +2814,19 @@ void PlayerBody::pose(const kke::Locomotion& loco, kke::RigidWorld& world, kke::
             held.gripSlide = m_held->gripSlide;
             const kke::TwoHandFit fit = kke::itemFromHands(held, drawnM[static_cast<size_t>(top)], glm::vec3(drawnM[static_cast<size_t>(low)][3]));
             m_held->posed = m_models->transform(m_instance) * fit.itemModel;
+            // KD M48 (grip order): each palm turned onto the handle, the best roll within the wrist's range
+            if (m_set && m_set->restPose().size() == pose.size()) {
+                const std::array<float, 2> off = kke::handsOntoGrips(m_rig, pose, drawnM, held, fit.itemModel, m_handBone, m_set->restPose(), kke::ArmLimits{});
+                // each palm's distance from the handle's line, worst over 2 s, logged ("sledge palms")
+                for (int i = 0; i < 2; ++i) m_palmOffWorst[i] = std::max(m_palmOffWorst[i], off[static_cast<size_t>(i)]);
+                m_palmOffClock += m_dt;
+                if (m_palmOffClock >= 2.0f) {
+                    kke::log::get("Player")->info("sledge palms: left {:.0f} mm, right {:.0f} mm from the handle at worst over the last 2 s",
+                                                  m_palmOffWorst[0] * 1000.0f, m_palmOffWorst[1] * 1000.0f);
+                    m_palmOffClock = 0.0f;
+                    m_palmOffWorst[0] = m_palmOffWorst[1] = 0.0f;
+                }
+            }
         }
     }
     verifyFrame(loco, world, pose, dt);

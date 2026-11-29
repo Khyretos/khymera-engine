@@ -517,6 +517,10 @@ private:
     kke::TwoHandSwing m_twoHand;
     glm::vec3 m_shoulderWorld[2]{};             // the shoulders as drawn last frame (the reach guard)
     float m_armReach[2] = { 0.0f, 0.0f };       // and how far each arm reaches, m
+    float m_palmOffWorst[2] = { 0.0f, 0.0f }, m_palmOffClock = 0.0f; // "sledge palms" log (handsOntoGrips)
+    bool m_forearmMeasured = false;             // the forearms as the hands see them at rest (TwoHandFrame::forearmInHand)
+    glm::vec3 m_forearmDir[2]{};
+    float m_forearmLen[2] = { 0.0f, 0.0f };
     int m_armBones[2][2] = { { -2, -2 }, { -2, -2 } }; // upper arm, forearm per side (-2: not looked up yet)
     float m_steadyNow = 0.0f;                   // 0..1 eased: how much of the clip's shoulder turn the hold takes out
     bool m_holdFirstPerson = false;
