@@ -664,6 +664,27 @@ void EditorModule::assetsView() {
             ++m_assetCount;
         }
     }
+    // Show in Assets (E2): the file picked, scrolled to and outlined; or why it is not a row here.
+    int revealRow = -1;
+    if (!m_assetReveal.empty() && fileKind(m_assetReveal) != "picture") {
+        std::error_code ec;
+        const std::filesystem::path want = std::filesystem::weakly_canonical(m_assetReveal, ec);
+        for (size_t r = 0; r < m_assetRows.size() && revealRow < 0; ++r) {
+            if (m_assetRows[r] < 0) continue;
+            const CatalogAsset& a = cat.assets[size_t(m_assetRows[r])];
+            if (std::filesystem::weakly_canonical(a.path, ec) == want) {
+                revealRow = int(r);
+                m_assetPicked = qualified(a);
+                ui::reveal(a.name.c_str());
+            }
+        }
+        if (revealRow < 0)
+            m_builderNote = std::filesystem::path(m_assetReveal).filename().string() +
+                            " is not one of the models here: this list holds the game's models/ folder and its packs. Place in Scene still puts it down.";
+        else
+            m_builderNote.clear();
+        m_assetReveal.clear();
+    }
     auto placeAtCentre = [this](const std::string& asset) { placeAtViewCentre(asset); };
     {
         gui::beginDisabled(m_assetPicked.empty());
@@ -746,6 +767,10 @@ void EditorModule::assetsView() {
         const float rowH = tile + gui::textLineHeightWithSpacing() + gui::style().itemSpacing.y;
         gui::ListClipper clip;
         clip.begin(rows, rowH);
+        if (revealRow >= 0) {
+            const auto it = std::find(items.begin(), items.end(), m_assetRows[size_t(revealRow)]);
+            if (it != items.end()) clip.includeItem(int(it - items.begin()) / across);
+        }
         while (clip.step())
             for (int r = clip.displayStart; r < clip.displayEnd; ++r)
                 for (int c = 0; c < across; ++c) {
@@ -760,6 +785,7 @@ void EditorModule::assetsView() {
                     const glm::vec2 at = gui::cursorScreenPos();
                     const bool picked = m_assetPicked == q;
                     gui::invisibleButton("tile", glm::vec2(tile, tile));
+                    ui::revealItem(a.name.c_str());
                     rowActions(a, q);
                     gui::DrawList dl = gui::windowDrawList();
                     const glm::vec2 end(at.x + tile, at.y + tile);
@@ -789,6 +815,7 @@ void EditorModule::assetsView() {
     // One flat list (a pack's name heads its first row), drawn only where it shows: tens of thousands of rows.
     gui::ListClipper clip;
     clip.begin(int(m_assetRows.size()));
+    if (revealRow >= 0) clip.includeItem(revealRow); // drawn this frame wherever it is, so it can be scrolled to
     while (clip.step())
         for (int r = clip.displayStart; r < clip.displayEnd; ++r) {
             const int row = m_assetRows[size_t(r)];
@@ -814,6 +841,7 @@ void EditorModule::assetsView() {
                 gui::sameLine(kindW + gui::style().windowPadding.x);
             }
             gui::selectable(label, m_assetPicked == q, gui::SelectableFlags::AllowDoubleClick);
+            ui::revealItem(a.name.c_str());
             rowActions(a, q);
             gui::popId();
         }

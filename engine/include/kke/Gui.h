@@ -1046,6 +1046,8 @@ public:
     bool step();
     // Ends early (it ends by itself when step() returns false).
     void end();
+    // Draws row `index` too even when it is off screen (call after begin, before step): a row being scrolled to.
+    void includeItem(int index);
     int displayStart = 0, displayEnd = 0;
 
 private:

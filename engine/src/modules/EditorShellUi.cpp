@@ -3214,6 +3214,7 @@ bool EditorModule::openByKind(const std::string& path, std::string* error) {
         if (ext == e) {
             const std::string stem = std::filesystem::path(path).stem().string();
             std::snprintf(m_assetFilter, sizeof m_assetFilter, "%s", stem.c_str());
+            m_assetReveal = path; // picked, scrolled to and outlined once the browser draws it (E2, Kees's b68 review)
             openView(Workspace::Assets);
             return true;
         }

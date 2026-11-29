@@ -1187,6 +1187,9 @@ private:
     std::string m_builderNote;          // why the last place, duplicate or delete did nothing
     char m_assetFilter[64] = {};
     std::string m_assetPicked;          // the asset browser's picked row (what Place puts down)
+    std::string m_assetReveal;          // Show in Assets: the file to pick, scroll to and outline in the browser (E2)
+    std::string m_texturePicked;        // the Textures section's picked image (Show in Assets on a picture)
+    std::string m_textureReveal;        // its row to outline once the Textures section is open
     bool m_assetGrid = true;            // the asset browser as pictures (task 66), else as a list
     // Import (task 66, EditorImportUi.cpp): files from the Import button's file dialog or dropped on the window wait in
     // m_importInbox (the dialog answers on its own thread), then the Import window shows each with its name and Replace.
