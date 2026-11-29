@@ -120,7 +120,7 @@ local function pullNow(nail, charge, how, share)
   how = how or N.pull
   local sw = how.sweet
   local sweet = charge >= sw[1] and charge <= sw[2]
-  local strong = (S.strength or 0) >= (N.oneClickStrength or math.huge)
+  local strong = (N.oneClick or (S.strength or 0) >= (N.oneClickStrength or math.huge))
   local amount = (sweet or strong) and 1 or (how.offSweet * charge * (share or 1))
   apply(nail, amount)
   return sweet, amount
@@ -156,7 +156,7 @@ local function start(t, aimHit)
     if player.reach then player.reach(aimHit.pos, { hand = "right", hold = N.lever.max_s + 0.4, weight = 1 }) end
     return true
   end
-  if (S.strength or 0) >= (N.oneClickStrength or math.huge) then -- a click does it
+  if (N.oneClick or (S.strength or 0) >= (N.oneClickStrength or math.huge)) then -- a click does it
     pullNow(nail, 1)
     pulling = nil
     return true
@@ -174,13 +174,27 @@ local function tilt(deg)
   player.holdAdjust({ 1, 0, 0, 0, 0, c, s, 0, 0, -s, c, 0, 0, 0, 0, 1 })
 end
 
+-- The heads' colour (the Salvage eye skill makes them gold); nil: B.nails.tint.
+local function tint(color)
+  for _, nail in ipairs(list) do
+    if nail.inst then models.tint(nail.inst, color or N.tint) end
+  end
+end
+
 local think
 hook.Add("Think", "nails", function(dt)
   if profile and profile.push then profile.push("nails") end -- its time shows as "lua: nails" (profile.modules)
   think(dt)
   if profile and profile.pop then profile.pop() end
 end)
+local gold = false
 think = function(dt)
+  -- the Salvage eye skill: gold heads (models belong to this script, so it tints them here)
+  local want = shared.hasSkill and shared.hasSkill("salvage_eye") or false
+  if want ~= gold then
+    gold = want
+    tint(gold and (B.skillNumbers or {}).salvageTint or nil)
+  end
   -- the heads on moving pieces, then the round robin
   for nail, k in pairs(moving) do
     follow(nail)
@@ -246,5 +260,5 @@ think = function(dt)
   end
 end
 
-shared.nails = { list = list, at = at, pullNow = pullNow, start = start, leverNails = leverNails,
+shared.nails = { list = list, at = at, pullNow = pullNow, start = start, leverNails = leverNails, tint = tint,
                  pulling = function() return pulling end }
