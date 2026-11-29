@@ -122,7 +122,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Doors are held and pushed; locked doors budge and say why](feel/doors-you-open-on-purpose.md) | technique | 210 | Opening a door is a deliberate act - the hand reaches the handle, the stick pushes or pulls - and a locked door tells you it is locked by not moving. |
 | [Hold a button for a tool wheel; a tap of the same button keeps its old job](feel/hold-for-a-tool-wheel.md) | technique | 220 | Tools were picked from a menu in a corner the player could not always reach, or by stepping through them one by one. |
 
-### animation (59)
+### animation (60)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -174,6 +174,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Stairs: one foot over the other, the trailing leg lifts to clear the step](animation/stairs-one-foot-over-the-other.md) | fix | 122c | On stairs the character stepped like a small child: one foot up, then the other foot onto the same step, and the trailing leg did not lift over the step. |
 | [Stairs: step tread by tread, the back leg swinging past the front one](animation/stairs-tread-by-tread-gait.md) | fix | 122i | On walk_demo's stairs the walk clip's own steps (0.8 m, a fixed cadence) landed anywhere on the 0.4 m treads: feet side by side on one tread ("parallel"), a step back down, an early plant on the first stair ("a toddler"), toes up to 19 cm inside a riser, and the body shaking. |
 | [The stance leg carries the weight and stays planted](animation/stance-leg-carries-the-weight.md) | fix | 122b, 121 | Feet dragged over the ground on the walking tour. The stance leg must carry the weight and stay planted while the body is pushed from it. |
+| [Standing on stairs, the flat-ground foot placer no longer squats the hips](animation/standing-on-stairs-the-flat-ground-hips-drop-is-off.md) | fix | 122 | Kees on the renamed build (walk_demo): stopped on the stone stairs, the body sat in a deep kneel, one knee nearly on the lower tread. In the cloud the hips stood 15 cm under a flat-ground stand, the stair raise maxed out at its 15 cm. |
 | [Every flight gets the stair gait, steep risers one tread a step, never the clip going up](animation/steep-stairs-step-one-tread-at-a-time.md) | fix | 122 | Kees on the web demo (starter, 25 cm risers): the feet clip through the steps, he struggles up them sprinting, the body sits back between two treads. Traced: the stair gait never came on there; the clip feet went 18-24 cm into the steps. |
 | [The racket face meets the ball, on the ball's own frame](animation/the-racket-meets-the-ball.md) | fix | 199 | The racket swung past the ball: the stroke was timed to the swing's own clock and posed in body space, so the face was centimetres to half a metre away when the ball left it. |
 | [Walk tall: the stance knee is almost straight and the hips lead](animation/walk-tall-with-a-straight-stance-knee.md) | fix | 122c | The procedural walk bent the knees and lowered the body compared with the idle pose. |

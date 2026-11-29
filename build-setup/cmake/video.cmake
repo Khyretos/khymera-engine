@@ -1,6 +1,6 @@
 # ---------------------------------------------------------------------------
 # Video playback: AV1 in WebM (Kees 2026-11-26: "everything open source...
-# include it"; support matrix /mnt/project-files/import/support-matrix.md).
+# include it"; support matrix docs/IMPORT_SUPPORT.md).
 #
 #   dav1d 1.5.1 (BSD-2, VideoLAN, https://github.com/videolan/dav1d): the
 #   AV1 decoder. dav1d builds with Meson; so that the PC, Windows, Android

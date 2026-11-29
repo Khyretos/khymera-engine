@@ -479,10 +479,13 @@ void FootPlacer::apply(const ModelData& model, Pose& pose, const SurfaceQuery& g
         glm::length(m_backOff[0]) < 1e-5f && glm::length(m_backOff[1]) < 1e-5f)
         return;
 
-    // Lower the pelvis (in its parent's space).
+    // Lower the pelvis (in its parent's space), by `weight` of the offset: on stairs the stair gait puts the
+    // hips (CharacterIk::stairLegs) and hands this placer 1 - its weight, which only nears 0. Applied in full,
+    // the drop worked out for flat ground (the floors under the feet over a model origin between two treads)
+    // left the hips 29 cm low standing on the stairs, a squat the stair raise could not undo (Kees 2026-11-29).
     const int parent = model.bones[static_cast<size_t>(m_pelvis)].parent;
     const glm::mat4 parentWorld = parent >= 0 ? world[static_cast<size_t>(parent)] : glm::mat4(1.0f);
-    const glm::vec3 pelvisPos = positionOf(world[static_cast<size_t>(m_pelvis)]) + glm::vec3(0.0f, m_pelvisOffset, 0.0f);
+    const glm::vec3 pelvisPos = positionOf(world[static_cast<size_t>(m_pelvis)]) + glm::vec3(0.0f, m_pelvisOffset * weight, 0.0f);
     pose[static_cast<size_t>(m_pelvis)].t = glm::vec3(glm::inverse(parentWorld) * glm::vec4(pelvisPos, 1.0f));
 
     // Then each leg reaches its foot's ground.
