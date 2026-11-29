@@ -369,14 +369,11 @@ local function turnMatrix(deg)
   return m
 end
 
--- The switch-over to the shared two-handed tool (Kees 2026-11-25: no old
--- Chaos Buddies animations once Kreative Destruction's set is shared): an
--- item with "two_hands" in items.json is held and swung by it whenever the
--- engine has it (person.swing); without it, the old one-hand hold and punch
--- clip stay. KHY_OPTION_OLD_SWING=1 forces the old path (to compare).
-local OLD_SWING = khy.option and khy.option("old_swing") == "1"
-local function twoHanded(person, it)
-  return it.two_hands and person.swing ~= nil and not OLD_SWING
+-- An item with "two_hands" in items.json is held and swung by the engine's shared two-handed tool (person.swing,
+-- the same as Kreative Destruction's; Kees 2026-11-25: no old Chaos Buddies animations). The old one-hand hold and
+-- punch-clip swing are gone (cleanup round 2026-11-29).
+local function twoHanded(_, it)
+  return it and it.two_hands
 end
 local function showHand(person)
   local h, b = held[person.id], bag[person.id]
@@ -610,7 +607,7 @@ local function strikeTarget(person, reach)
   return at, wall, dir
 end
 -- Where the head lands: the wall spot being hammered, a cracked stone of
--- it, or anything else (taken at once). Shared by the old and the shared swing.
+-- it, or anything else (taken at once).
 local function sledgeLands(person, it, at, wall, dir)
   if wall then
     hammerWall(wall.pos, wall.normal, it, person.id, dir)
@@ -630,24 +627,16 @@ local function sledgeSwing(person, it, style)
   local at, wall, dir = strikeTarget(person, it.reach_m)
   local flat = Vec(dir.x, 0, dir.z)
   flat = flat:length() > 0.01 and flat:normalized() or person.facing()
-  if twoHanded(person, it) then
-    local target = at and at.pos or nil
-    local face = at and at.normal and at.normal * -1 or nil
-    if person.swing { seconds = it.swing_s or 0.9, hitAt = it.hit_at or 0.5, target = target, face = face, style = style } then
-      -- the hit lands when the swing itself reaches hitAt (it may step up first): the Think hook below
-      landing[person.id] = { it = it, at = at, wall = wall, dir = dir, waited = 0 }
-      hook.Run("CbMelee", from, flat, it.reach_m, it.person, it.blast_push, person.id)
-      return
-    end
+  local target = at and at.pos or nil
+  local face = at and at.normal and at.normal * -1 or nil
+  if person.swing { seconds = it.swing_s or 0.9, hitAt = it.hit_at or 0.5, target = target, face = face, style = style } then
+    -- the hit lands when the swing itself reaches hitAt (it may step up first): the Think hook below
+    landing[person.id] = { it = it, at = at, wall = wall, dir = dir, waited = 0 }
+    hook.Run("CbMelee", from, flat, it.reach_m, it.person, it.blast_push, person.id)
   end
-  -- the old swing (until the shared module is in): a punch clip, the head lands a beat after it starts
-  person.strike({ "Melee_Hook", "Punch_Cross", "Sword_Attack" }, { rate = 1, face = flat })
-  timer.Simple(0.25, function() sledgeLands(person, it, at, wall, dir) end)
-  hook.Run("CbMelee", from, flat, it.reach_m, it.person, it.blast_push, person.id)
 end
 use.sledgehammer = function(person, it) sledgeSwing(person, it) end
 -- Alt fire (right mouse / left trigger, the engine's "aim"): the overhead swing.
--- Only with the shared two-handed tool; the old swing has no overhead.
 shared.cb.altFire = function(pid)
   local person, h = shared.cb.people[pid], held[pid]
   if not person or not h or khy.time() < h.next then return false end

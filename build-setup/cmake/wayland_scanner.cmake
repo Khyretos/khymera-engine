@@ -19,6 +19,12 @@ if(NOT CMAKE_SYSTEM_NAME STREQUAL "Linux" OR CMAKE_CROSSCOMPILING)
 endif()
 
 set(KHY_WAYLAND_SCANNER_VERSION 1.26.0)
+# Off for a machine that can't reach gitlab.freedesktop.org (the cloud's proxy): SDL keeps the system scanner and only
+# prints its DTD warning.
+option(KHY_WAYLAND_SCANNER_FETCH "Build wayland-scanner ${KHY_WAYLAND_SCANNER_VERSION} when the system's is older" ON)
+if(NOT KHY_WAYLAND_SCANNER_FETCH)
+    return()
+endif()
 
 find_program(KHY_SYSTEM_WAYLAND_SCANNER NAMES wayland-scanner)
 if(KHY_SYSTEM_WAYLAND_SCANNER)
