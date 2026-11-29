@@ -179,4 +179,20 @@ B.nails = {
   updatePerFrame = 40, -- nail heads that look where their piece went each frame (round robin; moving ones every frame)
 }
 
+-- Kees 2026-11-29 ("make the scene more interesting", "a lively place"): the site's life (scripts/site_life.lua).
+B.life = {
+  -- Footprints where you walk on soft ground (the ground's sound material), fading after a while.
+  footprints = { on = { Dirt = true, Sand = true, Mud = true, Grass = false }, stride = 0.72, side = 0.11, size = 0.45,
+                 color = Vec(0.25, 0.18, 0.12), opacity = 1, life = 45, fade = 10 },
+  stepDust = { fx = "dust", scale = 0.18, every = 2 }, -- a little puff every `every` steps on dirt (fx.names() lists effects)
+  -- Darker, wetter patches of mud on the dirt (they shine), placed the same each game (seed); level "mud" site_spots too.
+  mud = { decal = "splat", count = 9, seed = 11, size = { 1.2, 3.2 }, color = Vec(0.30, 0.22, 0.16), opacity = 0.9, roughness = 0.45 },
+  -- (tools/toon_textures.py also makes assets/decals/mud.png, a real mud patch: decal = "mud" once the engine finds a
+  -- game's own decals in its folder; today it looks in the run folder's assets/decals only, asked of ENGINE)
+  -- Sound beds by the clock (sound library events; with none it is quiet): day and night, and wind always.
+  ambience = { day = { { event = "ambience.town_day", volume = 0.35 }, { event = "ambience.meadow_day", volume = 0.25 } },
+               night = { { event = "ambience.night_crickets", volume = 0.4 }, { event = "ambience.town_night", volume = 0.25 } },
+               always = { { event = "ambience.wind_soft", volume = 0.3 } }, fadeIn = 3 },
+}
+
 shared.balance = B
