@@ -49,6 +49,8 @@ public:
     // Something changed since the last save (or since the start).
     bool dirty() const { return m_next != m_savedAt; }
     void markSaved() { m_savedAt = m_next; }
+    // How many steps the scene is from the last save (undone ones count too; 0 when saved). SIZE_MAX states read as 99+.
+    size_t unsavedSteps() const { return m_savedAt == SIZE_MAX ? m_next : (m_next > m_savedAt ? m_next - m_savedAt : m_savedAt - m_next); }
     void clear();
     size_t size() const { return m_steps.size(); }
 

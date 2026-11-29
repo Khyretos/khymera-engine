@@ -314,7 +314,9 @@ void applyTheme() {
     s.ScrollbarRounding = 6;
     s.GrabRounding = 4;
     s.TabRounding = 4;
-    s.TabBarOverlineSize = 3;
+    s.TabBarOverlineSize = 2; // the open tab's line on top: orange in the panel you are in, lilac in the others
+    s.TreeLinesFlags = ImGuiTreeNodeFlags_DrawLinesToNodes;
+    s.TreeLinesSize = 1.0f;
     s.TabBarBorderSize = 2; // the line under a panel's tabs: where the panel's own part starts
     // A tab shows its close cross when the mouse is on it, selected or not
     // (ImGui 1.91.9 made a selected tab's cross always show; a docked group
@@ -372,6 +374,9 @@ void applyTheme() {
     c[ImGuiCol_HeaderHovered] = rgba(orange, 0.16f);
     c[ImGuiCol_HeaderActive] = rgba(orange, 0.50f);
     c[ImGuiCol_Separator] = rgba(violet, 0.85f);
+    // Tree views' guide lines (every gui::treeNode, ImGui's own tree lines): white as the text, as the Scene and Project
+    // trees draw theirs (Kees 2026-11-29: "everything that's a tree view should have ... the lines").
+    c[ImGuiCol_TreeLines] = rgba(mist, 0.55f);
     c[ImGuiCol_SeparatorHovered] = rgba(lilac, 0.7f);
     c[ImGuiCol_SeparatorActive] = rgba(lilac);
     c[ImGuiCol_ResizeGrip] = rgba(violet, 0.35f);
@@ -382,9 +387,10 @@ void applyTheme() {
     // The tab in front is lit (a violet wash on the panel colour, a bright line on top); the others stay dark, also in a
     // panel that does not have the focus, so which tab is open reads in every panel.
     c[ImGuiCol_TabSelected] = mixed(panel, violet, 0.45f);
-    // The panel you are in has the orange edge (panelEdges); a line on its open tab as well stuck out above that edge
-    // (Kees 2026-11-27), so only the other panels' open tabs have their own.
-    c[ImGuiCol_TabSelectedOverline] = rgba(orange, 0.0f);
+    // The panel you are in has the orange edge (panelEdges), and its open tab keeps the same lit look as in the other
+    // panels with a thin orange line on top (Kees 2026-11-29: "keep the aesthetic of which is the active tab ... one
+    // line of pixels right above that tab could be orange"; the 3 pixel line of before stuck out above the edge).
+    c[ImGuiCol_TabSelectedOverline] = rgba(orange);
     c[ImGuiCol_TabDimmed] = rgba(night);
     c[ImGuiCol_TabDimmedSelected] = mixed(panel, violet, 0.3f);
     c[ImGuiCol_TabDimmedSelectedOverline] = rgba(lilac);
@@ -1227,7 +1233,9 @@ void panelEdges() {
         const bool docked = node && w->DockIsActive && w->DockTabIsVisible; // (a docked window is a child of its host)
         const bool floating = !node && !w->ParentWindow && !(w->Flags & (ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_Popup | ImGuiWindowFlags_Tooltip | ImGuiWindowFlags_DockNodeHost));
         if ((!docked && !floating) || w->Hidden || w->LastFrameActive != g->FrameCount) continue;
-        const bool focused = focusIsIn(w);
+        // The Scene view panel takes no input of its own (the game does): it is "the one you are in" while no panel is.
+        const bool sceneView = std::strstr(w->Name, "###SceneView") != nullptr;
+        const bool focused = sceneView ? !panelFocused() : focusIsIn(w);
         if (floating && !focused) continue;
         const ImVec2 lo = docked ? node->Pos : w->Pos;
         const ImVec2 size = docked ? node->Size : w->Size;

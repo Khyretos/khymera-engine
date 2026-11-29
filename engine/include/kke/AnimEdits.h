@@ -16,6 +16,7 @@
 // Names are kept, not indices: a clip by its name, a bone by its name in the
 // skeleton. applyAnimEdits() finds them in a set and its rig. Pure data and
 // math, no GPU: tests/test_anim_edits.cpp.
+#include "kke/AnimEvents.h"
 #include "kke/Animator.h"
 #include "kke/MotionWarp.h"
 
@@ -62,6 +63,15 @@ struct WarpSpan {
     bool operator==(const WarpSpan&) const = default;
 };
 
+// An animation event placed on a clip in the editor (the Animation Studio's Events lane, G157): `name` fires on the
+// frame the clip's time passes it, for every model and player that plays a clip of that name, as Unity's animation
+// events on an imported clip and Unreal's anim notifies do. Scripts get it as the AnimEvent hook (e.name).
+struct ClipEventMark {
+    float frame = 0.0f; // on the clip as authored, like the fixes (a trim does not move it)
+    std::string name;
+    bool operator==(const ClipEventMark&) const = default;
+};
+
 // The edits to one clip: the trim and the fixes.
 struct ClipEdit {
     float trimStart = 0.0f; // frames: the clip plays from here...
@@ -69,11 +79,14 @@ struct ClipEdit {
     std::vector<ClipMark> marks;
     std::vector<BoneFix> fixes;
     std::vector<WarpSpan> warpWindows, warpContacts; // hand-moved warp windows and contacts (applyWarpEdit)
+    std::vector<ClipEventMark> events;              // sorted by frame (sortEvents)
+    // Keeps `events` in frame order (same frames keep their order).
+    void sortEvents();
     // True when the clip is trimmed.
     bool trimmed() const { return trimStart > 0.0f || trimEnd >= 0.0f; }
     // Something the game sees: a trim or a fix that is on (marks are only notes).
     bool changesPose() const;
-    bool empty() const { return !trimmed() && marks.empty() && fixes.empty() && warpWindows.empty() && warpContacts.empty(); }
+    bool empty() const { return !trimmed() && marks.empty() && fixes.empty() && warpWindows.empty() && warpContacts.empty() && events.empty(); }
 };
 
 // How far a bone may turn from its rest pose, in degrees.
@@ -147,6 +160,9 @@ struct ClipLayer {
         glm::vec3 move{ 0.0f };
     };
     std::vector<Fix> fixes;
+    // The clip's events (ClipEdit::events) at a 0..1 fraction of the clip as played (after its trim: what an AnimPlayer
+    // state's normalized time counts), sorted. Events outside the trim are left out.
+    std::vector<AnimEvent> events;
     // A mirrored clip's layer (ModelAnimation::mirrorOf): the fixes were made on the clip it mirrors, so the pose is
     // mirrored back, fixed, and mirrored again (mirroring twice is the pose itself): a fix on the right arm of a jab
     // lands on the left arm of the mirrored jab, turned the mirrored way.

@@ -232,7 +232,7 @@ public:
         const auto it = m_placed.cameras.find(key);
         return it == m_placed.cameras.end() ? EditorOverrides::SceneCamera{} : it->second;
     }
-    // Keeps a scene camera's lens and tilt (nothing set: forgotten).
+    // Sets a placed camera's field of view and pitch (the Inspector's Camera section); the defaults remove its entry.
     void setSceneCamera(const std::string& key, const EditorOverrides::SceneCamera& c) {
         if (c.fovDegrees <= 0.0f && c.pitchDegrees == 0.0f) m_placed.cameras.erase(key);
         else m_placed.cameras[key] = c;

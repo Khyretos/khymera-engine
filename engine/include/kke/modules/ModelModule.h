@@ -1039,6 +1039,7 @@ private:
     std::vector<ClipEventHit> m_clipEvents;
     std::vector<PlayerEventHit> m_playerEvents;
     std::vector<const AnimEvent*> m_passedEvents;
+    std::vector<AnimEvent> m_editEvents; // the editor's events on the clip a plain-playing instance plays (scratch)
     // False only when the instance certainly can't be seen through `f`.
     bool mightBeVisible(const Instance& inst, const struct Frustum& f) const;
 

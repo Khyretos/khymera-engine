@@ -1680,6 +1680,17 @@ void ModelModule::advanceClips(const UpdateContext& ctx) {
                          inst.clipLoop, inst.clipStarted, m_passedEvents);
             for (const AnimEvent* e : m_passedEvents) m_clipEvents.push_back({id, inst.clip, e->name});
         }
+        // The events placed on the clip in the editor (kke/AnimEdits.h ClipEventMark), by the clip's name.
+        if (const std::shared_ptr<const AnimEdits>& edits = watch::animEdits(); edits)
+            if (const ClipEdit* e = edits->clip(anim.name); e && !e->events.empty()) {
+                const float rate = anim.sampleRate > 0.0f ? anim.sampleRate : 30.0f;
+                m_editEvents.clear();
+                for (const ClipEventMark& v : e->events) m_editEvents.push_back({v.frame / rate, v.name});
+                m_passedEvents.clear();
+                passedEvents(m_editEvents, inst.clipTime, std::max(0.0f, ctx.dt * inst.clipSpeed), anim.duration, inst.clipLoop,
+                             inst.clipStarted, m_passedEvents);
+                for (const AnimEvent* ev : m_passedEvents) m_clipEvents.push_back({id, inst.clip, ev->name});
+            }
         inst.clipStarted = false;
         inst.clipTime += ctx.dt * inst.clipSpeed;
         if (inst.clipTime > anim.duration) inst.clipTime = inst.clipLoop && anim.duration > 0.0f ? std::fmod(inst.clipTime, anim.duration) : anim.duration;

@@ -1331,6 +1331,9 @@ bool nodeHolds(Id node, Id inside);    // inside is that node or one of its chil
 bool tabs(Id node, std::vector<Id>& order, Id& shown);
 // Puts a node's tabs in that order (windows not named keep their place after them) and shows `shown` (0: leaves it).
 void setTabs(Id node, const std::vector<Id>& order, Id shown);
+// Lets the mouse through the dock space to what is under it (the game's picture) in [min, max) for the next frame: a
+// panel docked in the middle (the Scene view) otherwise holds the mouse there. Call it every frame.
+void passMouseThrough(Id dockspace, Vec2 min, Vec2 max);
 } // namespace dock
 
 // The layout file's text (window places and docks).

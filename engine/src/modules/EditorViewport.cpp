@@ -363,6 +363,7 @@ bool EditorModule::pickAt(float x, float y) {
         }
     }
     if (!best) best = watchPick(items, viewProj, rect, x, y, iconRadius); // effects and sounds, by their markers
+    if (best && (itemLocked(*best) || itemHidden(*best))) best = nullptr; // a locked or hidden marker: clicks go through it
     if (!best) {
         std::vector<const Item*> owners;
         std::vector<std::pair<glm::vec3, glm::vec3>> boxes;
@@ -386,7 +387,7 @@ bool EditorModule::pickAt(float x, float y) {
         };
         auto add = [&](Kind kind) {
             for (const Item& it : items) {
-                if (it.kind != kind || itemLocked(it)) continue;
+                if (it.kind != kind || itemLocked(it) || (kind != Kind::Model && itemHidden(it))) continue;
                 if (kind == Kind::Model)
                     if (auto* models = m_app->getModule<ModelModule>(); models && !models->instanceVisible(it.id)) continue;
                 glm::vec3 lo, hi;
@@ -654,6 +655,11 @@ void EditorModule::sceneToolbar() {
                    "are fading; a sound's ring grows with how loud it reaches you."))
         editor::savePrefs(m_prefs);
     gui::sameLine();
+    if (ui::toggle(tb::BoxModel2, "##outlines", &m_prefs.showOutlines, "Outlines",
+                   "The orange box round the picked thing, the faint one round what the mouse is over, and the picked copy's collider lines. "
+                   "Off: none of them, to see a body you pose on a bike without the bike's box across it."))
+        editor::savePrefs(m_prefs);
+    gui::sameLine();
     ui::toggle(tb::Bulb, "##worklight", &m_workLight, "Work light",
                "A lamp at the camera that goes where it goes, to see the pieces of a dark level (a dungeon by torchlight) while editing. "
                "Only the editor's view: the game's lights stay as they are, and it goes off when the editor closes.");
@@ -802,9 +808,9 @@ void EditorModule::sceneOverlay() {
         m_hasSelection = had;
     }
     glm::vec3 lo, hi;
-    if (m_hovered && !(m_hasSelection && m_hovered->kind == m_selected.kind && m_hovered->id == m_selected.id) && selectionBounds(*m_hovered, lo, hi))
+    if (m_prefs.showOutlines && m_hovered && !(m_hasSelection && m_hovered->kind == m_selected.kind && m_hovered->id == m_selected.id) && selectionBounds(*m_hovered, lo, hi))
         box(lo, hi, ui::colour(ui::Colour::Lilac, 0.45f), 1.0f);
-    if (m_hasSelection && selectionBounds(m_selected, lo, hi)) box(lo, hi, ui::colour(ui::Colour::Orange, 0.95f), 1.5f);
+    if (m_prefs.showOutlines && m_hasSelection && !(m_selected.kind != Kind::Model && itemHidden(m_selected)) && selectionBounds(m_selected, lo, hi)) box(lo, hi, ui::colour(ui::Colour::Orange, 0.95f), 1.5f);
 
     // The clip viewer's bones over its character (a click on a joint picks the bone).
     m_boneHandleShown = false;
@@ -817,7 +823,7 @@ void EditorModule::sceneOverlay() {
     builderOverlay(dl, viewProj, rect);
     // A prefab copy's parts, as rings with their names (EditorPrefabUi.cpp).
     prefabOverlay(dl, viewProj, rect);
-    componentOverlay(dl, viewProj, rect); // the picked copy's collider (cyan) and trigger area (yellow) (EditorAddUi.cpp)
+    if (m_prefs.showOutlines) componentOverlay(dl, viewProj, rect); // the picked copy's collider (cyan) and trigger area (yellow) (EditorAddUi.cpp)
     interactOverlay(dl, viewProj, rect); // grab points (a ghost hand), sit areas, use zones (EditorInteractUi.cpp)
     studioHandles(dl, viewProj, rect);   // posing in the Studio: the pose points and the bones, to click (EditorStudioUi.cpp)
     assetOverlay(dl, viewProj, rect);    // the Assets view: the model's own axes, forward and up (EditorAssetUi.cpp)

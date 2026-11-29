@@ -22,7 +22,7 @@
 
 namespace kke {
 
-// What readSoundInfo found in a sound file.
+// What a sound file holds, read from its header (the Inspector's file facts): format, rate, channels, length.
 struct SoundFileInfo {
     bool ok = false;
     std::string why;          // when not ok
@@ -36,7 +36,7 @@ struct SoundFileInfo {
     bool variableBitrate = false;
 };
 
-// What readImageInfo found in a picture file.
+// What a picture file holds, read from its header (the Inspector's file facts): format, size, channels.
 struct ImageFileInfo {
     bool ok = false;
     std::string why;

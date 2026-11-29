@@ -553,3 +553,49 @@ TEST(AnimEdits, AMirroredCopyTakesItsClipsFixesMirrored) {
     e.clips["Kick_Mirrored"].marks.push_back({ 3.0f, "a note", false });
     EXPECT_EQ(kke::applyAnimEdits(set, m, e), 1u);
 }
+
+// Events placed on a clip in the Animation Studio (G157): saved with the clip's edits, laid on its layer as a fraction of
+// the clip as played (a trim moves them, one trimmed away is left out), and fired by a player that plays the clip.
+TEST(AnimEdits, ClipEventsSaveAndFireOnThePlayer) {
+    kke::AnimEdits e;
+    kke::ClipEdit& run = e.clips["Run"];
+    run.events = { { 45.0f, "footstep_r" }, { 15.0f, "footstep_l" }, { 5.0f, "cut" } };
+    run.sortEvents();
+    EXPECT_EQ(run.events.front().name, "cut");
+    EXPECT_FALSE(run.empty());
+    EXPECT_FALSE(run.changesPose()); // an event is not a change to the pose
+    kke::AnimEdits back;
+    ASSERT_TRUE(back.fromJson(e.toJson()));
+    EXPECT_TRUE(back == e);
+    ASSERT_EQ(back.clip("Run")->events.size(), 3u);
+    EXPECT_EQ(back.clip("Run")->events[1].name, "footstep_l");
+    // A nameless event in the file is skipped.
+    kke::AnimEdits odd;
+    ASSERT_TRUE(odd.fromJson(R"({"clips":{"Run":{"events":[{"frame":3,"name":""},{"frame":-2,"name":"x"}]}}})"));
+    ASSERT_EQ(odd.clip("Run")->events.size(), 1u);
+    EXPECT_EQ(odd.clip("Run")->events[0].frame, 0.0f);
+
+    kke::ModelData m = rig();
+    m.animations.push_back(clip("Run", 61, still)); // 2 s at 30 a second
+    kke::AnimationSet set(m);
+    run.trimStart = 10.0f; // plays frames 10..60: "cut" at 5 is trimmed away
+    kke::applyAnimEdits(set, m, e);
+    const kke::ClipLayer* layer = set.clipLayer(0);
+    ASSERT_NE(layer, nullptr);
+    ASSERT_EQ(layer->events.size(), 2u);
+    EXPECT_NEAR(layer->events[0].at, 5.0f / 50.0f, 1e-4f);
+    EXPECT_NEAR(layer->events[1].at, 35.0f / 50.0f, 1e-4f);
+
+    kke::AnimPlayer player(set);
+    ASSERT_NE(player.play(0), nullptr);
+    std::vector<std::string> heard;
+    for (int i = 0; i < 100; ++i) { // 2 s: once round the trimmed clip (50 frames, 1.67 s) and a bit
+        player.update(1.0f / 50.0f);
+        for (const kke::AnimPlayer::Fired& f : player.events())
+            if (!f.end) heard.push_back(f.name);
+    }
+    ASSERT_GE(heard.size(), 3u);
+    EXPECT_EQ(heard[0], "footstep_l");
+    EXPECT_EQ(heard[1], "footstep_r");
+    EXPECT_EQ(heard[2], "footstep_l"); // round again
+}

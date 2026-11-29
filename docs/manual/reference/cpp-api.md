@@ -4,7 +4,7 @@
 
 Every header under `engine/include/kke/`, what it is for, and how many of its public types and functions have a comment. Games include these headers and nothing else (`tools/ci/check_layer.py` enforces it). The full list of declarations, with signatures and comments, is in the manual's C++ reference (one page per header) and in `manual.py cpp --json`.
 
-**566 headers, 12063 public declarations, 12058 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
+**566 headers, 12067 public declarations, 12062 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
 
 
 ## Core (kke/)
@@ -15,7 +15,7 @@ Every header under `engine/include/kke/`, what it is for, and how many of its pu
 | `Accessibility.h` | What lets more people play (docs/ACCESSIBILITY.md): the switches from the player's settings, in one place every module can read, plus the s… | 21 | 21 |
 | `AiTools.h` | The AI tools' back end (task 236): what an assistant can ask the editor to show, with no drawing in here. | 19 | 19 |
 | `AnimCompress.h` | Credit: keys are dropped with Ramer-Douglas-Peucker (Ramer 1972, "An iterative procedure for the polygonal approximation of plane curves",… | 17 | 17 |
-| `AnimEdits.h` | AnimEdits: what the editor's clip viewer changes about a project's clips (docs/EDITOR.md "The clip viewer"), kept next to the game's script… | 42 | 42 |
+| `AnimEdits.h` | AnimEdits: what the editor's clip viewer changes about a project's clips (docs/EDITOR.md "The clip viewer"), kept next to the game's script… | 44 | 44 |
 | `AnimEvents.h` | Animation events (Unity's animation events, Unreal's anim notifies): a name at a point in a clip ("footstep" when a foot lands, "hit" when… | 3 | 3 |
 | `AnimPlayer.h` | Credit: see kke/Inertialization.h. | 109 | 109 |
 | `AnimRig.h` | Posing on top of animation, in the model's own space (the space ModelModule draws bones in; the instance transform maps it to the world). | 48 | 48 |
@@ -107,7 +107,7 @@ Every header under `engine/include/kke/`, what it is for, and how many of its pu
 | `EdgeFingers.h` | Fingers on an edge (task 121c): a hand that holds a ledge, a wall top or a crate's rim puts each finger's pads on the top and over the lip,… | 12 | 12 |
 | `EditorAnim.h` | EditorAnim: the editor's Animation panel without the drawing (docs/EDITOR.md "The Animation panel"). | 20 | 20 |
 | `EditorClip.h` | EditorClip: the editor's clip viewer without the drawing (docs/EDITOR.md "The clip viewer"). | 16 | 16 |
-| `EditorEdits.h` | Learned from (ideas only, no code copied): Godot's node tree and Camera3D.current (https://docs.godotengine.org/en/stable/classes/class_nod… | 29 | 29 |
+| `EditorEdits.h` | Learned from (ideas only, no code copied): Godot's node tree and Camera3D.current (https://docs.godotengine.org/en/stable/classes/class_nod… | 30 | 30 |
 | `EditorGraph.h` | The editor's node graph view (phase 3, docs/EDITOR.md "The node graph view"): where graphs come from, how a node is laid out, what the mous… | 23 | 23 |
 | `EditorHints.h` | Guided hints (docs/EDITOR.md "Hints"): short "this is missing, add it?" lines the editor shows over the inspector for the picked thing, eac… | 4 | 4 |
 | `EditorIconNames.h` | Every Tabler icon by its name ("tree", "camera", "star-filled"), for the editor's icon picker (search by name) and for icons saved by name… | 4 | 4 |
@@ -156,7 +156,7 @@ Every header under `engine/include/kke/`, what it is for, and how many of its pu
 | `GpuSkin.h` | GPU skinning (ENG-G08); kke::ModelModule packs these buffers and engine/shaders/skin.comp reads them, writing kke::Vertex into each skinned… | 4 | 4 |
 | `Ground.h` | A base plane under pieces placed on it (task 162b, docs/lessons/world/ground-sits-under-placed-pieces.md). | 2 | 2 |
 | `GroundMist.h` | Ground mist that moves out of the way (docs/RENDERING_PRINCIPLES.md "Ground mist"): a low layer of fog that parts round whoever walks or sw… | 34 | 34 |
-| `Gui.h` | kke::gui: the immediate-mode tool UI the editor and the developer panels (F1) are built with. | 331 | 331 |
+| `Gui.h` | kke::gui: the immediate-mode tool UI the editor and the developer panels (F1) are built with. | 332 | 332 |
 | `GunAim.h` | A held gun that shoots where it points, and points where you aim (task 188, Kees 2026-11-15: "it shoots, but it goes into another direction… | 11 | 11 |
 | `Hair.h` | Hair: guide strands simulated by Jolt Physics' soft bodies (the same XPBD solver as the cloth: stretch along each strand, bend across two s… | 14 | 14 |
 | `HairEdits.h` | HairEdits: what the editor's Hair panel changes about a game's hair (docs/EDITOR.md "The Hair panel"), kept next to the game's scripts in e… | 11 | 11 |
