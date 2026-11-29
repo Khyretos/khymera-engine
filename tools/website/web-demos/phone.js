@@ -1,7 +1,8 @@
 // Does each web demo start on a phone and take a finger?  node phone.js ID...  (Playwright container, localhost:8080).
 // Chromium as a Pixel 7 held sideways (touch, a phone's user agent; software graphics, so no word on speed or on a real
 // phone's memory). One line of JSON per demo; screenshots of the start, after a tap on Play and after a thumb drag.
-// PLAY_TAP="x,y": where Play is, as shares of the screen (default the main menu's first entry).
+// PLAY_TAP="x,y": where Play is, as shares of the screen (default the main menu's first entry; two places below
+// it are tried too).
 const fs = require("fs");
 const pw = require(process.env.PWCORE);
 const find = (prefix, tail) => `/ms-playwright/${fs.readdirSync("/ms-playwright").find((n) => n.startsWith(prefix + "-"))}/${tail}`;
@@ -10,11 +11,12 @@ const find = (prefix, tail) => `/ms-playwright/${fs.readdirSync("/ms-playwright"
   const browser = await pw.chromium.launch({ executablePath: find("chromium", "chrome-linux64/chrome"),
     args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist", "--no-sandbox"] });
   fs.mkdirSync("/out/phone", { recursive: true });
-  const [tx, ty] = (process.env.PLAY_TAP || "0.12,0.31").split(",").map(Number);
+  const [tx, ty] = (process.env.PLAY_TAP || "0.12,0.32").split(",").map(Number);
   for (const id of process.argv.slice(2)) {
     const context = await browser.newContext({ ...pw.devices["Pixel 7 landscape"], deviceScaleFactor: 1 });
     const page = await context.newPage();
     const lines = [], dead = [];
+    let menuLeft = null;   // a demo with a main menu: did a finger get past it?
     page.on("console", (m) => lines.push(m.text()));
     page.on("pageerror", (e) => dead.push("pageerror " + e.message.slice(0, 200)));
     page.on("crash", () => dead.push("page crashed"));
@@ -41,7 +43,14 @@ const find = (prefix, tail) => `/ms-playwright/${fs.readdirSync("/ms-playwright"
         if (state === "running" && !dead.length) {
           await page.waitForTimeout(20000);
           await shot("");
-          await page.touchscreen.tap(size.width * tx, size.height * ty);
+          // A longer title puts Play lower: tap downwards until the menu is gone.
+          const menu = () => lines.some((l) => l.includes("menu shown")), played = () => lines.some((l) => l.includes("menu hidden"));
+          for (const y of [ty, ty + 0.03, ty + 0.09]) {
+            await page.touchscreen.tap(size.width * tx, size.height * y);
+            await page.waitForTimeout(4000);
+            if (!menu() || played()) break;
+          }
+          if (menu()) menuLeft = played();
           await page.waitForTimeout(15000);
           await shot("-play");
           // A thumb pushed up on the left of the screen and held, as on a stick.
@@ -60,7 +69,7 @@ const find = (prefix, tail) => `/ms-playwright/${fs.readdirSync("/ms-playwright"
         const touch = (lines.find((l) => l.includes("touch controls:")) || "").replace(/.*touch controls: /, "");
         const leftOut = (lines.find((l) => l.includes("GL tier: left out")) || "").replace(/.*left out /, "");
         console.log(JSON.stringify({ id, state: state.slice(0, 200), startedMs, frames: ran, leftOut, touch: touch.slice(0, 200),
-          dead: dead.slice(0, 2), errors: [...new Set(bad)].slice(0, 5).map((l) => l.slice(0, 260)) }));
+          menuLeft, dead: dead.slice(0, 2), errors: [...new Set(bad)].slice(0, 5).map((l) => l.slice(0, 260)) }));
       })()]);
     } catch (e) {
       console.log(JSON.stringify({ id, state: "test failed: " + e.message.split("\n")[0], dead }));
