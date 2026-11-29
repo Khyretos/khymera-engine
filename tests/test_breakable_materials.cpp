@@ -13,6 +13,7 @@
 #include "kke/RigidFracture.h"
 
 
+#include <cstdio>
 #include <gtest/gtest.h>
 
 #include <algorithm>
@@ -145,7 +146,7 @@ TEST(BreakableMaterials, ACardboardBoxCavesInWhereItIsHitAndStaysWholeAConcreteO
     const uint32_t card = breakables.make(d, "test", false, look, "cardboard");
     d.position.x = 2.0f;
     const uint32_t block = breakables.make(d, "test", false, look, "concrete");
-    // A 2 kg ball at 6 m/s on the side: 36 J, past cardboard's crease (3 J): a dent and a fold.
+    // A 2 kg ball at 6 m/s on the side: 36 J, past cardboard's crease (0.4 J): a dent and a fold (a third of the box deep at most).
     EXPECT_TRUE(breakables.dentBreakable(card, glm::vec3(0.0f, 0.31f, 0.3f), glm::vec3(0.0f, 0.0f, -6.0f), 2.0f, 0.1f));
     EXPECT_FALSE(breakables.dentBreakable(block, glm::vec3(2.0f, 0.31f, 0.3f), glm::vec3(0.0f, 0.0f, -6.0f), 2.0f, 0.1f))
         << "concrete doesn't dent";
@@ -187,4 +188,81 @@ TEST(BreakableMaterials, ShellTetsCutAWallIntoFlatPiecesThatHoldTogether) {
     std::vector<uint32_t> all(f.chunks.size());
     for (uint32_t i = 0; i < all.size(); ++i) all[i] = i;
     EXPECT_EQ(f.islands(all).size(), 1u) << "every piece holds on to its neighbours";
+}
+
+// BUILD on Windows, KD 29e (2026-11-29): a 0.8 kg ball did nothing to a whole cardboard box at 1.6 m/s and tore it at
+// 2.4 m/s; a box should dent first, then fold, and tear only from a hard blow. A real ball thrown at a real box here.
+TEST(BreakableMaterials, ACardboardBoxDentsAndFoldsBeforeItTears) {
+    struct Result {
+        float pushedIn = 0.0f; // m, the hit side's middle as drawn
+        size_t bodies = 0;
+    };
+    auto throwAt = [](float speed) {
+        kke::RigidWorld world;
+        kke::RigidWorld::BodyDesc g;
+        g.shape = kke::RigidWorld::Shape::Box;
+        g.motion = kke::RigidWorld::Motion::Static;
+        g.halfExtents = glm::vec3(20.0f, 0.5f, 20.0f);
+        g.position = glm::vec3(0.0f, -0.5f, 0.0f);
+        world.add(g);
+        kke::ScriptBreakables breakables{ world };
+        auto look = std::make_shared<kke::BreakableLook>();
+        const kke::Dents fine = kke::Dents::box(glm::vec3(0.5f), 12);
+        for (uint32_t i : fine.indices()) {
+            kke::Vertex v{};
+            v.position = fine.positions()[i];
+            v.normal = fine.normals()[i];
+            look->corners.push_back(v);
+        }
+        look->size = glm::vec3(0.5f);
+        kke::script_net::RigidBoxSpawn d;
+        d.size = glm::vec3(0.5f);
+        d.position = glm::vec3(0.0f, 0.251f, 0.0f);
+        d.armSeconds = 0.0f;
+        d.chunk = 0.15f;
+        const uint32_t card = breakables.make(d, "test", false, look, "cardboard");
+        for (int i = 0; i < 30; ++i) {
+            world.step(1.0f / 60.0f);
+            breakables.update(1.0f / 60.0f, world.takeContacts());
+        }
+        kke::RigidWorld::BodyDesc ball;
+        ball.shape = kke::RigidWorld::Shape::Sphere;
+        ball.radius = 0.1f;
+        ball.mass = 0.8f;
+        ball.position = glm::vec3(0.0f, 0.25f, 0.45f);
+        ball.velocity = glm::vec3(0.0f, 0.0f, -speed);
+        world.add(ball);
+        for (int i = 0; i < 60; ++i) {
+            world.step(1.0f / 60.0f);
+            breakables.update(1.0f / 60.0f, world.takeContacts());
+        }
+        Result r;
+        r.bodies = breakables.rigid().bodyCount(card);
+        std::vector<kke::ScriptBreakables::BucketChange> changed;
+        breakables.meshBuckets(changed);
+        const glm::mat4 at = breakables.rigid().chunkTransform(card, 0);
+        const glm::mat4 inv = glm::inverse(at);
+        // The hit side (z > 0, inside its edges): how far in its deepest point is.
+        float front = 1.0f;
+        for (const auto& c : changed)
+            if (c.verts && (c.key >> 32) == card)
+                for (const kke::Vertex& v : *c.verts) {
+                    const glm::vec3 l = glm::vec3(inv * glm::vec4(v.position, 1.0f));
+                    if (std::abs(l.x) < 0.2f && std::abs(l.y) < 0.2f && l.z > 0.0f) front = std::min(front, l.z);
+                }
+        r.pushedIn = front < 1.0f ? 0.25f - front : 0.0f;
+        return r;
+    };
+    const Result soft = throwAt(1.6f), mid = throwAt(2.4f), hard = throwAt(9.0f);
+    for (float v : { 3.5f, 5.0f, 7.0f }) {
+        const Result x = throwAt(v);
+        std::printf("[ cardboard ] %.1f m/s: in %.1f cm, %zu bodies\n", double(v), double(x.pushedIn * 100.0f), x.bodies);
+    }
+    std::printf("[ cardboard ] 0.8 kg ball: 1.6 m/s in %.1f cm (%zu bodies), 2.4 m/s in %.1f cm (%zu), 9 m/s in %.1f cm (%zu)\n",
+                double(soft.pushedIn * 100.0f), soft.bodies, double(mid.pushedIn * 100.0f), mid.bodies, double(hard.pushedIn * 100.0f), hard.bodies);
+    EXPECT_EQ(soft.bodies, 1u);
+    EXPECT_GT(soft.pushedIn, 0.01f) << "a dent you can see";
+    EXPECT_EQ(mid.bodies, 1u) << "a ball thrown at a box doesn't tear it";
+    EXPECT_GT(mid.pushedIn, soft.pushedIn + 0.005f) << "harder, deeper (a fold)";
+    EXPECT_GT(hard.bodies, 1u) << "a hard blow tears it";
 }

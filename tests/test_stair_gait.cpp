@@ -15,8 +15,25 @@ namespace {
 
 using kke::StairGait;
 
-constexpr float kZ0 = -12.0f, kDepth = 0.4f, kRise = 0.2f;
-constexpr int kCount = 9;
+// The flight walked (walk_demo's unless a test sets another; Flight restores it).
+float kZ0 = -12.0f, kDepth = 0.4f, kRise = 0.2f;
+int kCount = 9;
+struct Flight {
+    Flight(float z0, float depth, float rise, int count) {
+        kZ0 = z0;
+        kDepth = depth;
+        kRise = rise;
+        kCount = count;
+    }
+    ~Flight() {
+        kZ0 = -12.0f;
+        kDepth = 0.4f;
+        kRise = 0.2f;
+        kCount = 9;
+    }
+    Flight(const Flight&) = delete;
+    Flight& operator=(const Flight&) = delete;
+};
 
 float heightAt(float z) {
     if (z > kZ0) return 0.0f;
@@ -55,7 +72,7 @@ Walk walk(float speed, float dir, float seconds) {
         hit = glm::vec3(top.x, h, top.z);
         return true;
     };
-    float z = dir < 0.0f ? -10.5f : -17.0f;
+    float z = dir < 0.0f ? kZ0 + 1.5f : kZ0 - kDepth * float(kCount) - 1.4f;
     glm::vec3 ankles[2] = {glm::vec3(-0.1f, 0.08f + heightAt(z), z), glm::vec3(0.1f, 0.08f + heightAt(z), z - 0.3f * dir)};
     Walk w;
     bool planted[2] = {true, true};
@@ -128,6 +145,20 @@ TEST(StairGait, WalkDownOneTreadPerFoot) {
     for (int p : w.past) EXPECT_GE(p, 1);
     EXPECT_LT(w.worstInside, 0.015f);
     EXPECT_FALSE(w.activeAtEnd);
+}
+
+// 2026-11-29 (Kees on the web demo: "when he does a step, he clips through the steps"): the starter game's stairs, 25 cm
+// risers, 40 cm treads, eight of them. The ground ahead is sampled to lookAhead, and the last tread it reached, cut off
+// there, was read as the flight's depth: the pace limit came out at 1.3 m/s, a walk up at 1.6 was taken for a jog and the
+// gait never came on (the clip's feet 24 cm into the steps). Walked, run and sprinted up, it is on, tread by tread.
+TEST(StairGait, TheStarterStairsAreWalkedTreadByTreadAtEveryPace) {
+    const Flight starter(-1.8f, 0.4f, 0.25f, 8);
+    for (const float speed : { 1.2f, 1.6f, 2.4f }) {
+        const Walk w = walk(speed, -1.0f, 5.0f);
+        EXPECT_TRUE(w.wasActive) << speed << " m/s: the stair gait comes on";
+        EXPECT_GE(w.landings, 4) << speed << " m/s";
+        EXPECT_LT(w.worstInside, 0.015f) << speed << " m/s: no sole into a riser";
+    }
 }
 
 TEST(StairGait, RunUpSkipsTreads) {

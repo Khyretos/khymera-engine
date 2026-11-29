@@ -211,19 +211,26 @@ bool StairGait::planStep(int i, float speed, bool force) {
     // running), never fewer than one (the legs pass each other) nor more than two.
     const int nextTread = std::min(frontTread + 1, static_cast<int>(m_treads.size()) - 1);
     const float depth = std::clamp(m_treads[static_cast<size_t>(nextTread)].s1 - m_treads[static_cast<size_t>(nextTread)].s0, 0.2f, 0.6f);
-    m_speedLimit = m_down ? depth * m_s.maxCadenceDown : 2.0f * depth * m_s.maxCadence; // (past it: a jump or a vault, not a step)
-    int n = std::clamp(static_cast<int>(std::lround(speed / (m_s.cadence * depth))), 1, 2);
+    const int most = treadsUp(std::abs(m_treads[static_cast<size_t>(nextTread)].y - m_treads[static_cast<size_t>(frontTread)].y));
+    m_speedLimit = m_down ? depth * m_s.maxCadenceDown : most == 1 ? depth * m_s.maxCadenceSingle : 2.0f * depth * m_s.maxCadence; // (past it: a jump or a vault, not a step)
+    // Up, the step is timed for the pace the body will keep on the flight, not the run it comes in with: the controller holds
+    // the body to speedLimit (2026-11-29, a sprint onto the starter's stairs: the first foot landed timed for 3.9 m/s, the body
+    // then slowed to the flight's 1.3 and sat back 45 cm behind that foot, hips low, a squat on the first tread).
+    if (!m_down) speed = std::min(speed, m_speedLimit);
+    int n = std::clamp(static_cast<int>(std::lround(speed / (m_s.cadence * depth))), 1, most);
     // The first step off a floor goes onto the first tread (the floor is not a tread to count from).
     if (m_treads[static_cast<size_t>(frontTread)].s1 - m_treads[static_cast<size_t>(frontTread)].s0 > 0.9f) n = 1;
     // Down the stairs a tread a step, running too (two down at once is a jump, not a step).
     else if (m_down && frontS >= -0.2f) n = 1; // (a tread a step down at any pace: two at once measured 0.34 m drops past the hip's range, 121 hard frames at 1.9 m/s)
     // A body that has got ahead of its feet (the standing foot behind it) catches up a tread.
-    else if (frontS < -0.2f) n += 1;
+    else if (frontS < -0.2f) n = std::min(n + 1, std::max(most, 1)); // (never past what a step may rise)
     if (speed < m_s.stepToSpeed) n = together ? 1 : 0; // step-to: one up, the other beside it
     // The hip as high over the floors as a walking body carries it (knees a little bent), between
     // the standing foot's floor and the landing's as the body goes from one to the other.
     const float walkHip = std::min(m_s.hipHeight, m_s.ankleHeight + 0.92f * m_s.legLength);
-    const float flatLen = std::max(m_s.flatStep, speed / m_s.cadence);
+    // (at most maxFlatStep: coming in at a sprint, 0.8 m steps on the floor before the flight sat the hips 11 cm down to reach
+    // both feet, 2026-11-29)
+    const float flatLen = std::min(std::max(m_s.flatStep, speed / m_s.cadence), std::max(m_s.flatStep, m_s.maxFlatStep));
     for (int k = n; k >= 0; --k) {
         int ti = std::min(frontTread + k, static_cast<int>(m_treads.size()) - 1);
         // Walking up to the stairs on a floor: the next tread further than a step and a half
@@ -275,7 +282,9 @@ bool StairGait::planStep(int i, float speed, bool force) {
         // (running up two treads a step: earlier, the body still 0.7 of the step behind as it lands;
         // at half a step the foot behind was 0.6 m back and two treads down at lift-off, the hips
         // crouched 45 cm to reach it)
-        const float behind = speed > m_s.runBody && !m_down ? 0.7f : 0.5f;
+        // (two treads a step only: one tread a step at a run, a foot landing with the body 0.7 of it behind sat the hips down
+        // 9 cm to reach it, the starter stairs 2026-11-29)
+        const float behind = speed > m_s.runBody && !m_down && ti - frontTread >= 2 ? 0.7f : 0.5f;
         if (!force && speed * D < s - behind * b - 0.02f) return false;
         // The sole lands on the ground under it (the highest sample heel to toe), not on the
         // tread's height: a long "tread" (the floor at the foot of the stairs) may be a slope that
@@ -408,7 +417,17 @@ void StairGait::update(const glm::vec3& body, const glm::vec3& velocity, const g
     for (size_t t = 1; t < m_treads.size(); ++t)
         if (m_treads[t].s0 > -0.2f && std::abs(m_treads[t].y - m_treads[t - 1].y) >= m_s.riserMin) {
             m_down = m_treads[t].y < m_treads[t - 1].y;
-            m_flightDepth = std::clamp(m_treads[std::min(t + 1, m_treads.size() - 1)].s1 - m_treads[std::min(t + 1, m_treads.size() - 1)].s0, 0.2f, 0.6f);
+            // The flight's tread depth from whole treads only: the last tread the samples reach is cut off at lookAhead
+            // (2026-11-29, the starter game's stairs: a 0.18 m stub read as the flight's depth set the pace limit to
+            // 1.3 m/s, every walk up was taken for a jog and the gait never came on: toes 24 cm in the steps).
+            const float end = -m_s.lookBehind + float(m_h.size() - 1) * m_s.sample;
+            float depth = 0.0f;
+            for (size_t u = t; u < std::min(t + 2, m_treads.size()); ++u) {
+                if (m_treads[u].s1 >= end - 0.5f * m_s.sample) break; // runs past the samples: not its real depth
+                const float d = m_treads[u].s1 - m_treads[u].s0;
+                depth = depth > 0.0f ? std::min(depth, d) : d;
+            }
+            if (depth > 0.0f) m_flightDepth = std::clamp(depth, 0.2f, 0.6f);
             break;
         }
     // A jog down (faster than the legs can follow a tread a step, speedLimit): not this gait. Two-tread steps down measured past
@@ -417,9 +436,12 @@ void StairGait::update(const glm::vec3& body, const glm::vec3& velocity, const g
     // Decided as the flight comes (not mid-flight: a hand-over through the speed ramp measured worse than either) and kept until
     // the flight is behind.
     {
-        const float limit = m_down ? m_flightDepth * m_s.maxCadenceDown : 2.0f * m_flightDepth * m_s.maxCadence; // (the pace the gait's steps can follow)
-        if (!stairs) m_jog = false;
-        else if (!m_active && !m_jog) m_jog = limit > 0.0f && m_speed > limit * 1.05f; // (up too, 2026-11-25: a jog up is carried by the clip's legs, no cap on the pace)
+        const float limit = m_flightDepth * m_s.maxCadenceDown; // (the pace the gait's steps can follow down)
+        if (!stairs || !m_down) m_jog = false;
+        // Down only. Up, a jog was carried by the clip's legs too (2026-11-25), and those legs ran through the treads (2026-11-29,
+        // the web demo: toes 18-24 cm in the steps at a run and a sprint, "he struggles a lot trying to get up the stairs"): up the
+        // gait always steps, and the controller holds the pace to what its steps follow (speedLimit).
+        else if (!m_active && !m_jog) m_jog = limit > 0.0f && m_speed > limit * 1.05f;
         if (m_jog) stairs = false;
     }
     const bool feetApart = m_active && std::abs(m_foot[0].floor - m_foot[1].floor) > 0.5f * m_s.riserMin;

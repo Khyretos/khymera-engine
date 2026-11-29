@@ -27,6 +27,7 @@
 --                 SKIN=0 keeps the mannequin
 --   GESTURES=0    the procedural layer off, to compare (the plain clips)
 --   HOUR=<h>      the hour the tour starts at (default 16.5)
+--   SPRINT=1      the tour sprints (as Shift held) instead of walking: stairs at a sprint
 --   START=stairsdown with TOUR=1: from the top of the stone stairs down them (not on the route)
 --   AT=<x>,<y>,<z> start standing there instead of at the camp (pictures, checks: AT=1.1,1.9,-23.5
 --                 is beside the vases on the wall top)
@@ -578,7 +579,7 @@ end
 -- options"): you walk the route yourself, with the controls every demo has; Autoplay (T, or the
 -- pause menu) walks it for you from the station you are at, and the camera stays yours.
 -- The tour walks (a walk shows the feet best); RUN=1 jogs it. run() always runs (the jump).
-local function walk(x, z) return { walk = Vec(x, 0, z), slow = opt("run") ~= "1" } end
+local function walk(x, z) return { walk = Vec(x, 0, z), slow = opt("run") ~= "1" and opt("sprint") ~= "1", fast = opt("sprint") == "1" } end
 local function run(x, z) return { walk = Vec(x, 0, z), slow = false } end
 local function stand(s) return { wait = s } end
 -- Stations (START=<name> begins the tour there, for checks): where the feet go first.
@@ -842,7 +843,7 @@ hook.Add("Think", "walk.frame", function(dt)
       if to:length() < 0.35 or tour.t > 25 then
         tour.i, tour.t = tour.i + 1, 0
       else
-        player.steer(to:normalized(), { slow = s.slow })
+        player.steer(to:normalized(), { slow = s.slow, fast = s.fast })
       end
     elseif s.wait then
       player.steer(nil)

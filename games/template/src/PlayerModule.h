@@ -108,7 +108,8 @@ public:
     // Walks him along `dir` (world, horizontal, length up to 1) while no
     // one touches the move stick, the camera turning to look the way he
     // goes: a demo's tour, a cutscene's walk (task 133c). nullopt stops.
-    void steer(std::optional<glm::vec3> dir, bool slow = false);
+    // slow: as the walk button held; fast: as the sprint button held.
+    void steer(std::optional<glm::vec3> dir, bool slow = false, bool fast = false);
 
     // Task 122: a character model (a Synty SK_Character_*, any humanoid)
     // drawn instead of the mannequin, copying its pose every frame
@@ -161,6 +162,7 @@ private:
     std::unique_ptr<Steps> m_steps;   // footsteps (playSteps)
     std::vector<glm::mat4> m_stepBones;
     bool m_steerSlow = false;
+    bool m_steerFast = false; // steer{fast = true}: as the sprint button held
     bool m_captured = false;
     bool m_parked = false; // park(): out of the world until start()
     uint64_t m_warpEditsSeen = 0; // watch::animEditsGeneration() the warp tracks were last taken at

@@ -1587,3 +1587,49 @@ TEST(ScriptBreakables, AfterABlastTheWeightSolvesShareOneBudgetAStep) {
     EXPECT_GT(idle, 0) << "the blast set the solvers going";
     EXPECT_LT(idle, 600) << "and they finish";
 }
+
+// BUILD on Windows, KD 29e (2026-11-29): standing in fresh rubble the player rose from 0.05 to 0.54 m over 1.5 s,
+// then settled at 0.38 m as the pieces round them turned solid. A wall knocked down onto where a character stands;
+// the character's feet are followed for 3 s.
+TEST(RigidBreakables, ACharacterInFreshRubbleDoesNotCreepUp) {
+    kke::RigidWorld w(single());
+    ground(w);
+    kke::RigidBreakables br(w);
+    kke::RigidBreakables::Options o;
+    o.density = 2000.0f;
+    o.strength = 30.0f;
+    o.radius = 1.0f;
+    kke::RigidFracture f = slab(glm::vec3(1.6f, 1.6f, 0.2f), 0.06f, 0.25f, 9);
+    const auto wall = br.add(std::move(f), glm::vec3(0.0f, 0.81f, 0.0f), glm::quat(1, 0, 0, 0), o);
+    run(w, br, 60);
+    kke::RigidWorld::CharacterDesc cd;
+    cd.radius = 0.3f;
+    cd.height = 1.8f;
+    cd.position = glm::vec3(0.0f, 0.0f, -0.5f); // right behind the wall: it falls on and round them
+    const auto ch = w.addCharacter(cd);
+    ball(w, glm::vec3(0.0f, 0.9f, 2.0f), glm::vec3(0.0f, 0.0f, -26.0f), 20.0f);
+    float highest = 0.0f;
+    std::string trace;
+    for (int i = 0; i < 180; ++i) {
+        run(w, br, 1);
+        const float y = w.characterPosition(ch).y;
+        highest = std::max(highest, y);
+        if (i % 30 == 29) trace += " " + std::to_string(int(std::lround(y * 100.0f)));
+    }
+    // The highest solid piece under the feet: what they may stand on.
+    float heap = 0.0f;
+    const glm::vec3 feet = w.characterPosition(ch);
+    for (uint32_t c = 0; c < br.fracture(wall)->chunks.size(); ++c) {
+        const auto b = br.bodyOf(wall, c);
+        if (b == kke::RigidWorld::kNoBody || w.isDebris(b)) continue;
+        const glm::mat4 m = br.chunkTransform(wall, c);
+        for (const glm::vec3& v : br.fracture(wall)->chunks[c].hull) {
+            const glm::vec3 p = glm::vec3(m * glm::vec4(v, 1.0f));
+            if (glm::length(glm::vec2(p.x - feet.x, p.z - feet.z)) < 0.3f) heap = std::max(heap, p.y);
+        }
+    }
+    std::printf("[ rubble ] feet every 0.5 s (cm):%s; highest %.2f m, solid rubble under them up to %.2f m, %zu bodies\n", trace.c_str(),
+                double(highest), double(heap), br.bodyCount(wall));
+    EXPECT_GT(br.bodyCount(wall), 4u) << "the wall came down";
+    EXPECT_LT(highest, heap + 0.1f) << "never higher than what is under the feet";
+}

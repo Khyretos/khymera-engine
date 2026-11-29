@@ -1099,6 +1099,14 @@ Pure logic on RigidWorld (no GPU), unit-tested in tests/test_locomotion.cpp.
 ```
 
 ```text
+A weighty jump (Kees 2026-11-29: "as if it's floating"): past the top of the arc gravity is fallGravity
+times the world's, and rising with the jump button already let go it is shortHopGravity times (a tap
+hops lower, a hold goes the full height). The rise with the button held stays at 1, so the full jump's
+top, and with it every vault and ledge it reaches, is unchanged. 1 and 1: plain gravity, as before.
+After K. Pittman, "Math for Game Programmers: Building a Better Jump", GDC 2016.
+```
+
+```text
 Task 241: the wind-up before a jump (off: it takes off the frame "go up" is pressed, as before task 241).
 Defaults from a person's jump: a skip's push about 0.15 s, a counter-movement squat at most half a second
 (a deeper, longer squat adds little height: Bobbert et al., "Why is countermovement jump height greater than

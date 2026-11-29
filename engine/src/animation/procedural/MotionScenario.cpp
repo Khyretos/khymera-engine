@@ -21,10 +21,13 @@ bool runLocomotionScenario(const ModelData& rig, const LocomotionScenario& sc, M
     AnimPlayer player(set);
     const float strideWalk = clipStrideSpeed(rig, set, set.find("Walk_Loop"));
     const float strideJog = clipStrideSpeed(rig, set, set.find("Jog_Fwd_Loop"));
+    const float strideSprint = set.find("Sprint_Loop") >= 0 ? clipStrideSpeed(rig, set, set.find("Sprint_Loop")) : 0.0f;
     const float strideCrouch = sc.crouch ? clipStrideSpeed(rig, set, set.find("Crouch_Fwd_Loop")) : 0.0f;
     // Two statements, not one ?: of two calls: GCC 16 then reads the braced lists as temporaries that outlive the line.
     AnimState* move = nullptr;
     if (sc.crouch) move = player.linearMixer("move", { { "Crouch_Idle_Loop", 0.0f }, { "Crouch_Fwd_Loop", 1.0f } });
+    else if (set.find("Sprint_Loop") >= 0) // as the starter player (Locomotion::Settings speeds)
+        move = player.linearMixer("move", { { "Idle_Loop", 0.0f }, { "Walk_Loop", 1.6f }, { "Jog_Fwd_Loop", 3.6f }, { "Sprint_Loop", 6.2f } });
     else move = player.linearMixer("move", { { "Idle_Loop", 0.0f }, { "Walk_Loop", 1.6f }, { "Jog_Fwd_Loop", 3.6f } });
     AnimPlay now;
     now.fade = 0.0f;
@@ -144,8 +147,8 @@ bool runLocomotionScenario(const ModelData& rig, const LocomotionScenario& sc, M
         }
         const glm::mat4 toWorld = glm::rotate(glm::translate(glm::mat4(1.0f), glm::vec3(pos.x, drawnY, pos.z)), glm::radians(-modelYaw), glm::vec3(0, 1, 0));
         move->setParameter(speed);
-        const float stride = sc.crouch ? strideCrouch : speed > 2.6f ? strideJog : strideWalk;
-        const float at = sc.crouch ? 1.0f : speed > 2.6f ? 3.6f : 1.6f;
+        const float stride = sc.crouch ? strideCrouch : speed > 4.9f && strideSprint > 0.3f ? strideSprint : speed > 2.6f ? strideJog : strideWalk;
+        const float at = sc.crouch ? 1.0f : speed > 4.9f && strideSprint > 0.3f ? 6.2f : speed > 2.6f ? 3.6f : 1.6f;
         move->speed = stride > 0.3f ? std::clamp(1.0f + (at / stride - 1.0f) * std::min(1.0f, speed / at), 0.5f, 2.0f) : 1.0f;
         ik.setStairWalk(f > 15, [&](const glm::vec3& top, float, glm::vec3& hit) {
             hit = glm::vec3(top.x, groundY(top.z), top.z);

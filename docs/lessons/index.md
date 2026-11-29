@@ -104,7 +104,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 <!-- LESSONS-INDEX-START -->
 <!-- Written by tools/lessons/lessons.py index. -->
 
-### feel (12)
+### feel (13)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -117,11 +117,12 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Best look that still holds 60 fps, then scale down](feel/performance-first-60-fps.md) | direction | rule, PF1 | Every default picks the best-looking mode that fits 16.7 ms a frame on the target machine. Lower presets step down from there; heavier modes are opt-in. |
 | [Proof tags: theory, proven, refactor](feel/proof-tags.md) | direction | rule | A claim that something works or is done carries a tag: [theory] (written, nobody followed the steps), [proven] (reproduced by following the steps, with a link to the proof) or [refactor] (was proven, then it or something it depends on changed). |
 | [A gun shoots along its barrel: turn it onto the crosshair, let the shot wait](feel/a-gun-shoots-along-its-barrel.md) | fix | 188 | Shots went off in another direction than the gun: the bullet flew muzzle to crosshair while the barrel pointed where the arm clip put it, and from the hip the shot left before the arms raised the gun and the body turned. |
+| [A jump on the move leaves the ground at once and falls faster than it rises](feel/a-moving-jump-leaves-at-once-and-falls-heavier.md) | fix | 241 | Kees on the web demo: he goes down a little and up as if floating, and it is not very responsive. |
 | [Split screen: a first-person player's folded head is hidden only in their own view](feel/first-person-head-only-in-your-own-view.md) | fix | 225 | In Chaos Buddies split screen, player 1 in first person was drawn headless in player 2's half. |
 | [Doors are held and pushed; locked doors budge and say why](feel/doors-you-open-on-purpose.md) | technique | 210 | Opening a door is a deliberate act - the hand reaches the handle, the stick pushes or pulls - and a locked door tells you it is locked by not moving. |
 | [Hold a button for a tool wheel; a tap of the same button keeps its old job](feel/hold-for-a-tool-wheel.md) | technique | 220 | Tools were picked from a menu in a corner the player could not always reach, or by stepping through them one by one. |
 
-### animation (56)
+### animation (58)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -133,6 +134,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [A body on the floor or getting up keeps its toes straight and its feet along the floor](animation/a-body-getting-up-keeps-its-toes-straight.md) | fix | rule | Kees (b64 dungeon spar): on the enemy's get-up the toes were suddenly bent for no reason. The toes belong to no ragdoll body, so the skin gave them the clip's bend (a walk's toe-off) whatever the body did; the foot rode the shin at its standing angle, so a kneeling shin pointed it into the floor. |
 | [A moving body over you is not a ceiling: crawl only under the level](animation/a-body-over-you-is-not-a-ceiling.md) | fix | 196b | In the 196 PC spar the player ended on hands and knees: the starter player's low-space check (PlayerModule::updatePosture) cast its ceiling rays against every body, so the sparring partner's ragdoll leaning in over the player's way read as a roof under 1.3 m and the player crawled. In the spar the crouch button (the dodge) also toggled the crouch. |
 | [A fast spin: the hips turn first, the feet step round after, never crossed](animation/a-fast-spin-steps-round-after-the-hips.md) | fix | G119 | Kees (Destruction demo, PC and Android): spinning fast, the legs crossed and stayed behind. The held feet only stepped once the clip's foot was 20 cm from the held spot, about half a turn for a foot under the body; meanwhile the hips spun over them, and both feet could step at once. |
+| [Steadying the arms in a fast turn flipped an arm; the sprint-turn flail is the clips'](animation/a-fast-turn-steadies-the-swinging-arms.md) | fix | 122 | Kees on the web demo: turning while holding Shift makes the arms flail. |
 | [A held (locked) foot settles onto the ground under it, not at the height it was taken at](animation/a-held-foot-settles-onto-the-ground.md) | fix | 122h | On the dunes, the beam and stepping off a bank the standing soles floated 1.5-12 cm over the ground for whole stances, with the standing knee bent by as much (122g route: soles 8.9 mm off on average, p95 61 mm; standing knee 149 degrees). |
 | [A held weapon is placed from the pose that is drawn, never a frame behind the hand](animation/a-held-weapon-is-drawn-from-the-pose-that-is-drawn.md) | fix | rule, 202b | In the dungeon spar the partner's blade trailed its fist in fast swings: combat.step (Lua's update) put the sword at the hand bone before the clip moved the hand on, so the sword was drawn where the hand had been a frame before (the walk thread's probe: p99 21 cm at 60 fps, worse at 30). |
 | [The mannequin's jump clips hold the arms out: they are turned down in the air](animation/a-jump-clip-holds-its-arms-out-so-they-come-down.md) | fix | G108, 241 | G108: a Player control character jumped with its arms straight out (a T-pose in the air). Measured: UAL 1's Jump_Start ends and Jump_Loop holds each hand 0.48 m out from the shoulder, level with it. The starter and Destruction players play the same clips; Chaos Buddies already lowered them in its own PlayerBody. |
@@ -171,6 +173,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Stairs: one foot over the other, the trailing leg lifts to clear the step](animation/stairs-one-foot-over-the-other.md) | fix | 122c | On stairs the character stepped like a small child: one foot up, then the other foot onto the same step, and the trailing leg did not lift over the step. |
 | [Stairs: step tread by tread, the back leg swinging past the front one](animation/stairs-tread-by-tread-gait.md) | fix | 122i | On walk_demo's stairs the walk clip's own steps (0.8 m, a fixed cadence) landed anywhere on the 0.4 m treads: feet side by side on one tread ("parallel"), a step back down, an early plant on the first stair ("a toddler"), toes up to 19 cm inside a riser, and the body shaking. |
 | [The stance leg carries the weight and stays planted](animation/stance-leg-carries-the-weight.md) | fix | 122b, 121 | Feet dragged over the ground on the walking tour. The stance leg must carry the weight and stay planted while the body is pushed from it. |
+| [Every flight gets the stair gait, steep risers one tread a step, never the clip going up](animation/steep-stairs-step-one-tread-at-a-time.md) | fix | 122 | Kees on the web demo (starter, 25 cm risers): the feet clip through the steps, he struggles up them sprinting, the body sits back between two treads. Traced: the stair gait never came on there; the clip feet went 18-24 cm into the steps. |
 | [The racket face meets the ball, on the ball's own frame](animation/the-racket-meets-the-ball.md) | fix | 199 | The racket swung past the ball: the stroke was timed to the swing's own clock and posed in body space, so the face was centimetres to half a metre away when the ball left it. |
 | [Walk tall: the stance knee is almost straight and the hips lead](animation/walk-tall-with-a-straight-stance-knee.md) | fix | 122c | The procedural walk bent the knees and lowered the body compared with the idle pose. |
 | [Weapons strike with their surface: the edge, the face or the point leads](animation/weapons-strike-with-their-surface.md) | fix | 196 | Every weapon says what strikes (edge, face or point) in its combo table; the held blade rolls about its length so that surface leads into the target, a thrust tilts at the nearest hurt box, and a hit with the wrong side (the flat) does wrongScale of the damage and poise. |
@@ -225,7 +228,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [A press and a hold on one button clash](controls/press-and-hold-clash.md) | technique | 131 | The crane cab toggled before every rebuild: Y was both 'interact' (press) and 'start again' (hold), and the press fires the moment the hold starts. |
 | [A second local player is a second copy of the same player](controls/second-player-is-a-second-module.md) | technique | 179 | The dungeon demo had one player (the starter game's PlayerModule); a friend on a second controller could not play. |
 
-### destruction (30)
+### destruction (31)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -238,6 +241,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [A charge stuck on a wall bursts its whole core both ways, not a puncture](destruction/c4-bursts-its-whole-core.md) | fix | 218, 225 | PC batch 34 (CB, zz_c4): the C4 stuck, fireball and ring, but at most 5 pieces flew: more of a puncture than a burst. Only the bonds its impulse broke let go, and pieces further out got a push that faded to nothing at the edge. |
 | [A C4 cuts its core to rubble before it throws it](destruction/c4-cuts-its-core-to-rubble.md) | fix | 218, 225 | Cloud CB film 2026-11-26 (b57, PROOF=c4throw): flash, sparks and the player knocked down, but the C4 on a brick panel (pieces 0.45 m) threw about ten big slabs that lay within a few metres. Kees's 'pieces everywhere' was not there. |
 | [A charge on a wall breaks bonds round its core, not its whole radius](destruction/c4-hole-round-the-charge.md) | fix | 218, 225 | CB b36: a C4 stuck about 1 m up a 3 m wall left a hole from the ground to the beam that looked centred far above the charge. |
+| [A cardboard box dents and folds from a thrown ball, and tears only from a hard blow](destruction/cardboard-dents-before-it-tears.md) | fix | 224 | A 0.8 kg ball did nothing visible at 1.6 m/s and tore the box at 2.4 m/s (KD 29e on Windows). |
 | [A tool's foot rests on the highest thing under all of it, not under one ray](destruction/chisel-rests-on-top.md) | fix | 189 | The jackhammer's chisel went into the street instead of standing on top of it. It now rests on the highest surface under its whole foot and never sinks below it. |
 | [A broken model's cut faces show what it is made of](destruction/cut-faces-show-the-material.md) | fix | 224 | A broken concrete pipe showed nearly black insides, as if it were burnt. |
 | [Cutting a piece that turns out not worth cutting must not pop dust it never pushed](destruction/dust-rollback-popped-too-many.md) | fix | 218, 218h | The destruction demo died after many explosions with munmap_chunk(): invalid pointer; the PC's address checking named RigidBreakables::cutChunk, a 12-byte write 12 bytes before a block, in dust.push_back. |

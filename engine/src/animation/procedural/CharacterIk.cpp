@@ -322,6 +322,8 @@ void CharacterIk::reset() {
         m_avoid[i] = BodyAvoidState{};
     }
     m_haveVelocity = false;
+    m_yawOk = false; // (a teleport turns the body in one frame: no turn rate from it)
+    m_turnRate = 0.0f;
     m_lean = glm::vec3(0.0f);
     m_accel = glm::vec3(0.0f);
     for (Lock& l : m_lock) l = Lock{};
@@ -448,6 +450,18 @@ void CharacterIk::apply(const ModelData& rig, Pose& pose, const glm::mat4& toWor
     }
     plantFeet(rig, pose, toModel);
     bendToes(rig, pose, toWorld, ground, dt);
+    {
+        // How fast the body turns (Steady::turnFrom: the arms steady in a fast turn).
+        const glm::vec3 f = glm::mat3(toWorld) * m_forward;
+        const float yaw = glm::degrees(std::atan2(f.x, f.z));
+        if (m_yawOk && dt > 0.0f) {
+            float d = yaw - m_lastYaw;
+            d -= 360.0f * std::round(d / 360.0f);
+            m_turnRate += (std::abs(d) / dt - m_turnRate) * fade(dt, 12.0f);
+        }
+        m_lastYaw = yaw;
+        m_yawOk = true;
+    }
     steadyArms(rig, pose, dt); // holding arms steady; a hand() contact then wins
     placeHands(rig, pose, toModel);
     // The hands out of this frame's boxes (task 122b), after the arms are solved.

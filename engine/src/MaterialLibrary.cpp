@@ -249,7 +249,7 @@ cardboard:
   compression: 0.8
   tension: 4
   shear: 1
-  hit_strength: 60
+  hit_strength: 110
   young: 0.4
   poisson: 0.3
   crush_energy: 0.03
@@ -257,7 +257,8 @@ cardboard:
   breaks: tear
   dent: 0.2
   stretch: 0.35
-  crease: 3
+  crease: 0.4
+  fold_give: 0.03
   shell: 0.005
   color: [0.62, 0.47, 0.3]
   roughness: 0.95
@@ -334,7 +335,7 @@ constexpr const char* kBuiltInOrder[] = { "stone", "concrete", "brick", "wood", 
 constexpr const char* kStyleNames[kBreakStyleCount] = { "shatter", "burst", "crack", "splinter", "crumble", "bend", "tear", "none" };
 
 const char* kFields[] = { "label", "about", "like", "density", "compression", "tension", "shear", "hit_strength", "young", "poisson", "crush_energy",
-                          "breaks", "piece", "grain", "dent", "stretch", "crease", "shell", "bullet_resistance", "bullet_limit", "ricochet", "crack_strength", "crack_run", "tear_strain", "contact_time", "bend_strength", "cell_spread", "color", "metallic", "roughness", "sound", "particles",
+                          "breaks", "piece", "grain", "dent", "stretch", "crease", "fold_give", "shell", "bullet_resistance", "bullet_limit", "ricochet", "crack_strength", "crack_run", "tear_strain", "contact_time", "bend_strength", "cell_spread", "color", "metallic", "roughness", "sound", "particles",
                           "texture", "texture_size", "texture_tint" };
 
 std::string sentence(std::string s) {
@@ -367,7 +368,8 @@ float MaterialInfo::dentDepth(float energy) const {
 
 float MaterialInfo::foldDepth(float energy) const {
     if (crease <= 0.0f || energy <= crease) return 0.0f;
-    return std::min(4.0f * std::max(dent, 0.01f), (energy - crease) / (std::max(young, 1.0e-3f) * 600.0f));
+    const float give = foldGive > 0.0f ? foldGive : 1.0f / (std::max(young, 1.0e-3f) * 600.0f);
+    return std::min(4.0f * std::max(dent, 0.01f), (energy - crease) * give);
 }
 
 MaterialInfo::Response MaterialInfo::impact(const Impact& blow) const {
@@ -520,6 +522,7 @@ bool MaterialLibrary::parseOne(const std::string& id, const nlohmann::json& v, c
     if (!number("dent", out.dent, 0.0f, 1.0f)) return fail("dent must be 0 to 1 m");
     if (!number("stretch", out.stretch, 0.0f, 10.0f)) return fail("stretch must be 0 to 10 (a share of its length)");
     if (!number("crease", out.crease, 0.0f, 1.0e9f)) return fail("crease must be 0 to 1e9 J");
+    if (!number("fold_give", out.foldGive, 0.0f, 1.0f)) return fail("fold_give must be 0 to 1 m per J (0 = from young)");
     if (!number("shell", out.shell, 0.0f, 1.0f)) return fail("shell must be 0 to 1 m (0 = solid)");
     if (!number("bullet_resistance", out.bulletResistance, 0.0f, 1.0e12f)) return fail("bullet_resistance must be 0 to 1e12 J/m");
     if (!number("bullet_limit", out.bulletLimit, 0.0f, 1.0e5f)) return fail("bullet_limit must be 0 to 100000 m/s (0 = by bullet_resistance)");
@@ -665,7 +668,7 @@ nlohmann::json MaterialLibrary::toJson(const MaterialInfo& m) {
         { "compression", m.compression }, { "tension", m.tension }, { "shear", m.shear },
         { "hit_strength", m.hitStrength }, { "young", m.young },    { "poisson", m.poisson },
         { "crush_energy", m.crushEnergy }, { "breaks", breakStyleName(m.breaks) }, { "piece", m.piece }, { "grain", m.grain },
-        { "dent", m.dent }, { "stretch", m.stretch }, { "crease", m.crease }, { "shell", m.shell }, { "bullet_resistance", m.bulletResistance },
+        { "dent", m.dent }, { "stretch", m.stretch }, { "crease", m.crease }, { "fold_give", m.foldGive }, { "shell", m.shell }, { "bullet_resistance", m.bulletResistance },
         { "bullet_limit", m.bulletLimit }, { "ricochet", m.ricochet },
         { "crack_strength", m.crackStrength }, { "crack_run", m.crackRun }, { "tear_strain", m.tearStrain }, { "contact_time", m.contactTime }, { "bend_strength", m.bendStrength },
         { "cell_spread", m.cellSpread },

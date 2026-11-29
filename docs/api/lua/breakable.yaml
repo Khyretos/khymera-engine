@@ -150,7 +150,7 @@ functions:
   - {name: push, type: Vec, optional: true, default: "Vec(0, 0, 0)", doc: "Speed given to the freed part, m/s"}
   returns: [{name: bodies, type: table, doc: "The freed part's bodies (one when it holds together); empty when there is no such part"}]
   example: |
-    hook.Add("FastenerLetGo", "free the plank", function(f) breakable.release(hut, 3, Vec(0, 0, 1)) end)
+    hook.Add("FastenerLetGo", "hut.release", function(f) breakable.release(hut, 3, Vec(0, 0, 1)) end)
 - name: partOf
   tip: Which part of a structure a body (a piece someone hit or holds) belongs to, from 1.
   doc: |

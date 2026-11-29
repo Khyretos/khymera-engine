@@ -78,6 +78,9 @@ struct MaterialInfo {
     /// J: a blow at least this hard folds a plate of it along a line through the hit (a crease, kke::Dents::fold)
     /// instead of only denting it. 0 = it doesn't fold (cloth, Kevlar).
     float crease = 0.0f;
+    /// m per J past `crease`: how far a blow folds it in (a game number, tuned by eye). 0 = from `young` as before
+    /// (1 / (young x 600)). Cardboard 0.03: a ball thrown at a box caves its side in a few cm; steel stays 0.
+    float foldGive = 0.0f;
     /// m: the wall thickness of a hollow thing made of it (a cardboard box 5 mm, a plastic barrel 6 mm): its collision
     /// is a shell of plates this thick, open where the model is open, and it creases and crumples instead of breaking up
     /// as a solid (Kees 2026-11-28: "the box is paper and should be hollow and bend like cardboard"). 0 = solid.
@@ -123,7 +126,7 @@ struct MaterialInfo {
     /// past dent. 0 for a material that doesn't dent.
     float dentDepth(float energy) const;
     /// How deep a blow of `energy` joules folds a plate of it in at the crease, in metres: 0 below `crease`, then
-    /// what is left over bends it like a dent does (energy / (young x 600)), up to 4 x dent.
+    /// what is left over times foldGive (or, without it, energy / (young x 600)), up to 4 x dent.
     float foldDepth(float energy) const;
     /// What one blow does to it (impact()): nothing, a chip, a break round the hit, the whole thing shatters, a dent, or a tear.
     enum class Blow : uint8_t { None, Chip, Break, Shatter, Dent, Tear };
