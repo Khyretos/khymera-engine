@@ -1,0 +1,177 @@
+{
+  "brushes": [
+    {
+      "id": "13e34899-1b6f-4ae8-bdcf-6ec8701de3b5",
+      "material": "grass",
+      "name": "field",
+      "pos": [
+        0.0,
+        -0.20000000298023224,
+        0.0
+      ],
+      "shape": "box",
+      "size": [
+        120.0,
+        0.5,
+        120.0
+      ]
+    },
+    {
+      "id": "2bf8a61c-8241-40c4-aef4-440a4c422d7f",
+      "material": "concrete",
+      "name": "platform",
+      "pos": [
+        0.0,
+        0.75,
+        0.0
+      ],
+      "shape": "box",
+      "size": [
+        16.0,
+        1.5,
+        16.0
+      ]
+    },
+    {
+      "id": "6c4b5bca-db23-4ecf-a0b0-35f5683a8ab0",
+      "material": "concrete",
+      "name": "ramp east",
+      "pos": [
+        10.0,
+        0.75,
+        0.0
+      ],
+      "shape": "wedge",
+      "size": [
+        4.0,
+        1.5,
+        4.0
+      ],
+      "yaw": -90.0
+    },
+    {
+      "id": "96b57477-d48d-4db2-9217-965ea01a74f1",
+      "material": "concrete",
+      "name": "ramp west",
+      "pos": [
+        -10.0,
+        0.75,
+        0.0
+      ],
+      "shape": "wedge",
+      "size": [
+        4.0,
+        1.5,
+        4.0
+      ],
+      "yaw": 90.0
+    },
+    {
+      "id": "2d009c65-6b60-418b-b848-9120feabc5fc",
+      "material": "concrete",
+      "name": "ramp south",
+      "pos": [
+        0.0,
+        0.75,
+        10.0
+      ],
+      "shape": "wedge",
+      "size": [
+        4.0,
+        1.5,
+        4.0
+      ],
+      "yaw": 180.0
+    },
+    {
+      "id": "113457c1-09d8-4101-8ebf-ab51ee78ca14",
+      "material": "concrete",
+      "name": "ramp north",
+      "pos": [
+        0.0,
+        0.75,
+        -10.0
+      ],
+      "shape": "wedge",
+      "size": [
+        4.0,
+        1.5,
+        4.0
+      ]
+    },
+    {
+      "id": "eebd090e-ea5e-427f-b671-ad295e6dbc93",
+      "name": "drop centre",
+      "pos": [
+        0.0,
+        1.5,
+        0.0
+      ],
+      "shape": "box",
+      "size": [
+        12.0,
+        0.0,
+        12.0
+      ]
+    }
+  ],
+  "entities": [
+    {
+      "class": "func_instance",
+      "id": "5786626b-7743-43e4-9aa2-e6a50e718b0c",
+      "pos": [
+        -38.0,
+        0.0,
+        0.0
+      ],
+      "props": {
+        "$team": "red",
+        "file": "base"
+      }
+    },
+    {
+      "class": "func_instance",
+      "id": "e495fc7c-4f69-48f4-9a81-d083decf6e61",
+      "pos": [
+        38.0,
+        0.0,
+        0.0
+      ],
+      "props": {
+        "$team": "blue",
+        "file": "base"
+      },
+      "yaw": 180.0
+    },
+    {
+      "class": "func_instance",
+      "id": "6dd7a3b3-8837-4501-a1e0-8c67ffd227c4",
+      "pos": [
+        0.0,
+        0.0,
+        38.0
+      ],
+      "props": {
+        "$team": "green",
+        "file": "base"
+      },
+      "yaw": 90.0
+    },
+    {
+      "class": "func_instance",
+      "id": "396750da-ae47-42a5-a92d-a0061028bd2b",
+      "pos": [
+        0.0,
+        0.0,
+        -38.0
+      ],
+      "props": {
+        "$team": "yellow",
+        "file": "base"
+      },
+      "yaw": -90.0
+    }
+  ],
+  "grid": 0.5,
+  "version": 1
+}
