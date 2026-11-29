@@ -24,6 +24,45 @@ Start switches for films and tests (environment variables):
 | `KKE_OPTION_HOLD=low` | The sledge's standing hold: `shoulder` (the default, upright by the right shoulder) or `low` (across the hips) |
 | `KKE_OPTION_VIEW=first` | Starts in first person (`KKE_OPTION_PITCH=-60` looks down) |
 
+## Pay out and the ka-ching
+
+Throw pieces into the skip; nothing pays on its own. Press the interact button at the panel by the skip
+("Pay out"), and the pile vanishes piece by piece, each with a puff, a "+$" and its own ka-ching. They play in the
+order the pieces are cashed, and the pitch rises a little with each piece through the run. All of it is
+in `scripts/skip.lua`, table `SKIP`:
+
+| Setting | What |
+|---|---|
+| `kaching` | The tiers: each piece rings the first tier whose `upTo` ($) is at least what it paid. Default: up to $1 `money.tier1`, up to $5 `money.tier2`, up to $8 `money.tier3`, more than that `money.tier4` (the cash register). The sound events are in `tools/sounds/sound_rules.json`; a tier with no recording rings `money.coin` |
+| `kachingRise`, `kachingRiseMax` | Pitch added per piece through one pay-out, and its cap |
+| `kachingPitch`, `kachingVolume` | A little random pitch so a run never sounds stamped; the volume |
+| `kachingPriority` | With every voice busy, a ka-ching counts this many times its loudness, so it is never the one cut |
+| `vanishEvery`, `vanishEveryMin`, `vanishAtMost` | The pace: seconds between pieces, never closer than the minimum, the whole pile in at most this long |
+
+Prices (dollars per kg by material, size bonus) are in `scripts/00_balance.lua` (`B.price`). Hooks: `Paid`
+(piece, dollars) for each piece, `PaidOut` (total, pieces) after the last.
+
+## Day, night and the site's look
+
+`scripts/look.lua` sets up how the site looks. Every number is in `scripts/00_balance.lua`, `B.look`:
+
+| Setting | What |
+|---|---|
+| `clock` | `hour` the game starts at, `dayLength` in real seconds for a whole day (900 = 15 minutes) |
+| `weather` | The engine weather, for the clouds (`clear`, `partly_cloudy`, `overcast`, ...) |
+| `terrain` | The land round the site: flat under the level (`plain`), hills beyond (`height`, `seed`, `rim`); up to four `layers` (grass, rock on steep slopes, dirt, asphalt), each with a colour, a `texture` and its repeat `scale` in m; `paint` says which ground boxes of the level the terrain draws, in which layer |
+| `materials` | The picture on what you break, per material (`texture`, repeat `size` in m). Broken faces show the material's colour |
+| `post` | A light post's default lamp: model, `height`, `color`, `intensity`, `range`, `shadows` |
+
+The light posts are `light_post` entities in `levels/site.level.json` (move them in the editor's Level
+panel; props `model`, `light_height`, `color "r g b"`, `intensity`, `range`). They switch on at dusk and off at
+dawn (the engine's `Dusk`/`Dawn` hooks). For tests: `shared.look.setHour(h)`, `shared.look.lightsOn()`.
+
+The textures are CC0 (Poly Haven, ambientCG; credited in `docs/DEPENDENCIES.md` and `assets/README.md`). They live in
+`assets/textures/<name>/` (color, normal, roughness) and are not in git: the list with the links is
+`/mnt/project-files/kreative-destruction/textures-to-download.md`, or copy them from the PC. Without them the
+ground draws the engine's pattern and the pieces keep their colour.
+
 ## Read first
 
 | File | What |

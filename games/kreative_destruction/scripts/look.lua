@@ -1,4 +1,4 @@
--- luacheck: read globals clock weather terrain light
+-- luacheck: read globals clock weather terrain light materials
 -- look.lua: how the site looks (Kees 2026-11-28, the release): the day and night clock, the clouds, the ground and the
 -- land round the site as a textured terrain, and the site's light posts, which switch on at dusk ("a classic night
 -- time destruction site with the light posts") and off at dawn.
@@ -37,6 +37,14 @@ if T and terrain and terrain.create then
 end
 
 if weather and weather.set and L.weather then weather.set(L.weather) end
+
+-- The materials' pictures (B.look.materials) on what you break.
+if materials and materials.define and L.materials then
+  local set = {}
+  for id, m in pairs(L.materials) do set[id] = { texture = m.texture, texture_size = m.size or 1 } end
+  local ok, why = materials.define(set)
+  if not ok then print("look.lua: materials: " .. tostring(why)) end
+end
 
 -- The light posts: a Synty light tower each (a box without the pack), and a lamp that is off by day.
 local P = L.post or {}
