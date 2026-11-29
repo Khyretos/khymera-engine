@@ -231,6 +231,45 @@ TEST(EditorShell, TreeGroupsRowsUnderTheRoot) {
     EXPECT_EQ(editor::buildTree("Empty", {}).size(), 1u);
 }
 
+// E10 (Kees's b68 review): a row hangs under another row of its group at any depth, whatever its folder; a loop or a
+// parent in another group leaves it in its group.
+TEST(EditorShell, TreeRowsNestUnderOtherRows) {
+    std::vector<editor::TreeRow> rows = {
+        { "Models", "car", false, "" }, { "Models", "wheel", false, "Parts" }, { "Models", "bolt", false, "" },
+        { "Models", "loopA", false, "" }, { "Models", "loopB", false, "" }, { "Lights", "lamp", false, "" },
+    };
+    rows[2].parentRow = 1; // bolt under wheel
+    rows[1].parentRow = 0; // wheel under car
+    rows[3].parentRow = 4;
+    rows[4].parentRow = 3; // a loop
+    rows[5].parentRow = 0; // another group: not nested
+    const std::vector<editor::TreeNode> nodes = editor::buildTree("Game", rows);
+    auto nodeOf = [&](int row) {
+        for (size_t i = 0; i < nodes.size(); ++i)
+            if (nodes[i].row == row) return int(i);
+        return -1;
+    };
+    const int car = nodeOf(0), wheel = nodeOf(1), bolt = nodeOf(2);
+    ASSERT_GE(car, 0);
+    ASSERT_GE(wheel, 0);
+    ASSERT_GE(bolt, 0);
+    EXPECT_EQ(nodes[size_t(car)].children, std::vector<int>{ wheel });
+    EXPECT_EQ(nodes[size_t(wheel)].children, std::vector<int>{ bolt });
+    EXPECT_EQ(nodes[size_t(car)].depth, 2);
+    EXPECT_EQ(nodes[size_t(wheel)].depth, 3);
+    EXPECT_EQ(nodes[size_t(bolt)].depth, 4);
+    for (int row : { 3, 4, 5 }) { // each still shown once, right in its group
+        const int n = nodeOf(row);
+        ASSERT_GE(n, 0) << row;
+        EXPECT_EQ(nodes[size_t(n)].depth, 2) << row;
+    }
+    size_t shown = 0;
+    for (const editor::TreeNode& n : nodes) shown += n.row >= 0;
+    EXPECT_EQ(shown, rows.size());
+    for (size_t i = 0; i < nodes.size(); ++i) // parents before their children still
+        for (int c : nodes[i].children) EXPECT_GT(size_t(c), i);
+}
+
 // Task 158-3: groups (folders) inside a kind's group, nested by slashes,
 // sitting where their first row would; rows without one stay loose.
 TEST(EditorShell, TreeFoldersNestRowsInsideTheirGroup) {

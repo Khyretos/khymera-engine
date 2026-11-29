@@ -45,9 +45,19 @@ void ScriptModule::bindCamera() {
     m_app->setCameraDirector([this](Camera& camera, float dt) {
         const CameraDirector::Result r = m_director.update(dt, camera);
         if (r.finished) m_cameraDone = true; // the CameraDone hook runs at the next update, before Think
-        m_cameraShown = r.changed;
+        bool changed = r.changed;
+        // E9: the scene's camera (camera.use, or the editor's "The game looks from here") when no cutscene plays.
+        glm::vec3 pos, look;
+        float fov = 0.0f;
+        if (!changed && sceneCameraShot(viewCamera(), pos, look, fov)) {
+            camera.position = pos;
+            camera.target = look;
+            if (fov > 0.0f) camera.fovDegrees = fov;
+            changed = true;
+        }
+        m_cameraShown = changed;
         m_shownCamera = camera;
-        return r.changed;
+        return changed;
     });
 
     // What the player saw last frame: during a cutscene, the cutscene's shot.

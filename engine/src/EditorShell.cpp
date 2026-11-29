@@ -339,6 +339,13 @@ std::vector<const Command*> Commands::search(std::string_view query) const {
 std::vector<TreeNode> buildTree(const std::string& rootName, const std::vector<TreeRow>& rows) {
     std::vector<TreeNode> nodes;
     nodes.push_back({ rootName, -1, 0, {} });
+    // Rows nested under another row of their group wait until that row has its node (below).
+    auto nested = [&](size_t i) {
+        const int p = rows[i].parentRow;
+        return p >= 0 && size_t(p) < rows.size() && size_t(p) != i && rows[size_t(p)].group == rows[i].group;
+    };
+    std::vector<int> nodeOfRow(rows.size(), -1);
+    std::vector<int> groupNodeOfRow(rows.size(), -1);
     // Groups in the order they first appear.
     std::vector<std::string> groups;
     for (const TreeRow& r : rows)
@@ -352,6 +359,7 @@ std::vector<TreeNode> buildTree(const std::string& rootName, const std::vector<T
                 alone = alone || rows[i].groupAlone;
             }
         if (alone && members.size() == 1) {
+            nodeOfRow[size_t(members[0])] = int(nodes.size());
             nodes[0].children.push_back(int(nodes.size()));
             nodes.push_back({ rows[size_t(members[0])].label, members[0], 1, {} });
             continue;
@@ -386,11 +394,30 @@ std::vector<TreeNode> buildTree(const std::string& rootName, const std::vector<T
             return parent;
         };
         for (int m : members) {
+            groupNodeOfRow[size_t(m)] = groupIndex;
+            if (nested(size_t(m))) continue;
             const int parent = rows[size_t(m)].folder.empty() ? groupIndex : folderNode(rows[size_t(m)].folder);
+            nodeOfRow[size_t(m)] = int(nodes.size());
             nodes[size_t(parent)].children.push_back(int(nodes.size()));
             nodes.push_back({ rows[size_t(m)].label, m, nodes[size_t(parent)].depth + 1, {} });
         }
     }
+    // Nested rows under their parent's node, a level deeper each time; then any left (a loop) in their group.
+    auto attach = [&](size_t i, int parent) {
+        nodeOfRow[i] = int(nodes.size());
+        nodes[size_t(parent)].children.push_back(int(nodes.size()));
+        nodes.push_back({ rows[i].label, int(i), nodes[size_t(parent)].depth + 1, {} });
+    };
+    for (bool more = true; more;) {
+        more = false;
+        for (size_t i = 0; i < rows.size(); ++i)
+            if (nested(i) && nodeOfRow[i] < 0 && nodeOfRow[size_t(rows[i].parentRow)] >= 0) {
+                attach(i, nodeOfRow[size_t(rows[i].parentRow)]);
+                more = true;
+            }
+    }
+    for (size_t i = 0; i < rows.size(); ++i)
+        if (nodeOfRow[i] < 0 && groupNodeOfRow[i] >= 0) attach(i, groupNodeOfRow[i]);
     return nodes;
 }
 

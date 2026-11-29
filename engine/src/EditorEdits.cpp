@@ -9,6 +9,8 @@
 #include <cmath>
 #include <cstdint>
 #include <fstream>
+#include <iterator>
+#include <set>
 #include <system_error>
 #include <utility>
 
@@ -74,6 +76,9 @@ bool EditorOverrides::load(const std::filesystem::path& file, std::string* error
     locked.clear();
     ids.clear();
     scene.clear();
+    parents.clear();
+    cameras.clear();
+    viewCamera.clear();
     std::error_code ec;
     if (!std::filesystem::exists(file, ec)) return true;
     std::ifstream in(file, std::ios::binary);
@@ -170,6 +175,44 @@ bool EditorOverrides::load(const std::filesystem::path& file, std::string* error
             ids[key] = id.get<std::string>();
         }
     }
+    parents.clear();
+    if (j.contains("parents")) {
+        if (!j["parents"].is_object()) return fail("\"parents\" is not an object");
+        for (const auto& [key, parent] : j["parents"].items()) {
+            if (!parent.is_string()) return fail("parents." + key + " is not a key");
+            if (!parent.get<std::string>().empty() && parent.get<std::string>() != key) parents[key] = parent.get<std::string>();
+        }
+        // A loop (a file edited by hand) is cut where it closes: each child's chain must reach the top.
+        for (auto it = parents.begin(); it != parents.end();) {
+            std::set<std::string> seen{ it->first };
+            bool loop = false;
+            for (auto up = parents.find(it->second); up != parents.end(); up = parents.find(up->second))
+                if (!seen.insert(up->first).second) {
+                    loop = true;
+                    break;
+                }
+            it = loop ? parents.erase(it) : std::next(it);
+        }
+    }
+    cameras.clear();
+    viewCamera.clear();
+    if (j.contains("cameras")) {
+        if (!j["cameras"].is_object()) return fail("\"cameras\" is not an object");
+        for (const auto& [key, c] : j["cameras"].items()) {
+            if (!c.is_object()) return fail("cameras." + key + " is not an object");
+            SceneCamera one;
+            for (const char* field : { "fov", "pitch" })
+                if (c.contains(field) && !c[field].is_number()) return fail("cameras." + key + "." + field + " is not a number");
+            one.fovDegrees = c.value("fov", 0.0f);
+            one.pitchDegrees = c.value("pitch", 0.0f);
+            if (!std::isfinite(one.fovDegrees) || !std::isfinite(one.pitchDegrees)) return fail("cameras." + key + ": fov and pitch are numbers");
+            cameras[key] = one;
+        }
+    }
+    if (j.contains("view_camera")) {
+        if (!j["view_camera"].is_string()) return fail("\"view_camera\" is not a key");
+        viewCamera = j["view_camera"].get<std::string>();
+    }
     if (j.contains("locked")) {
         if (!j["locked"].is_array()) return fail("\"locked\" is not a list of keys");
         for (const auto& k : j["locked"]) {
@@ -247,6 +290,18 @@ bool EditorOverrides::save(const std::filesystem::path& file, std::string* error
         j["groupInfo"] = gi;
     }
     if (!ids.empty()) j["ids"] = ids;
+    if (!parents.empty()) j["parents"] = parents;
+    if (!cameras.empty()) {
+        nlohmann::json cs = nlohmann::json::object();
+        for (const auto& [key, c] : cameras) {
+            nlohmann::json one = nlohmann::json::object();
+            if (c.fovDegrees > 0.0f) one["fov"] = tidy(c.fovDegrees);
+            if (c.pitchDegrees != 0.0f) one["pitch"] = tidy(c.pitchDegrees);
+            cs[key] = one;
+        }
+        j["cameras"] = cs;
+    }
+    if (!viewCamera.empty()) j["view_camera"] = viewCamera;
     if (!scene.empty()) j["scene"] = scene;
     if (hasWires) {
         WireSet set;

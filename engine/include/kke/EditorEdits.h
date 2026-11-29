@@ -1,4 +1,7 @@
 #pragma once
+// Learned from (ideas only, no code copied): Godot's node tree and Camera3D.current
+// (https://docs.godotengine.org/en/stable/classes/class_node3d.html,
+// https://docs.godotengine.org/en/stable/classes/class_camera3d.html): nesting and the scene's camera kept with the scene.
 
 #include "kke/Wires.h"
 
@@ -121,6 +124,18 @@ struct EditorOverrides {
     // project's id and the key (ScriptModule::entityId), the same on every run and every machine. An entry here wins,
     // which is how an id survives when a script is edited and its keys move.
     std::map<std::string, std::string> ids;
+    // Nesting (E10, Kees's b68 review; Godot's and Unity's child nodes): "editor#7" -> "editor#3", the child's key to its
+    // parent's, by the keys above. A child keeps its own place in `models` (where it is in the world); moving the parent in
+    // the editor or from a script moves its children with it. Any depth; never a loop.
+    std::map<std::string, std::string> parents;
+    // Scene cameras (E9; Godot's Camera3D "Current", Unity's camera component): a placed Camera (+ Add > Camera) by its key,
+    // with how it looks; `viewCamera` names the one the game looks from ("" = the game's own camera, as its code sets it).
+    struct SceneCamera {
+        float fovDegrees = 0.0f; // 0 = the game camera's own
+        float pitchDegrees = 0.0f; // up (+) or down (-) from level; the turn comes from the model's yaw
+    };
+    std::map<std::string, SceneCamera> cameras;
+    std::string viewCamera;
     // The scene's wires (task 77, docs/WIRES.md): saved with the scene so a level and its wiring stay together. When
     // `hasWires` is set they are the wires of the game (they replace wires.json, which older projects keep using).
     bool hasWires = false;

@@ -214,6 +214,31 @@ public:
     void setPlacedOverride(const std::string& key, const PlacedOverride& o) { m_placed.models[key] = o; }
     // Drops the editor's edit for `key` (the script's own place counts again).
     void forgetPlacedOverride(const std::string& key) { m_placed.models.erase(key); }
+    // E10 nesting (Godot's node tree): a placed model hung under another by key. Children keep their own place in the
+    // file and follow when their parent moves (the editor and models.move/aim both carry them). A parent that would
+    // make a loop is refused (false). "" takes the child off its parent.
+    bool setPlacedParent(const std::string& child, const std::string& parent);
+    std::string placedParent(const std::string& key) const;
+    std::vector<std::string> placedChildren(const std::string& key) const; // direct children, sorted
+    bool placedIsUnder(const std::string& key, const std::string& ancestor) const; // ancestor somewhere above key
+    // Moves `instance` to `to` and every placed child under it by the same change (recursively), keeping the
+    // children's edits for Save when `keep` (the editor's moves; a script's move keeps none).
+    void moveWithChildren(ModelModule::InstanceId instance, const glm::mat4& to, bool keep = false);
+    // E9 scene cameras (Godot's Camera3D.current, Unity's main camera): a placed model the game looks from.
+    // "" = none, the game's own camera as before. Saved with the scene.
+    void setViewCamera(const std::string& key) { m_placed.viewCamera = key; }
+    const std::string& viewCamera() const { return m_placed.viewCamera; }
+    EditorOverrides::SceneCamera sceneCamera(const std::string& key) const {
+        const auto it = m_placed.cameras.find(key);
+        return it == m_placed.cameras.end() ? EditorOverrides::SceneCamera{} : it->second;
+    }
+    void setSceneCamera(const std::string& key, const EditorOverrides::SceneCamera& c) {
+        if (c.fovDegrees <= 0.0f && c.pitchDegrees == 0.0f) m_placed.cameras.erase(key);
+        else m_placed.cameras[key] = c;
+    }
+    // Where a placed model looks from as a camera: its "view" part when it has one (+ Add > Camera), else itself; its
+    // +z tipped by the camera's pitch. False when the key has no model now.
+    bool sceneCameraShot(const std::string& key, glm::vec3& position, glm::vec3& target, float& fovDegrees) const;
     // Every editor edit kept so far (models, lights, groups, names, added models).
     const EditorOverrides& placedOverrides() const { return m_placed; }
     // The scene's wires go into the scene file with the placed models (EditorOverrides::wires).
@@ -733,6 +758,7 @@ private:
     // A model copy is gone: its crowd agent walks on without it, and its ai entry, clips and facing are dropped.
     void forgetCreature(uint32_t instance);
     void bindCamera(); // ScriptCamera.cpp
+    void bindNesting(); // models.parent/children/child/setParent, camera.use/using (ScriptNesting.cpp)
     void bindLocale();  // ScriptLocale.cpp: loc.*, subtitles.*, accessibility.*
     void bindSettings(); // ScriptSettings.cpp: settings.*, the shared Settings menu
     // Multiplayer copies of what sv_ scripts spawn (ScriptReplication.cpp).

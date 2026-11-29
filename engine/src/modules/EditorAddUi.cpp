@@ -11,6 +11,10 @@
 // collision shape (box, sphere, capsule or the mesh; fitted to the model or set by hand; drawn as a wireframe), a
 // trigger area, a script, a breakable count or a sound. Components are the prefab's, so every copy has them; each
 // change is saved to the file at once and is one undo step.
+//
+// Learned from (ideas only, no code copied): Godot's Add Child Node
+// (https://docs.godotengine.org/en/stable/getting_started/step_by_step/nodes_and_scenes.html): a new node made under
+// the picked one.
 #include "kke/Layers.h"
 #include "kke/Isolation.h"
 #include "kke/modules/AudioModule.h"
@@ -223,16 +227,33 @@ uint32_t EditorModule::addThing(const std::string& what) {
     return placeAtViewCentre("add:" + what);
 }
 
-void EditorModule::addMenuItems() {
+void EditorModule::addMenuItems(uint32_t childOf) {
     for (const AddEntry& e : kAddEntries) {
         if (!*e.what) {
             gui::separator();
             continue;
         }
-        if (ui::menuItem(e.icon, e.label, nullptr, false, e.why)) addThing(e.what);
-        // Drag it out of the menu into the scene view: it lands where it is let go.
         const bool drops = std::string(e.what) != "model" && std::string(e.what) != "viewport" && std::string(e.what) != "group";
-        if (drops && gui::beginDragDropSource()) {
+        if (childOf && !drops) continue; // a child is a thing: not a group, a model from Assets or a view
+        if (ui::menuItem(e.icon, e.label, nullptr, false, e.why)) {
+            const uint32_t made = addThing(e.what);
+            // Add child (E10, Godot's Add Child Node): made at its parent's place, on top of it, and hung under it.
+            auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
+            if (made && childOf && models && models->instanceModel(childOf)) {
+                PlacedOverride p = decomposePlacement(models->transform(made));
+                const glm::vec3 at = glm::vec3(models->transform(childOf)[3]);
+                glm::vec3 lo, hi, clo, chi;
+                const float top = models->instanceBounds(childOf, lo, hi) ? hi.y : at.y;
+                const float bottom = models->instanceBounds(made, clo, chi) ? p.position.y - clo.y : 0.0f;
+                p.position = glm::vec3(at.x, top + bottom, at.z);
+                p.tint = models->instanceTint(made);
+                p.visible = models->instanceVisible(made);
+                placeModel(made, p);
+                setModelParent(made, childOf);
+            }
+        }
+        // Drag it out of the menu into the scene view: it lands where it is let go.
+        if (!childOf && drops && gui::beginDragDropSource()) {
             const std::string payload = std::string("add:") + e.what;
             gui::setDragDropPayload(kAssetPayload, payload.data(), payload.size());
             gui::text("Add %s", e.label);
