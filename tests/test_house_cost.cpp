@@ -4,7 +4,7 @@
 // the studs it covers; a concrete floor; a kitchen (cabinets, worktop, sink, fridge, stove), a bathroom and 150 small
 // things (chairs, bottles, lamps, plates). Everything is breakable. Measured: what it takes to make, the memory, the
 // triangles a whole house draws, and the step (physics, breakables, fasteners) while it stands and while one wall is
-// being knocked down. CPU only (no GPU here): the draw side is counted, not timed.
+// being knocked down; then the same house cut lazily (nothing cut up front, each hit cuts round itself). CPU only (no GPU here): the draw side is counted, not timed.
 #include "kke/Fasteners.h"
 #include "kke/RigidBreakables.h"
 #include "kke/RigidFracture.h"
@@ -43,11 +43,15 @@ struct House {
     size_t sheets = 0, letGo = 0;
     double wallCutMs = 0, wallAddMs = 0, screwMs = 0, thingCutMs = 0, thingAddMs = 0;
 
-    explicit House(int threads) : w([threads] {
+    // Lazy: nothing is cut up front; every part is one piece and a hit cuts round itself (Options::fracture,
+    // RigidBreakables "real fracture"): the house is ready at once, the cutting is paid where and when it is hit.
+    bool lazy = false;
+    explicit House(int threads, bool lazyCut = false) : w([threads] {
         kke::RigidWorld::Settings s;
         s.threads = threads;
         return s;
     }()) {
+        lazy = lazyCut;
         screws.onLetGo = [this](kke::Fasteners::Id, const kke::Fastener&) { ++letGo; };
         kke::RigidWorld::BodyDesc g;
         g.shape = kke::RigidWorld::Shape::Box;
@@ -93,7 +97,7 @@ struct House {
                 p.centre = glm::vec3((x0 + x1) * 0.5f, h * 0.5f, l.z);
                 p.size = glm::vec3(x1 - x0, h, l.thick);
                 p.material = l.mat;
-                p.chunk = l.chunk;
+                p.chunk = lazy ? 0.0f : l.chunk;
                 p.seed = uint32_t(parts.size() + 1);
                 sheetParts.emplace_back(parts.size(), l);
                 parts.push_back(p);
@@ -106,6 +110,7 @@ struct House {
         const auto added = Clock::now();
         kke::RigidBreakables::Options o;
         o.structural = true;
+        o.fracture.enabled = lazy;
         o.density = 600.0f;
         const glm::quat turn = alongZ ? glm::angleAxis(glm::radians(-90.0f), glm::vec3(0, 1, 0)) : glm::quat(1, 0, 0, 0);
         const auto id = br.add(std::move(f), at, turn, o);
@@ -138,13 +143,14 @@ struct House {
     void thing(glm::vec3 centre, glm::vec3 size, const char* mat, float chunk) {
         kke::StructurePart p;
         p.size = size;
-        p.chunk = chunk;
+        p.chunk = lazy ? 0.0f : chunk;
         p.seed = uint32_t(things.size() + 7);
         kke::StructureOptions so;
         so.cell = std::clamp(std::min({ size.x, size.y, size.z }) * 0.25f, 0.01f, 0.05f);
         kke::RigidFracture::Material m = material(mat);
         kke::RigidBreakables::Options o;
         o.density = m.density;
+        o.fracture.enabled = lazy;
         const auto cut = Clock::now();
         kke::RigidFracture f = kke::makeStructure({ p }, { m }, so);
         thingCutMs += msSince(cut);
@@ -248,27 +254,29 @@ void print(const char* what, const House::Times& t) {
 TEST(HouseCost, AFullyKittedBreakableHouse) {
     // About 35 s on 4 cloud cores (the cutting): a measurement, run on purpose with KKE_HOUSE_BENCH=1.
     if (const char* on = std::getenv("KKE_HOUSE_BENCH"); !on || on[0] != '1') GTEST_SKIP() << "KKE_HOUSE_BENCH=1 runs it";
-    const unsigned cores = std::max(1u, std::thread::hardware_concurrency());
-    const double before = residentMb();
-    const auto made = Clock::now();
-    House h(-1);
-    h.build();
-    const double makeMs = msSince(made);
-    const double mb = residentMb() - before;
-    std::printf("[ house ] %u cores; made in %.0f ms: %zu walls + %zu things, %zu pieces, %zu bonds, %zu bodies, %zu screws on %zu sheets\n",
-                cores, makeMs, h.walls.size(), h.things.size(), h.pieces(), h.bonds(), h.bodies(), h.screws.holding(), h.sheets);
-    std::printf("[ house ] making: walls cut %.0f ms + added %.0f ms, screws %.0f ms, things cut %.0f ms + added %.0f ms\n", h.wallCutMs,
-                h.wallAddMs, h.screwMs, h.thingCutMs, h.thingAddMs);
-    std::printf("[ house ] memory %.0f MB; drawn whole: %zu triangles\n", mb, h.triangles());
-    EXPECT_GT(h.screws.holding(), 1000u) << "screws found their sheets and studs";
-    print("settling (2 s)", h.run(120));
-    print("standing, nothing touched (2 s)", h.run(120));
-    // Working on one wall: a sledge blow on the kitchen wall twice a second (KD's sledge: radius 0.9, push 22).
-    const House::Times work = h.run(240, [&](int i) {
-        if (i % 30 == 0) h.br.blast(glm::vec3(1.0f + 0.25f * float(i / 30), 1.2f, -0.05f), 60.0f, 0.5f, 4.0f);
-    });
-    print("one wall knocked down (4 s)", work);
-    std::printf("[ house ] after: %zu bodies, %zu screws holding, %zu let go\n", h.bodies(), h.screws.holding(), h.letGo);
-    print("rubble settling (4 s)", h.run(240));
-    print("standing again (2 s)", h.run(120));
+    for (const bool lazy : { false, true }) {
+        const unsigned cores = std::max(1u, std::thread::hardware_concurrency());
+        const double before = residentMb();
+        const auto made = Clock::now();
+        House h(-1, lazy);
+        h.build();
+        const double makeMs = msSince(made);
+        const double mb = residentMb() - before;
+        std::printf("[ house%s ] %u cores; made in %.0f ms: %zu walls + %zu things, %zu pieces, %zu bonds, %zu bodies, %zu screws on %zu sheets\n",
+                    lazy ? " lazy" : "", cores, makeMs, h.walls.size(), h.things.size(), h.pieces(), h.bonds(), h.bodies(), h.screws.holding(), h.sheets);
+        std::printf("[ house ] making: walls cut %.0f ms + added %.0f ms, screws %.0f ms, things cut %.0f ms + added %.0f ms\n", h.wallCutMs,
+                    h.wallAddMs, h.screwMs, h.thingCutMs, h.thingAddMs);
+        std::printf("[ house ] memory %.0f MB; drawn whole: %zu triangles\n", mb, h.triangles());
+        EXPECT_GT(h.screws.holding(), 1000u) << "screws found their sheets and studs";
+        print("settling (2 s)", h.run(120));
+        print("standing, nothing touched (2 s)", h.run(120));
+        // Working on one wall: a sledge blow on the kitchen wall twice a second (KD's sledge: radius 0.9, push 22).
+        const House::Times work = h.run(240, [&](int i) {
+            if (i % 30 == 0) h.br.blast(glm::vec3(1.0f + 0.25f * float(i / 30), 1.2f, -0.05f), 60.0f, 0.5f, 4.0f);
+        });
+        print("one wall knocked down (4 s)", work);
+        std::printf("[ house ] after: %zu bodies, %zu screws holding, %zu let go\n", h.bodies(), h.screws.holding(), h.letGo);
+        print("rubble settling (4 s)", h.run(240));
+        print("standing again (2 s)", h.run(120));
+    }
 }
