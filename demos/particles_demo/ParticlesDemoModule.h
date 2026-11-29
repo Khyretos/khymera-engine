@@ -20,6 +20,7 @@ namespace kke_particles {
 class ParticlesDemoModule : public kke::Module {
 public:
     const char* name() const override { return "ParticlesDemo"; }
+    bool drawsOnGlTier() const override { return true; } // ParticleEffects (particles on the processor there) and DynamicMeshRenderer
     void init(kke::Application& app) override;
     void shutdown() override;
     void update(const kke::UpdateContext& ctx) override;
