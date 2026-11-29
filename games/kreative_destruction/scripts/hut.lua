@@ -38,11 +38,17 @@ local HUT = {
   -- them, on rails (walls) and beams (roof) they are nailed to. Each plank only touches what it is nailed to, so a
   -- plank comes off on its own. planks = false: the old solid plank walls.
   planks = true,
-  plankWidth = 0.2,   -- m, a plank's width (the wood texture's boards: B.look.materials.wood size / 6)
+  plankWidth = 0.2,   -- m, a plank's width where one width is used (the roof below; level prop plank_width)
+  -- Kees 2026-11-29 ("smaller and bigger planks so that the nails are reduced"): the walls' rows go wide, narrow,
+  -- wide ... (m, bottom up, repeating); a wide plank (>= wideFrom) takes nailsPerCrossing, a narrow one 1.
+  plankWidths = { 0.4, 0.25 },
+  wideFrom = 0.35,
+  roofPlank = 0.4,    -- m, the roof's planks
+  roofFixings = 1,    -- screws where a roof plank crosses a beam
   plankThick = 0.05,  -- m (no thinner than the structure's cell, 5 cm)
   plankGap = 0.006,   -- m between two planks (so they are not bonded to each other)
   stud = { 0.06, 0.1 }, -- m: an upright stud's width and depth, behind the planks
-  studEvery = 0.6,    -- m between studs
+  studEvery = 0.9,    -- m between studs (0.6 before: fewer studs, fewer nails)
   nailsPerCrossing = 2, -- nails where a plank crosses a stud, post or beam (shared.hut.nails, for the claw hammer)
   -- Kees 2026-11-29 ("other fastenings"): what holds the walls and what holds the roof (a kind in B.fasteners): the roof
   -- is screwed down, so the impact driver (or a lot of crowbar) takes it apart. Level props: wall_fastening, roof_fastening.
@@ -176,11 +182,24 @@ local function plankWall(axis, at, a0, a1, holes, outward)
     if not st.post then st.id = place(st.a, H / 2, -sd / 2, sw, H, sd, "wood", 0.6, "y") end
   end
   -- The rows of planks, cut by the holes; each piece nailed to the studs and posts it crosses.
-  local rows = math.max(1, math.floor((H + gap) / (pw + gap)))
-  local h = (H - (rows - 1) * gap) / rows
-  for r = 0, rows - 1 do
-    local ylo = r * (h + gap)
+  -- the rows' heights: HUT.plankWidths in turn, scaled so they fill the wall exactly
+  local widths = {}
+  local total, k = 0, 0
+  local ws = HUT.plankWidths or { pw }
+  while total < H - 0.05 do
+    k = k + 1
+    local w = ws[(k - 1) % #ws + 1]
+    widths[#widths + 1] = w
+    total = total + w + gap
+  end
+  local scale = (H - (#widths - 1) * gap) / (total - gap)
+  local y = 0
+  for r = 1, #widths do
+    local h = widths[r] * scale
+    local ylo = y
     local yhi = ylo + h
+    y = yhi + gap
+    local perCrossing = widths[r] >= (HUT.wideFrom or 0) and HUT.nailsPerCrossing or 1
     local cuts = {}
     for _, ho in ipairs(holes) do if yhi > ho[3] + 0.02 and ylo < ho[4] - 0.02 then cuts[#cuts + 1] = ho end end
     table.sort(cuts, function(p, q) return p[1] < q[1] end)
@@ -192,9 +211,9 @@ local function plankWall(axis, at, a0, a1, holes, outward)
         local id = place((sg[1] + sg[2]) / 2, (ylo + yhi) / 2, pt / 2, sg[2] - sg[1], h, pt, "wood", HUT.plank, axis)
         for _, st in ipairs(studs) do
           if st.a > sg[1] and st.a < sg[2] then
-            for k = 1, HUT.nailsPerCrossing do
-              local y = ylo + h * k / (HUT.nailsPerCrossing + 1)
-              local pos = axis == "x" and Vec(st.a, y0 + y, at + outward * pt) or Vec(at + outward * pt, y0 + y, st.a)
+            for k2 = 1, perCrossing do
+              local ny = ylo + h * k2 / (perCrossing + 1)
+              local pos = axis == "x" and Vec(st.a, y0 + ny, at + outward * pt) or Vec(at + outward * pt, y0 + ny, st.a)
               nails[#nails + 1] = { pos = pos, plank = id, out = axis == "x" and Vec(0, 0, outward) or Vec(outward, 0, 0),
                                     kind = HUT.fastenings.walls }
             end
@@ -249,7 +268,7 @@ end
 local o = HUT.roof.overhang
 if HUT.planks then
   -- The roof's planks run front to back across the beams, a gap between them, nailed to each beam they lie on.
-  local pw, gap, th = HUT.plankWidth, HUT.plankGap, HUT.roof.thick
+  local pw, gap, th = HUT.roofPlank or HUT.plankWidth, HUT.plankGap, HUT.roof.thick
   local a0, a1 = -hx - o, hx + o
   local n = math.max(1, math.floor((a1 - a0 + gap) / (pw + gap)))
   local w = (a1 - a0 - (n - 1) * gap) / n
@@ -261,8 +280,9 @@ if HUT.planks then
     part(Vec(x, y, 0), Vec(w, th, D + 2 * o), "wood", HUT.plank, "z")
     local id = #parts
     for _, bz in ipairs(beamsZ) do
-      for k = 1, HUT.nailsPerCrossing do
-        local off = (k - (HUT.nailsPerCrossing + 1) / 2) * (w * 0.5)
+      local fix = HUT.roofFixings or HUT.nailsPerCrossing
+      for k = 1, fix do
+        local off = (k - (fix + 1) / 2) * (w * 0.5)
         nails[#nails + 1] = { pos = Vec(x + off, y + th / 2, bz), plank = id, out = Vec(0, 1, 0), kind = HUT.fastenings.roof }
       end
     end
