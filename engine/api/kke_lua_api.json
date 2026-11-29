@@ -4668,7 +4668,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/hut.lua",
-       "line": 302
+       "line": 308
       }
      ]
     },
@@ -4720,7 +4720,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/nails.lua",
-       "line": 30
+       "line": 50
       }
      ]
     },
@@ -4773,7 +4773,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/nails.lua",
-       "line": 51
+       "line": 74
       }
      ]
     },
@@ -5120,7 +5120,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/hut.lua",
-       "line": 95
+       "line": 100
       },
       {
        "path": "games/kreative_destruction/scripts/town.lua",
@@ -5192,7 +5192,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/nails.lua",
-       "line": 55
+       "line": 78
       }
      ]
     }
@@ -18071,7 +18071,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/nails.lua",
-       "line": 33
+       "line": 53
       }
      ]
     },
@@ -19642,7 +19642,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/nails.lua",
-       "line": 180
+       "line": 223
       }
      ]
     },
@@ -25924,7 +25924,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/skills.lua",
-       "line": 176
+       "line": 177
       }
      ]
     },
@@ -26006,7 +26006,7 @@
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/skills.lua",
-       "line": 67
+       "line": 68
       },
       {
        "path": "games/kreative_destruction/scripts/tools.lua",
@@ -26601,7 +26601,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/nails.lua",
-       "line": 171
+       "line": 214
       }
      ]
     },
@@ -27002,7 +27002,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/nails.lua",
-       "line": 156
+       "line": 191
       }
      ]
     },
@@ -29435,6 +29435,10 @@
       {
        "path": "games/kreative_destruction/tests/nail_pull.lua",
        "line": 59
+      },
+      {
+       "path": "games/kreative_destruction/tests/screw_driver.lua",
+       "line": 38
       }
      ]
     },
@@ -29466,7 +29470,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/nails.lua",
-       "line": 188
+       "line": 231
       }
      ]
     },
@@ -29505,7 +29509,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/nails.lua",
-       "line": 186
+       "line": 229
       }
      ]
     },
@@ -30830,7 +30834,7 @@
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/01_state.lua",
-       "line": 24
+       "line": 25
       },
       {
        "path": "games/kreative_destruction/tests/save_progress.lua",
@@ -30938,7 +30942,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/01_state.lua",
-       "line": 25
+       "line": 26
       }
      ]
     },
@@ -38786,7 +38790,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/01_state.lua",
-       "line": 40
+       "line": 41
       },
       {
        "path": "games/template/scripts/guide.lua",
