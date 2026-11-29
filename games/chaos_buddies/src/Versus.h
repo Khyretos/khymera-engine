@@ -58,6 +58,8 @@ public:
     void openLobby();
     // the rooms' fonts and data/lobby.rcss (the card's look per room)
     void loadLobbyLook();
+    // the lobby is up, or its room's walk-out is still playing: one shared view, no split yet
+    bool inLobbyView() const;
 
 private:
     void startFromLobby();
@@ -80,6 +82,7 @@ private:
     bool m_tinted2 = false;
     int m_lobbyStartIn = 0;    // KKE_OPTION_LOBBY=start: frames until Start
     bool m_fromLobby = false;  // started from the lobby: the players wear the colours they picked
+    int m_walkingOut = 0; // frames left for the lobby room's walk-out (cblobby.done ends it)
 };
 
 } // namespace chaos

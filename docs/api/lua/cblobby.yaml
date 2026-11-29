@@ -1,0 +1,25 @@
+table: cblobby
+module: ''
+tip: The lobby room of Chaos Buddies
+doc: 'What the lobby room (games/chaos_buddies/scripts/lobby_room.lua) needs from the match (games/chaos_buddies/src/Versus.cpp):
+  the joined players'' colours, and telling it the walk out is over. A game table, not the engine.'
+functions:
+- name: done
+  tip: Ends the walk out of the lobby room.
+  doc: |
+    The match's own view (and split screen) starts from now. It also ends by itself after 20 seconds.
+  params: []
+  returns: []
+  source: games/chaos_buddies/src/Versus.cpp:271
+  stability: experimental
+- name: seats
+  tip: Each joined player's lobby colours, in seat order.
+  doc: |
+    {{main = Vec, trim = Vec}, ...}; the lobby room dresses the mannequins in them.
+  params: []
+  returns:
+  - name: seats
+    type: table
+    doc: One {main, trim} per joined player
+  source: games/chaos_buddies/src/Versus.cpp:255
+  stability: experimental

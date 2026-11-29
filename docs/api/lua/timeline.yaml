@@ -64,6 +64,23 @@ functions:
   - timelines already (timeline.destroy the ones you are done with)
   example: local door = timeline.create{duration = 6, tracks = {{target = "door", property = "height", keys = {{t
     = 0, v = 0, ease = "smooth"}, {t = 2, v = 3}}}}}
+- name: walkOut
+  tip: Builds a walk out of a lobby (get up, stretch, cheer, leave) as a timeline.
+  doc: 'kke/WalkOut.h. Each actor gets clips (getUp, stretch, cheer, then walk looping) and tracks "<name>" "position" (vec3)
+    and "yaw" (degrees, 0 = +z) from its spot along via to the door and beyond metres out of it, each next actor stagger
+    seconds later. Events: "line" (data = the line) after the first stretch, "light" as the first one reaches the door, "out"
+    at the end. Bind the tracks and play it like any timeline; it opens in the Timeline panel.'
+  params:
+  - name: spec
+    type: table
+    doc: '{actors = {{name=, from=Vec, yaw=}}, door = Vec, out = Vec, via = {Vec, ...}, clips = {getUp=, stretch=, cheer=,
+      walk=}, seconds = {getUp=, stretch=, cheer=}, speed = 1.4, stagger = 0.5, beyond = 3, line = "Yeah, let''s go!"}'
+  returns:
+  - name: tl
+    type: integer
+    doc: The timeline
+  example: 'local tl = timeline.walkOut{actors = {{name = "p1", from = Vec(0, 0, 1)}}, door = Vec(4, 0, 2), out = Vec(1, 0, 0),
+    clips = {stretch = "Idle_Stretch", walk = "Walk_Loop"}, line = "Yeah, let''s go!"}'
 - name: load
   tip: Builds a timeline from a JSON file in the game's folder; returns its id, or nil and why.
   doc: The same fields as timeline.create.

@@ -1026,11 +1026,12 @@ if mode == "soak" then
   local function sideOf(b) return Vec(-b.gate.out.z, 0, b.gate.out.x) end
   local function flatDist(a, b) local d = a - b; return Vec(d.x, 0, d.z):length() end
   -- walking: along nav.path's corners with player.steer
-  local path, pathTo, corner = nil, nil, 1
+  local path, pathTo, corner, pathAt = nil, nil, 1, -1
   local function walkTo(p, fast)
     local here = player.position()
-    if not pathTo or flatDist(pathTo, p) > 0.5 then
-      path, pathTo, corner = nav and nav.path and nav.path(here, p) or nil, p, 1
+    -- a new path when the goal moved, at most twice a second (chasing the rival asked for one every tick)
+    if not pathTo or (flatDist(pathTo, p) > 0.5 and kke.time() - pathAt > 0.5) then
+      path, pathTo, corner, pathAt = nav and nav.path and nav.path(here, p) or nil, p, 1, kke.time()
     end
     local target = p
     if path and path[corner] then
@@ -1041,6 +1042,9 @@ if mode == "soak" then
     local d = target - here
     d = Vec(d.x, 0, d.z)
     if flatDist(here, p) < 0.8 then player.steer(nil); return true end
+    -- at the end of the path but not at p: p is off the mesh (beside a wall, inside a base it can't enter); this is
+    -- as near as it gets (soak 2026-11-29: stood 0.3 m from its last corner in "sledge", and "pistol" timed out)
+    if path and not path[corner + 1] and flatDist(here, path[corner]) < 0.3 then player.steer(nil); return true end
     player.steer(d:normalized(), fast and { fast = true } or nil)
     return false
   end
@@ -1125,7 +1129,11 @@ if mode == "soak" then
       local r = rivalPos()
       if not c.ready then
         if not c.equipped then c.equipped = true; shared.cb.equip(me, key) end
-        if not r or flatDist(r, player.position()) < 14 then c.ready = now else walkTo(r) end
+        -- near enough, or as near as the path gets: shoot from there. The rival inside its base: from outside its gate
+        -- (the bot chased it through its closed person door: STUCK at the door, then "pistol timed out", 2026-11-29)
+        local inside = r and foe.centre and flatDist(r, foe.centre) < (foe.radius or 13)
+        local goal = inside and (foe.gate.pos + foe.gate.out * 8) or r
+        if not r or (not inside and flatDist(r, player.position()) < 14) or walkTo(goal) then c.ready = now end
         return false
       end
       stop()

@@ -1,5 +1,6 @@
 #include "kke/Isolation.h"
 #include "kke/ScriptTimeline.h"
+#include "kke/WalkOut.h"
 #include "kke/LuaAux.h"
 
 #include "kke/ScriptVM.h"
@@ -367,6 +368,69 @@ void ScriptTimeline::bind(ScriptVM& vm) {
         std::string error;
         if (!Timeline::fromJson(ScriptVM::toJson(L, 1), tl, &error)) kke::luaError(L, "timeline.create: %s", error.c_str());
         lua_pushinteger(L, add(L, std::move(tl), vm.currentSource()));
+        return 1;
+    });
+    // timeline.walkOut{actors = {{name=, from=Vec, yaw=}}, door = Vec, out = Vec, via = {Vec, ...},
+    //   clips = {getUp=, stretch=, cheer=, walk=}, seconds = {getUp=, stretch=, cheer=}, speed=, stagger=, beyond=,
+    //   line = "Yeah, let's go!"} -> timeline: the walk out of a lobby (kke/WalkOut.h), an ordinary timeline to bind
+    //   ("<name>" "position"/"yaw"), play and open in the Timeline panel; events "line", "light", "out".
+    vm.registerFunction("timeline", "walkOut", [&vm, add](lua_State* L) {
+        luaL_checktype(L, 1, LUA_TTABLE);
+        WalkOutSpec spec;
+        lua_getfield(L, 1, "actors");
+        if (!lua_istable(L, -1)) kke::luaError(L, "timeline.walkOut: needs actors = {{name=, from=Vec}, ...}");
+        const int actors = lua_gettop(L);
+        for (lua_Integer i = 1; i <= static_cast<lua_Integer>(lua_rawlen(L, actors)); ++i) {
+            lua_rawgeti(L, actors, i);
+            if (!lua_istable(L, -1)) kke::luaError(L, "timeline.walkOut: actors[%d] is not a table", static_cast<int>(i));
+            const int at = lua_gettop(L);
+            WalkOutSpec::Actor a;
+            a.name = ScriptVM::fieldString(L, at, "name", "actor" + std::to_string(i));
+            lua_getfield(L, at, "from");
+            a.from = ScriptVM::toVec3(L, -1);
+            lua_pop(L, 1);
+            a.yaw = ScriptVM::fieldNumber(L, at, "yaw", 0.0f);
+            spec.actors.push_back(std::move(a));
+            lua_pop(L, 1);
+        }
+        lua_pop(L, 1);
+        lua_getfield(L, 1, "door");
+        spec.door = ScriptVM::toVec3(L, -1);
+        lua_pop(L, 1);
+        lua_getfield(L, 1, "out");
+        if (!lua_isnil(L, -1)) spec.out = ScriptVM::toVec3(L, -1);
+        lua_pop(L, 1);
+        lua_getfield(L, 1, "via");
+        if (lua_istable(L, -1))
+            for (lua_Integer i = 1; i <= static_cast<lua_Integer>(lua_rawlen(L, -1)); ++i) {
+                lua_rawgeti(L, -1, i);
+                spec.via.push_back(ScriptVM::toVec3(L, -1));
+                lua_pop(L, 1);
+            }
+        lua_pop(L, 1);
+        lua_getfield(L, 1, "clips");
+        if (lua_istable(L, -1)) {
+            const int c = lua_gettop(L);
+            spec.getUp = ScriptVM::fieldString(L, c, "getUp", "");
+            spec.stretch = ScriptVM::fieldString(L, c, "stretch", "");
+            spec.cheer = ScriptVM::fieldString(L, c, "cheer", "");
+            spec.walk = ScriptVM::fieldString(L, c, "walk", "");
+        }
+        lua_pop(L, 1);
+        lua_getfield(L, 1, "seconds");
+        if (lua_istable(L, -1)) {
+            const int c = lua_gettop(L);
+            spec.getUpSeconds = ScriptVM::fieldNumber(L, c, "getUp", spec.getUpSeconds);
+            spec.stretchSeconds = ScriptVM::fieldNumber(L, c, "stretch", spec.stretchSeconds);
+            spec.cheerSeconds = ScriptVM::fieldNumber(L, c, "cheer", spec.cheerSeconds);
+        }
+        lua_pop(L, 1);
+        spec.speed = ScriptVM::fieldNumber(L, 1, "speed", spec.speed);
+        spec.stagger = ScriptVM::fieldNumber(L, 1, "stagger", spec.stagger);
+        spec.beyond = ScriptVM::fieldNumber(L, 1, "beyond", spec.beyond);
+        spec.line = ScriptVM::fieldString(L, 1, "line", "");
+        if (spec.actors.empty()) kke::luaError(L, "timeline.walkOut: no actors");
+        lua_pushinteger(L, add(L, walkOutTimeline(spec), vm.currentSource()));
         return 1;
     });
     // timeline.load("cutscenes/intro.json") -> timeline, or nil and why

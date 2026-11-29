@@ -208,6 +208,7 @@ set(ENGINE_SOURCES
     src/AnimCompress.cpp
     src/Mocap.cpp
     src/Timeline.cpp
+    src/WalkOut.cpp
     src/MusicDirector.cpp
     src/Rollback.cpp
     src/WorldStream.cpp
