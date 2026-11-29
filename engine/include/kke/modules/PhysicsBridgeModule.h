@@ -32,6 +32,7 @@ class RigidBodyModule;
 class PhysicsBridgeModule : public Module {
 public:
     const char* name() const override { return "PhysicsBridge"; }
+    bool drawsOnGlTier() const override { return true; } // draws nothing; the GL tier keeps it
     std::vector<ModuleDependency> dependencies() const override;
     void init(Application& app) override;
     void fixedUpdate(const FixedUpdateContext& ctx) override;
