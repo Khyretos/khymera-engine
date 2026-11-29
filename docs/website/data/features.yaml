@@ -51,13 +51,14 @@
     - { name: "Backends: swapping libraries", url: BACKENDS.html }
 
 - id: editor
-  title: An editor inside the game
+  title: An editor with everything built in
   icon: ti ti-layout-dashboard
-  tagline: Open a project by playing it.
+  tagline: The engine's own all-in-one editor.
   summary: >-
-    The editor runs on top of your running game: a scene tree, an inspector,
-    your files, a code editor that checks Lua as you type, a state machine and
-    node graph editors, and the manual, all in one window.
+    The engine's own editor: scene, inspector and files, a code editor, node graphs,
+    an animation studio, state machines and timelines, materials, terrain and world
+    tools, source control, export and an AI assistant, all in one window. It runs on
+    your game while you play it, and is heading toward feature complete.
   points:
     - "Press F2 in a developer build, or open a project from the launcher"
     - Pick things in the view and change them while the game runs
@@ -68,6 +69,7 @@
     - { src: media/editor-code.webp, caption: "The code editor, with the problems it found listed below" }
   demo: kke_editor
   docs: EDITOR/
+  page: editor/
   how:
     - >-
       There is no separate editor world: you open a project by playing it, and

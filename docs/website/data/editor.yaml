@@ -1,0 +1,32 @@
+# The editor page (/editor/). Only panels that exist (docs/EDITOR.md); "planned" says so. Pictures are captured from
+# the newest build (static/media/editor/<id>.webp).
+# Preview only: Kees picks one tagline; put it in `tagline` and the choices disappear.
+tagline: ""
+taglines:
+  - "Everything built in. One window."
+  - "From first idea to finished game, in one editor."
+  - "Your whole studio in one window."
+  - "Build, animate, tune, ship: without leaving the editor."
+groups:
+  - title: Build the game
+    panels:
+      - { id: scene, name: Scene view and inspector, text: "Open a project by playing it; the scene tree, your files and every value of what you pick, while the game runs." }
+      - { id: code, name: Code editor, text: "Lua with completion, hover help and a list of problems as you type." }
+      - { id: graph, name: Node graph, text: "Scripts as blocks and wires, checked as you edit; Show Lua has what the game runs. Material graphs too.", planned: "Watching a graph's values while it runs." }
+      - { id: assistant, name: AI assistant, text: "A chat with your own model, local or online: it reads the manual and the project, changes things and asks before big changes. The picture shows an example conversation with the scripted stand-in model the engine tests it with." }
+  - title: Animate
+    panels:
+      - { id: studio, name: Animation Studio, text: "Look at animations safely on a staged copy of a character: play, step frames, find clipping and fix bones." }
+      - { id: machine, name: State Machine, text: "A machine's states and transitions, the live one lit." }
+      - { id: timeline, name: Timeline, text: "The timelines scripts make: tracks, keys, events and markers on a ruler, with the playhead." }
+      - { id: recorder, name: Motion Recorder, text: "Record what code does to a pose while the game runs, and step back to the worst frame." }
+  - title: Make the world look right
+    panels:
+      - { id: materials, name: Material Editor and Shader viewer, text: "What each thing is made of, how it breaks, and every shader with what it takes and its source." }
+      - { id: terrain, name: Terrain, text: "A brush for the land: raise, lower, smooth, flatten, paint and holes; one stroke, one undo." }
+      - { id: world, name: World, text: "The streamed world as a map of cells: load them, pin them and group them into regions." }
+      - { id: lighting, name: Lighting, text: "Time of day, mood, weather and lamps, seen in the game as you change them." }
+  - title: Keep and ship
+    panels:
+      - { id: source, name: Source Control and History, text: "Every project keeps its history, with or without Git." }
+      - { id: export, name: Export, text: "One window to send the game as a folder for Windows or Linux, or an Android app.", planned: "Exporting for the web, macOS, iOS and consoles from this window." }

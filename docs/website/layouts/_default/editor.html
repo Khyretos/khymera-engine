@@ -1,0 +1,32 @@
+{{ define "main" }}
+{{ $e := hugo.Data.editor }}
+<section class="page-hero">
+  <div class="blobs" aria-hidden="true"></div>
+  <div class="wrap">
+    <h1 class="reveal"><span class="gradient-text">{{ .Title }}</span></h1>
+    {{ with $e.tagline }}<p class="hero-tagline center reveal">{{ . }}</p>{{ end }}
+    <div class="section-lead reveal">{{ .Content }}</div>
+    {{ if not $e.tagline }}<div class="choices reveal"><p><strong>Preview: pick a tagline</strong></p><ol>{{ range $e.taglines }}<li>{{ . }}</li>{{ end }}</ol></div>{{ end }}
+  </div>
+</section>
+{{ range $i, $g := $e.groups }}
+<section class="section{{ if modBool $i 2 }}{{ else }} alt{{ end }}">
+  <div class="wrap">
+    <h2 class="section-title reveal">{{ $g.title }}</h2>
+    <div class="gallery">
+      {{ range $g.panels }}
+      {{ $img := printf "media/editor/%s.webp" .id }}
+      <figure class="shot reveal">
+        {{ if fileExists (printf "static/%s" $img) }}<img class="zoom" src="{{ $img | relURL }}" alt="The editor's {{ .name }}" loading="lazy" decoding="async">{{ end }}
+        <figcaption><h3>{{ .name }} <span class="status proven">[in the editor]</span></h3><p>{{ .text }}</p>
+          {{ with .planned }}<p><span class="status planned">[planned]</span> {{ . }}</p>{{ end }}</figcaption>
+      </figure>
+      {{ end }}
+    </div>
+  </div>
+</section>
+{{ end }}
+<section class="section">
+  <div class="wrap center"><a class="btn btn-primary" href="{{ "docs/EDITOR.html" | relURL }}"><i class="ti ti-book"></i> The editor in the manual</a></div>
+</section>
+{{ end }}

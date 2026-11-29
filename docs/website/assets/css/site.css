@@ -134,7 +134,7 @@ code { font-family: var(--mono); font-size: 0.9em; }
 .theme-toggle:hover { color: var(--text); }
 html.dark .theme-toggle .ti-moon, html:not(.dark) .theme-toggle .ti-sun { display: none; }
 .menu-toggle { display: none; font-size: 1.4rem; }
-@media (max-width: 980px) {
+@media (max-width: 1140px) {
   .menu-toggle { display: block; }
   .nav { display: none; position: absolute; top: 76px; left: 0; right: 0; flex-direction: column; padding: 16px 20px 24px;
          background: var(--bg); border-bottom: 1px solid var(--border); align-items: flex-start; }
@@ -431,3 +431,8 @@ html.dark .theme-toggle .ti-moon, html:not(.dark) .theme-toggle .ti-sun { displa
 .demo-banner img, .demo-banner video { width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: contain; }
 .demo-banner figcaption { padding: 10px 16px; background: var(--surface); color: var(--muted); }
 .feature-text h2 { margin-top: 1.4em; }
+
+/* The editor page */
+.choices { max-width: 640px; margin: 18px auto 0; border: 2px dashed var(--accent-brand); border-radius: var(--radius); padding: 14px 22px; background: var(--surface); }
+.shot figcaption h3 { margin: 0 0 4px; font-size: 1.1rem; color: var(--text); }
+.shot figcaption p { margin: 4px 0 0; }
