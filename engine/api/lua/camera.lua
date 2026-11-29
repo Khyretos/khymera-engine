@@ -74,3 +74,9 @@ function camera.target() end
 ---@return number|nil y 0 top .. 1 bottom
 function camera.toScreen(pos) end
 
+---
+function camera.use() end
+
+---
+function camera.using() end
+

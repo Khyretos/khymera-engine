@@ -6,7 +6,7 @@ top of each file; edit the file, not this page. Libraries are in
 [DEPENDENCIES.md](DEPENDENCIES.md). We learn and write anew; where code was taken, the
 block names the licence.
 
-**244 files cited, 0 still to trace** (the list is in
+**246 files cited, 0 still to trace** (the list is in
 `tools/ci/credits_pending.json` and may only shrink; releases need it empty).
 
 ## `engine/include/kke/Accessibility.h`
@@ -371,6 +371,22 @@ and a test all use the same rule (docs/COMBAT.md "Targeting").
   - approach(): the turn and the step to the chosen enemy, within the body: it turns no faster than turnRate and steps no faster than
     stepSpeed, and an enemy out of reach is only faced (no teleport, no sliding past a person's running speed).
 include "kke/Combat.h"
+```
+
+## `engine/include/kke/ConvexPieces.h`
+
+```text
+pragma once
+A concave mesh cut into a few convex pieces for a moving body's collision (a hollow container, a vase): each piece is
+the points of one group of the mesh's triangles, and the physics wraps each in a convex hull
+(RigidWorld::Shape::Compound). A simple, fast stand-in for V-HACD / CoACD: the biggest piece is cut in two along its
+longest side at its triangles' middle, until there are maxPieces. Thin walls come out as thin pieces, so a box open
+at the top stays open. Collision benchmark (Kees 2026-11-28, "why collision shapes aren't the render mesh").
+
+Credit (idea only, nothing copied): approximate convex decomposition, Mamou & Ghorbel 2009 (V-HACD,
+https://github.com/kmammou/v-hacd) and Wei et al. 2022 (CoACD, https://github.com/SarahWeiii/CoACD); this keeps only
+"several hulls instead of one" and cuts by bounding boxes, not by a concavity measure.
+include <glm/glm.hpp>
 ```
 
 ## `engine/include/kke/Csg.h`
@@ -2333,6 +2349,26 @@ docs/ASSETS.md): their mips are already made. Others load whole, as before.
   KKE_TEXTURE_STREAMING_LOG=N  logs stats() every N frames (resident against whole bytes)
 ```
 
+## `engine/include/kke/TextureStyle.h`
+
+```text
+pragma once
+Stylised textures (docs/RENDERING_PRINCIPLES.md "Stylised textures"): photo textures (CC0 scans) made flatter and
+more cartoony so they sit with low-poly art (Synty). Kees 2026-11-29: "a little bit cel-shaded or cartoony, a
+little bit flatter". Done once when a picture is loaded, so it costs nothing per frame and works for every shader
+(models, breakables, terrain, decals): an edge-keeping smooth (a Kuwahara filter, summed-area tables), the
+brightness in a few soft steps (posterise), colour pulled toward a palette tint, and a strength that mixes it all
+with the original.
+
+  kke::TextureStyle cartoon;
+  cartoon.strength = 1.0f; cartoon.levels = 5; cartoon.soften = 0.5f;
+  kke::TextureStyles::shared().set("textures/ground/*", cartoon); // before the level loads its textures
+
+Credit: Kuwahara filter, M. Kuwahara et al. 1976, https://en.wikipedia.org/wiki/Kuwahara_filter (learned from the
+description, our own code); posterise and tint are the usual image-editor operations.
+include <glm/glm.hpp>
+```
+
 ## `engine/include/kke/TiledMap.h`
 
 ```text
@@ -3057,6 +3093,12 @@ microfacet normals are concentrated around the halfway vector.
 Concentrated (small denominator growth) for low roughness -> a
 tight, bright highlight; spread out for high roughness -> a broad,
 dim one. Standard formulation, e.g. https://learnopengl.com/PBR/Theory
+Toon light (kke::Lighting::Toon): a light's share on a surface (its angle times its shadow, 0..1) in flat bands
+with soft edges, for the kinds of draw it is on for. A shader says its kind before including this file
+(KKE_TOON_KIND 1 terrain, 2 boxes and breakables; everything else 4).
+ifndef KKE_TOON_KIND
+define KKE_TOON_KIND 4
+endif
 ```
 
 ```text

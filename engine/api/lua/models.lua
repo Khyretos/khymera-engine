@@ -56,6 +56,12 @@ function models.bounds(model) end
 ---@return Vec centre Middle of those vertices, model space
 function models.centreAt(model, from, to) end
 
+---
+function models.child() end
+
+---
+function models.children() end
+
 --- Every clip the model has; a clip's number is its place in this list.
 ---@param model ModelId From models.load
 ---@return string[] names Clip names
@@ -194,6 +200,9 @@ function models.name(inst, name) end
 ---@param a number 0 to 1
 function models.opacity(inst, a) end
 
+---
+function models.parent() end
+
 --- Plays one of the model's clips (models.clips lists them; numbers start at 1). For blending,
 --- layers and events, see anim.* (docs/ANIMATION.md).
 ---@param inst InstanceId An instance this script spawned
@@ -227,6 +236,9 @@ function models.rescan() end
 ---@return integer count How many clips were added
 ---@return integer matched How many bones matched by name
 function models.retarget(target, source, opts) end
+
+---
+function models.setParent() end
 
 --- On: the instance's looping clip is skinned once per copy and drawn instanced with the others
 --- playing it (docs/AI.md "Crowds"). Much cheaper for crowds; they move in step.
