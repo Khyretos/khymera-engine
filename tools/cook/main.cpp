@@ -18,11 +18,9 @@
 //                                                events under it), all its files cooked, and a
 //                                                sound_events.json that names just those events
 //                                                (a game's own download, tools/export)
-//   khy_cook --sounds DIR --out DIR --pack NAME [--pack NAME]...
-//                                                only those packs' files (the editor and release
-//                                                downloads: the packs whose licence lets them out);
-//                                                every other pack is left out, and the mapping
-//                                                beside them names only the files that came along
+//
+// Nothing is left out for its licence, or for having none on record: which
+// packs may be handed out is the user's call (Kees 2026-11-29).
 //
 // Files keep their path relative to --root, so a game finds them by name
 // as before: cook into <bin>/assets/synty. --root may be given more than
@@ -76,7 +74,7 @@ bool readFile(const fs::path& p, std::vector<uint8_t>& out) {
 
 int usage() {
     std::fprintf(stderr, "usage:\n  khy_cook --root DIR [--root DIR...] --out DIR (--trace FILE | --all)\n  khy_cook --check DIR\n  khy_cook --bundle DIR\n"
-                         "  khy_cook --sounds DIR --out DIR [--trace FILE] [--event NAME]... [--pack NAME]...\n");
+                         "  khy_cook --sounds DIR --out DIR [--trace FILE] [--event NAME]...\n");
     return 2;
 }
 
@@ -90,16 +88,12 @@ bool writeFile(const fs::path& p, const std::vector<uint8_t>& bytes) {
 // The sound library for a release: the files its events name, cooked; the
 // mapping (paths and licence notes only) beside them as it is; and
 // SOUND_CREDITS.txt with the credit lines the packs' licences ask for.
-// A pack marked "ship: no" is left out (its events fall back or go
-// silent); packs marked "check" are listed, since someone must still say
-// where they came from before the download goes public.
 // The events a download keeps: those with a file in the trace, and those named with --event (and the ones under
 // them: "impact" keeps "impact.metal"). `onlyTrace` is empty for the whole library.
 struct SoundFilter {
     bool active = false;
     std::set<std::string> traced; // absolute, normalised
     std::vector<std::string> events;
-    std::set<std::string> packs; // --pack: only these packs' files; empty = every pack the ship rules allow
 };
 
 int cookSounds(const fs::path& dir, const fs::path& out, const SoundFilter& filter) {
@@ -119,7 +113,6 @@ int cookSounds(const fs::path& dir, const fs::path& out, const SoundFilter& filt
         std::fprintf(stderr, "khy_cook: %s: %s\n", mapping.string().c_str(), error.c_str());
         return 1;
     }
-    std::set<std::string> leftOut, toCheck;
     int cookedCount = 0, failed = 0;
     uint64_t bytesIn = 0;
     std::vector<std::string> files = lib.allFiles();
@@ -142,31 +135,8 @@ int cookSounds(const fs::path& dir, const fs::path& out, const SoundFilter& filt
         }
         files.assign(keep.begin(), keep.end());
     }
-    std::set<std::string> notChosen;
-    if (!filter.packs.empty()) {
-        for (const std::string& want : filter.packs)
-            if (!lib.packs().count(want)) {
-                std::fprintf(stderr, "khy_cook: --pack '%s' is not a pack of %s\n", want.c_str(), mapping.string().c_str());
-                return 1;
-            }
-        std::vector<std::string> chosen;
-        for (const std::string& rel : files) {
-            const std::string pack = khy::SoundLibrary::packOf(rel);
-            if (filter.packs.count(pack)) chosen.push_back(rel);
-            else notChosen.insert(pack);
-        }
-        files = std::move(chosen);
-    }
     std::set<std::string> cookedFiles;
     for (const std::string& rel : files) {
-        const std::string pack = khy::SoundLibrary::packOf(rel);
-        const auto it = lib.packs().find(pack);
-        const std::string ship = it == lib.packs().end() ? std::string("check") : it->second.ship;
-        if (ship == "no") {
-            leftOut.insert(pack);
-            continue;
-        }
-        if (ship != "packed" && ship != "yes") toCheck.insert(pack);
         std::vector<uint8_t> plain, cookedBytes;
         if (!readFile(dir / rel, plain)) {
             std::fprintf(stderr, "khy_cook: can't read %s (map_sounds.py unpacks it)\n", (dir / rel).string().c_str());
@@ -188,13 +158,12 @@ int cookSounds(const fs::path& dir, const fs::path& out, const SoundFilter& filt
         cookedFiles.insert(rel);
     }
     std::error_code ec;
-    if (filter.active || !filter.packs.empty()) {
-        // The mapping names only the events whose files are here, so nothing asks for a sound that was left out.
+    if (filter.active) {
+        // The mapping names only the events whose files are here (the ones the run used).
         nlohmann::json j = nlohmann::json::object();
         j["version"] = 1;
         j["packs"] = nlohmann::json::object();
         for (const auto& [name, pack] : lib.packs()) {
-            if (!filter.packs.empty() && !filter.packs.count(name)) continue;
             nlohmann::json p = { { "licence", pack.licence }, { "ship", pack.ship } };
             if (!pack.credit.empty()) p["credit"] = pack.credit;
             if (!pack.note.empty()) p["note"] = pack.note;
@@ -232,7 +201,7 @@ int cookSounds(const fs::path& dir, const fs::path& out, const SoundFilter& filt
     }
     std::string credits = "Sound credits\n\nSound effects in this game come from these packs, whose licences ask for credit:\n\n";
     std::vector<std::string> lines = lib.credits();
-    if (filter.active || !filter.packs.empty()) { // only the packs of the files that came along
+    if (filter.active) { // only the packs of the files that came along
         std::set<std::string> used;
         for (const std::string& rel : files) {
             const auto it = lib.packs().find(khy::SoundLibrary::packOf(rel));
@@ -246,11 +215,6 @@ int cookSounds(const fs::path& dir, const fs::path& out, const SoundFilter& filt
         std::fprintf(stderr, "khy_cook: can't write %s\n", (out / "SOUND_CREDITS.txt").string().c_str());
         return 1;
     }
-    for (const std::string& p : leftOut) std::printf("khy_cook: left out '%s' (ship: no)\n", p.c_str());
-    for (const std::string& p : notChosen)
-        if (!leftOut.count(p)) std::printf("khy_cook: left out '%s' (not a --pack)\n", p.c_str());
-    for (const std::string& p : toCheck)
-        std::printf("khy_cook: '%s' is in (ship: check): say which store it came from before this download goes public\n", p.c_str());
     std::printf("khy_cook: %d sound file(s), %.1f MB, cooked into %s; %zu credit line(s) in SOUND_CREDITS.txt%s\n", cookedCount,
                 static_cast<double>(bytesIn) / (1024.0 * 1024.0), out.string().c_str(), lines.size(), failed ? " (some failed, see above)" : "");
     return failed ? 1 : 0;
@@ -313,7 +277,6 @@ int main(int argc, char** argv) {
     std::vector<fs::path> roots;
     fs::path out, traceFile, checkDir, soundsDir, bundleDir;
     std::vector<std::string> soundEvents;
-    std::set<std::string> soundPacks;
     bool all = false;
     for (int i = 1; i < argc; ++i) {
         const std::string a = argv[i];
@@ -327,7 +290,6 @@ int main(int argc, char** argv) {
         else if (a == "--tag") return tag();
         else if (a == "--sounds") soundsDir = next();
         else if (a == "--event") soundEvents.push_back(next());
-        else if (a == "--pack") soundPacks.insert(next());
         else return usage();
     }
     if (!checkDir.empty()) return check(checkDir);
@@ -337,7 +299,6 @@ int main(int argc, char** argv) {
         SoundFilter filter;
         filter.active = !traceFile.empty() || !soundEvents.empty();
         filter.events = soundEvents;
-        filter.packs = soundPacks;
         if (!traceFile.empty()) {
             std::ifstream in(traceFile);
             if (!in) {

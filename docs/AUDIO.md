@@ -257,21 +257,19 @@ words: its files must not be extractable from the game.
 
 | ship | Means | Packs |
 |---|---|---|
-| `packed` | in a release, cooked only | NOX Essentials (CC0), ObsydianX interface pack (CC0), Convenience Store (SFX CC0; its music is CC BY-NC: never in a sold game), lolurio, Helton Yan, JDSherbert, Shapeforms |
-| `check` | fine for local demos; before a public release Kees says which store each came from (no licence inside the zip) or it is swapped out. `khy_cook --sounds` lists them | 400 Sounds Pack, Classic Arcade SFX, FreeSFX, Horror SFX Complete, Interface Bleeps, RPG_Essentials_Free, Free Fantasy SFX (TomMusic) |
-| `no` | left out of a release by `khy_cook --sounds` | (none in use) |
+| `packed` | the licence is on record and allows it inside a game, cooked | NOX Essentials (CC0), ObsydianX interface pack (CC0), Convenience Store (SFX CC0; its music is CC BY-NC: never in a sold game), lolurio, Helton Yan, JDSherbert, Shapeforms |
+| `check` | no licence inside the zip | 400 Sounds Pack, Classic Arcade SFX, FreeSFX, Horror SFX Complete, Interface Bleeps, RPG_Essentials_Free, Free Fantasy SFX (TomMusic) |
+| `no` | the licence does not allow it | (none in use) |
 
-**The downloads' sound library.** The editor's own download and the
-release carry only the packs in
-[`tools/packaging/release_sound_packs.txt`](../tools/packaging/release_sound_packs.txt):
-CC0, or a licence that asks for credit. They are cooked with
-`khy_cook --sounds assets/sounds --out <cooked>/sounds --pack NAME` (one
-`--pack` per line), which leaves every other pack out and writes a
-`sound_events.json` naming only the files that came along (an event with
-none of them is dropped and falls back to its parent), then packaged with
-`package.sh --cooked <cooked>`. Without a library a project from the
-download shows a warning in Problems ("No sound library"), which
-`tools/packaging/check_kits_in_download.py` fails on.
+**Nothing is left out for its licence.** `ship:` is a note for you. A bake
+or an export packs every sound the project holds, cooked, whatever its
+pack's note says or when there is none: whether a pack may be handed out is
+your call, so take out of the project what you don't want to ship. Without a
+sound library a project from the editor's download shows a warning in
+Problems ("No sound library"), which
+`tools/packaging/check_kits_in_download.py` fails on; cook one with
+`khy_cook --sounds assets/sounds --out <cooked>/sounds` and package it with
+`package.sh --cooked <cooked>`.
 
 **Credits.** `credit:` lines become `SOUND_CREDITS.txt`, written by
 `map_sounds.py` next to the mapping and by `khy_cook --sounds` for a
