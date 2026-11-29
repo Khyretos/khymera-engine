@@ -199,8 +199,24 @@ local function standFor(nail)
   return Vec(nail.pos.x, 0, nail.pos.z) + o * (N.stand or 0.5)
 end
 
+-- The camera eases over the right shoulder while the hands work (B.nails.focusCam; the clips: from behind, the body
+-- hid the hammer), and back when they stop.
+local camHeld = false
+local function focus(p)
+  local F = N.focusCam
+  if not F or not camera or not camera.hold then return end
+  local f = Vec(-p.nail.out.x, 0, -p.nail.out.z)
+  if f:length() < 0.3 then return end
+  f = f * (1 / f:length())
+  local right = Vec(-f.z, 0, f.x)
+  local at = p.lever and p.tip or p.nail.pos
+  camera.hold(at - f * F.back + right * F.side + Vec(0, F.up, 0), at, { blend = F.blend })
+  camHeld = true
+end
+
 -- The hand goes to work once you stand there.
 local function begin(p)
+  focus(p)
   if not player.reach then return end
   if p.driver then
     player.reach(p.nail.pos + p.nail.out * 0.06, { hand = "right", hold = 0.5, weight = 1 })
@@ -270,6 +286,10 @@ hook.Add("Think", "nails", function(dt)
 end)
 local gold = false
 think = function(dt)
+  if camHeld and not pulling then
+    camHeld = false
+    if camera and camera.release then camera.release((N.focusCam or {}).blend or 0.35) end
+  end
   -- the Salvage eye skill: gold heads (models belong to this script, so it tints them here)
   local want = shared.hasSkill and shared.hasSkill("salvage_eye") or false
   if want ~= gold then

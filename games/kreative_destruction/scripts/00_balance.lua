@@ -181,6 +181,8 @@ B.nails = {
   -- `reach` of the tip, the farthest with farShare of the force. Off the sweet spot a nail comes out by charge x share x
   -- offSweet (the lever is about 3 times the claw: a crowbar's 60 cm over a claw's 20); in it, all of them come out.
   lever = { max_s = 1.0, sweet = { 0.7, 0.88 }, offSweet = 1.5, tilt = 55, snap = 0.35, reach = 0.7, farShare = 0.4 },
+  -- While the hands work, the camera over the right shoulder: m back from the nail, to the side, up; s to blend. nil: off.
+  focusCam = { back = 0.95, side = 1.15, up = 0.35, blend = 0.35 },
   stand = 0.5, approachMax = 1.5, -- m from the wall you stand to pull: a few steps there and a turn to face it first (at most s)
   clawReach = 0.24,   -- m from the hand up the handle to the claw: the hand goes there below the nail, the claw on it
   oneClickStrength = 40, -- strength at which a click pulls a nail at once (a skill, later the skill tree)
