@@ -74,7 +74,7 @@ local function apply()
   B.payFor = function(mass, material, longest)
     local dollars = base.payFor(mass, material, longest)
     if dollars <= 0 then return dollars end
-    if has("careful_hands") and material == "wood" and longest >= K.careful.longest then dollars = dollars * K.careful.times end
+    if has("careful_hands") and ((shared.materialFamily or {})[material] or material) == "wood" and longest >= K.careful.longest then dollars = dollars * K.careful.times end
     if has("haggler") then dollars = dollars * K.haggler end
     return math.floor(dollars * 100 + 0.5) / 100
   end

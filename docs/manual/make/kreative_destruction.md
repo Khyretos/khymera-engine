@@ -17,8 +17,8 @@ Run it: `cd build/bin && ./kke game kreative_destruction`. The page that describ
 ## What it is made of
 
 - Engine modules (from its `game.json`): `Settings`, `Input`, `RigidBodies`, `Models`, `UI`, `Audio`, `Scripts`, `Player`, `Stats`, `GameShell`, `Carry`, `AssetWarning`, `Thumbnails`.
-- Lua scripts: `scripts/00_assets.lua`, `scripts/00_balance.lua`, `scripts/01_state.lua`, `scripts/carry.lua`, `scripts/foreman.lua`, `scripts/game.lua`, `scripts/hud.lua`, `scripts/hut.lua`, `scripts/job.lua`, `scripts/look.lua`, `scripts/nails.lua`, `scripts/pry.lua`, `scripts/save.lua`, `scripts/shop.lua`, `scripts/site_life.lua`, `scripts/skills.lua`, `scripts/skip.lua`, `scripts/tools.lua`, `scripts/tools_bar.lua`, `scripts/town.lua`, `scripts/yard_kit.lua`.
-- 81 files in the folder; C++ of its own besides `main.cpp`.
+- Lua scripts: `scripts/00_assets.lua`, `scripts/00_balance.lua`, `scripts/01_state.lua`, `scripts/building.lua`, `scripts/carry.lua`, `scripts/foreman.lua`, `scripts/game.lua`, `scripts/hud.lua`, `scripts/hut.lua`, `scripts/job.lua`, `scripts/look.lua`, `scripts/nails.lua`, `scripts/pry.lua`, `scripts/save.lua`, `scripts/shop.lua`, `scripts/site_life.lua`, `scripts/skills.lua`, `scripts/skip.lua`, `scripts/tools.lua`, `scripts/tools_bar.lua`, `scripts/town.lua`, `scripts/yard_kit.lua`.
+- 84 files in the folder; C++ of its own besides `main.cpp`.
 - Lua tables it uses (see the [Lua API reference](../../reference/lua-api.md)): `breakable`, `materials`, `physics`, `models`, `store`, `ui`, `hook`.
 - C++ headers worth reading: `kke/RigidBreakables.h`, `kke/MaterialLibrary.h`, `kke/ScriptBreakables.h` ([all headers](../reference/cpp-api.md)).
 - Read next: [BREAKABLES.md](../../BREAKABLES.md), [MATERIALS.md](../../MATERIALS.md), [KITS.md](../../KITS.md), [SCRIPTING.md](../../SCRIPTING.md).

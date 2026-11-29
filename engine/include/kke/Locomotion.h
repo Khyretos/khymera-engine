@@ -84,7 +84,7 @@ namespace kke {
 class Locomotion {
 public:
     // What the body is doing: on the ground, in the air, vaulting, climbing onto a top, hanging from an edge, leaping between edges, or running along a wall.
-    enum class State : uint8_t { Ground, Air, Vault, Climb, Hang, Leap, WallRun };
+    enum class State : uint8_t { Ground, Air, Vault, Climb, Hang, Leap, WallRun, Ladder };
     // How a climb onto a top moves the body: the fixed path (Classic, the
     // first one; kept for games that tuned it) or ALS's clip-matched
     // mantle (Als). Every other move is the same in both.
@@ -184,6 +184,12 @@ public:
         float shimmySpeed = 1.1f;     // m/s along the edge
         float hangTopTolerance = 0.15f; // how much the top may step while shimmying
         float dropPush = 0.8f;        // m/s away from the wall when letting go
+        // Ladders (mountLadder): climbing speed along it (people climb at about 0.3-0.6 m/s), how far out from the rungs
+        // the feet's capsule stands, and how long stepping off its top onto a roof takes.
+        float ladderClimbSpeed = 0.5f;
+        float ladderStandOff = 0.32f;
+        float ladderStepOffTime = 0.9f;
+        float ladderMountTime = 0.3f;
         float regrabDelay = 0.4f;     // after letting go, no grab for this long
         float cornerTime = 0.3f;      // moving around a corner of the ledge
         float jumpBackSpeed = 3.5f;   // m/s away from the wall (up: jumpSpeed * 0.8)
@@ -247,6 +253,22 @@ public:
         const char* why = "";    // why it's None (debug panel, tests)
     };
 
+    // A ladder to climb (mountLadder, Kees 2026-11-29: "a ladder to get up and reach a roof"): `base` the middle of the
+    // rails at the ground, `top` the middle of the rails' top, `out` the way out of it to the climber's side
+    // (horizontal; the ladder leans away from it). The rungs are rungSpacing apart from firstRung up. stepOffAt: how far
+    // under the top (along it) the feet's highest rung is; pushing on from there steps off onto what the ladder leans
+    // on (a roof), when there is room; 0 = no stepping off at the top. A ladder stood out 1 m for 4 m of height leans at
+    // 75.5 degrees, and its rails reach 0.9 m (3 ft) over the edge it leans on (OSHA 1926.1053(b)(1) and (b)(5)(i)).
+    struct Ladder {
+        glm::vec3 base{0.0f};
+        glm::vec3 top{0.0f, 3.0f, 0.0f};
+        glm::vec3 out{0.0f, 0.0f, 1.0f};
+        float rungSpacing = 0.28f; // m; OSHA 1910.23(b)(2): 25-36 cm (10-14 in)
+        float firstRung = 0.28f;
+        float halfWidth = 0.21f;   // m from the middle to a rail
+        float stepOffAt = 0.95f;
+    };
+
     Locomotion(RigidWorld& world, RigidWorld::CharacterId id);
     Locomotion(RigidWorld& world, RigidWorld::CharacterId id, const Settings& settings);
 
@@ -257,6 +279,19 @@ public:
     // off the wall (a game's barbed wire, a hit while climbing). False when it
     // was on the ground or in the air already.
     bool loseGrip();
+    // Onto a ladder from where the feet are (they go onto the nearest rung height), facing it; up and down with the
+    // stick toward or away from it, "go up" jumps back off, at the bottom pulling back steps off. False when the feet
+    // are further than mountReach from its foot line or it is too short to climb.
+    bool mountLadder(const Ladder& ladder, float mountReach = 1.2f);
+    // On a ladder now (climbing, or stepping off its top).
+    bool onLadder() const { return m_state == State::Ladder; }
+    // The ladder climbed (valid while onLadder()).
+    const Ladder& ladder() const { return m_ladder; }
+    // How far up the ladder the feet are, along it (m from its base), and how fast they go (m/s, + = up).
+    float ladderHeight() const { return m_ladderS; }
+    float ladderSpeed() const { return m_ladderV; }
+    // Stepping off the ladder's top onto what it leans on: 0..1 through it (-1: not stepping off).
+    float ladderStepOff() const { return m_ladderExit; }
     // Respawn: cancels any vault/climb and puts the feet there, standing still.
     void teleport(const glm::vec3& feet);
     // Input replay (kke/net/InputReplay.h): a copy of a Locomotion is its
@@ -473,6 +508,18 @@ private:
     float m_vaultWarpLength = 0.0f; // clip seconds the warped vault plays
     RigidWorld::BodyId m_mantleBase = RigidWorld::kNoBody;
     glm::vec3 m_mantleLocal{0.0f}, m_mantleLocalIn{0.0f, 0.0f, -1.0f};
+
+    // Ladder (mountLadder).
+    Ladder m_ladder;
+    float m_ladderS = 0.0f, m_ladderV = 0.0f;
+    float m_ladderExit = -1.0f;       // 0..1 stepping off the top, else -1
+    float m_ladderIn = 1.0f;          // 0..1 the pull onto the ladder from where it was mounted
+    glm::vec3 m_ladderLand{0.0f};     // where the feet land stepping off the top
+    // Climbing the ladder: up and down, off at the bottom, back off with "go up", over onto what it leans on at the top.
+    void updateLadder(const Input& in, float dt);
+    // Where the feet are at `s` up the ladder (the capsule kept ladderStandOff out from its rungs).
+    glm::vec3 ladderFeet(float s) const;
+    float ladderLength() const;
 
     // Wall run.
     glm::vec3 m_wallNormal{0.0f}, m_wallAlong{0.0f}, m_lastWall{0.0f};

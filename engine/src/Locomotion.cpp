@@ -235,7 +235,7 @@ void Locomotion::update(const Input& in, float dt) {
     const double simNow = m_world.characterTime(m_id);
     const float moved = float(simNow - m_lastSimTime);
     const bool scripted = m_state == State::Vault || m_state == State::Climb || m_state == State::Hang || m_state == State::Leap ||
-                          m_state == State::WallRun;
+                          m_state == State::WallRun || m_state == State::Ladder;
     const float over = scripted ? dt : moved;
     if (scripted) m_inJump = false; // a jump that became a vault, a hang or a wall run is over
     if (m_haveLastFeet && over > 0.0f) m_measuredSpeed = glm::length(glm::vec2(feetNow.x - m_lastFeet.x, feetNow.z - m_lastFeet.z)) / over;
@@ -262,6 +262,10 @@ void Locomotion::update(const Input& in, float dt) {
     }
     if (m_state == State::Hang) {
         updateHang(in, dt);
+        return;
+    }
+    if (m_state == State::Ladder) {
+        updateLadder(in, dt);
         return;
     }
     const bool grounded = m_world.characterOnGround(m_id);
@@ -925,6 +929,127 @@ void Locomotion::startHang(const Obstacle& o) {
     m_world.setCharacterKinematic(m_id, true);
     m_world.setCharacterVelocity(m_id, glm::vec3(0.0f));
     enter(State::Hang);
+}
+
+float Locomotion::ladderLength() const { return glm::length(m_ladder.top - m_ladder.base); }
+
+glm::vec3 Locomotion::ladderFeet(float s) const {
+    const float len = std::max(1e-3f, ladderLength());
+    const glm::vec3 axis = (m_ladder.top - m_ladder.base) / len;
+    glm::vec3 perp = m_ladder.out - axis * glm::dot(m_ladder.out, axis); // off the ladder's plane, the climber's side
+    perp = glm::dot(perp, perp) > 1e-8f ? glm::normalize(perp) : m_ladder.out;
+    // The feet on the rung at s, the capsule standing off it; its bottom under the rung by the sole's own depth.
+    return m_ladder.base + axis * s + perp * m_settings.ladderStandOff;
+}
+
+bool Locomotion::mountLadder(const Ladder& ladder, float mountReach) {
+    Ladder l = ladder;
+    l.out.y = 0.0f;
+    if (glm::dot(l.out, l.out) < 1e-8f) return false;
+    l.out = glm::normalize(l.out);
+    const float len = glm::length(l.top - l.base);
+    if (len < l.rungSpacing * 3.0f) return false;
+    const glm::vec3 feet = m_world.characterPosition(m_id);
+    const glm::vec3 d = feet - l.base;
+    if (glm::length(glm::vec2(d.x, d.z)) > mountReach + l.halfWidth) return false;
+    if (m_sliding) endSlide();
+    m_ladder = l;
+    const glm::vec3 axis = (l.top - l.base) / len;
+    const float sMax = len - std::max(l.stepOffAt, 1.2f);
+    m_ladderS = std::clamp(glm::dot(d, axis), 0.0f, std::max(0.0f, sMax));
+    m_ladderV = 0.0f;
+    m_ladderExit = -1.0f;
+    m_ladderIn = 0.0f;
+    m_start = feet;
+    m_startFacing = m_facing;
+    m_speed = 0.0f;
+    m_world.setCharacterKinematic(m_id, true);
+    m_world.setCharacterVelocity(m_id, glm::vec3(0.0f));
+    m_mantle.stop();
+    m_obstacle = Obstacle{};
+    m_obstacle.normal = l.out; // loseGrip() pushes off it this way
+    enter(State::Ladder);
+    return true;
+}
+
+void Locomotion::updateLadder(const Input& in, float dt) {
+    const Settings& s = m_settings;
+    const float len = ladderLength();
+    const glm::vec3 axis = (m_ladder.top - m_ladder.base) / std::max(1e-3f, len);
+    glm::vec3 toward = -m_ladder.out; // facing the ladder
+    auto smooth = [](float t) { t = std::clamp(t, 0.0f, 1.0f); return t * t * (3.0f - 2.0f * t); };
+    // Stepping off the top: up over the rails' top to where it leans, then forward onto it.
+    if (m_ladderExit >= 0.0f) {
+        m_ladderExit = std::min(1.0f, m_ladderExit + dt / std::max(0.1f, s.ladderStepOffTime));
+        const float u = m_ladderExit;
+        glm::vec3 at = m_start;
+        at.y = glm::mix(m_start.y, std::max(m_start.y, m_ladderLand.y), smooth(u * 1.7f)) + 0.12f * std::sin(glm::pi<float>() * u);
+        const float h = smooth((u - 0.25f) / 0.75f);
+        at.x = glm::mix(m_start.x, m_ladderLand.x, h);
+        at.z = glm::mix(m_start.z, m_ladderLand.z, h);
+        m_world.moveCharacter(m_id, at);
+        if (u >= 1.0f) {
+            m_world.setCharacterKinematic(m_id, false);
+            m_world.setCharacterVelocity(m_id, glm::vec3(0.0f));
+            m_ladderExit = -1.0f;
+            m_landed = true;
+            m_fallHeight = 0.0f;
+            enter(State::Ground);
+        }
+        return;
+    }
+    // "Go up" on the ladder: jumps back off it.
+    if (in.goUp && m_ladderIn >= 1.0f) {
+        m_world.setCharacterKinematic(m_id, false);
+        m_world.setCharacterVelocity(m_id, m_ladder.out * s.jumpBackSpeed * 0.6f + glm::vec3(0.0f, s.jumpSpeed * 0.4f, 0.0f));
+        m_facing = m_ladder.out;
+        m_moveDir = m_ladder.out;
+        m_jumpedFromGround = true;
+        m_sinceGrounded = s.coyoteTime + 1.0f;
+        m_regrab = s.regrabDelay;
+        m_jumped = true;
+        enter(State::Air);
+        return;
+    }
+    // The stick toward the ladder climbs, away goes down.
+    const glm::vec3 mv(in.move.x, 0.0f, in.move.z);
+    const float climb = std::clamp(glm::dot(mv, toward), -1.0f, 1.0f);
+    const float want = std::abs(climb) > 0.2f ? climb * s.ladderClimbSpeed : 0.0f;
+    m_ladderV += (want - m_ladderV) * (1.0f - std::exp(-dt * 10.0f));
+    const float sMax = len - std::max(m_ladder.stepOffAt, 1.2f);
+    m_ladderS += m_ladderV * dt;
+    m_facing = toward;
+    m_moveDir = toward;
+    if (m_ladderS <= 0.0f && climb < -0.5f && m_ladderIn >= 1.0f) { // down at the foot: off onto the ground
+        m_ladderS = 0.0f;
+        m_world.moveCharacter(m_id, ladderFeet(0.0f));
+        m_world.setCharacterKinematic(m_id, false);
+        m_world.setCharacterVelocity(m_id, glm::vec3(0.0f));
+        m_ladderV = 0.0f;
+        enter(State::Ground);
+        return;
+    }
+    m_ladderS = std::clamp(m_ladderS, 0.0f, std::max(0.0f, sMax));
+    if (m_ladderS >= sMax - 1e-3f && climb > 0.5f && m_ladder.stepOffAt > 0.0f && m_ladderIn >= 1.0f) {
+        // Over the top: the surface it leans on, a step in past the rails, with room for the capsule.
+        const glm::vec3 lean = m_ladder.top - axis * m_ladder.stepOffAt;
+        glm::vec3 land = lean + toward * (s.radius + 0.25f);
+        const RigidWorld::RayHit down = m_world.raycast(land + glm::vec3(0.0f, 1.0f, 0.0f), glm::vec3(0.0f, -1.0f, 0.0f), 2.0f);
+        if (down.hit && down.normal.y > 0.6f && m_world.capsuleFits(down.point + glm::vec3(0.0f, 0.02f, 0.0f), s.height, s.radius)) {
+            m_ladderLand = down.point + glm::vec3(0.0f, 0.02f, 0.0f);
+            m_start = m_world.characterPosition(m_id);
+            m_ladderExit = 0.0f;
+            m_ladderV = 0.0f;
+            return;
+        }
+        m_ladderV = 0.0f;
+    }
+    glm::vec3 at = ladderFeet(m_ladderS);
+    if (m_ladderIn < 1.0f) { // onto the ladder from where it was mounted
+        m_ladderIn = std::min(1.0f, m_ladderIn + dt / std::max(0.05f, s.ladderMountTime));
+        at = glm::mix(m_start, at, smooth(m_ladderIn));
+    }
+    m_world.moveCharacter(m_id, at);
 }
 
 bool Locomotion::loseGrip() {

@@ -459,3 +459,145 @@ HeldTrim modelHeldTrim(const ModelData& d, float widen) {
 }
 
 } // namespace kke
+
+namespace kke {
+namespace {
+// The eigenvectors of a symmetric 3x3 matrix (Jacobi rotations), as columns, with their eigenvalues.
+void symmetricEigen(glm::dmat3 a, glm::dmat3& vectors, glm::dvec3& values) {
+    vectors = glm::dmat3(1.0);
+    for (int sweep = 0; sweep < 24; ++sweep) {
+        const double off = a[1][0] * a[1][0] + a[2][0] * a[2][0] + a[2][1] * a[2][1];
+        if (off < 1e-18) break;
+        for (int p = 0; p < 2; ++p)
+            for (int q = p + 1; q < 3; ++q) {
+                if (std::abs(a[q][p]) < 1e-15) continue;
+                const double theta = (a[q][q] - a[p][p]) / (2.0 * a[q][p]);
+                const double t = (theta >= 0.0 ? 1.0 : -1.0) / (std::abs(theta) + std::sqrt(theta * theta + 1.0));
+                const double c = 1.0 / std::sqrt(t * t + 1.0), s = t * c;
+                glm::dmat3 j(1.0);
+                j[p][p] = c;
+                j[q][q] = c;
+                j[q][p] = s;
+                j[p][q] = -s;
+                a = glm::transpose(j) * a * j;
+                vectors = vectors * j;
+            }
+    }
+    values = glm::dvec3(a[0][0], a[1][1], a[2][2]);
+}
+} // namespace
+
+std::vector<ModelIsland> modelIslands(const ModelData& d) {
+    std::vector<ModelIsland> out;
+    std::vector<size_t> first(d.meshes.size(), 0);
+    size_t n = 0;
+    for (size_t m = 0; m < d.meshes.size(); ++m) {
+        first[m] = n;
+        if (!d.meshes[m].skinned) n += d.meshes[m].vertices.size();
+    }
+    if (n == 0 || n >= UINT32_MAX) return out;
+    Islands isl(n);
+    std::unordered_map<uint64_t, uint32_t> at;
+    at.reserve(n);
+    auto key = [](const glm::vec3& p) {
+        auto q = [](float v) { return static_cast<uint64_t>(static_cast<int64_t>(std::lround(v * 10000.0f)) & 0x1FFFFF); };
+        return q(p.x) | (q(p.y) << 21) | (q(p.z) << 42);
+    };
+    for (size_t m = 0; m < d.meshes.size(); ++m) {
+        const ModelMesh& mesh = d.meshes[m];
+        if (mesh.skinned) continue;
+        for (size_t v = 0; v < mesh.vertices.size(); ++v) {
+            const auto id = static_cast<uint32_t>(first[m] + v);
+            const auto [it, added] = at.emplace(key(mesh.vertices[v].position), id);
+            if (!added) isl.join(it->second, id);
+        }
+        for (size_t i = 0; i + 2 < mesh.indices.size(); i += 3) {
+            const uint32_t a = mesh.indices[i], b = mesh.indices[i + 1], c = mesh.indices[i + 2];
+            if (a >= mesh.vertices.size() || b >= mesh.vertices.size() || c >= mesh.vertices.size()) continue;
+            isl.join(static_cast<uint32_t>(first[m] + a), static_cast<uint32_t>(first[m] + b));
+            isl.join(static_cast<uint32_t>(first[m] + a), static_cast<uint32_t>(first[m] + c));
+        }
+    }
+    std::unordered_map<uint32_t, size_t> islandOf;
+    std::vector<std::vector<glm::vec3>> points;
+    std::vector<glm::dvec2> uvSum;
+    std::vector<size_t> uvCount;
+    for (size_t m = 0; m < d.meshes.size(); ++m) {
+        const ModelMesh& mesh = d.meshes[m];
+        if (mesh.skinned) continue;
+        for (size_t i = 0; i + 2 < mesh.indices.size(); i += 3) {
+            const uint32_t a = mesh.indices[i];
+            if (a >= mesh.vertices.size() || mesh.indices[i + 1] >= mesh.vertices.size() || mesh.indices[i + 2] >= mesh.vertices.size()) continue;
+            const uint32_t r = isl.find(static_cast<uint32_t>(first[m] + a));
+            const auto [it, added] = islandOf.emplace(r, out.size());
+            if (added) {
+                out.emplace_back();
+                points.emplace_back();
+                uvSum.emplace_back(0.0);
+                uvCount.push_back(0);
+            }
+            const size_t k = it->second;
+            out[k].triangles.emplace_back(static_cast<uint32_t>(m), static_cast<uint32_t>(i));
+            for (int c = 0; c < 3; ++c) {
+                const ModelVertex& v = mesh.vertices[mesh.indices[i + size_t(c)]];
+                points[k].push_back(v.position);
+                uvSum[k] += glm::dvec2(v.uv);
+                ++uvCount[k];
+            }
+        }
+    }
+    for (size_t k = 0; k < out.size(); ++k) {
+        ModelIsland& o = out[k];
+        const std::vector<glm::vec3>& p = points[k];
+        o.boundsMin = glm::vec3(1e30f);
+        o.boundsMax = glm::vec3(-1e30f);
+        glm::dvec3 mean(0.0);
+        for (const glm::vec3& q : p) {
+            o.boundsMin = glm::min(o.boundsMin, q);
+            o.boundsMax = glm::max(o.boundsMax, q);
+            mean += glm::dvec3(q);
+        }
+        mean /= double(std::max<size_t>(1, p.size()));
+        o.uv = uvCount[k] ? glm::vec2(uvSum[k] / double(uvCount[k])) : glm::vec2(0.0f);
+        glm::dmat3 cov(0.0);
+        for (const glm::vec3& q : p) {
+            const glm::dvec3 e = glm::dvec3(q) - mean;
+            cov += glm::outerProduct(e, e);
+        }
+        glm::dmat3 vec;
+        glm::dvec3 val;
+        symmetricEigen(cov, vec, val);
+        // The box along a set of axes: its middle and half sizes; the smaller of the spread's axes and the model's own.
+        auto fit = [&](const glm::mat3& axes, glm::vec3& centre, glm::vec3& half) {
+            glm::vec3 lo(1e30f), hi(-1e30f);
+            for (const glm::vec3& q : p) {
+                const glm::vec3 l(glm::dot(q, axes[0]), glm::dot(q, axes[1]), glm::dot(q, axes[2]));
+                lo = glm::min(lo, l);
+                hi = glm::max(hi, l);
+            }
+            half = 0.5f * (hi - lo);
+            const glm::vec3 mid = 0.5f * (hi + lo);
+            centre = axes[0] * mid.x + axes[1] * mid.y + axes[2] * mid.z;
+            return half.x * half.y * half.z;
+        };
+        glm::mat3 spread{ glm::vec3(vec[0]), glm::vec3(vec[1]), glm::vec3(vec[2]) };
+        for (int c = 0; c < 3; ++c) spread[c] = glm::normalize(spread[c]);
+        if (glm::dot(glm::cross(spread[0], spread[1]), spread[2]) < 0.0f) spread[2] = -spread[2];
+        glm::vec3 c1, h1, c2, h2;
+        const float v1 = fit(spread, c1, h1);
+        const float v2 = fit(glm::mat3(1.0f), c2, h2);
+        glm::mat3 axes = v2 <= v1 * 1.02f ? glm::mat3(1.0f) : spread; // a square-on piece keeps the model's axes
+        glm::vec3 centre = v2 <= v1 * 1.02f ? c2 : c1, half = v2 <= v1 * 1.02f ? h2 : h1;
+        // Longest first, right-handed.
+        int order[3] = { 0, 1, 2 };
+        std::sort(order, order + 3, [&](int a, int b) { return half[a] > half[b]; });
+        glm::mat3 sorted(axes[order[0]], axes[order[1]], axes[order[2]]);
+        if (glm::dot(glm::cross(sorted[0], sorted[1]), sorted[2]) < 0.0f) sorted[2] = -sorted[2];
+        o.axes = sorted;
+        o.half = glm::vec3(half[order[0]], half[order[1]], half[order[2]]);
+        o.centre = centre;
+    }
+    return out;
+}
+
+} // namespace kke

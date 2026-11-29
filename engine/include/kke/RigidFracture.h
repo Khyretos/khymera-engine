@@ -6,6 +6,7 @@
 #include "kke/TetMeshAsset.h"
 
 #include <glm/glm.hpp>
+#include <glm/gtc/quaternion.hpp>
 
 #include <array>
 #include <cstdint>
@@ -160,6 +161,13 @@ struct StructurePart {
     // The way the grain runs (0 x, 1 y, 2 z) for a material with grain (wood): its pieces come out that many times
     // longer this way (StructureOptions::exact cuts only) and it splits along it more easily.
     int grainAxis = 1;
+    // Turned about its centre (a roof's sloping sheet, a model's piece: kke::modelIslands). Its size and grain are along
+    // its own turned axes. A turned part is bonded to the others where their faces lie on each other (any angle).
+    glm::quat rotation{ 1.0f, 0.0f, 0.0f, 0.0f };
+    // Joined to these parts (their index in the list given) besides where faces touch: a sloping roof sheet on a
+    // wall's top edge touches it along a line, no face, so it is joined where the two come nearest, by joinArea m^2.
+    std::vector<uint32_t> joins;
+    float joinArea = 0.004f;
 };
 // How to build a structure: cell size and bond strength.
 struct StructureOptions {

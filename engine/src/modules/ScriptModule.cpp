@@ -435,6 +435,7 @@ void ScriptModule::init(Application& app) {
             look->asset = assetOfModel(static_cast<ModelModule::ModelId>(id));
             const glm::vec3 centre = (data->boundsMin + data->boundsMax) * 0.5f;
             look->size = data->boundsMax - data->boundsMin;
+            look->centre = centre;
             std::unordered_map<uint32_t, std::vector<uint8_t>> pictures; // material -> RGBA
             std::unordered_map<uint32_t, glm::ivec2> sizes;
             for (const ModelMesh& m : data->meshes) {

@@ -1113,6 +1113,15 @@ Defaults from a person's jump: a skip's push about 0.15 s, a counter-movement sq
 squat jump height?", Med Sci Sports Exerc 1996), a long jumper's last stride about a fifth of a second.
 ```
 
+```text
+A ladder to climb (mountLadder, Kees 2026-11-29: "a ladder to get up and reach a roof"): `base` the middle of the
+rails at the ground, `top` the middle of the rails' top, `out` the way out of it to the climber's side
+(horizontal; the ladder leans away from it). The rungs are rungSpacing apart from firstRung up. stepOffAt: how far
+under the top (along it) the feet's highest rung is; pushing on from there steps off onto what the ladder leans
+on (a roof), when there is room; 0 = no stepping off at the top. A ladder stood out 1 m for 4 m of height leans at
+75.5 degrees, and its rails reach 0.9 m (3 ft) over the edge it leans on (OSHA 1926.1053(b)(1) and (b)(5)(i)).
+```
+
 ## `engine/include/kke/LowGap.h`
 
 ```text
@@ -3752,6 +3761,11 @@ Baldwin and Weber, "Fast Ray-Triangle Intersections by Coordinate Transformation
 ```
 
 ## `engine/src/Structure.cpp`
+
+```text
+A turned part: its pieces' outer faces against the other's, wherever two lie on each other facing
+opposite ways (Müller 2013 §3: coplanar faces with opposite normals), bonded by how much they overlap.
+```
 
 ```text
 Grain (wood): a bond facing along the grain joins a splinter end to end and takes `grain` times what a bond

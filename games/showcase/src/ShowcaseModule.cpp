@@ -1521,6 +1521,7 @@ void ShowcaseModule::animate(kke::Animator& a, const MotionInfo& m, float dt) {
         if (cur != run) a.play(run, 0.1f);
         break;
     }
+    case State::Ladder: // on a ladder: the hang's pose (no ladder clip yet)
     case State::Hang:
         // No hang clip in the UAL sets: the fall pose (legs down), slowed,
         // with hand IK on the edge. A pack with "Hang_Idle" is used by name.
@@ -1630,7 +1631,7 @@ void ShowcaseModule::updateAvatars(float dt) {
             a.anim = std::make_unique<kke::Animator>(*m_animSet);
             addAnimatorStates(*a.anim);
         }
-        const State now = static_cast<State>(std::min<int>(s.state, static_cast<int>(State::WallRun)));
+        const State now = static_cast<State>(std::min<int>(s.state, static_cast<int>(State::Ladder)));
         MotionInfo m;
         m.state = now;
         m.speed = s.speed;
@@ -1831,8 +1832,8 @@ void ShowcaseModule::renderUi() {
     }
     if (P::section("Movement")) {
         // One name per kke::Locomotion::State, in order.
-        static const char* kStates[] = { "ground", "air", "vault", "climb", "hang", "leap", "wall run" };
-        static_assert(std::size(kStates) == static_cast<size_t>(kke::Locomotion::State::WallRun) + 1);
+        static const char* kStates[] = { "ground", "air", "vault", "climb", "hang", "leap", "wall run", "ladder" };
+        static_assert(std::size(kStates) == static_cast<size_t>(kke::Locomotion::State::Ladder) + 1);
         static const char* kKinds[] = { "nothing", "vault", "climb" };
         P::text(std::string("State: ") + kStates[static_cast<int>(m_loco->state())]);
         const kke::Locomotion::Sensor& sensor = m_sprint ? m_loco->settings().sprintSensor : m_loco->settings().walkSensor;

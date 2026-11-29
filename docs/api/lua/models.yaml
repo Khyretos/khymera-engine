@@ -261,6 +261,18 @@ functions:
   - {name: min, type: Vec, doc: "Lowest corner"}
   - {name: max, type: Vec, doc: "Highest corner"}
   errors: ["not a loaded model"]
+- name: islands
+  tip: The model's pieces (its islands of connected triangles), each as its own box.
+  doc: |
+    Each island of triangles that share corners (kke::modelIslands): a building model's planks, posts, door and
+    roof come out one by one, to rebuild it as a breakable.structure{model = ...} (KD building.lua). Each box is
+    fitted along the piece's own spread (longest first), so a sloping roof sheet is a thin box, not the fat one
+    round it. In the model's own space.
+  params: [{name: model, type: ModelId, doc: "From models.load"}]
+  returns:
+  - {name: islands, type: table, doc: "{{pos, size, right, up, forward, uv = {u, v}, tris}...}: middle, size along right/up/forward (longest first), the middle of its texture coordinates, its triangle count"}
+  errors: ["not a loaded model"]
+  example: for _, s in ipairs(models.islands(shed)) do print(s.pos, s.size) end
 - name: centreAt
   tip: The middle of the model's vertices between two heights, in its own space.
   doc: |

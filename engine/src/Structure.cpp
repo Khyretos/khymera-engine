@@ -332,7 +332,9 @@ std::vector<StructurePart> sliceBending(const std::vector<StructurePart>& parts,
             StructurePart slice = part;
             slice.chunk = 0.0f;
             slice.size[axis] = length;
-            slice.centre[axis] = part.centre[axis] - 0.5f * part.size[axis] + (float(i) + 0.5f) * length;
+            glm::vec3 along(0.0f); // along its own (turned) axis
+            along[axis] = -0.5f * part.size[axis] + (float(i) + 0.5f) * length;
+            slice.centre = part.centre + part.rotation * along;
             out.push_back(slice);
             givenOf.push_back(given);
         }
@@ -386,12 +388,15 @@ RigidFracture makeStructure(const std::vector<StructurePart>& given, std::vector
         }
         const uint32_t base = uint32_t(out.chunks.size());
         const uint8_t mat = uint8_t(std::min<size_t>(part.material, materials.size() - 1));
+        const glm::quat& rot = part.rotation;
+        const bool turned = std::abs(rot.w) < 0.999999f;
+        auto place = [&](glm::vec3& p) { p = (turned ? rot * p : p) + part.centre; };
         for (RigidFracture::Chunk& c : f.chunks) {
-            for (glm::vec3& p : c.hull) p += part.centre;
-            for (glm::vec3& p : c.crackFaces) p += part.centre;
-            for (glm::vec3& p : c.outerFaces) p += part.centre;
+            for (glm::vec3& p : c.hull) place(p);
+            for (glm::vec3& p : c.crackFaces) place(p);
+            for (glm::vec3& p : c.outerFaces) place(p);
             for (uint32_t& nb : c.crackFaceNeighbour) nb += base;
-            c.centre += part.centre;
+            place(c.centre);
             c.material = mat;
             c.anchor = part.anchor;
             out.chunks.push_back(std::move(c));
@@ -400,7 +405,8 @@ RigidFracture makeStructure(const std::vector<StructurePart>& given, std::vector
         for (RigidFracture::Bond b : f.bonds) {
             b.a += base;
             b.b += base;
-            b.centre += part.centre;
+            place(b.centre);
+            if (turned) b.normal = rot * b.normal;
             out.bonds.push_back(b);
         }
     }
@@ -413,9 +419,97 @@ RigidFracture makeStructure(const std::vector<StructurePart>& given, std::vector
     // lying on the shared face, is bonded to the piece of the other box
     // whose outside triangle covers its middle.
     const float eps = 1e-3f + 0.25f * cellOf;
+    // Joins asked for (StructurePart::joins): the two parts' pieces that come nearest, bonded by joinArea.
+    for (size_t gi = 0; gi < given.size(); ++gi)
+        for (uint32_t gj : given[gi].joins) {
+            if (gj >= given.size() || gj == gi) continue;
+            uint32_t bestA = UINT32_MAX, bestB = UINT32_MAX;
+            float best = std::numeric_limits<float>::max();
+            for (size_t pi = 0; pi < parts.size(); ++pi) {
+                if (givenOf[pi] != gi) continue;
+                for (size_t pj = 0; pj < parts.size(); ++pj) {
+                    if (givenOf[pj] != gj) continue;
+                    for (uint32_t ca = first[pi]; ca < first[pi + 1]; ++ca)
+                        for (uint32_t cb = first[pj]; cb < first[pj + 1]; ++cb) {
+                            // the nearest two corners of their hulls
+                            float d = std::numeric_limits<float>::max();
+                            for (const glm::vec3& a : out.chunks[ca].hull)
+                                for (const glm::vec3& b : out.chunks[cb].hull) d = std::min(d, glm::dot(a - b, a - b));
+                            if (d < best) {
+                                best = d;
+                                bestA = ca;
+                                bestB = cb;
+                            }
+                        }
+                }
+            }
+            if (bestA == UINT32_MAX) continue;
+            RigidFracture::Bond b;
+            b.a = std::min(bestA, bestB);
+            b.b = std::max(bestA, bestB);
+            b.area = std::max(1e-5f, given[gi].joinArea);
+            b.centre = 0.5f * (out.chunks[bestA].centre + out.chunks[bestB].centre);
+            const glm::vec3 d = out.chunks[b.b].centre - out.chunks[b.a].centre;
+            b.normal = glm::length(d) > 1e-6f ? glm::normalize(d) : glm::vec3(0.0f, 1.0f, 0.0f);
+            out.bonds.push_back(b);
+        }
+    auto isTurned = [&](size_t k) { return std::abs(parts[k].rotation.w) < 0.999999f; };
+    for (size_t i = 0; i < parts.size(); ++i)
+        for (size_t j = i + 1; j < parts.size(); ++j) {
+            if (!isTurned(i) && !isTurned(j)) continue;
+            // A turned part: its pieces' outer faces against the other's, wherever two lie on each other facing
+            // opposite ways (Müller 2013 §3: coplanar faces with opposite normals), bonded by how much they overlap.
+            const float near = 1e-3f + 0.25f * cellOf;
+            std::map<std::pair<uint32_t, uint32_t>, std::pair<float, glm::vec3>> joined;
+            std::map<std::pair<uint32_t, uint32_t>, glm::vec3> facing; // area x my face's way out (a -> b)
+            for (uint32_t ca = first[i]; ca < first[i + 1]; ++ca)
+                for (uint32_t cb = first[j]; cb < first[j + 1]; ++cb) {
+                    // Far apart: no faces to look at.
+                    const RigidFracture::Chunk& A = out.chunks[ca];
+                    const RigidFracture::Chunk& B = out.chunks[cb];
+                    float ra = 0.0f, rb = 0.0f;
+                    for (const glm::vec3& q : A.hull) ra = std::max(ra, glm::length(q - A.centre));
+                    for (const glm::vec3& q : B.hull) rb = std::max(rb, glm::length(q - B.centre));
+                    if (glm::length(A.centre - B.centre) > ra + rb + near) continue;
+                    const std::vector<glm::vec3>& fa = A.outerFaces;
+                    const std::vector<glm::vec3>& fb = B.outerFaces;
+                    for (size_t s = 0; s + 2 < fa.size(); s += 3) {
+                        glm::vec3 na = glm::cross(fa[s + 1] - fa[s], fa[s + 2] - fa[s]);
+                        const float la = glm::length(na);
+                        if (la < 1e-12f) continue;
+                        na /= la;
+                        for (size_t t = 0; t + 2 < fb.size(); t += 3) {
+                            glm::vec3 nb = glm::cross(fb[t + 1] - fb[t], fb[t + 2] - fb[t]);
+                            const float lb = glm::length(nb);
+                            if (lb < 1e-12f || glm::dot(na, nb / lb) > -0.98f) continue;
+                            if (std::abs(glm::dot(fb[t] - fa[s], na)) > near) continue;
+                            // Theirs onto my face's plane, then what of mine lies over it.
+                            glm::vec3 q[3];
+                            for (int k = 0; k < 3; ++k) q[k] = fb[t + size_t(k)] - na * glm::dot(fb[t + size_t(k)] - fa[s], na);
+                            const std::vector<glm::vec3> o = overlapOnTriangle({ fa[s], fa[s + 1], fa[s + 2] }, q[0], q[1], q[2]);
+                            const float area = polygonArea(o);
+                            if (area <= 1e-10f) continue;
+                            auto& [sum, at] = joined[{ ca, cb }];
+                            sum += area;
+                            at += polygonCentre(o) * area;
+                            facing[{ ca, cb }] += na * area;
+                        }
+                    }
+                }
+            for (const auto& [pair, val] : joined) {
+                RigidFracture::Bond b;
+                b.a = pair.first; // a part's pieces come before a later part's: a < b
+                b.b = pair.second;
+                b.area = val.first;
+                b.centre = val.second / std::max(val.first, 1e-12f);
+                const glm::vec3 n = facing[pair];
+                b.normal = glm::length(n) > 1e-12f ? glm::normalize(n) : glm::vec3(0.0f);
+                out.bonds.push_back(b);
+            }
+        }
     for (size_t i = 0; i < parts.size(); ++i)
         for (size_t j = 0; j < parts.size(); ++j) {
-            if (i == j) continue;
+            if (i == j || isTurned(i) || isTurned(j)) continue;
             const Contact c = touching(parts[i], parts[j], 1e-3f + 0.01f * cellOf);
             if (c.axis < 0) continue;
             const int u = (c.axis + 1) % 3, v = (c.axis + 2) % 3;

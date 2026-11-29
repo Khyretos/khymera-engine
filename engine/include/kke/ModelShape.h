@@ -13,6 +13,7 @@
 
 #include <glm/mat4x4.hpp>
 #include <glm/vec3.hpp>
+#include <utility>
 #include <vector>
 
 namespace kke {
@@ -91,5 +92,22 @@ struct HeldTrim {
 };
 // How a held model should be trimmed, from its shape.
 HeldTrim modelHeldTrim(const ModelData& d, float widen = 1.25f);
+
+// A model's islands of connected triangles (vertices at the same place to 0.1 mm count as joined, as modelHeldTrim):
+// a Synty building's planks, trims, roof sheets and hinges are each one (Kees 2026-11-29: "just add the nails and
+// rebuild it piece by piece"). Each with its triangles (mesh, first index of the triangle), its bounds, the middle of
+// its vertices, and its own box: the axes of its spread (a principal-axis fit, longest first) and its half sizes
+// along them, so a tilted roof sheet is a thin box, not the fat box round it.
+struct ModelIsland {
+    std::vector<std::pair<uint32_t, uint32_t>> triangles; // (mesh, first index) of each triangle
+    glm::vec3 boundsMin{0.0f}, boundsMax{0.0f};
+    glm::vec3 centre{0.0f};       // the middle of its own box
+    glm::mat3 axes{1.0f};         // columns: its box's axes, longest first (right-handed)
+    glm::vec3 half{0.0f};         // half sizes along them
+    glm::vec2 uv{0.0f};           // the middle of its texture coordinates (which swatch of an atlas it wears)
+};
+// The model's islands of connected triangles (shared corners join them; union-find), each with its own box: a building
+// model's planks, posts and roof as the pieces to rebuild it from (models.islands, KD building.lua).
+std::vector<ModelIsland> modelIslands(const ModelData& d);
 
 } // namespace kke

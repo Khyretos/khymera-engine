@@ -179,6 +179,9 @@ void CarryModule::update(const kke::UpdateContext& ctx) {
     }
     if (m_held == RigidWorld::kNoBody) {
         if (player && m_armsOn) player->carryBox(std::nullopt);
+        if (player && m_pickBent) player->setCrouch(false); // let go while still bent down
+        m_pickBent = false;
+        m_pickT = -1.0f;
         m_armsOn = false;
         m_dirSet = false;
         m_lastMidSet = false;
@@ -236,13 +239,32 @@ void CarryModule::update(const kke::UpdateContext& ctx) {
     glm::vec3 spin(0.0f);
     if (glm::length(axis) > 1e-5f) spin = glm::normalize(axis) * std::min(angle / std::max(turnTime, ctx.dt), 12.0f);
     // Where its middle goes: its reach along the facing is its middle side's half once turned.
-    const glm::vec3 midAt = player->position() + glm::vec3(0.0f, chestUp + lift, 0.0f) + f * (ahead + h[middle]);
+    glm::vec3 midAt = player->position() + glm::vec3(0.0f, chestUp + lift, 0.0f) + f * (ahead + h[middle]);
     const glm::vec3 midNow = glm::vec3(bodyNow * glm::vec4(p.localMid, 1.0f));
+    // The pick-up: the hands to where it lies first, then up with it (no flying up into the arms).
+    bool bending = false;
+    if (m_pickT >= 0.0f) {
+        m_pickT += ctx.dt;
+        const float bend = m_pickBend, rise = std::max(0.05f, pickRise);
+        if (m_pickT < bend) {
+            midAt = m_pickFrom;
+            bending = true;
+        } else if (m_pickT < bend + rise) {
+            const float t = (m_pickT - bend) / rise;
+            midAt = glm::mix(m_pickFrom, midAt, t * t * (3.0f - 2.0f * t));
+        } else {
+            m_pickT = -1.0f;
+        }
+        if (m_pickBent && m_pickT > bend + rise * 0.3f) {
+            player->setCrouch(false);
+            m_pickBent = false;
+        }
+    }
     const glm::vec3 to = midAt - midNow; // the body moves with its middle
     // A wall in the way: pushed off where it was put on the palms (and where it was going) further than caughtAt, or
     // still out of the arms further than letGoAt: dropped.
     const bool caught = m_placedSet && m_pin >= 1.0f && glm::length(midNow - (m_placedMid + m_placedVel * ctx.dt)) > caughtAt;
-    if (glm::length(to) > letGoAt || caught) {
+    if (!bending && (glm::length(to) > letGoAt || caught)) {
         if (caught) kke::log::get("Carry")->info("carry: the piece was pushed {:.2f} m off the hands: dropped", glm::length(midNow - m_placedMid));
         m_held = RigidWorld::kNoBody;
         player->carryBox(std::nullopt);
@@ -260,7 +282,7 @@ void CarryModule::update(const kke::UpdateContext& ctx) {
     bool pinned = false;
     bool slides = false;
     glm::vec3 palmOut[2];
-    if (m_armsOn && player->carryContact(posed, slot, palm, &slides, palmOut)) {
+    if (!bending && m_armsOn && player->carryContact(posed, slot, palm, &slides, palmOut)) {
         const glm::vec3 a0(posed * glm::vec4(slot[0], 1.0f)), a1(posed * glm::vec4(slot[1], 1.0f));
         const glm::vec3 midA = 0.5f * (a0 + a1), midP = 0.5f * (palm[0] + palm[1]);
         glm::quat q(1.0f, 0.0f, 0.0f, 0.0f);
@@ -394,6 +416,11 @@ void CarryModule::update(const kke::UpdateContext& ctx) {
         m_placedSet = true;
         return;
     }
+    if (bending) { // it lies where it is until the hands are on it
+        m_world->setVelocity(m_held, glm::vec3(0.0f));
+        m_world->setAngularVelocity(m_held, glm::vec3(0.0f));
+        return;
+    }
     m_world->setVelocity(m_held, v);
     m_world->setAngularVelocity(m_held, spin);
 }
@@ -414,6 +441,13 @@ void CarryModule::registerLua() {
         push(L, p);
         return 1;
     });
+    // carry.piece(body) -> piece or nil: what carry.aim gives for a loose piece you already know (a test, a script)
+    vm.registerFunction("carry", "piece", [this](lua_State* L) {
+        Piece p;
+        if (!describe(static_cast<BodyId>(luaL_checkinteger(L, 1)), p)) return 0;
+        push(L, p);
+        return 1;
+    });
     // carry.pickUp(body) -> true
     vm.registerFunction("carry", "pickUp", [this](lua_State* L) {
         const auto body = static_cast<BodyId>(luaL_checkinteger(L, 1));
@@ -422,6 +456,15 @@ void CarryModule::registerLua() {
         if (ok) {
             m_held = body;
             m_world->setMotion(body, RigidWorld::Motion::Dynamic); // a piece lying still (restAfter) moves again
+            m_pickT = 0.0f;
+            m_pickFrom = p.mid;
+            m_pickBent = false;
+            m_pickBend = 0.0f;
+            if (PlayerModule* player = m_app->getModule<PlayerModule>(); player && p.mid.y - player->position().y < pickLow) {
+                player->setCrouch(true);
+                m_pickBent = true;
+                m_pickBend = std::max(0.05f, pickBend);
+            }
         }
         lua_pushboolean(L, ok);
         return 1;

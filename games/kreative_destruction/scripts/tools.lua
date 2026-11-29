@@ -142,7 +142,9 @@ local function land(t, target, rel)
     hook.Run("ToolMissed", t)
     return
   end
+  -- a material like another (sheet steel, cladding: building.lua) takes its sound, chips and rules
   local mat = materialAt(hit)
+  mat = (shared.materialFamily or {})[mat] or mat
   local how = HIT[mat] or HIT_DEFAULT
   local loud = math.min(1, 0.4 + 0.15 * t.power)
   audio.event(how.sound, { pos = hit.pos, intensity = loud })

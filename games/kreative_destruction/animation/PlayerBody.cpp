@@ -2036,6 +2036,34 @@ void PlayerBody::carryFingers(kke::Pose& pose) {
             palm.radius = hand.fingerRadius;
             kke::conformChain(m_rig, pose, kke::poseToModel(m_rig, pose), palm, surface, 1.0f);
         }
+        // The thumb in beside the fingers (in the palm's plane, about its normal), so it lies along the piece
+        // with them rather than standing up off the hand; then it closes onto the piece with the fingers.
+        if (hand.thumb[0] >= 0 && hand.thumb[1] >= 0 && m_carryThumbAlong < 90.0f) {
+            const std::vector<glm::mat4> w = kke::poseToModel(m_rig, pose);
+            const auto rot = [](const glm::mat4& m) {
+                return glm::quat_cast(glm::mat3(glm::normalize(glm::vec3(m[0])), glm::normalize(glm::vec3(m[1])), glm::normalize(glm::vec3(m[2]))));
+            };
+            const glm::quat handRot = rot(w[static_cast<size_t>(hand.hand)]);
+            const glm::vec3 n = glm::normalize(handRot * hand.palmNormal);
+            const glm::vec3 f = glm::normalize(handRot * hand.fingers);
+            const int tipBone = hand.thumb[2] >= 0 ? hand.thumb[2] : hand.thumb[1];
+            glm::vec3 d = glm::vec3(w[static_cast<size_t>(tipBone)][3]) - glm::vec3(w[static_cast<size_t>(hand.thumb[0])][3]);
+            d -= n * glm::dot(d, n); // in the palm's plane
+            if (glm::dot(d, d) > 1e-8f) {
+                d = glm::normalize(d);
+                const float now = std::acos(glm::clamp(glm::dot(d, f), -1.0f, 1.0f));
+                const float want = glm::radians(m_carryThumbAlong);
+                if (now > want) {
+                    // about the palm's normal, the way that turns the thumb toward the fingers
+                    const float sign = glm::dot(glm::cross(d, f), n) >= 0.0f ? 1.0f : -1.0f;
+                    const glm::vec3 axis = n * sign;
+                    const int parent = m_rig.bones[static_cast<size_t>(hand.thumb[0])].parent;
+                    const glm::quat parentRot = parent >= 0 ? rot(w[static_cast<size_t>(parent)]) : glm::quat(1.0f, 0.0f, 0.0f, 0.0f);
+                    kke::BoneTRS& bt = pose[static_cast<size_t>(hand.thumb[0])];
+                    bt.r = glm::normalize(glm::angleAxis(now - want, glm::inverse(parentRot) * axis) * bt.r);
+                }
+            }
+        }
         kke::wrapFingers(m_rig, pose, hand, surface, 1.0f, 0.6f);
     }
     const float us = std::chrono::duration<float, std::micro>(std::chrono::steady_clock::now() - t0).count();
@@ -2115,31 +2143,40 @@ void PlayerBody::poseCarry(const kke::Locomotion& loco) {
     fwd = glm::normalize(fwd);
     const glm::vec3 up(0.0f, 1.0f, 0.0f);
     const glm::vec3 right = glm::cross(fwd, up);
-    // The piece's reach along a direction: the half extents seen along it.
-    auto extent = [&](const glm::vec3& d) {
-        float e = 0.0f;
-        for (int k = 0; k < 3; ++k) e += std::abs(glm::dot(glm::normalize(glm::vec3(box[k])), d)) * m_carryHalf[k];
-        return e;
-    };
-    const float eR = extent(right), eU = extent(up), eF = extent(fwd);
     constexpr float kSideMax = 0.30f;  // m: wider than this either side of the middle, the hands go under
     constexpr float kUnderApart = 0.21f; // m either side of the middle, held from under
     constexpr float kGrip = 0.09f;     // m in from the near end along the facing (further out the arms fall short: palms 12-17 cm off)
-    const float along = glm::dot(c - feet, fwd);
-    const float handAlong = std::min(along, along - eF + kGrip);
+    // Kees 2026-11-29 ("the left hand has taken a completely different rotation, while it should have detected the
+    // same surface"): a piece turned a little off square (it swings as you turn: a 2 m plank 24 degrees round reaches
+    // 0.4 m further across and 0.6 m further along than it is wide), so hands put at that reach held the air beside it.
+    // The hands go on the piece's own faces: its most upright axis is its height, of the other two the one most across
+    // the body is its width, the third its depth from the body. Narrow: both hands on the two side faces, near the
+    // body's side of it; wide: under it, a shoulder apart.
+    int upK = 0;
+    for (int k = 1; k < 3; ++k)
+        if (std::abs(glm::dot(glm::normalize(glm::vec3(box[k])), up)) > std::abs(glm::dot(glm::normalize(glm::vec3(box[upK])), up))) upK = k;
+    int acrossK = (upK + 1) % 3, depthK = (upK + 2) % 3;
+    if (std::abs(glm::dot(glm::normalize(glm::vec3(box[depthK])), right)) > std::abs(glm::dot(glm::normalize(glm::vec3(box[acrossK])), right)))
+        std::swap(acrossK, depthK);
+    const glm::vec3 upAx = glm::normalize(glm::vec3(box[upK])) * (glm::dot(glm::vec3(box[upK]), up) >= 0.0f ? 1.0f : -1.0f);
+    const glm::vec3 acrossAx = glm::normalize(glm::vec3(box[acrossK]));
+    const glm::vec3 depthAx = glm::normalize(glm::vec3(box[depthK])) * (glm::dot(glm::vec3(box[depthK]), fwd) >= 0.0f ? 1.0f : -1.0f);
+    const float hU = m_carryHalf[upK], hA = m_carryHalf[acrossK], hD = m_carryHalf[depthK];
+    const glm::vec3 nearSide = c - depthAx * std::max(0.0f, hD - kGrip); // kGrip in from the side nearest the body
+    const int faceK = hA <= kSideMax ? acrossK : upK;
     for (int i = 0; i < 2; ++i) {
         const auto side = static_cast<kke::CharacterIk::Side>(i);
         const float s = side == kke::CharacterIk::Left ? -1.0f : 1.0f;
+        const glm::vec3 toSide = acrossAx * (glm::dot(acrossAx, right) * s >= 0.0f ? 1.0f : -1.0f);
         glm::vec3 hand, face; // face: the way out of the piece where the hand is on it
-        m_carryUnder = eR > kSideMax;
-        if (eR <= kSideMax) {
-            hand = c + right * (s * eR) - up * (0.25f * eU);
-            face = right * s;
+        m_carryUnder = hA > kSideMax;
+        if (!m_carryUnder) {
+            hand = nearSide + toSide * hA - upAx * (0.25f * hU);
+            face = toSide;
         } else {
-            hand = c + right * (s * kUnderApart) - up * eU;
-            face = -up;
+            hand = nearSide + toSide * kUnderApart - upAx * hU;
+            face = -upAx;
         }
-        hand += fwd * (handAlong - along);
         hand += m_surfaceFix[i]; // where the piece's drawn face really is (CarryModule, G163)
         m_carryHandAt[i] = hand;
         m_carrySlotInBox[i] = glm::vec3(glm::inverse(box) * glm::vec4(hand, 1.0f));
@@ -2173,12 +2210,11 @@ void PlayerBody::poseCarry(const kke::Locomotion& loco) {
         // square to the body, made deeper away from that face, so a thin board's nearest face is always the
         // held one (with the board's own box, fingers under a 14 cm board came out of its top: 20 cm too high).
         constexpr float kDeeper = 0.5f;
-        glm::vec3 keepHalf(eR, eU, eF); // along right, up, forward
-        glm::vec3 keepMid = c;
-        if (eR <= kSideMax) keepHalf.x += 0.5f * kDeeper;
-        else keepHalf.y += 0.5f * kDeeper;
-        keepMid -= face * (0.5f * kDeeper);
-        const glm::mat4 keep(glm::vec4(right, 0.0f), glm::vec4(up, 0.0f), glm::vec4(fwd, 0.0f), glm::vec4(keepMid, 1.0f));
+        glm::mat4 keep(1.0f); // the piece's own box, made deeper away from the held face
+        for (int k = 0; k < 3; ++k) keep[k] = glm::vec4(glm::normalize(glm::vec3(box[k])), 0.0f);
+        glm::vec3 keepHalf = m_carryHalf;
+        keepHalf[faceK] += 0.5f * kDeeper;
+        keep[3] = glm::vec4(c - face * (0.5f * kDeeper), 1.0f);
         m_ik.handKeepOut(side, keep, keepHalf);
         m_ik.holdSteady(side, 0.5f * m_carryKg);
     }
@@ -2667,6 +2703,10 @@ void PlayerBody::animate(const kke::Locomotion& loco, kke::RigidWorld& world, fl
             m_climbStandIn->setNormalizedTime(0.35f);
         }
         break;
+    case State::Ladder:
+        // On a ladder (Locomotion::mountLadder): the standing clip, the limbs put on the rungs after it (KD: poseLadder).
+        if (m_move && cur != m_move) play(m_move, 0.15f);
+        break;
     case State::WallRun: {
         kke::AnimState* w = loco.wallRunSide() > 0.0f ? m_wallRunR : m_wallRunL;
         if (!w) w = m_move;
@@ -2934,6 +2974,17 @@ void PlayerBody::pose(const kke::Locomotion& loco, kke::RigidWorld& world, kke::
         const float want = one ? std::clamp(m_pinBow + 80.0f * m_pinExcess, 0.0f, m_pinMaxBow) : 0.0f;
         m_pinBow += (want - m_pinBow) * (1.0f - std::exp(-dt / 0.12f));
         if (m_pinBow > 0.05f) kke::bowSpine(m_rig, pose, loco.facing(), bodyToWorld, m_pinBow, m_pinBow * 0.004f);
+    }
+    // A piece to be carried still low (the pick-up, CarryModule: the hands go to it where it lies): on top of the crouch
+    // the back bows down to it, up to carryBowMax degrees, eased; straight again as it comes up.
+    {
+        float want = 0.0f;
+        if (m_carryBox) {
+            const float low = (*m_carryBox)[3].y - bodyToWorld[3].y; // its middle over the feet
+            want = std::clamp((m_carryBowFrom - low) / std::max(0.1f, m_carryBowFrom), 0.0f, 1.0f) * m_carryBowMax;
+        }
+        m_carryBow += (want - m_carryBow) * (1.0f - std::exp(-dt / 0.15f));
+        if (m_carryBow > 0.05f) kke::bowSpine(m_rig, pose, loco.facing(), bodyToWorld, m_carryBow, m_carryBow * 0.004f);
     }
     m_ik.apply(m_rig, pose, bodyToWorld, ground, velocity, dt);
     if (clipFeet && contactOn && st == State::Hang && m_weight.hangFit) kneesOffWall(loco, pose, bodyToWorld, dt); // task 122e

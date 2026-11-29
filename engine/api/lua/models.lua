@@ -134,6 +134,14 @@ function models.icon(name) end
 ---@return table instances A list of instance ids
 function models.inGroup(group) end
 
+--- Each island of triangles that share corners (kke::modelIslands): a building model's planks, posts, door and
+--- roof come out one by one, to rebuild it as a breakable.structure{model = ...} (KD building.lua). Each box is
+--- fitted along the piece's own spread (longest first), so a sloping roof sheet is a thin box, not the fat one
+--- round it. In the model's own space.
+---@param model ModelId From models.load
+---@return table islands {{pos, size, right, up, forward, uv = {u, v}, tris}...}: middle, size along right/up/forward (longest first), the middle of its texture coordinates, its triangle count
+function models.islands(model) end
+
 --- Each script may own maxModelsPerScript models (2000), so a runaway spawn loop can't take the game
 --- down. A script that places a generated town, forest or level may need more: models.limit(8000)
 --- lets it own 8000 (at most 50000). Copies of the same model are drawn instanced, so many copies are

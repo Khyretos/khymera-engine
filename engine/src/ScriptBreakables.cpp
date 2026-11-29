@@ -616,7 +616,7 @@ void ScriptBreakables::bind(ScriptVM& vm) {
         else lua_pushinteger(L, lua_Integer(part) + 1);
         return 1;
     });
-    // breakable.structure{pos, parts = {{pos, size, material, chunk, anchor, seed}...}, ground = true, arm = 1, sturdiness = 1, grip = 1.5,
+    // breakable.structure{pos, parts = {{pos, size, material, chunk, anchor, seed, grain, rotation | right + up, joins, joinArea}...}, ground = true, arm = 1, sturdiness = 1, grip = 1.5,
     //                    fracture = false, smallest = 0.04, growth = 0.45} -> id
     vm.registerFunction("breakable", "structure", [this, &vm](lua_State* L) {
         luaL_checktype(L, 1, LUA_TTABLE);
@@ -659,11 +659,51 @@ void ScriptBreakables::bind(ScriptVM& vm) {
             else if (grain == "y") part.grainAxis = 1;
             else if (grain == "z") part.grainAxis = 2;
             else return luaL_error(L, "breakable.structure: part %d grain must be \"x\", \"y\" or \"z\"", int(i));
+            // Turned: rotation = Vec(pitch, yaw, roll) degrees, or its own axes right and up (models.islands gives them):
+            // size.x along right, size.y along up.
+            lua_getfield(L, t, "right");
+            const bool hasAxes = !lua_isnil(L, -1);
+            lua_pop(L, 1);
+            if (hasAxes) {
+                const glm::vec3 r = ScriptVM::fieldVec3(L, t, "right", glm::vec3(1.0f, 0.0f, 0.0f));
+                const glm::vec3 u0 = ScriptVM::fieldVec3(L, t, "up", glm::vec3(0.0f, 1.0f, 0.0f));
+                if (glm::length(r) < 1e-6f || glm::length(glm::cross(r, u0)) < 1e-6f)
+                    return luaL_error(L, "breakable.structure: part %d right and up must be two different directions", int(i));
+                const glm::vec3 x = glm::normalize(r), z = glm::normalize(glm::cross(x, u0)), y = glm::cross(z, x);
+                part.rotation = glm::normalize(glm::quat_cast(glm::mat3(x, y, z)));
+            } else {
+                part.rotation = glm::quat(glm::radians(ScriptVM::fieldVec3(L, t, "rotation", glm::vec3(0.0f))));
+            }
+            // joins = {k, ...}: joined to those parts (1-based, this list) where they come nearest, joinArea m^2 (a sloping
+            // roof sheet on a wall's top edge: no face touches, kke::StructurePart::joins).
+            lua_getfield(L, t, "joins");
+            if (lua_istable(L, -1))
+                for (lua_Integer k = 1; k <= luaL_len(L, -1); ++k) {
+                    lua_rawgeti(L, -1, k);
+                    const lua_Integer j = lua_tointeger(L, -1);
+                    lua_pop(L, 1);
+                    if (j < 1 || j > n) return luaL_error(L, "breakable.structure: part %d joins %d, not a part", int(i), int(j));
+                    part.joins.push_back(uint32_t(j - 1));
+                }
+            lua_pop(L, 1);
+            part.joinArea = std::clamp(ScriptVM::fieldNumber(L, t, "joinArea", part.joinArea), 1e-5f, 10.0f);
             parts.push_back(part);
             lua_pop(L, 1);
         }
         lua_pop(L, 1);
         if (materials.size() > 255) return luaL_error(L, "breakable.structure: too many materials");
+        // model = the id models.load gave: the parts are in its own space (models.islands), it is drawn as the model while
+        // whole, and its pieces wear its pictures on their outer faces (the Synty shed rebuilt piece by piece).
+        std::shared_ptr<const BreakableLook> model;
+        lua_getfield(L, 1, "model");
+        if (!lua_isnil(L, -1)) {
+            if (!lua_isnumber(L, -1)) return luaL_error(L, "breakable.structure: model must be the id models.load gave");
+            if (modelLook) model = modelLook(static_cast<long long>(lua_tointeger(L, -1)));
+            if (!model) return luaL_error(L, "breakable.structure: model %d is not a loaded model", int(lua_tointeger(L, -1)));
+        }
+        lua_pop(L, 1);
+        if (model)
+            for (StructurePart& part : parts) part.centre -= model->centre; // around the model's middle, as its corners are
         StructureOptions so;
         so.cell = std::clamp(ScriptVM::fieldNumber(L, 1, "cell", 0.1f), 0.03f, 0.5f);
         so.maxPiecesPerPart = 64;
@@ -687,7 +727,14 @@ void ScriptBreakables::bind(ScriptVM& vm) {
         RigidFracture f = kke::makeStructure(parts, materials, so);
         colors.reserve(f.chunks.size());
         for (const RigidFracture::Chunk& c : f.chunks) colors.push_back(structureColor(f.materials[c.material].name));
-        const uint32_t id = makeStructure(std::move(f), ScriptVM::fieldVec3(L, 1, "pos", glm::vec3(0.0f)), ro, std::move(colors), src);
+        const glm::vec3 at = ScriptVM::fieldVec3(L, 1, "pos", glm::vec3(0.0f)) + (model ? model->centre : glm::vec3(0.0f));
+        const uint32_t id = makeStructure(std::move(f), at, ro, std::move(colors), src);
+        if (id && model)
+            for (Item& i : m_items)
+                if (i.id == id) {
+                    i.model = model;
+                    i.modelScale = glm::vec3(1.0f);
+                }
         if (!id) {
             lua_pushnil(L);
             lua_pushstring(L, "the physics world is full");
