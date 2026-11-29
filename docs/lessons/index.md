@@ -508,12 +508,13 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [A NaN slips through every float range check](physics/nan-slips-through-range-checks.md) | method | 124, 124b | A NaN particle's grid index ran far outside the grid and killed the program. |
 | [A walk-over-rubble test must cross a lying piece, or it proves nothing](physics/walk-tests-must-cross-the-pile.md) | method | 225 | The first walker test for CB bug 1.36 walked at the hole, stopped at the wall and passed with feet at 0.00: no piece was ever under it. |
 
-### platforms (23)
+### platforms (24)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
 | [A dialog tool's exit code says which button, not whether it showed](platforms/a-closed-dialog-was-still-shown.md) | fix | 107d | Closing the old-CPU zenity box with the window X or Esc showed the same message a second time, from kdialog. |
 | [A destructor that can fail must not throw while an error unwinds](platforms/a-destructor-must-not-throw-while-unwinding.md) | fix | rule | Where the window could not present (Windows session 0), the game crashed in ~LogoIntro instead of leaving with the error. |
+| [A browser demo that shows only sky, or stops as it starts](platforms/browser-demos-that-stop-or-show-sky.md) | fix | 158 | Most of the engine's demos showed only sky in a browser, or stopped at start with 'invalid state', 'indirect call to null' or 'unreachable executed'. |
 | [The package's art guard lets tag files through by rule, not by loosening it](platforms/let-tag-files-through-the-art-guard.md) | fix | 171 | After task 171, package.sh refused every package. Its paid-art guard matches any path with "polygon" or "/SourceFiles/" in it, and the new kit tag files are named after their packs (runtime/assets/kits/POLYGON_Dungeon.kit.json, POLYGON_City_SourceFiles.kit.json). The play folder stayed on an old build. |
 | [Code in .preinit_array can't use getenv(): read the envp it is given](platforms/preinit-has-no-environment.md) | fix | 107c | The start-up CPU check ran from .preinit_array, but getenv() found nothing there, so KKE_PRETEND_OLD_CPU and the desktop window never worked. |
 | [Debug info is compressed and the Windows download is stripped](platforms/smaller-debug-info.md) | fix | 218, 218b | Every demo was about 700 MB (the whole bin/ about 28 GB, packaging ran out of disk) and the Windows download kept its symbols. |
