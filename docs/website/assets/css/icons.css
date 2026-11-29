@@ -2,6 +2,7 @@
 @font-face { font-family: "tabler-icons"; font-display: block; src: url("../fonts/tabler-subset.woff2") format("woff2"); }
 .ti { font-family: "tabler-icons" !important; speak: never; font-style: normal; font-weight: normal; font-variant: normal;
   text-transform: none; line-height: 1; -webkit-font-smoothing: antialiased; }
+.ti-adjustments::before { content: "\ea03"; }
 .ti-app-window::before { content: "\efe6"; }
 .ti-arrow-down::before { content: "\ea16"; }
 .ti-arrow-left::before { content: "\ea19"; }
@@ -16,12 +17,14 @@
 .ti-brand-debian::before { content: "\ef57"; }
 .ti-brand-github::before { content: "\ec1c"; }
 .ti-brand-windows::before { content: "\ecd8"; }
+.ti-chart-bar::before { content: "\ea59"; }
 .ti-check::before { content: "\ea5e"; }
 .ti-cheese::before { content: "\ef26"; }
 .ti-circle-off::before { content: "\ee40"; }
 .ti-clock::before { content: "\ea70"; }
 .ti-coffee::before { content: "\ef0e"; }
 .ti-compass::before { content: "\ea79"; }
+.ti-cpu::before { content: "\ef8e"; }
 .ti-database::before { content: "\ea88"; }
 .ti-device-desktop::before { content: "\ea89"; }
 .ti-device-gamepad::before { content: "\eb63"; }
@@ -31,6 +34,7 @@
 .ti-flag-3::before { content: "\ee8d"; }
 .ti-glass-champagne::before { content: "\fd9c"; }
 .ti-help::before { content: "\eabf"; }
+.ti-history::before { content: "\ebea"; }
 .ti-home::before { content: "\eac1"; }
 .ti-layout-dashboard::before { content: "\f02c"; }
 .ti-license::before { content: "\ebc0"; }
@@ -57,6 +61,7 @@
 .ti-sun::before { content: "\eb30"; }
 .ti-sunrise::before { content: "\ef1c"; }
 .ti-swords::before { content: "\f132"; }
+.ti-target::before { content: "\eb35"; }
 .ti-tools::before { content: "\ebca"; }
 .ti-triangle-square-circle::before { content: "\ece8"; }
 .ti-user::before { content: "\eb4d"; }
