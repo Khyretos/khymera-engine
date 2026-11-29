@@ -2124,7 +2124,12 @@ glm::mat4 PlayerBody::reverseGrip(float t) const {
 
 void PlayerBody::poseCarry(const kke::Locomotion& loco) {
     m_carryContact = false;
-    if (!m_carryBox) return;
+    m_ik.settings().arm.supination = -1.0f; // as the rest of the time, unless held from under (below)
+    if (!m_carryBox) {
+        m_carryAcrossK = m_carryUpK = -1;
+        m_carrySlotSet[0] = m_carrySlotSet[1] = false;
+        return;
+    }
     if (m_held->model && !m_held->stowed) return; // a tool in the hands: CarryModule never carries then
     using State = kke::Locomotion::State;
     if (loco.state() != State::Ground && loco.state() != State::Air) return;
@@ -2153,11 +2158,23 @@ void PlayerBody::poseCarry(const kke::Locomotion& loco) {
     // the body is its width, the third its depth from the body. Narrow: both hands on the two side faces, near the
     // body's side of it; wide: under it, a shoulder apart.
     int upK = 0;
+    const auto upness = [&](int k) { return std::abs(glm::dot(glm::normalize(glm::vec3(box[k])), up)); };
     for (int k = 1; k < 3; ++k)
-        if (std::abs(glm::dot(glm::normalize(glm::vec3(box[k])), up)) > std::abs(glm::dot(glm::normalize(glm::vec3(box[upK])), up))) upK = k;
+        if (upness(k) > upness(upK)) upK = k;
+    if (m_carryUpK >= 0 && upK != m_carryUpK && upness(upK) < upness(m_carryUpK) + 0.25f) upK = m_carryUpK; // sticky too
+    if (upK != m_carryUpK) m_carryAcrossK = -1;
+    m_carryUpK = upK;
     int acrossK = (upK + 1) % 3, depthK = (upK + 2) % 3;
-    if (std::abs(glm::dot(glm::normalize(glm::vec3(box[depthK])), right)) > std::abs(glm::dot(glm::normalize(glm::vec3(box[acrossK])), right)))
-        std::swap(acrossK, depthK);
+    // Sticky: a piece turning through 45 degrees to the body (as it comes up off the ground) would swap which side is
+    // across with every wobble, and the hands with it (the carry_pickup test: the plank stepped 17 cm in one frame).
+    const float acrossNow = std::abs(glm::dot(glm::normalize(glm::vec3(box[acrossK])), right));
+    const float depthNow = std::abs(glm::dot(glm::normalize(glm::vec3(box[depthK])), right));
+    constexpr float kSticky = 0.25f;
+    const bool swap = m_carryAcrossK == acrossK ? depthNow > acrossNow + kSticky
+                    : m_carryAcrossK == depthK ? !(acrossNow > depthNow + kSticky)
+                                               : depthNow > acrossNow;
+    if (swap) std::swap(acrossK, depthK);
+    m_carryAcrossK = acrossK;
     const glm::vec3 upAx = glm::normalize(glm::vec3(box[upK])) * (glm::dot(glm::vec3(box[upK]), up) >= 0.0f ? 1.0f : -1.0f);
     const glm::vec3 acrossAx = glm::normalize(glm::vec3(box[acrossK]));
     const glm::vec3 depthAx = glm::normalize(glm::vec3(box[depthK])) * (glm::dot(glm::vec3(box[depthK]), fwd) >= 0.0f ? 1.0f : -1.0f);
@@ -2170,12 +2187,26 @@ void PlayerBody::poseCarry(const kke::Locomotion& loco) {
         const glm::vec3 toSide = acrossAx * (glm::dot(acrossAx, right) * s >= 0.0f ? 1.0f : -1.0f);
         glm::vec3 hand, face; // face: the way out of the piece where the hand is on it
         m_carryUnder = hA > kSideMax;
+        if (m_carryUnder) m_ik.settings().arm.supination = m_carrySupination; // palms up under it
         if (!m_carryUnder) {
             hand = nearSide + toSide * hA - upAx * (0.25f * hU);
             face = toSide;
         } else {
             hand = nearSide + toSide * kUnderApart - upAx * hU;
             face = -upAx;
+        }
+        // Where it holds the piece moves over it at most m_carrySlotSpeed: a piece spun round as it comes up off the
+        // ground swept the hands' places across it, the piece (which CarryModule keeps on the palms) jumping with them.
+        {
+            const glm::mat4 inv = glm::inverse(box);
+            const glm::vec3 slot(inv * glm::vec4(hand, 1.0f));
+            if (m_carrySlotSet[i]) {
+                const glm::vec3 d = slot - m_carrySlotEased[i];
+                const float most = m_carrySlotSpeed * m_dt, len = glm::length(d);
+                m_carrySlotEased[i] += len > most ? d * (most / len) : d;
+            } else m_carrySlotEased[i] = slot;
+            m_carrySlotSet[i] = true;
+            hand = glm::vec3(box * glm::vec4(m_carrySlotEased[i], 1.0f));
         }
         hand += m_surfaceFix[i]; // where the piece's drawn face really is (CarryModule, G163)
         m_carryHandAt[i] = hand;
@@ -2198,7 +2229,11 @@ void PlayerBody::poseCarry(const kke::Locomotion& loco) {
                 const glm::vec3 o = glm::mat3(box) * m_faceOut[i];
                 if (glm::dot(o, o) > 1e-6f) out = glm::normalize(o);
             }
-            const glm::mat3 world = frame(-out, fwd);
+            // Under a piece the fingers point in toward the other hand as well as forward: palm up with the
+            // fingers straight ahead is a half turn of the forearm from the rig's rest, past what a forearm turns
+            // (the left palm came out 52 degrees rolled off the right one), and hands under a box do turn in.
+            const glm::vec3 fingersWay = m_carryUnder ? glm::normalize(fwd - toSide * m_carryUnderInward) : fwd;
+            const glm::mat3 world = frame(-out, fingersWay);
             turn = glm::normalize(glm::quat_cast(world * glm::transpose(local)));
         }
         // The IK puts the hand bone (the wrist) on the point: the wrist goes where it must for the palm to be on it.
@@ -3076,12 +3111,24 @@ void PlayerBody::pose(const kke::Locomotion& loco, kke::RigidWorld& world, kke::
                 glm::mat4 palm = model[static_cast<size_t>(b)]; // the palm's skin, not the wrist (the target is the palm)
                 if (m_held->equip.valid() && m_held->equip.hand(i).valid()) palm = palm * m_held->equip.hand(i).palm;
                 const glm::vec3 at(bodyToWorld * palm[3]);
-                line += fmt::format(" hand{} at ({:.2f}, {:.2f}, {:.2f}) wants ({:.2f}, {:.2f}, {:.2f}) off {:.0f} mm;", i, at.x, at.y, at.z,
-                                    m_carryHandAt[i].x, m_carryHandAt[i].y, m_carryHandAt[i].z, glm::length(at - m_carryHandAt[i]) * 1000.0f);
+                const glm::vec3 pn = glm::normalize(glm::mat3(bodyToWorld) * glm::mat3(palm) * glm::vec3(0.0f, 0.0f, 1.0f)); // out of the palm
+                const glm::vec3 inBox = glm::vec3(glm::inverse(*m_carryBox) * glm::vec4(at, 1.0f));
+                const int lo = m_rig.bones[static_cast<size_t>(b)].parent, upr = lo >= 0 ? m_rig.bones[static_cast<size_t>(lo)].parent : -1;
+                float armLen = 0.0f, toWrist = 0.0f;
+                if (upr >= 0) {
+                    const glm::vec3 sh(bodyToWorld * model[static_cast<size_t>(upr)][3]), el(bodyToWorld * model[static_cast<size_t>(lo)][3]), wr(bodyToWorld * model[static_cast<size_t>(b)][3]);
+                    armLen = glm::length(el - sh) + glm::length(wr - el);
+                    toWrist = glm::length(wr - sh);
+                    line += fmt::format(" arm {:.2f} m, shoulder to wrist {:.2f} m, shoulder ({:.2f}, {:.2f}, {:.2f});", armLen, toWrist, sh.x, sh.y, sh.z);
+                }
+                line += fmt::format(" hand{} at ({:.2f}, {:.2f}, {:.2f}) wants ({:.2f}, {:.2f}, {:.2f}) off {:.0f} mm, in the box ({:.2f}, {:.2f}, {:.2f}), palm faces ({:.2f}, {:.2f}, {:.2f});", i, at.x, at.y, at.z,
+                                    m_carryHandAt[i].x, m_carryHandAt[i].y, m_carryHandAt[i].z, glm::length(at - m_carryHandAt[i]) * 1000.0f,
+                                    inBox.x, inBox.y, inBox.z, pn.x, pn.y, pn.z);
             }
             const glm::vec3 c((*m_carryBox)[3]);
-            kke::log::get("Player")->info("carry hands: box ({:.2f}, {:.2f}, {:.2f}) half ({:.2f}, {:.2f}, {:.2f}){}", c.x, c.y, c.z, m_carryHalf.x,
-                                          m_carryHalf.y, m_carryHalf.z, line);
+            const glm::vec3 bu = glm::normalize(glm::vec3((*m_carryBox)[0])), bv = glm::normalize(glm::vec3((*m_carryBox)[1])), bw = glm::normalize(glm::vec3((*m_carryBox)[2]));
+            kke::log::get("Player")->info("carry hands: box ({:.2f}, {:.2f}, {:.2f}) half ({:.2f}, {:.2f}, {:.2f}) axes x({:.2f} {:.2f} {:.2f}) y({:.2f} {:.2f} {:.2f}) z({:.2f} {:.2f} {:.2f}){}", c.x, c.y, c.z, m_carryHalf.x,
+                                          m_carryHalf.y, m_carryHalf.z, bu.x, bu.y, bu.z, bv.x, bv.y, bv.z, bw.x, bw.y, bw.z, line);
         }
     }
     {
@@ -3135,7 +3182,12 @@ void PlayerBody::pose(const kke::Locomotion& loco, kke::RigidWorld& world, kke::
         m_carryContact = ok;
     }
     if (m_held->model && !m_held->stowed) {
-        m_held->equip.closeHand(m_rig, pose, m_holdSide, std::min(1.0f, m_held->raise * 3.0f));
+        // In both hands the tool is drawn as posed (placeHeld), which a pinned pry leaves a few cm off the hands: the
+        // fingers close round it there, where the eye sees the bar (BUILD 29i: "the fingers are still loose on the bar").
+        std::optional<glm::mat4> drawnAt;
+        if (m_held->support >= 0 && m_held->posed) drawnAt = glm::inverse(m_models->transform(m_instance)) * *m_held->posed;
+        if (drawnAt) m_held->equip.closeHandOn(m_rig, pose, m_holdSide, std::min(1.0f, m_held->raise * 3.0f), *drawnAt);
+        else m_held->equip.closeHand(m_rig, pose, m_holdSide, std::min(1.0f, m_held->raise * 3.0f));
         // D-43: the lower hand round the end of the handle.
         if (m_held->support >= 0 && m_held->raise > 0.6f && m_held->equip.equip(kke::EquipSlot::LeftHand, m_held->item, m_held->support))
         {
@@ -3144,7 +3196,8 @@ void PlayerBody::pose(const kke::Locomotion& loco, kke::RigidWorld& world, kke::
             // touched it and curled on to its full stop on top of the clip's curl. The hand opens first
             // (the fingers at rest), then wraps round the handle until they touch it.
             openFingers(pose, 0);
-            m_held->equip.closeHand(m_rig, pose, 0, 1.0f);
+            if (drawnAt) m_held->equip.closeHandOn(m_rig, pose, 0, 1.0f, *drawnAt);
+            else m_held->equip.closeHand(m_rig, pose, 0, 1.0f);
         }
     }
     // Task 122d (the 122c PC run: the drawn hanging body still 9.9 cm in the

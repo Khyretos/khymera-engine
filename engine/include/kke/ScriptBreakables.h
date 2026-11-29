@@ -53,6 +53,13 @@ struct BreakableLook {
     bool pictured() const { return !textures.empty() && uv.size() == corners.size() && triangleTexture.size() == corners.size() / 3; }
 };
 
+// A triangle of a model's own surface inside one piece of a breakable made from it (clipped to the piece, in the
+// breakable's own space) and the model triangle it came from: what a broken piece is drawn with (KD 29k).
+struct BreakableOwnTriangle {
+    glm::vec3 p[3];
+    uint32_t from = 0;
+};
+
 // breakable.* on Jolt: the boxes, their pieces and how they are drawn (see the notes above BreakableLook).
 class ScriptBreakables {
 public:
@@ -249,6 +256,10 @@ private:
         // textured: piece c's triangles with pictures on them, per picture (m_textures index + 1)
         std::vector<std::vector<std::pair<uint8_t, std::vector<Vertex>>>> tex;
         std::vector<std::vector<uint32_t>> source; // a model's pieces: each outer face's nearest model triangle
+        // A model's pieces: the model's own triangles inside each piece (clipped to it, in the item's space), with the
+        // model triangle each came from, so a broken shed's boards and door keep the model's look (KD 29k).
+        std::vector<std::vector<BreakableOwnTriangle>> own;
+        std::vector<uint8_t> ownDone;
         std::vector<uint64_t> open; // per piece: hash of which crack faces were open
         std::vector<uint8_t> list;  // per piece: the list it is drawn in (kNoList: gone)
         bool wasModel = false;      // the whole box was drawn as its model last time

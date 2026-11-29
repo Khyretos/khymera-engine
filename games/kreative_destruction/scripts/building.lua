@@ -146,6 +146,37 @@ function shared.buildingParts(model)
       end
     end
     local height = w.hi.y - w.lo.y
+    local width = w.hi[h] - w.lo[h]
+    -- A narrow upright panel (the shed's front either side of the door: its boards run up and down) is cut into
+    -- upright boards its full height (BUILD 29k: cut in rows they came off as short blocks), each joined to the post
+    -- beside the panel and nailed top and bottom to the rails behind it.
+    if height > 2.5 * width and width < 0.8 then
+      local cols = math.max(1, math.floor(width / P.board + 0.5))
+      local colW = width / cols
+      local nearPost, nd = nil, 1e9
+      for _, pp in ipairs(postIds) do
+        local d = math.abs(pp.s.pos[h] - (w.lo[h] + w.hi[h]) / 2) + math.abs(pp.s.pos[n] - (w.lo[n] + w.hi[n]) / 2) * 4
+        if pp.s.size.x >= 1.0 and d < nd then nearPost, nd = pp.id, d end
+      end
+      local prev
+      for k = 0, cols - 1 do
+        local l, u = Vec(0, w.lo.y, 0), Vec(0, w.hi.y, 0)
+        l[n], u[n] = w.lo[n], w.hi[n]
+        l[h], u[h] = w.lo[h] + k * colW + P.gap / 2, w.lo[h] + (k + 1) * colW - P.gap / 2
+        local js = {}
+        if nearPost then js[#js + 1] = nearPost end
+        if prev then js[#js + 1] = prev end
+        local id = box(l, u, "cladding", { grain = "y", joins = js, joinArea = 0.002 })
+        prev = id
+        for _, t in ipairs({ 0.15, 0.85 }) do
+          local pos = Vec(0, w.lo.y + height * t, 0)
+          pos[h] = (l[h] + u[h]) / 2
+          pos[n] = out[n] > 0 and w.hi[n] or w.lo[n]
+          nails[#nails + 1] = { pos = pos, plank = id, out = out, kind = P.wallFastening }
+        end
+      end
+      goto nextWall
+    end
     local rows = math.max(1, math.floor(height / P.board + 0.5))
     local rowH = height / rows
     for r = 0, rows - 1 do
@@ -189,6 +220,7 @@ function shared.buildingParts(model)
         end
       end
     end
+    ::nextWall::
   end
   -- Hinges and the handle: steel, joined to the door they are on (or whatever is nearest).
   local function nearest(pos, list)

@@ -477,7 +477,20 @@ void Equipment::closeHand(const ModelData& model, Pose& pose, int side, float cl
     const Held& h = m_items[static_cast<size_t>(slot)];
     const HandRig& hr = m_hands[static_cast<size_t>(side & 1)];
     if (!h.item || !hr.valid()) return;
-    const glm::mat4 item = itemTransform(slot, world);
+    closeHandAround(model, pose, side, close, world, itemTransform(slot, world));
+}
+
+void Equipment::closeHandOn(const ModelData& model, Pose& pose, int side, float close, const glm::mat4& itemInModel) const {
+    const EquipSlot slot = side == 0 ? EquipSlot::LeftHand : EquipSlot::RightHand;
+    if (!m_items[static_cast<size_t>(slot)].item || !m_hands[static_cast<size_t>(side & 1)].valid()) return;
+    std::vector<glm::mat4> world = poseToModel(model, pose);
+    closeHandAround(model, pose, side, close, world, itemInModel);
+}
+
+void Equipment::closeHandAround(const ModelData& model, Pose& pose, int side, float close, std::vector<glm::mat4>& world, const glm::mat4& item) const {
+    const EquipSlot slot = side == 0 ? EquipSlot::LeftHand : EquipSlot::RightHand;
+    const Held& h = m_items[static_cast<size_t>(slot)];
+    const HandRig& hr = m_hands[static_cast<size_t>(side & 1)];
     const ItemGrip& g = h.item->grips[static_cast<size_t>(h.grip)];
     const glm::mat4 f = item * g.frame;
     GripSurface s;

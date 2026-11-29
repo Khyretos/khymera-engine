@@ -83,6 +83,11 @@ struct ArmLimits {
     float behind = 135.0f;          // degrees from straight ahead back past the side (90 = out to the side)
     float swivel = 70.0f;           // degrees the elbow may swing round from where it hangs
     float pronation = 90.0f;        // forearm twist either way
+    // Forearm twist the palm-up way (supination; Kees 2026-11-29: a hand under a carried board, palm up, stopped
+    // 34 degrees short and came out rolled off the other hand). Negative: the same as pronation. The palm-up way is
+    // + about the forearm's axis for the right arm and - for the left one on a mirrored rig (measured on the KD
+    // mannequin: palm up under a board took +103 right, -139 left) [theory for other rigs].
+    float supination = -1.0f;
     float wristBend = 70.0f;        // any direction
     float wristTwist = 15.0f;
     // Raised overhead the range closes in: the hand can't go as far
