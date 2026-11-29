@@ -7728,6 +7728,7 @@ constexpr ApiEntry kEntries[] = {
     { "NeedDef", "struct kke::ai::NeedDef", "A need rises by `perSecond` (0..1 per second) and is lowered by the action that satisfies it.", "kke/ai/AiWorld.h" },
     { "Needs", "kke::dep::EdgeKind::Needs", "One of kke::dep::EdgeKind: How two nodes relate: needs, uses, unlocks or leads to.", "kke/DepGraph.h" },
     { "needsDone", "void needsDone(const std::string& nodeId)", "A Needs group's goal was reached (the engine checked it against its dependency graph).", "kke/ProcessRun.h" },
+    { "needsFullRate", "inline bool needsFullRate(const GraphicsPipelineDesc& d) { return d.fullRateShading || d.blendEnable || d.stencilTestEnable; }", "True when a pipeline must shade every pixel under variable-rate shading: it asks for it, blends (glass, smoke, fades, UI) or tests stencil (see-through).", "kke/rhi/GraphicsPipeline.h" },
     { "neighbor", "int neighbor(int cell, int dir) const", "The neighbour of `cell` in `dir`, or -1 past an edge that doesn't wrap or on a cell the mask leaves out.", "kke/Wfc.h" },
     { "Neighbour", "struct kke::ai::Neighbour", "Neighbours for the group behaviours: positions and velocities of the others close enough to matter (the caller does the spatial query).", "kke/ai/Steering.h" },
     { "neighbour", "uint32_t neighbour(uint32_t tet, int face) const { return m_neighbour[tet][static_cast<size_t>(face)]; }", "UINT32_MAX = outside", "kke/BreakGraph.h" },

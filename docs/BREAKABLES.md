@@ -650,6 +650,32 @@ across stay as they were. Tests: tests/test_structures.cpp.
 
 The destruction demo (demos/destruction_demo/README.md) uses all of it.
 
+## Thin walls: plates, hollow models and shell pieces
+
+Three ways a thin thing is made, all from the material's numbers
+(docs/MATERIALS.md: `shell`, `dent`, `crease`, `stretch`, `tear_strain`,
+`bullet_limit`):
+
+- **A plate** (`breakable.plate{pos, size, material, rotation, color}` -> body;
+  `ScriptBreakables::addPlate`): a static sheet that keeps every dent
+  (`kke::Dents`, squares about 2.5 cm wide). Each blow on it (a body that hits
+  it faster than 1 m/s, at most every 0.15 s per body, or a round from
+  `bullet.fire`) goes through `MaterialInfo::impact`: steel dents 1.2 cm under
+  the ball that dents cardboard 6.2 cm (build thread, Windows PC, 2026-11-28).
+  `breakable.dented(body)` says how deep its deepest dent is.
+- **A hollow model** (`breakable.box{model=...}` of a material with `shell` >
+  0): voxelised, then `kke::keepShell(tets, positions, indices, within)` keeps only the tets within
+  the wall thickness of the model's surface, so a box is hollow inside and as
+  light as its walls. It uses a grid of the model's triangles (a hollow 0.6 m box
+  in 12 ms instead of 103).
+- **Shell pieces** (the same, broken; `kke::shellTets`): the model's own
+  surface cut into flat wall pieces instead of voxel slats. Its triangles are
+  subdivided, pushed in by the wall thickness into prisms, each split into 3
+  tets (Dompierre et al. 1999), and grouped round farthest-point seeds into
+  pieces about `chunk` wide, at most 64. A 0.6 m cardboard box: 23 pieces, made
+  in 26 ms, broken in 1.9 ms. While whole it dents and folds where it is hit
+  (`Item::dents`).
+
 ## Pinned points: things stuck to a wall ride its pieces (kke/BreakablePin.h)
 
 A C4 stuck on a brick wall should fall with the brick it sits on when the

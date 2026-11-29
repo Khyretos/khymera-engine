@@ -301,6 +301,26 @@ slaps. Tests: `LocomotionSlide.*` in `tests/test_locomotion.cpp`.
   a ledge that moves. [LOCOMOTION_ALS.md](LOCOMOTION_ALS.md) has the
   details; the fixed path stays as `TraversalStyle::Classic` (the default).
 
+## Low gaps: duck, crouch, crawl (`kke/LowGap.h`, G120)
+
+Kees's design: forward rays from the front of the head, the middle of the
+torso, the hips and the knees (`LowGapSettings::rayAt`, shares of the body's
+height), a few a frame. Only the head ray hits: duck (the back and neck
+arched forward, `duckHead`). The torso ray hits too: crouch. The hips or
+knees hit: crawl. `probeLowGap(world, feet, ahead, settings, accept)` also
+casts up rays over the feet, just ahead and under the front edge of what a
+forward ray met, so `room` is the free height of the way in;
+`choosePosture` turns it into Stand, Duck, Crouch or Crawl with `standRoom`
+(1.85 m), `duckRoom` (1.3) and `crouchRoom` (0.95). Pass the level only to
+`accept`: a sparring partner leaning over you is not a roof.
+
+**A rubble heap is not a roof** (G115, Chaos Buddies): an up ray that starts
+inside a piece of rubble (the body standing in a heap a charge left) does not
+count as a roof, and the room is measured over the floor under the roof (the
+heap's top), not over the ground. So the body crouches over a C4 hole's heap
+instead of crawling into it. It is only a bug when the gap is big enough for
+a posture and the character still cannot pass.
+
 ## Free climbing (`kke::ClimbWall`, `kke::Climber`; `games/climb_race`)
 
 Ledge hang is for edges you run into; free climbing is a whole rock face
