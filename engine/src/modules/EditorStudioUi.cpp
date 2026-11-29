@@ -774,13 +774,8 @@ const char* jointOfPoint(const std::string& point) {
     return nullptr;
 }
 // The copy's bone by its usual name (canonicalBoneName: "Spine_01", "mixamorig:Spine1"...), -1 when it has none.
-int studioBone(const ModelData& rig, const std::string& name) {
-    const int exact = rig.findBone(name);
-    if (exact >= 0) return exact;
-    for (size_t i = 0; i < rig.bones.size(); ++i)
-        if (canonicalBoneName(rig.bones[i].name) == name) return int(i);
-    return -1;
-}
+// The bone a saved key names (boneKey: its usual name, "#2" for the second bone of that name), -1 for none.
+int studioBone(const ModelData& rig, const std::string& name) { return boneOfKey(rig, name); }
 glm::mat3 unitFrame(const glm::mat4& m) {
     glm::mat3 r(m);
     for (int c = 0; c < 3; ++c) {
@@ -797,19 +792,20 @@ std::vector<glm::mat4> worldBones(const std::vector<glm::mat4>& bones, const glm
     return out;
 }
 // The name a bone's rotation is kept under: its canonical name when it has one (so it suits every rig), else its own.
-std::string rotationName(const ModelData& rig, int bone) {
-    const std::string own = rig.bones[size_t(bone)].name;
-    const std::string canon = canonicalBoneName(own);
-    return canon.empty() ? own : canon;
-}
+std::string rotationName(const ModelData& rig, int bone) { return boneKey(rig, bone); }
 } // namespace
 
 bool EditorModule::studioPoseBone(const std::string& bone, bool aim) {
     StudioState& s = studio();
+    return s.rig && studioPoseBone(studioBone(*s.rig, bone), aim);
+}
+
+// By the bone itself (its index in the rig), never by its name: two bones may share one (Kees 2026-11-29).
+bool EditorModule::studioPoseBone(int b, bool aim) {
+    StudioState& s = studio();
     auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
     auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
     if (!models || !scripts || !s.poseOn || !s.rig) return false;
-    int b = studioBone(*s.rig, bone);
     if (b < 0 || size_t(b) >= s.bones.size()) return false;
     // A bone's tip ring sits on the joint of the bone that starts there (the forearm's tip is the wrist): a click on it
     // picks that bone, turned at that joint, as Blender and Unity pick the bone whose head is clicked (Kees 2026-11-29:
@@ -1082,7 +1078,7 @@ void EditorModule::studioHandles(gui::DrawList dl, const glm::mat4& viewProj, co
     }
     const editor::BoneHandleHit hit = editor::nearestBoneHandle(mids, tips, *click, grab);
     if (hit.line >= 0) {
-        studioPoseBone(s.rig->bones[size_t(lines[size_t(hit.line)].bone)].name, hit.tip);
+        studioPoseBone(lines[size_t(hit.line)].bone, hit.tip);
         m_click.reset();
     }
 }
@@ -1516,7 +1512,7 @@ void EditorModule::studioBoneList() {
         const std::string turned = own ? std::string(interact::kBoneRotationPrefix) + rotationName(*s.rig, int(b)) : std::string();
         const bool hasTurn = own && own->find(turned) >= 0;
         if (gui::selectable(hasTurn ? (name + "  (turned)").c_str() : name.c_str(), isPicked)) {
-            if (studioPoseBone(name, false)) studioFrameBone(int(b));
+            if (studioPoseBone(int(b), false)) studioFrameBone(int(b));
         }
         if (isPicked && s.boneListScroll) {
             gui::setScrollHereY(0.5f);

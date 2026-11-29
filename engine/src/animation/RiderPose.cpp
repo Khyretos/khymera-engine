@@ -127,7 +127,7 @@ VehicleRiderPoints riderPoints(const glm::mat4& vehicle, const interact::Entry* 
     if (own)
         for (const interact::Shape& s : own->shapes)
             if (s.name.rfind(interact::kBoneRotationPrefix, 0) == 0 && !s.bone.empty() && s.rotationDegrees != glm::vec3(0.0f))
-                out.boneTurns.emplace_back(canonicalBoneName(s.bone), worldTurn(s.rotationDegrees));
+                out.boneTurns.emplace_back(s.bone, worldTurn(s.rotationDegrees)); // its key (boneKey): "#2" tells same-named bones apart
     return out;
 }
 
@@ -204,7 +204,7 @@ std::vector<glm::mat4> RiderRig::bones(const VehicleRiderPoints& points, float t
     // arm's or a leg's upper and lower bone, when its hand or foot has a point), which it would undo.
     std::vector<std::pair<int, glm::quat>> turns;
     for (const auto& [name, turn] : points.boneTurns)
-        if (const int b = boneNamed(m_model, name.c_str()); b >= 0) turns.emplace_back(b, inBodyTurn(turn));
+        if (const int b = boneOfKey(m_model, name); b >= 0) turns.emplace_back(b, inBodyTurn(turn));
     std::sort(turns.begin(), turns.end(), [](const auto& a, const auto& b) { return a.first < b.first; });
     std::vector<int> solved;
     for (int side = 0; side < 2; ++side) {

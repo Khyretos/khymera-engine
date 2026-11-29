@@ -1370,7 +1370,8 @@ private:
     bool studioPoseTick(bool advance = true);
     // Bone rotation while posing, any bone: its "bone:<bone>" shape on the gizmo (added with an undo step when missing).
     // `aim`: the gizmo moves the bone's tip and the bone turns about its joint to point there; else it turns at its joint.
-    bool studioPoseBone(const std::string& bone, bool aim);
+    bool studioPoseBone(const std::string& bone, bool aim); // by its key (boneKey)
+    bool studioPoseBone(int bone, bool aim);                // by the bone itself: what a click or the Bones list picks
     // While posing: the pose points as dots and every bone as a line with a middle and a tip handle; a click picks one.
     void studioHandles(gui::DrawList dl, const glm::mat4& viewProj, const glm::vec4& rect);
     // While a clip plays: the bone handles; a click hands the copy to the Clip Viewer at that moment and bone.

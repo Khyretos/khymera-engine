@@ -380,6 +380,12 @@ struct BoneMatch {
 };
 // A bone name in a standard form, so names from different rigs match.
 std::string canonicalBoneName(const std::string& name);
+// A bone's key, what a saved link (a pose's "bone:<key>" turn) names it by: its canonical name, else its own, with
+// "#2", "#3"... when bones before it in the rig have the same one, so two bones that share a name are still told
+// apart (Kees 2026-11-29: pick by the bone, never by a name that two things can have). The editor picks by index.
+std::string boneKey(const ModelData& rig, int bone);
+// The bone a key names: boneKey's, a bone's own name, or any spelling canonicalBoneName knows; -1 for none.
+int boneOfKey(const ModelData& rig, const std::string& key);
 // The shared humanoid skeleton every rig is matched through: true for the
 // canonical names (UE mannequin style) canonicalBoneName gives a person's
 // bones: root, pelvis, spine_01..05, neck_01/02, head, and per side
