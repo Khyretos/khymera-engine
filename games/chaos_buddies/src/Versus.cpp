@@ -23,6 +23,26 @@
 
 namespace chaos {
 
+namespace {
+// The colours a player can pick (G153), the team colours first.
+struct Paint { const char* name; glm::vec3 rgb; };
+constexpr Paint kPaints[] = { { "Red", kTeamRed }, { "Blue", kTeamBlue }, { "Green", { 0.2f, 0.72f, 0.3f } },
+                              { "Yellow", { 0.98f, 0.8f, 0.15f } }, { "Orange", { 0.98f, 0.5f, 0.1f } }, { "Purple", { 0.55f, 0.28f, 0.85f } },
+                              { "Pink", { 0.98f, 0.45f, 0.7f } }, { "Teal", { 0.1f, 0.7f, 0.7f } }, { "White", { 0.92f, 0.92f, 0.9f } },
+                              { "Grey", kTeamJoints }, { "Black", { 0.08f, 0.08f, 0.09f } } };
+std::vector<std::string> colourNames() {
+    std::vector<std::string> out;
+    for (const Paint& p : kPaints) out.emplace_back(p.name);
+    return out;
+}
+std::vector<glm::vec3> colourSwatches() {
+    std::vector<glm::vec3> out;
+    for (const Paint& p : kPaints) out.push_back(p.rgb);
+    return out;
+}
+glm::vec3 paintAt(int i) { return kPaints[static_cast<size_t>(std::clamp(i, 0, static_cast<int>(std::size(kPaints)) - 1))].rgb; }
+} // namespace
+
 std::vector<kke::ModuleDependency> VersusModule::dependencies() const {
     return { { std::type_index(typeid(kke::InputModule)), true, "one input player per player" },
              { std::type_index(typeid(kke::LobbyModule)), true, "press A to join" },
@@ -40,6 +60,14 @@ void VersusModule::init(kke::Application& app) {
     if (const char* s = kke::dev::env("KKE_OPTION_SPLIT")) m_stacked = std::string_view(s) == "stacked";
     kke::Lobby& l = m_lobby->lobby();
     l.setMaxCpus(0);
+    // G153 (Kees 2026-11-29): each player's colours, and player 1's room and mode. The rooms themselves come next;
+    // the choice is kept (chaos_lobby.json) and handed to the scripts (hook "CbLobbyStart").
+    l.addLookField({ "colour", "Main colour", colourNames(), colourSwatches() });
+    l.addLookField({ "trim", "Second colour", colourNames(), colourSwatches() });
+    l.addOption({ "room", "Lobby room", { "Site office", "Garage clubhouse", "Treehouse" }, 0, true, {}, {} });
+    l.addOption({ "mode", "Game", { "Quick game" }, 0, true, {}, {} });
+    m_lobby->load();
+    m_lobby->setTitle("CHAOS BUDDIES", "Another controller? Press {a} on it to join.");
     l.onJoin = [this](int) { m_joinPending = true; };
     registerLua();
 }
@@ -65,7 +93,13 @@ void VersusModule::update(const kke::UpdateContext&) {
         m_firstFrame = false;
         m_lobby->close(); // no lobby menu: it only takes joins and shows its toasts
         if (const char* c = kke::dev::env("KKE_OPTION_COOP"); c && kke::toInt(c) >= 2) m_forcedJoinIn = 30;
+        // KKE_OPTION_LOBBY=1: the lobby at the start, as Play opens it (pictures); =start: and Start pressed 3 s later
+        if (const char* lo = kke::dev::env("KKE_OPTION_LOBBY"); lo && *lo && std::string_view(lo) != "0") {
+            openLobby();
+            if (std::string_view(lo) == "start") m_lobbyStartIn = 60;
+        }
     }
+    if (m_lobby->isOpen() && (m_lobby->lobby().takeStart() || (m_lobbyStartIn > 0 && --m_lobbyStartIn == 0))) startFromLobby();
     if (m_forcedJoinIn > 0 && --m_forcedJoinIn == 0) m_joinPending = true;
     if (m_joinPending && !in()) {
         m_joinPending = false;
@@ -81,8 +115,56 @@ void VersusModule::update(const kke::UpdateContext&) {
             chaos::paintTeam(*models, m_p2->bodyInstance(), true);
             m_tinted2 = true;
         }
+        if (m_fromLobby) paintPlayers();
     }
     updateViews();
+}
+
+void VersusModule::openLobby() {
+    if (!m_lobby) return;
+    // player 2's default colours are blue on grey (seat 1), player 1's red on grey (seat 0)
+    kke::Lobby& l = m_lobby->lobby();
+    for (int s = 0; s < 2; ++s) {
+        const std::vector<int>& look = l.seat(s).look;
+        // never picked (Lobby starts seat s on choice s of every field): the team colour on grey
+        if (look.size() >= 2 && look[0] == s && look[1] == s) {
+            l.setLook(s, 0, s == 0 ? 0 : 1);
+            l.setLook(s, 1, 9);
+        }
+    }
+    m_lobby->open();
+    // the match HUD steps aside while the lobby card is up (hud.lua listens)
+    if (auto* sm = m_app->getModule<kke::ScriptModule>()) sm->vm().callHook("CbLobbyOpen");
+    kke::log::get(name())->info("lobby: open (Quick game)");
+}
+
+void VersusModule::startFromLobby() {
+    kke::Lobby& l = m_lobby->lobby();
+    m_lobby->close();
+    m_lobby->save();
+    m_fromLobby = true;
+    if (l.joinedSeats().size() >= 2 && !in()) m_joinPending = true;
+    const kke::Lobby::Option* room = l.option("room");
+    const kke::Lobby::Option* mode = l.option("mode");
+    const std::string roomName = room && !room->choices.empty() ? room->choices[static_cast<size_t>(room->value)] : "";
+    const std::string modeName = mode && !mode->choices.empty() ? mode->choices[static_cast<size_t>(mode->value)] : "";
+    kke::log::get(name())->info("lobby: start, {} player(s), room {}, {}", l.joinedSeats().size(), roomName, modeName);
+    if (auto* s = m_app->getModule<kke::ScriptModule>()) s->vm().callHook("CbLobbyStart", roomName, modeName);
+}
+
+// Each player in the colours they picked in the lobby (main on the body, second on the joints).
+void VersusModule::paintPlayers() {
+    auto* models = m_app->getModule<kke::ModelModule>();
+    if (!models) return;
+    kke::Lobby& l = m_lobby->lobby();
+    const std::vector<int> seats = l.joinedSeats();
+    auto paint = [&](size_t i, kke::ModelModule::InstanceId body) {
+        if (i >= seats.size() || !body) return;
+        const std::vector<int>& look = l.seat(seats[i]).look;
+        if (look.size() >= 2) paintColours(*models, body, paintAt(look[0]), paintAt(look[1]));
+    };
+    paint(0, m_p1->bodyInstance());
+    if (in()) paint(1, m_p2->bodyInstance());
 }
 
 void VersusModule::bringIn() {

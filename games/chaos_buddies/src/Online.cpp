@@ -86,7 +86,7 @@ void OnlineModule::init(kke::Application& app) {
 void OnlineModule::setupMenus() {
     auto* shell = m_app->getModule<kke::GameShellModule>();
     if (!shell) return;
-    shell->addMode({ "solo", "Play", "Against the rival (a second controller pressing A brings player 2 in)" });
+    shell->addMode({ "solo", "Quick game", "Against the rival: pick your colours in the lobby, a second controller pressing A joins" });
     shell->addMode({ "host", "Host online", "Friends on the same network join from their title menu and play blue" });
     auto host = [this] {
         std::string error;
@@ -95,6 +95,7 @@ void OnlineModule::setupMenus() {
     };
     shell->onPlay = [this, host](const std::string& mode) {
         if (mode == "host" && m_net->role() == kke::NetModule::Role::Offline) host();
+        if (auto* versus = m_app->getModule<VersusModule>()) versus->openLobby(); // G153: the lobby before the match
     };
     shell->addPauseItem("Host online", host, [this] { return m_net->role() == kke::NetModule::Role::Offline; });
     shell->addPauseItem("Leave the online game", [this] { m_net->leave(); },
