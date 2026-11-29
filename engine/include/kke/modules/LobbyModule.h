@@ -1,4 +1,6 @@
 #pragma once
+// Learned from (idea only, nothing copied): Godot's Theme (https://docs.godotengine.org/en/stable/classes/class_theme.html)
+// and Unity's USS (https://docs.unity3d.com/Manual/UIE-USS.html): a game restyles an engine page with its own sheet.
 
 #include "kke/ButtonPrompts.h"
 #include "kke/InputEvent.h"
@@ -64,6 +66,13 @@ public:
     // The big line over the menu, and the one under it ({a}, {start}, ...:
     // button prompts, see ButtonPrompts::format).
     void setTitle(std::string title, std::string subtitle = {});
+    // The game's own look for the menu (like a Godot Theme or a Unity USS file): RCSS that is read
+    // after the built-in sheet, so its rules win. Rules can hang off a theme class (setTheme) to give
+    // one game several looks. The page is rebuilt when it changes.
+    void setStyle(std::string rcss);
+    // The class on the menu's root element (`#lobby`), for rules such as `.site .card { ... }`; "" for none.
+    void setTheme(std::string theme);
+    const std::string& theme() const { return m_theme; }
 
     // The menu screen: open, or closed for the game (toasts still show,
     // and controllers can still join).
@@ -147,6 +156,7 @@ private:
     int m_deafFrames = 0; // after a suspension: buttons still held from the other menu aren't presses
     void noteJoinDevice(const InputDevices::Device& d); // "press A" / "pull the trigger" for this one
     std::string m_title, m_subtitle;
+    std::string m_style, m_theme; // setStyle, setTheme
 
     // One row of a seat's card as the page shows it.
     struct RowView {

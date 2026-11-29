@@ -6,7 +6,7 @@ top of each file; edit the file, not this page. Libraries are in
 [DEPENDENCIES.md](DEPENDENCIES.md). We learn and write anew; where code was taken, the
 block names the licence.
 
-**242 files cited, 0 still to trace** (the list is in
+**245 files cited, 0 still to trace** (the list is in
 `tools/ci/credits_pending.json` and may only shrink; releases need it empty).
 
 ## `engine/include/kke/Accessibility.h`
@@ -2648,6 +2648,22 @@ player (companions, platoons) are just actions that score 1 while the
 order stands. Unit-tested in tests/test_ai.cpp.
 ```
 
+## `engine/include/kke/modules/GameShellModule.h`
+
+```text
+pragma once
+Learned from (idea only, nothing copied): Godot's Theme (https://docs.godotengine.org/en/stable/classes/class_theme.html)
+and Unity's USS (https://docs.unity3d.com/Manual/UIE-USS.html): a game restyles an engine page with its own sheet.
+```
+
+## `engine/include/kke/modules/LobbyModule.h`
+
+```text
+pragma once
+Learned from (idea only, nothing copied): Godot's Theme (https://docs.godotengine.org/en/stable/classes/class_theme.html)
+and Unity's USS (https://docs.unity3d.com/Manual/UIE-USS.html): a game restyles an engine page with its own sheet.
+```
+
 ## `engine/include/kke/modules/ModelModule.h`
 
 ```text
@@ -2746,6 +2762,14 @@ order. A transaction's writes are held back and sent as one MULTI/EXEC
 when it succeeds, so they land together or not at all; reads inside it
 see its own writes. It does not lock what it read against other
 servers (use a counter, which is atomic on the server, for that).
+```
+
+## `engine/include/kke/ui/Element.h`
+
+```text
+pragma once
+Learned from (idea only, nothing copied): Godot's Theme (https://docs.godotengine.org/en/stable/classes/class_theme.html)
+and Unity's USS (https://docs.unity3d.com/Manual/UIE-USS.html): a game restyles an engine page with its own sheet.
 ```
 
 ## `engine/include/kke/voice/VoiceCodec.h`

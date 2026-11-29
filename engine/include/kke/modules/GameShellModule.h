@@ -1,4 +1,6 @@
 #pragma once
+// Learned from (idea only, nothing copied): Godot's Theme (https://docs.godotengine.org/en/stable/classes/class_theme.html)
+// and Unity's USS (https://docs.unity3d.com/Manual/UIE-USS.html): a game restyles an engine page with its own sheet.
 
 #include "kke/Branding.h"
 #include "kke/EngineSettings.h"
@@ -134,6 +136,12 @@ public:
     // Play lists these (with their descriptions) before starting; with
     // none, Play starts straight away (onPlay gets "").
     void addMode(Mode mode) { m_modes.push_back(std::move(mode)); }
+    // The game's own look for the title and pause menu (like a Godot Theme or a Unity USS file): RCSS read
+    // after the built-in sheet (engine/ui/game_shell.rml), so its rules win. Rules can hang off a theme
+    // class on <body> (setTheme) to give one game several looks.
+    void setStyle(std::string rcss);
+    // The class on the menu's <body>, for rules such as `.site .item { ... }`; "" for none.
+    void setTheme(std::string theme);
     // Called when the player starts a game from the title (the mode's id).
     std::function<void(const std::string& mode)> onPlay;
     // Called by the pause menu's "Main menu" before the title shows: put
@@ -512,6 +520,7 @@ private:
     float m_captureCooldown = 0.0f;
 
     ui::Document m_doc = nullptr;
+    std::string m_style, m_theme; // setStyle, setTheme
     ui::Element m_rowsEl = nullptr;
     long long m_dragRow = -1;
     float m_held[2] = {}, m_repeatAt[2] = {}, m_vHeld[2] = {}, m_vRepeatAt[2] = {};

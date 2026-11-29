@@ -1,4 +1,6 @@
 #pragma once
+// Learned from (idea only, nothing copied): Godot's Theme (https://docs.godotengine.org/en/stable/classes/class_theme.html)
+// and Unity's USS (https://docs.unity3d.com/Manual/UIE-USS.html): a game restyles an engine page with its own sheet.
 
 // Elements and documents on screen, in the engine's words (task 221, docs/BACKENDS.md "UI").
 // A Document is one loaded .rml page; an Element is one tag inside it. Both are small handles: copy them freely, an empty one
@@ -252,6 +254,10 @@ public:
     void close();
     // Lays it out now instead of before the frame draws (to read box() right after a change).
     void update() const;
+    // Adds RCSS after the document's own sheets, so its rules win (a game's look for an engine page,
+    // like a Godot Theme or a Unity USS file). False when the text does not parse. A style sheet hot
+    // reload (UiModule::reloadStyleSheets) drops it: add it again then.
+    bool addStyle(const std::string& rcss) const;
 
     // The document's root element.
     Element root() const;

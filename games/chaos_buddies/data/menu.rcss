@@ -1,0 +1,50 @@
+/* Chaos Buddies: the title and pause menu's look per lobby room (G153, Kees 2026-11-29 03:33). Read after the
+   engine's sheet (GameShellModule::setStyle); the room last picked in the lobby sets the class on <body>
+   (Versus.cpp): site = Demolition Crew, garage = Cardboard & Marker, treehouse = Toy Box.
+   Mockups: status/shots/cb/ui-mockups/. Same faces as data/lobby.rcss. */
+
+/* ---------------------------------------------------------------- site office: Demolition Crew */
+body.site #menu { background-color: #141414e0; border-radius: 0; border-top: 8dp #f4c430; }
+body.site #brand { font-family: Black Ops One; color: #f4c430; letter-spacing: 3dp; }
+body.site #title { font-family: Black Ops One; font-weight: normal; font-size: 52dp; line-height: 56dp; color: #f4c430;
+                   font-effect: shadow(4dp 4dp #000000); }
+body.site #subtitle { font-weight: bold; color: #1b1b1b; background-color: #f4c430; padding: 2dp 8dp; display: inline-block; }
+body.site .item { font-family: Black Ops One; font-size: 20dp; color: #f4f4f4; border-radius: 0; border-left: 6dp #f4c430;
+                  decorator: none; background-color: #2a2a2a; }
+body.site .item:hover, body.site .item.focused { color: #1b1b1b; background-color: #f4c430; border-left-color: #1b1b1b; decorator: none; }
+body.site .item .value { font-family: Noto Sans; font-weight: bold; color: #f4c430; }
+body.site .item:hover .value, body.site .item.focused .value { color: #1b1b1b; }
+body.site .item.locked { color: #8a7a40; background-color: #2a2a2a90; }
+body.site .heading { font-family: Black Ops One; color: #f4c430; }
+body.site #hint { background-color: #f4c430; color: #1b1b1b; border-radius: 0; font-weight: bold; }
+
+/* ---------------------------------------------------------------- garage clubhouse: Cardboard & Marker */
+body.garage #menu { background-color: #c99b5f; border: 2dp #6b4a2b; border-radius: 6dp; box-shadow: #00000070 5dp 6dp 0 0; }
+body.garage #brand { font-family: Permanent Marker; color: #5a3d20; letter-spacing: 2dp; }
+body.garage #title { font-family: Permanent Marker; font-weight: normal; font-size: 48dp; line-height: 56dp; color: #2a1d10; }
+body.garage #subtitle { font-family: Patrick Hand; font-size: 18dp; color: #3d2a16; }
+body.garage .item { font-family: Permanent Marker; font-size: 22dp; color: #2a1d10; decorator: none; background-color: #00000000;
+                    border: 2dp #00000000; border-radius: 10dp; }
+body.garage .item:hover, body.garage .item.focused { color: #2a1d10; background-color: #fff5dc; border-color: #2a1d10; decorator: none; }
+body.garage .item .value { font-family: Patrick Hand; font-size: 18dp; color: #2a1d10; }
+body.garage .item .arrow { color: #c0392b; }
+body.garage .item.locked { color: #8a6a45; }
+body.garage .heading { font-family: Permanent Marker; color: #5a3d20; }
+body.garage .text { font-family: Patrick Hand; font-size: 16dp; color: #3d2a16; }
+body.garage #hint { font-family: Patrick Hand; font-size: 17dp; background-color: #ffe27a; color: #2a1d10; border-radius: 2dp; }
+
+/* ---------------------------------------------------------------- treehouse: Toy Box */
+body.treehouse #menu { background-color: #231a3ac8; border-radius: 18dp; }
+body.treehouse #brand { font-family: Lilita One; color: #ffd23f; letter-spacing: 2dp; }
+body.treehouse #title { font-family: Lilita One; font-weight: normal; font-size: 54dp; line-height: 60dp; color: #ffd23f;
+                        font-effect: outline(3dp #231a3a); }
+body.treehouse #subtitle { font-family: Fredoka; font-weight: 500; font-size: 16dp; color: #fffaf0; }
+body.treehouse .item { font-family: Lilita One; font-size: 21dp; color: #231a3a; decorator: none; background-color: #fffaf0;
+                       border: 3dp #231a3a; border-radius: 12dp; margin: 6dp 0; }
+body.treehouse .item:hover, body.treehouse .item.focused { color: #231a3a; background-color: #ffd23f; border-color: #231a3a; decorator: none; }
+body.treehouse .item .value { font-family: Fredoka; font-weight: 600; color: #231a3a; }
+body.treehouse .item .arrow { color: #e8443a; }
+body.treehouse .item.locked { color: #8a80a8; background-color: #d8d4e4; }
+body.treehouse .heading { font-family: Lilita One; color: #ffd23f; }
+body.treehouse .text { font-family: Fredoka; font-weight: 500; color: #fffaf0; }
+body.treehouse #hint { font-family: Fredoka; font-weight: 500; background-color: #fffaf0; color: #231a3a; border: 2dp #231a3a; border-radius: 12dp; }

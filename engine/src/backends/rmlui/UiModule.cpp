@@ -841,6 +841,7 @@ bool UiModule::loadFont(const std::string& path) {
     if (!m_loadedFonts.insert(path).second) return true; // loaded already
     if (Rml::LoadFontFace(path)) return true;
     m_loadedFonts.erase(path);
+    log::get(name())->warn("font '{}' not loaded: text asking for it uses Noto Sans", path);
     return false;
 }
 

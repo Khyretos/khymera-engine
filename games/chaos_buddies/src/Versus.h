@@ -56,6 +56,8 @@ public:
     void shutdown() override;
     // G153: Play (Quick game) opens the lobby: each player picks a main and a second colour, player 1 the room.
     void openLobby();
+    // the rooms' fonts and data/lobby.rcss (the card's look per room)
+    void loadLobbyLook();
 
 private:
     void startFromLobby();

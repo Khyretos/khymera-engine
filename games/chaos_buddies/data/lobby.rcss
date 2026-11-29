@@ -1,0 +1,76 @@
+/* Chaos Buddies: the lobby's look per room (G153, Kees 2026-11-29 03:33: "each room brings its own").
+   Read after the engine's lobby sheet (LobbyModule::setStyle), so these rules win. The room picked in the
+   lobby sets the class on #lobby (Versus.cpp): site = Demolition Crew, garage = Cardboard & Marker,
+   treehouse = Toy Box. Mockups: status/shots/cb/ui-mockups/. Fonts: fonts/ (OFL / Apache 2.0). */
+
+/* ---------------------------------------------------------------- site office: Demolition Crew */
+.site #shade { decorator: vertical-gradient(#14141400 #141414e8); }
+.site #title .big { font-family: Black Ops One; font-weight: normal; font-size: 64dp; letter-spacing: 2dp; color: #f4c430;
+                    font-effect: shadow(4dp 4dp #1b1b1b); }
+.site #title .sub { font-family: Noto Sans; font-weight: bold; display: inline-block; padding: 3dp 10dp; margin-top: 8dp;
+                    background-color: #f4c430; color: #1b1b1b; font-effect: none; transform: rotate(-2deg); }
+.site .card { background-color: #f4c430; border: 3dp #1b1b1b; border-top-width: 8dp; border-radius: 0;
+              box-shadow: #000000c0 6dp 6dp 0 0; color: #1b1b1b; }
+.site .card.empty { background-color: #2a2a2ae6; border-color: #1b1b1b; border-top-color: #555555; box-shadow: none; }
+.site .card .who { display: inline-block; padding: 1dp 8dp; background-color: #1b1b1b; color: #f4c430;
+                   font-family: Black Ops One; letter-spacing: 1dp; }
+.site .card .name { font-family: Black Ops One; font-weight: normal; font-size: 26dp; color: #1b1b1b; margin-top: 4dp; }
+.site .card .device { color: #3d3420; }
+.site .card .prompt { font-family: Black Ops One; color: #f4c430; }
+.site .card.empty .prompt { color: #f4c430; }
+.site .row { color: #1b1b1b; border-radius: 0; font-weight: bold; border-left: 4dp #f4c430; }
+.site .row.focused { background-color: #1b1b1b; color: #f4c430; border-left-color: #ffffff; }
+.site .row .arrow { color: #f4c430; }
+.site .row .value.empty { color: #6b5a25; }
+.site .row.start { font-family: Black Ops One; font-weight: normal; font-size: 18dp; background-color: #1b1b1b; color: #f4c430;
+                   border-left-color: #1b1b1b; }
+.site .row.start.focused { background-color: #e03a2e; color: #ffffff; }
+.site #hint { padding: 5dp 0; background-color: #1b1b1bd8; color: #f4c430; bottom: 0; }
+.site .toast { background-color: #f4c430; color: #1b1b1b; border-radius: 0; border: 3dp #1b1b1b; border-left-width: 8dp; font-weight: bold; }
+
+/* ---------------------------------------------------------------- garage clubhouse: Cardboard & Marker */
+.garage #shade { decorator: vertical-gradient(#2a1d1000 #2a1d10d8); }
+.garage #title .big { font-family: Permanent Marker; font-weight: normal; font-size: 60dp; letter-spacing: 1dp; color: #fff5dc;
+                      font-effect: shadow(3dp 3dp #2a1d10); }
+.garage #title .sub { font-family: Patrick Hand; font-size: 20dp; display: inline-block; padding: 6dp 14dp; margin-top: 8dp;
+                      background-color: #ffe27a; color: #2a1d10; font-effect: none; transform: rotate(-1.5deg);
+                      box-shadow: #00000060 3dp 4dp 0 0; }
+.garage .card { background-color: #c99b5f; border: 2dp #6b4a2b; border-top-width: 6dp; border-radius: 6dp;
+                box-shadow: #00000070 4dp 5dp 0 0; color: #2a1d10; font-family: Patrick Hand; transform: rotate(-0.8deg); }
+.garage .card:nth-child(even) { transform: rotate(0.8deg); }
+.garage .card.empty { background-color: #a07a49d0; border-color: #6b4a2b; box-shadow: none; }
+.garage .card .who { font-family: Permanent Marker; letter-spacing: 1dp; color: #5a3d20; font-size: 13dp; }
+.garage .card .name { font-family: Permanent Marker; font-weight: normal; font-size: 26dp; color: #2a1d10; }
+.garage .card .device { color: #5a3d20; font-size: 14dp; }
+.garage .card .prompt { font-family: Permanent Marker; color: #fff5dc; font-effect: shadow(2dp 2dp #2a1d10); }
+.garage .row { color: #2a1d10; font-size: 17dp; border: 2dp #00000000; border-radius: 8dp; }
+.garage .row.focused { background-color: #fff5dc; color: #2a1d10; border-color: #2a1d10; }
+.garage .row .arrow { color: #c0392b; }
+.garage .row .value.empty { color: #7a5a35; }
+.garage .row.start { font-family: Permanent Marker; font-size: 19dp; background-color: #fff5dc80; color: #2a1d10; border-color: #6b4a2b; }
+.garage .row.start.focused { background-color: #fff5dc; color: #c0392b; border-color: #2a1d10; }
+.garage #hint { font-family: Patrick Hand; font-size: 16dp; color: #fff5dc; font-effect: outline(2dp #2a1d10); }
+.garage .toast { font-family: Patrick Hand; font-size: 18dp; background-color: #ffe27a; color: #2a1d10; border-radius: 2dp;
+                 border-left: 0; box-shadow: #00000060 3dp 4dp 0 0; transform: rotate(1deg); }
+
+/* ---------------------------------------------------------------- treehouse: Toy Box */
+.treehouse #shade { decorator: vertical-gradient(#231a3a00 #231a3ad0); }
+.treehouse #title .big { font-family: Lilita One; font-weight: normal; font-size: 66dp; letter-spacing: 1dp; color: #ffd23f;
+                         font-effect: outline(3dp #231a3a); }
+.treehouse #title .sub { font-family: Fredoka; font-weight: 500; font-size: 18dp; display: inline-block; padding: 6dp 16dp; margin-top: 8dp;
+                         background-color: #fffaf0; color: #231a3a; border: 3dp #231a3a; border-radius: 14dp; font-effect: none; }
+.treehouse .card { background-color: #fffaf0; border: 3dp #231a3a; border-top-width: 8dp; border-radius: 16dp;
+                   box-shadow: #231a3a 0 5dp 0 0; color: #231a3a; font-family: Fredoka; font-weight: 500; }
+.treehouse .card.empty { background-color: #fffaf0b0; border-color: #231a3a; box-shadow: none; }
+.treehouse .card .who { font-family: Lilita One; letter-spacing: 1dp; color: #6c5f8d; font-size: 13dp; }
+.treehouse .card .name { font-family: Lilita One; font-weight: normal; font-size: 27dp; color: #231a3a; }
+.treehouse .card .device { color: #6c5f8d; }
+.treehouse .card .prompt { font-family: Lilita One; color: #231a3a; }
+.treehouse .row { color: #231a3a; font-size: 15dp; border: 2dp #00000000; border-radius: 10dp; }
+.treehouse .row.focused { background-color: #ffd23f; color: #231a3a; border-color: #231a3a; }
+.treehouse .row .arrow { color: #e8443a; }
+.treehouse .row .value.empty { color: #8a80a8; }
+.treehouse .row.start { font-family: Lilita One; font-size: 19dp; background-color: #7ed957; color: #231a3a; border-color: #231a3a; }
+.treehouse .row.start.focused { background-color: #ffd23f; color: #231a3a; }
+.treehouse #hint { font-family: Fredoka; font-weight: 500; font-size: 14dp; color: #fffaf0; font-effect: outline(2dp #231a3a); }
+.treehouse .toast { font-family: Fredoka; font-weight: 500; background-color: #fffaf0; color: #231a3a; border: 3dp #231a3a; border-radius: 14dp; }

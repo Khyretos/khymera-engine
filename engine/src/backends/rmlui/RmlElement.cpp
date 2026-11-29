@@ -22,6 +22,7 @@
 #include <RmlUi/Core/RenderManager.h>
 #include <RmlUi/Core/EventListener.h>
 #include <RmlUi/Core/PropertyDefinition.h>
+#include <RmlUi/Core/StyleSheetContainer.h>
 #include <RmlUi/Core/StyleSheetSpecification.h>
 #include <RmlUi/Core/Tween.h>
 
@@ -362,6 +363,15 @@ void Document::close() {
 }
 void Document::update() const {
     if (m_d) doc(m_d)->UpdateDocument();
+}
+bool Document::addStyle(const std::string& rcss) const {
+    if (!m_d || rcss.empty()) return false;
+    Rml::ElementDocument* d = doc(m_d);
+    Rml::SharedPtr<Rml::StyleSheetContainer> extra = Rml::Factory::InstanceStyleSheetString(rcss);
+    if (!extra) return false;
+    const Rml::StyleSheetContainer* base = d->GetStyleSheetContainer();
+    d->SetStyleSheetContainer(base ? base->CombineStyleSheetContainer(*extra) : std::move(extra));
+    return true;
 }
 Element Document::root() const { return Element::fromNative(m_d); }
 std::string Document::attribute(const std::string& name, const std::string& fallback) const { return root().attribute(name, fallback); }
