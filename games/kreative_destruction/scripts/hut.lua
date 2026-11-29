@@ -1,11 +1,10 @@
 -- hut.lua: the wooden hut of the first day (docs/SPEC.md M2, docs/DECISIONS.md D-26, D-34).
 --
--- One breakable structure of wooden boxes standing on the slab game.lua laid: four plank walls
--- (a door in the front, a window in each side), corner posts, roof beams and a plank roof, plus
--- one steel ridge beam you can't break with a hammer (D-34). It carries its own weight: knock out
--- the walls under the roof and the roof comes down. Wood splits along its grain (the walls'
--- planks stand upright, grain "y"; the roof planks run across, grain "x"), with real fracture on:
--- a hammer blow cuts long splinters out round the hit, not the same pieces every time.
+-- One breakable structure standing on the slab game.lua laid: single planks nailed to corner posts and studs (a door in
+-- the front, a window in each side), roof beams and a screwed-down plank roof, plus one steel ridge beam you can't break
+-- with a hammer (D-34). It carries its own weight: knock out the walls under the roof and the roof comes down. Wood
+-- splits along its grain, with real fracture on: a hammer blow cuts long splinters out round the hit. With a model (the
+-- level prop `model`, or KHY_OPTION_HUT_MODEL) the hut is that building cut into its boards instead (building.lua).
 --
 -- Everything is measured from the middle of the hut's floor. The sizes are the level's `wood_hut`
 -- entity (B8: levels/site.level.json, the editor's Level panel: pick the hut, change a number in its
@@ -23,7 +22,6 @@ local HUT = {
   width = 4.0,      -- x, metres
   depth = 3.0,      -- z
   height = 2.4,     -- walls
-  wall = 0.1,       -- plank wall thickness
   post = 0.12,      -- corner posts
   plank = 0.3,      -- the size the planks break into (metres): smaller = more, smaller pieces
   door = { width = 0.9, height = 2.0 },
@@ -36,8 +34,7 @@ local HUT = {
   lamp = true,
   -- Kees 2026-11-29 ("make it from wooden planks", nails): the walls and the roof are single planks with a gap between
   -- them, on rails (walls) and beams (roof) they are nailed to. Each plank only touches what it is nailed to, so a
-  -- plank comes off on its own. planks = false: the old solid plank walls.
-  planks = true,
+  -- plank comes off on its own.
   plankWidth = 0.2,   -- m, a plank's width where one width is used (the roof below; level prop plank_width)
   -- Kees 2026-11-29 ("smaller and bigger planks so that the nails are reduced"): the walls' rows go wide, narrow,
   -- wide ... (m, bottom up, repeating); a wide plank (>= wideFrom) takes nailsPerCrossing, a narrow one 1.
@@ -63,7 +60,7 @@ for _, e in ipairs(level.entities or {}) do
   if e.class == "wood_hut" then
     local function n(key, default) return tonumber(pr[key]) or default end
     HUT.width, HUT.depth, HUT.height = n("width", HUT.width), n("depth", HUT.depth), n("height", HUT.height)
-    HUT.wall, HUT.post, HUT.plank = n("wall", HUT.wall), n("post", HUT.post), n("plank", HUT.plank)
+    HUT.post, HUT.plank = n("post", HUT.post), n("plank", HUT.plank)
     HUT.door = { width = n("door_width", HUT.door.width), height = n("door_height", HUT.door.height) }
     HUT.doorX = n("door_x", HUT.doorX)
     HUT.window = { width = n("window_width", HUT.window.width), height = n("window_height", HUT.window.height), sill = n("window_sill", HUT.window.sill) }
@@ -71,7 +68,6 @@ for _, e in ipairs(level.entities or {}) do
     if pr.windows then HUT.windows = pr.windows end
     if pr.ridge and pr.ridge ~= "" then HUT.ridge = pr.ridge end
     if pr.lamp then HUT.lamp = pr.lamp ~= "false" end
-    if pr.planks then HUT.planks = pr.planks ~= "false" end
     if pr.model and pr.model ~= "" then HUT.model = pr.model end
     HUT.plankWidth, HUT.plankThick = n("plank_width", HUT.plankWidth), n("plank_thick", HUT.plankThick)
     local function kind(key, default) return (pr[key] and pr[key] ~= "") and pr[key] or default end
@@ -116,36 +112,9 @@ if slab and (slab.name == "hut") then
   end
 end
 
-local W, D, H, t = HUT.width, HUT.depth, HUT.height, HUT.wall
+local W, D, H = HUT.width, HUT.depth, HUT.height
 local y0 = HUT.floor
 local hx, hz = W / 2, D / 2
-
--- A wall along x at z, from x0 to x1, with an optional hole {x0, x1, y0, y1}: the wall is cut
--- into the boxes round the hole (left, right, under, over).
-local function wallX(z, x0, x1, hole)
-  local function box(ax, bx, ay, by)
-    if bx - ax > 0.05 and by - ay > 0.05 then
-      part(Vec((ax + bx) / 2, y0 + (ay + by) / 2, z), Vec(bx - ax, by - ay, t), "wood", HUT.plank, "y")
-    end
-  end
-  if not hole then return box(x0, x1, 0, H) end
-  box(x0, hole[1], 0, H)
-  box(hole[2], x1, 0, H)
-  box(hole[1], hole[2], 0, hole[3])
-  box(hole[1], hole[2], hole[4], H)
-end
-local function wallZ(x, z0, z1, hole)
-  local function box(az, bz, ay, by)
-    if bz - az > 0.05 and by - ay > 0.05 then
-      part(Vec(x, y0 + (ay + by) / 2, (az + bz) / 2), Vec(t, by - ay, bz - az), "wood", HUT.plank, "y")
-    end
-  end
-  if not hole then return box(z0, z1, 0, H) end
-  box(z0, hole[1], 0, H)
-  box(hole[2], z1, 0, H)
-  box(hole[1], hole[2], 0, hole[3])
-  box(hole[1], hole[2], hole[4], H)
-end
 
 -- Kees 2026-11-29: the planked walls, as a shed is clad: the planks run level, one row above the other with a gap,
 -- on the outside of the posts and the upright studs behind them, and are nailed to every post and stud they cross.
@@ -231,14 +200,12 @@ for _, c in ipairs({ { -1, -1 }, { 1, -1 }, { -1, 1 }, { 1, 1 } }) do
 end
 
 -- Walls between the posts. The front (+z, toward the gate) has the door, off centre; each side a window.
-local inX0, inX1 = -hx + HUT.post, hx - HUT.post
-local inZ0, inZ1 = -hz + HUT.post, hz - HUT.post
 local dw, ww = HUT.door.width, HUT.window.width
 local wy0, wy1 = HUT.window.sill, HUT.window.sill + HUT.window.height
 local function hasWindow(side) return tostring(HUT.windows):find(side, 1, true) ~= nil end
 local door = { HUT.doorX - dw / 2, HUT.doorX + dw / 2, 0, HUT.door.height }
 local function win(side) return hasWindow(side) and { -ww / 2, ww / 2, wy0, wy1 } or nil end
-if HUT.planks then
+do
   -- the planks run from post to post on the outside of the posts' line, the rails inside them
   -- front and back run past the corners over the side walls' ends
   local pt = HUT.plankThick
@@ -248,11 +215,6 @@ if HUT.planks then
   local g = HUT.plankGap
   plankWall("z", -hx, -hz + g, hz - g, win("left") and { win("left") } or {}, -1) -- left, window
   plankWall("z", hx, -hz + g, hz - g, win("right") and { win("right") } or {}, 1) -- right, window
-else
-  wallX(hz - t / 2, inX0, inX1, door)          -- front, door
-  wallX(-hz + t / 2, inX0, inX1)               -- back
-  wallZ(-hx + t / 2, inZ0, inZ1, win("left"))  -- left, window
-  wallZ(hx - t / 2, inZ0, inZ1, win("right"))  -- right, window
 end
 
 -- Roof: beams across the width on top of the front and back walls, a steel ridge beam along
@@ -267,7 +229,7 @@ if HUT.ridge ~= "none" then
   part(Vec(0, top + rb / 2, 0), Vec(W - 2 * rb, rb, 0.1), HUT.ridge, 0, "x")                -- the (steel) ridge beam, whole
 end
 local o = HUT.roof.overhang
-if HUT.planks then
+do
   -- The roof's planks run front to back across the beams, a gap between them, nailed to each beam they lie on.
   local pw, gap, th = HUT.roofPlank or HUT.plankWidth, HUT.plankGap, HUT.roof.thick
   local a0, a1 = -hx - o, hx + o
@@ -288,8 +250,6 @@ if HUT.planks then
       end
     end
   end
-else
-  part(Vec(0, top + rb + HUT.roof.thick / 2, 0), Vec(W + 2 * o, HUT.roof.thick, D + 2 * o), "wood", 0.4, "x")
 end
 
 -- The level's extra boxes (structure_box): world place -> the hut's own (from the middle of its floor).

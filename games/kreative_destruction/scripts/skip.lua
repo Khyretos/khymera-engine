@@ -189,7 +189,6 @@ local function placePanel()
     physics.box { pos = panelAt + Vec(0, 1.3, 0), size = Vec(0.55, 0.4, 0.08), color = Vec(0.95, 0.75, 0.15), static = true },
   }
 end
-shared.placePayPanel = placePanel -- yard_kit.lua after it moves the skip
 
 -- Paying out: the pile goes piece by piece.
 local paying, payClock, payTotal, payCount, payEvery = nil, 0, 0, 0, 0.07

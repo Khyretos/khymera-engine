@@ -1,10 +1,10 @@
 # Kreative Destruction
 
 An incremental demolition game (task 224): break houses, carry the pieces to the skip, get paid,
-buy better tools, get stronger. **Status (2026-11-23): MVP steps M1-M3 done in the cloud**: the job site (street, fenced plot, the base on the
-left, the container on the right), the wooden hut that splinters, and the claw hammer and sledgehammer
-that swing at it (left click). Carrying and the payout are the next steps in [TASKS.md](TASKS.md). Kees's answers to the design questions are in
-[docs/DECISIONS.md](docs/DECISIONS.md).
+buy better tools, get stronger. **Status (2026-11-29):** the MVP loop plays: the job site, a hut of single planks nailed
+and screwed together (or the Synty garden shed cut into its boards), seven tools from the claw hammer to C4, nails,
+the crowbar's pry, carrying, the skip's pay-out, skills, the shop and saving. What is next is in [TASKS.md](TASKS.md);
+Kees's answers to the design questions are in [docs/DECISIONS.md](docs/DECISIONS.md).
 
 ## Run
 
@@ -74,8 +74,13 @@ copies `python3 games/kreative_destruction/tools/toon_textures.py` makes (`color
 
 The hut (`scripts/hut.lua`) is built from single planks, level rows with a gap between them, nailed to the corner posts
 and upright studs behind them; the roof's planks are nailed to the beams. `shared.hut.nails` lists every nail (place, the
-plank it holds, the way its head faces) for the claw hammer's pull. The level's `wood_hut` props `planks` ("false": the
-old solid walls), `plank_width` and `plank_thick` change it.
+plank it holds, the way its head faces) for the claw hammer's pull. The level's `wood_hut` props `plank_width` and
+`plank_thick` change it.
+
+**The Synty shed** (`scripts/building.lua`, numbers in `B.building`): with the level's `wood_hut` prop `model` (or
+`KHY_OPTION_HUT_MODEL=assets/synty/POLYGON_Town/FBX/SM_Bld_GardenShed_01.fbx`) the hut is that model cut into its own
+boards, posts, door and roof sheets, each with its material (`cladding` wood boards, `sheet_steel` roof sheets) and
+nailed or screwed where they meet; broken pieces keep the model's own faces. Test: `tests/shed_model.lua`.
 
 **Nails** (`scripts/nails.lua`, numbers in `B.nails`): each nail's head is drawn on its plank and rides the piece under
 it when the wall breaks. With the claw hammer, alt fire on a nail puts the claw on it; hold, and the hammer tips back
@@ -130,8 +135,9 @@ menu clears it and starts over at the hut. `KHY_OPTION_SAVE=off` saves nothing a
 |---|---|
 | `scripts/` | The game in Lua (reloads while it runs). `00_assets.lua`: every Synty model the game may use, as `shared.assets` |
 | `ui/` | HUD, shop and panels (RmlUi), from the MVP on |
-| `src/` | C++: `main.cpp` (the modules), `PlayerModule` (from the template); `CarryModule` comes with MVP step M4 |
-| `animation/` | The player's body from the template: walk, run, climb, hands on what they hold |
+| `src/` | C++: `main.cpp` (the modules), `PlayerModule` (the `player` table), `CarryModule` (the `carry` table) |
+| `animation/` | The player's body (moving to the engine's shared player module: walk, run, climb, hands, the carry) |
+| `tests/` | Scripted checks that print TEST lines (`tests/<name>.lua`, run with the game) |
 | `assets/` | Copies of every model and sound the game uses (`tools/project/gather_assets.py games/kreative_destruction`) |
 | `docs/` | Design notes; `docs/pack/` the pack's file list the asset list is made from |
 | `tools/` | `make_asset_list.py`: remakes docs/ASSETS.md and scripts/00_assets.lua |
