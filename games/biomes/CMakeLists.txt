@@ -9,10 +9,11 @@ target_compile_definitions(${GAME_NAME} PRIVATE
     GAME_SCRIPTS_INSTALLED="games/${GAME_NAME}/scripts")
 
 engine_copy_runtime_file(${GAME_NAME} ${CMAKE_CURRENT_SOURCE_DIR}/game.json marketplace/${GAME_NAME}/game.json)
-file(GLOB GAME_SCRIPT_FILES CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/scripts/*)
+# Subfolders too (scripts/hlod, scripts/timelines).
+file(GLOB_RECURSE GAME_SCRIPT_FILES CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/scripts/*)
 foreach(f ${GAME_SCRIPT_FILES})
-    get_filename_component(fname ${f} NAME)
-    engine_copy_runtime_file(${GAME_NAME} ${f} games/${GAME_NAME}/scripts/${fname})
+    file(RELATIVE_PATH rel ${CMAKE_CURRENT_SOURCE_DIR} ${f})
+    engine_copy_runtime_file(${GAME_NAME} ${f} games/${GAME_NAME}/${rel})
 endforeach()
 foreach(font NotoSans-Regular.ttf NotoSans-Bold.ttf NotoSans-Italic.ttf NotoColorEmoji.ttf)
     engine_copy_runtime_file(${GAME_NAME} ${CMAKE_SOURCE_DIR}/assets/fonts/${font} assets/fonts/${font})
