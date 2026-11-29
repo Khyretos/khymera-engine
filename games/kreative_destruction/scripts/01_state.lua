@@ -3,6 +3,14 @@
 -- Kept across a script reload (shared survives it), made fresh on a new game.
 
 local B = shared.balance
+-- The UI's fonts (Kees 2026-11-29, style A+B): Caveat (pencil notes on site), Architects Daughter (blueprints at the
+-- base). In ui/fonts with their licences (SIL OFL 1.1).
+if ui.font then
+  for _, f in ipairs({ "ui/fonts/Caveat-Regular.ttf", "ui/fonts/Caveat-Bold.ttf", "ui/fonts/ArchitectsDaughter-Regular.ttf" }) do
+    local ok, why = ui.font(f)
+    if not ok then print("01_state.lua: font " .. f .. ": " .. tostring(why)) end
+  end
+end
 -- A fresh start's progress (also what "New game" goes back to: save.lua).
 local function fresh(s)
   -- (keys other scripts keep for themselves, like the hot bar's, stay)

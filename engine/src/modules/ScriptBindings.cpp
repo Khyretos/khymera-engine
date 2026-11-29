@@ -1448,6 +1448,21 @@ void ScriptModule::bindUi() {
         lua_pushboolean(L, was);
         return 1;
     });
+    // ui.font("fonts/Caveat.ttf") -> ok, why: a font face of the game's own (a .ttf/.otf in the game
+    // folder or a pack), for any document's RCSS `font-family` by its family name from then on.
+    vm.registerFunction("ui", "font", [this](lua_State* L) {
+        const std::string name = luaL_checkstring(L, 1);
+        if (!safeRelativePath(name)) return luaL_error(L, "ui.font: '%s' must be a relative path inside the game folder", name.c_str());
+        auto* ui = m_app->getModule<UiModule>();
+        const std::string file = resolveTexture(name); // the game folder, then the packs
+        if (!ui || file.empty() || !ui->loadFont(file)) {
+            lua_pushboolean(L, 0);
+            lua_pushfstring(L, file.empty() ? "'%s' not found in the game folder" : "'%s' is not a font RmlUi can load", name.c_str());
+            return 2;
+        }
+        lua_pushboolean(L, 1);
+        return 1;
+    });
     // ui.text(doc, id, text): plain text, shown as typed (no markup).
     vm.registerFunction("ui", "text", [element](lua_State* L) {
         element(L, "ui.text").setText(luaL_tolstring(L, 3, nullptr));

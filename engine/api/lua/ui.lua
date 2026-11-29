@@ -49,6 +49,14 @@ function ui.crosshair(on) end
 ---@param on? boolean Default true; false stops it
 function ui.draggable(doc, id, on) end
 
+--- The path is inside the game folder (or a pack): a .ttf or .otf. From then on RCSS can name its family
+--- (font-family: Caveat). Bold is its own file (Caveat-Bold.ttf), loaded the same way. Loading the same
+--- file again does nothing.
+---@param path string Relative to the game folder, e.g. ui/fonts/Caveat-Regular.ttf
+---@return boolean ok Whether the font loaded
+---@return string why Why not, when it didn't
+function ui.font(path) end
+
 --- A mod pack's document of the same name wins over the game's own (docs/MODDING.md).
 ---@param file string Relative path: "hud.rml"
 ---@return Handle|nil doc For the other ui functions

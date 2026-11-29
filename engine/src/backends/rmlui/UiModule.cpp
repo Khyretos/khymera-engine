@@ -837,6 +837,13 @@ void UiModule::onSettingsChanged(const EngineSettings& settings) {
     }
 }
 
+bool UiModule::loadFont(const std::string& path) {
+    if (!m_loadedFonts.insert(path).second) return true; // loaded already
+    if (Rml::LoadFontFace(path)) return true;
+    m_loadedFonts.erase(path);
+    return false;
+}
+
 void UiModule::loadLanguageFonts() {
     // Chinese, Japanese, Korean, Thai and the Indian scripts (kke/WorldFonts.h): the CJK face
     // follows the language, so a Japanese UI gets Japanese glyph shapes.

@@ -27,6 +27,13 @@ local function sledgePrice()
   end
   return 0
 end
+-- The work order's list (style A, Kees 2026-11-29: the job as a taped note, ticked off in pencil): one per step.
+FOREMAN.tasks = {
+  "Knock a hole in the wall",
+  "Bring a plank to the skip",
+  ("Buy a sledgehammer ($%d)"):format(sledgePrice()),
+  "Take the whole hut down",
+}
 FOREMAN.lines = {
   "First day on the job? Knock a hole in that wall.",
   "Pick up that plank, bring it to the skip.",
@@ -71,18 +78,29 @@ end
 -- The card at the top of the screen.
 local doc = ui.open([[
 <rml><head><style>
-  body { width: 100%; height: 100%; font-family: Noto Sans; pointer-events: none; }
+  /* Style A, "site notes" (Kees 2026-11-29): the job is a work order taped up top right, ticked off in pencil. */
+  body { width: 100%; height: 100%; font-family: Caveat; color: #3b3a3a; pointer-events: none; }
   div { display: block; }
-  #card { display: none; position: absolute; top: 64dp; left: 50%; width: 460dp; margin-left: -230dp; padding: 8dp 14dp;
-          border-radius: 10dp; background-color: #10141ec8; border-width: 2dp; border-color: #ffd84a80; }
-  #who { font-size: 13dp; font-weight: bold; color: #ffd84a; }
-  #line { font-size: 17dp; color: #f4f2ee; margin-top: 2dp; }
-  #more { font-size: 13dp; color: #c9cbd2; margin-top: 3dp; }
+  #card { display: none; position: absolute; top: 20dp; right: 24dp; width: 300dp; padding: 12dp 18dp 14dp 18dp;
+          decorator: image(../ui/paper_order.png cover); transform: rotate(1.2deg); box-shadow: #00000070 2dp 4dp 10dp 0dp; }
+  .tape { position: absolute; top: -10dp; width: 64dp; height: 22dp; decorator: image(../ui/tape.png fill); }
+  #tl { left: -14dp; transform: rotate(-30deg); } #tr { right: -14dp; transform: rotate(30deg); }
+  #who { font-size: 30dp; font-weight: bold; border-bottom-width: 2dp; border-color: #3b3a3a; }
+  #line { font-size: 20dp; color: #5a4a30; margin-top: 3dp; }
+  #list { margin-top: 4dp; }
+  .task { font-size: 23dp; line-height: 25dp; }
+  .box { display: inline-block; width: 14dp; height: 14dp; line-height: 14dp; margin-right: 7dp; border-width: 2dp; border-color: #3b3a3a;
+         text-align: center; font-size: 22dp; font-weight: bold; }
+  .done { color: #8a8478; }
+  .done .box { color: #b02a1e; }
+  .now { font-weight: bold; }
+  #more { font-size: 20dp; color: #b02a1e; margin-top: 3dp; }
 </style></head>
-<body><div id="card"><div id="who"></div><div id="line"></div><div id="more"></div></div></body></rml>]])
+<body><div id="card"><div class="tape" id="tl"></div><div class="tape" id="tr"></div>
+<div id="who"></div><div id="line"></div><div id="list"></div><div id="more"></div></div></body></rml>]])
 ui.show(doc, shared.hudShown()) -- steps aside under a menu or a screen (01_state.lua)
 hook.Add("HudShown", "foreman", function(on) ui.show(doc, on) end)
-ui.text(doc, "who", FOREMAN.name)
+ui.text(doc, "who", "Work order #1")
 
 local did = shared.foremanDid or { hit = false, paid = false, bought = false, done = false }
 shared.foremanDid = did
@@ -94,7 +112,14 @@ local function show()
   local line = FOREMAN.lines[step]
   ui.property(doc, "card", "display", line and "block" or "none")
   if not line then return end
-  ui.text(doc, "line", line)
+  ui.text(doc, "line", FOREMAN.name .. ': "' .. line .. '"')
+  local rows = {}
+  for i, task in ipairs(FOREMAN.tasks) do
+    local done = i < step
+    rows[#rows + 1] = ('<div class="task%s"><span class="box">%s</span>%s</div>')
+      :format(done and " done" or (i == step and " now" or ""), done and "x" or "", task)
+  end
+  ui.rml(doc, "list", table.concat(rows))
   local more = ""
   if step == 3 and not S.tools.sledge then
     more = ("You have $%.2f."):format(S.money or 0)

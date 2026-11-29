@@ -522,6 +522,28 @@ functions:
   - 'player.steer: dir must be a Vec'
   source: games/chaos_buddies/src/PlayerModule.cpp:373
   stability: experimental
+- name: stand
+  tip: Walks the player to a spot in a few slow steps, then turns him on the spot to face a way.
+  doc: |
+    For a job the hands do at a place (Kreative Destruction: pulling a nail). The turn eases like the swing
+    stance's (at most 240 degrees a second). player.standing() says how far it got; player.stand(nil) lets go.
+  params:
+  - {name: feet, type: Vec, doc: "Where to stand; nil lets go"}
+  - {name: facing, type: Vec, optional: true, doc: "The way to face (flat)"}
+  - {name: opts, type: table, optional: true, doc: "{seconds = 1.5}: the most the walk takes"}
+  returns: []
+  errors_seen:
+  - 'player.stand: feet and a flat facing Vec'
+  source: games/kreative_destruction/src/PlayerModule.cpp
+  stability: experimental
+- name: standing
+  tip: How far player.stand got.
+  doc: |
+    nil (not standing anywhere), "walking", "turning" or "there".
+  params: []
+  returns: [{name: state, type: string, optional: true, doc: "nil, walking, turning or there"}]
+  source: games/kreative_destruction/src/PlayerModule.cpp
+  stability: experimental
 - name: stow
   tip: Puts the held tool on the back (true) or back into the hands (false).
   doc: |

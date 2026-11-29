@@ -12,29 +12,31 @@ S.points = S.points or 0
 local doc = ui.open([[
 <rml>
 <head><style>
-  body { width: 100%; height: 100%; font-family: Noto Sans; color: #f4f2ee; pointer-events: none; }
+  /* Style A, "site notes" (Kees 2026-11-29): pencil on dirty paper. Art: ui/*.png (tools/ui_paper.py), font Caveat. */
+  body { width: 100%; height: 100%; font-family: Caveat; color: #3b3a3a; pointer-events: none; }
   div { display: block; }
-  #panel { position: absolute; top: 16dp; left: 16dp; width: 260dp; padding: 10dp 12dp; border-radius: 10dp; background-color: #10141ec0; }
-  #money { font-size: 26dp; font-weight: bold; color: #ffd84a; }
-  #level { font-size: 14dp; margin-top: 2dp; }
-  .bar { height: 8dp; margin-top: 4dp; border-radius: 4dp; background-color: #00000080; }
-  .fill { height: 8dp; border-radius: 4dp; width: 0%; }
-  #xpfill { background-color: #7fd0ff; }
-  #enfill { background-color: #6fe39a; }
-  .label { font-size: 11dp; color: #c9cbd2; margin-top: 6dp; }
-  #carry { display: none; font-size: 13dp; margin-top: 6dp; }
-  #points { display: none; font-size: 13dp; color: #ffcc44; margin-top: 6dp; }
-  #lvl { display: none; position: absolute; top: 30%; left: 50%; width: 360dp; margin-left: -180dp; padding: 18dp 22dp;
-         border-radius: 14dp; background-color: #141a24ee; }
-  #lvl .title { font-size: 26dp; font-weight: bold; text-align: center; }
-  #lvl .left { font-size: 14dp; color: #ffcc44; text-align: center; margin: 4dp 0 12dp 0; }
-  #lvl .row { font-size: 17dp; padding: 6dp 0; }
-  #lvl .key { display: inline-block; width: 26dp; color: #ffcc44; font-weight: bold; }
-  #lvl .what { font-size: 12dp; color: #c9cbd2; margin-left: 26dp; }
-  #lvl .close { font-size: 12dp; color: #c9cbd2; text-align: center; margin-top: 10dp; }
+  #panel { position: absolute; top: 18dp; left: 20dp; width: 240dp; padding: 10dp 16dp 14dp 16dp;
+           decorator: image(../ui/paper_note.png cover); transform: rotate(-1.5deg); box-shadow: #00000070 2dp 4dp 10dp 0dp; }
+  #tape { position: absolute; left: 70dp; top: -12dp; width: 90dp; height: 24dp; decorator: image(../ui/tape.png fill); transform: rotate(3deg); }
+  #money { font-size: 42dp; font-weight: bold; line-height: 44dp; }
+  #level { font-size: 20dp; margin-top: 2dp; }
+  .bar { height: 12dp; margin-top: 2dp; border-width: 2dp; border-color: #3b3a3a; border-radius: 3dp 6dp 4dp 5dp; }
+  .fill { height: 8dp; width: 0%; decorator: image(../ui/hatch.png repeat); }
+  .label { font-size: 20dp; margin-top: 4dp; }
+  #carry { display: none; font-size: 19dp; margin-top: 4dp; }
+  #points { display: none; font-size: 19dp; color: #b02a1e; margin-top: 4dp; }
+  #lvl { display: none; position: absolute; top: 28%; left: 50%; width: 380dp; margin-left: -190dp; padding: 16dp 24dp;
+         decorator: image(../ui/paper_card.png cover); transform: rotate(1deg); box-shadow: #00000070 2dp 4dp 12dp 0dp; }
+  #lvl .title { font-size: 38dp; font-weight: bold; text-align: center; }
+  #lvl .left { font-size: 20dp; color: #b02a1e; text-align: center; margin: 0dp 0 10dp 0; }
+  #lvl .row { font-size: 24dp; padding: 4dp 0; }
+  #lvl .key { display: inline-block; width: 30dp; font-weight: bold; }
+  #lvl .what { font-size: 18dp; color: #5a5448; margin-left: 30dp; }
+  #lvl .close { font-size: 18dp; color: #5a5448; text-align: center; margin-top: 8dp; }
 </style></head>
 <body>
   <div id="panel">
+    <div id="tape"></div>
     <div id="money">$0.00</div>
     <div id="level">Level 1</div>
     <div class="bar"><div class="fill" id="xpfill"></div></div>
