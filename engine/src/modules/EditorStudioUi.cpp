@@ -22,6 +22,8 @@
 #include "kke/EditorView.h"
 #include "kke/Gui.h"
 #include "kke/Interactions.h"
+#include "kke/AnimEdits.h"
+#include "kke/LiveWatch.h"
 #include "kke/RiderPose.h"
 #include "kke/VehicleModel.h"
 #include "kke/Log.h"
@@ -124,9 +126,12 @@ struct StudioState {
     std::vector<glm::mat4> bones;  // the pose shown, model space
     std::unique_ptr<AnimationSet> set; // the copy's clips, sampled here (made again when clips are added)
     size_t setClips = 0;
+    std::shared_ptr<const AnimEdits> editsOn; // the game's clip edits laid on `set` (the Clip Viewer's fixes and trims show here too)
+    bool editsLaid = false;
     // Clipping.
     bool showClipping = true;
     bool showBody = false;
+    bool showBones = true; // the bone handles while a clip plays (a click fixes that bone in the Clip Viewer)
     std::vector<BodyClip> now;
     std::vector<float> graph;      // per frame of the clip: the deepest clip, in cm
     int graphFor = -1;
@@ -557,6 +562,13 @@ void EditorModule::studioTick() {
     if (!s.set || s.setClips != s.rig->animations.size()) {
         s.set = std::make_unique<AnimationSet>(*s.rig);
         s.setClips = s.rig->animations.size();
+        s.editsLaid = false;
+    }
+    if (std::shared_ptr<const AnimEdits> live = liveClipEdits(); !s.editsLaid || s.editsOn != live) {
+        s.editsOn = std::move(live);
+        s.editsLaid = true;
+        applyAnimEdits(*s.set, *s.rig, s.editsOn ? *s.editsOn : AnimEdits{});
+        s.graphFor = -1; // the clipping graph again, with the fixes
     }
     AnimationSet* set = s.set.get();
     if (s.clip < 0 || size_t(s.clip) >= set->clipCount()) {
@@ -844,13 +856,31 @@ bool EditorModule::studioBoneGizmo(uint32_t instance, GizmoTarget& out) {
     return true;
 }
 
+void EditorModule::studioHandOff(const std::string& bone, bool aim) {
+    StudioState& s = studio();
+    auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
+    if (!models || !s.instance || !s.set || s.clip < 0 || size_t(s.clip) >= s.set->clipCount()) return;
+    models->animPlayer(s.instance); // the copy shows among the characters the Clip Viewer lists
+    models->setBoneWorldOverride(s.instance, {});
+    s.handedOff = true;
+    s.playing = false;
+    // The Clip Viewer's list looks for animated characters twice a second: when the copy is not on it yet,
+    // it waits for it (as KKE_EDITOR_CLIP does) instead of showing the game's character. It lands on the same
+    // moment, with the bone picked, so a fix starts where the Studio showed the problem.
+    showClipsAt(" #" + std::to_string(s.instance), s.set->clipName(s.clip), s.time, bone, aim);
+}
+
 void EditorModule::studioHandles(gui::DrawList dl, const glm::mat4& viewProj, const glm::vec4& rect) {
     StudioState& s = studio();
     auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
     auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
-    if (!models || !scripts || m_gameInput || !s.poseOn || !s.instance || !s.rig || s.bones.empty()) return;
+    if (!models || !scripts || m_gameInput || !s.instance || !s.rig || s.bones.empty() || s.handedOff || !m_showStudio) return;
     const float fs = gui::fontSize();
     const float grab = fs * 0.55f; // how near a click must be, in pixels
+    if (!s.poseOn) {
+        studioClipHandles(dl, viewProj, rect, grab);
+        return;
+    }
     const glm::mat4 copyAt = models->transform(s.instance);
     const glm::mat4 thingAt = models->transform(s.poseOn);
     const interact::Entry* own = scripts->interactionsOf(s.poseOn);
@@ -926,6 +956,107 @@ void EditorModule::studioHandles(gui::DrawList dl, const glm::mat4& viewProj, co
     if (hit.line >= 0) {
         studioPoseBone(s.rig->bones[size_t(lines[size_t(hit.line)].bone)].name, hit.tip);
         m_click.reset();
+    }
+}
+
+// Playing a clip: the same bone handles. A click hands the copy to the Clip Viewer at this moment with that bone
+// picked (its middle: the rings; its tip: aim), where a fix is a key over a frame range, as in Unity's Animation
+// window or Unreal's Persona, rather than a second, Studio-only way to change a clip.
+void EditorModule::studioClipHandles(gui::DrawList dl, const glm::mat4& viewProj, const glm::vec4& rect, float grab) {
+    StudioState& s = studio();
+    auto* models = m_app->getModule<ModelModule>();
+    if (!s.showBones) return;
+    const float fs = gui::fontSize();
+    const glm::vec2 mouse = gui::mousePos();
+    const glm::vec2 off(std::nanf(""), std::nanf(""));
+    const std::vector<editor::BoneLine> lines = editor::boneLines(*s.rig, worldBones(s.bones, models->transform(s.instance)));
+    std::vector<glm::vec2> mids(lines.size(), off), tips(lines.size(), off);
+    const uint32_t lineCol = ui::colour(ui::Colour::Lilac, 0.6f), hot = ui::colour(ui::Colour::Orange, 0.95f);
+    // Where each handle is first, so only the one under the mouse lights up and says what a click does.
+    std::vector<std::pair<glm::vec2, glm::vec2>> ends(lines.size(), { off, off });
+    for (size_t i = 0; i < lines.size(); ++i) {
+        glm::vec2 a, b;
+        if (!editor::projectPoint(viewProj, rect, lines[i].joint, a) || !editor::projectPoint(viewProj, rect, lines[i].tip, b)) continue;
+        ends[i] = { a, b };
+        if (glm::length(b - a) < grab) continue; // too short here to grab apart (a finger from afar): come closer
+        mids[i] = 0.5f * (a + b);
+        tips[i] = b;
+    }
+    const editor::BoneHandleHit over = editor::nearestBoneHandle(mids, tips, mouse, grab);
+    for (size_t i = 0; i < lines.size(); ++i) {
+        const auto& [a, b] = ends[i];
+        if (std::isnan(a.x)) continue;
+        const bool lit = int(i) == over.line;
+        dl.addLine(a, b, lit ? hot : lineCol, lit ? 2.5f : 1.25f);
+        if (std::isnan(mids[i].x)) continue;
+        const float r = fs * (lit && !over.tip ? 0.22f : 0.13f);
+        dl.addRectFilled(mids[i] - glm::vec2(r), mids[i] + glm::vec2(r), lit && !over.tip ? hot : lineCol);
+        dl.addCircle(b, fs * (lit && over.tip ? 0.24f : 0.15f), lit && over.tip ? hot : lineCol, 0, 1.25f);
+    }
+    if (over.line >= 0) {
+        const std::string text =
+            s.rig->bones[size_t(lines[size_t(over.line)].bone)].name + (over.tip ? ": click to aim it in the Clip Viewer" : ": click to fix it in the Clip Viewer");
+        const glm::vec2 at = mouse + glm::vec2(fs * 0.9f, -fs * 1.4f);
+        dl.addRectFilled(at - glm::vec2(fs * 0.3f), at + gui::calcTextSize(text.c_str()) + glm::vec2(fs * 0.3f), ui::colour(ui::Colour::Night, 0.85f), fs * 0.25f);
+        dl.addText(at, hot, text.c_str());
+    }
+    if (!m_click || gui::gizmo::isOver() || gui::gizmo::isUsing()) return;
+    const editor::BoneHandleHit hit = editor::nearestBoneHandle(mids, tips, *m_click, grab);
+    if (hit.line < 0) return;
+    studioHandOff(s.rig->bones[size_t(lines[size_t(hit.line)].bone)].name, hit.tip);
+    m_click.reset(); // this click picked a bone, not a model
+}
+
+// The clip's fixes (made in the Clip Viewer) as bars, a row per bone, with the playhead: where the clip was
+// changed, read at a glance as in a dopesheet. A click on a bar hands the copy to the Clip Viewer on that fix.
+void EditorModule::studioFixStrip(const std::string& clipName, float rate, int last) {
+    StudioState& s = studio();
+    const ClipEdit* edit = s.editsOn ? s.editsOn->clip(clipName) : nullptr;
+    if (!edit || edit->fixes.empty()) {
+        gui::textDisabled("No fixes on this clip: click a bone in the scene to fix it in the Clip Viewer");
+        return;
+    }
+    std::vector<std::string> bones; // a row each, in the order first fixed
+    for (const BoneFix& f : edit->fixes)
+        if (std::find(bones.begin(), bones.end(), f.bone) == bones.end()) bones.push_back(f.bone);
+    const float em = gui::fontSize(), rowH = gui::textLineHeight() + em * 0.2f, nameW = em * 7.0f;
+    const glm::vec2 at = gui::cursorScreenPos();
+    const float width = std::max(em * 10.0f, gui::contentRegionAvail().x);
+    const glm::vec2 size(width, rowH * float(bones.size()));
+    gui::invisibleButton("##studiofixes", size);
+    const bool hovered = gui::isItemHovered(), clicked = gui::isItemClicked();
+    gui::DrawList dl = gui::windowDrawList();
+    const float x0 = at.x + nameW, x1 = at.x + width;
+    auto xOf = [&](float frame) { return x0 + (x1 - x0) * std::clamp(frame / float(std::max(1, last)), 0.0f, 1.0f); };
+    const glm::vec2 mouse = gui::mousePos();
+    const BoneFix* under = nullptr;
+    for (size_t row = 0; row < bones.size(); ++row) {
+        const float y = at.y + rowH * float(row);
+        dl.addRectFilled(glm::vec2(x0, y + 1.0f), glm::vec2(x1, y + rowH - 1.0f), ui::colour(ui::Colour::Night, 0.6f));
+        dl.addText(glm::vec2(at.x, y), ui::colour(ui::Colour::Muted), bones[row].c_str());
+        for (const BoneFix& f : edit->fixes) {
+            if (f.bone != bones[row]) continue;
+            const glm::vec2 a(xOf(f.from - f.easeIn), y + rowH * 0.2f), b(xOf(f.to + f.easeOut), y + rowH * 0.8f);
+            const glm::vec2 fa(xOf(f.from), a.y), fb(xOf(f.to) + 2.0f, b.y);
+            const bool over = hovered && mouse.x >= a.x - 2.0f && mouse.x <= b.x + 2.0f && mouse.y >= y && mouse.y < y + rowH;
+            if (over) under = &f;
+            const ui::Colour c = !f.enabled ? ui::Colour::Muted : over ? ui::Colour::Orange : ui::Colour::Violet;
+            dl.addRectFilled(a, b, ui::colour(c, 0.35f), 3.0f); // easing in and out
+            dl.addRectFilled(fa, fb, ui::colour(c, 0.9f), 3.0f); // the whole fix
+        }
+    }
+    const float head = xOf(s.time * rate);
+    dl.addLine(glm::vec2(head, at.y), glm::vec2(head, at.y + size.y), ui::colour(ui::Colour::Orange), 2.0f);
+    if (under) {
+        gui::setTooltip("%s, frames %.0f to %.0f%s%s\nClick: open it in the Clip Viewer on this fix", under->bone.c_str(), double(under->from),
+                        double(under->to), under->note.empty() ? "" : ": ", under->note.c_str());
+        if (clicked) {
+            s.time = under->from / rate;
+            studioHandOff(under->bone, false);
+        }
+    } else if (clicked && hovered && mouse.x >= x0) { // the strip as a scrubber, like the frame slider
+        s.playing = false;
+        s.time = std::floor((mouse.x - x0) / (x1 - x0) * float(last) + 0.5f) / rate;
     }
 }
 
@@ -1267,6 +1398,10 @@ void EditorModule::studioPanel() {
             ui::toggle(tb::AlertTriangle, "Clipping", &s.showClipping, "Mark where a limb goes into the body (red in the scene and on the graph).");
             gui::sameLine();
             ui::toggle(tb::User, "Body parts", &s.showBody, "Draw the body as the capsules the clipping check uses (thin lines).");
+            gui::sameLine();
+            ui::toggle(tb::Link, "Bones", &s.showBones,
+                       "Draw every bone in the scene. Click a bone's middle (turn it) or its tip (aim it): the Clip Viewer opens on this frame "
+                       "with that bone picked, to fix it over a frame range.");
             if (s.showClipping && !s.graph.empty()) {
                 gui::sameLine();
                 const auto worst = std::max_element(s.graph.begin(), s.graph.end());
@@ -1293,6 +1428,7 @@ void EditorModule::studioPanel() {
                 const size_t lines = std::max<size_t>(1, std::min<size_t>(s.now.size(), 4));
                 if (lines < 4) gui::dummy(glm::vec2(1.0f, float(4 - lines) * gui::textLineHeightWithSpacing()));
             }
+            studioFixStrip(set->clipName(s.clip), rate, last);
             if (s.body.capsules.empty()) gui::textDisabled("This character's skin gave no body parts to check");
             // The retarget, when the clip came from another file.
             if (shown && !shown->from.empty()) {
@@ -1329,13 +1465,7 @@ void EditorModule::studioPanel() {
             studioPoseSection();
             gui::separator();
             if (ui::button(tb::Photo, "Open in the Clip Viewer", "Trim it, fix bones over a frame range, set joint limits, note frames: on the same copy.")) {
-                models->animPlayer(s.instance); // the copy shows among the characters the Clip Viewer lists
-                models->setBoneWorldOverride(s.instance, {});
-                s.handedOff = true;
-                // The Clip Viewer's list looks for animated characters twice a second: when the copy is not on it yet,
-                // it waits for it (as KKE_EDITOR_CLIP does) instead of showing the game's character.
-                const std::string who = " #" + std::to_string(s.instance), clipName = set->clipName(s.clip);
-                if (!showClips(who, clipName)) watchForClip(who + ":" + clipName);
+                studioHandOff(std::string(), false);
             }
             if (s.handedOff) {
                 gui::sameLine();

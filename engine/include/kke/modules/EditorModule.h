@@ -636,6 +636,10 @@ private:
     void inspectClip();
     bool clipOverlay(gui::DrawList dl, const glm::mat4& viewProj, const glm::vec4& rect); // the bones in the scene view; true: a click picked one
     void loadClipEdits();
+    // The project's clip edits as the game plays them (read on first use); null when there are none.
+    std::shared_ptr<const AnimEdits> liveClipEdits();
+    // Shows `clip` of `player` in the Clip Viewer, paused at `seconds`, with `bone` picked (its tip to aim when `aim`).
+    void showClipsAt(const std::string& player, const std::string& clip, float seconds, const std::string& bone, bool aim);
     void setClipEdits(const AnimEdits& edits);
     void clipEditStep(const std::string& label, const AnimEdits& before); // live, and one undo step
     void pickClip(int clip);
@@ -1304,6 +1308,12 @@ private:
     bool studioPoseBone(const std::string& bone, bool aim);
     // While posing: the pose points as dots and every bone as a line with a middle and a tip handle; a click picks one.
     void studioHandles(gui::DrawList dl, const glm::mat4& viewProj, const glm::vec4& rect);
+    // While a clip plays: the bone handles; a click hands the copy to the Clip Viewer at that moment and bone.
+    void studioClipHandles(gui::DrawList dl, const glm::mat4& viewProj, const glm::vec4& rect, float grab);
+    // Gives the copy to the Clip Viewer, paused where the Studio is, with `bone` picked (none: empty).
+    void studioHandOff(const std::string& bone, bool aim);
+    // The shown clip's fixes as bars, a row per bone, with the playhead (a click opens that fix in the Clip Viewer).
+    void studioFixStrip(const std::string& clipName, float rate, int last);
     // The gizmo on a picked "bone:<bone>" shape of the thing being posed on (false for any other shape).
     bool studioBoneGizmo(uint32_t instance, GizmoTarget& out);
     // Writes the posed-on thing's interactions entry `after` under `key`, with an undo step back to `before`.

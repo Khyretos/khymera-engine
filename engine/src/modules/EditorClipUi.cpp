@@ -124,6 +124,8 @@ struct ClipViewState {
     // KKE_EDITOR_CLIP: a player (and clip) to show once there.
     std::string want, wantClip, wantBone;
     float wantFrame = -1.0f;
+    float wantSeconds = -1.0f; // a hand-off from the Studio: its playhead, in seconds
+    bool wantAim = false;      // ... and the picked bone's tip (aim) rather than its rings
     int wantFrames = 0;
     // The turning handle on the picked bone (task 54): a drag in progress, one undo step for all of it.
     bool handleDrag = false;
@@ -263,6 +265,13 @@ void EditorModule::clipEditStep(const std::string& label, const AnimEdits& befor
     m_undo.push({ label, [this, before] { setClipEdits(before); }, [this, after] { setClipEdits(after); } });
 }
 
+std::shared_ptr<const AnimEdits> EditorModule::liveClipEdits() {
+    loadClipEdits();
+    // Read from the file, the game not started yet: made live like an edit would, so every view plays the same.
+    if (!watch::animEdits() && !(clipView().edits == AnimEdits{})) watch::setAnimEdits(std::make_shared<AnimEdits>(clipView().edits));
+    return watch::animEdits();
+}
+
 bool EditorModule::clipEditsDirty() const { return m_clipView && m_clipView->editsLoaded && !(m_clipView->edits == m_clipView->saved); }
 
 bool EditorModule::saveClipEdits(std::string* message) {
@@ -319,6 +328,31 @@ bool EditorModule::showClips(const std::string& player, const std::string& clip)
         pickClip(i);
     }
     return true;
+}
+
+void EditorModule::showClipsAt(const std::string& player, const std::string& clip, float seconds, const std::string& bone, bool aim) {
+    ClipViewState& c = clipView();
+    loadClipEdits();
+    auto land = [this, seconds, bone, aim] {
+        ClipViewState& v = clipView();
+        if (!v.src.clips || v.clip < 0) return;
+        v.frame = std::clamp(seconds * v.src.clips->sampleRate(v.clip), 0.0f, float(lastFrame(*v.src.clips, v.clip)));
+        v.playing = false;
+        if (!bone.empty() && v.src.rig)
+            if (const int b = v.src.rig->findBone(bone); b >= 0) {
+                pickBone(b);
+                v.aim = aim;
+            }
+    };
+    if (showClips(player, clip)) {
+        land();
+        return;
+    }
+    // Not listed yet (the list looks twice a second): wait for it, then land on the same frame and bone.
+    watchForClip(player + ":" + clip);
+    c.wantSeconds = seconds;
+    c.wantBone = bone;
+    c.wantAim = aim;
 }
 
 void EditorModule::pickClip(int clip) {
@@ -379,12 +413,18 @@ void EditorModule::clipFrame() {
             if (c.wantFrame >= 0.0f) {
                 c.frame = c.wantFrame;
                 c.playing = false;
+            } else if (c.wantSeconds >= 0.0f && c.src.clips && c.clip >= 0) {
+                c.frame = std::clamp(c.wantSeconds * c.src.clips->sampleRate(c.clip), 0.0f, float(lastFrame(*c.src.clips, c.clip)));
+                c.playing = false;
             }
             if (!c.wantBone.empty() && c.src.rig) {
                 const int b = c.src.rig->findBone(c.wantBone);
                 if (b >= 0) pickBone(b);
+                c.aim = b >= 0 && c.wantAim;
             }
             c.want.clear();
+            c.wantSeconds = -1.0f;
+            c.wantAim = false;
         } else if (++c.wantFrames > 600) {
             log::get(name())->warn("clip viewer: no player or clip like '{}{}{}' turned up", c.want, c.wantClip.empty() ? "" : ":", c.wantClip);
             c.want.clear();
